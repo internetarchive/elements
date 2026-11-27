@@ -109,6 +109,13 @@ const propInputSettings: PropInputSettings<IAButton>[] = [
     section: 'Accessibility (set on the inner button)',
   },
   {
+    label: 'aria-current',
+    propertyName: 'ariaCurrent',
+    defaultValue: '',
+    inputType: 'text',
+    section: 'Accessibility (set on the inner button)',
+  },
+  {
     label: 'Description',
     propertyName: 'description',
     defaultValue: '',

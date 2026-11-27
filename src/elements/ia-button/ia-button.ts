@@ -37,7 +37,7 @@ function ariaValue(value: unknown): string | typeof nothing {
  *
  * The inner `<button>` takes focus, so that's where its role and ARIA state
  * belong. Set them with the `role`, `ariaChecked`, `ariaDisabled`,
- * `ariaHasPopup`, `ariaExpanded` and `ariaBusy` properties, e.g.
+ * `ariaHasPopup`, `ariaExpanded`, `ariaBusy` and `ariaCurrent` properties, e.g.
  * `<ia-button .role=${'menuitemcheckbox'} .ariaChecked=${'false'}>`. These
  * shadow the native ARIA reflection properties, so nothing lands on the host
  * and a screen reader hears the role or state once. `null`, `undefined` and
@@ -113,6 +113,8 @@ export class IAButton extends LitElement {
 
   @property({ attribute: false }) ariaBusy: string | null = null;
 
+  @property({ attribute: false }) ariaCurrent: string | null = null;
+
   /* The inner button's accessible description, e.g. "List full" */
   @property({ type: String }) description: string = '';
 
@@ -149,6 +151,7 @@ export class IAButton extends LitElement {
       aria-haspopup=${ariaValue(this.ariaHasPopup)}
       aria-expanded=${ariaValue(this.ariaExpanded)}
       aria-busy=${ariaValue(this.ariaBusy)}
+      aria-current=${ariaValue(this.ariaCurrent)}
       aria-describedby=${this.description ? 'description' : nothing}
     >
       ${this.buttonTextTemplate}

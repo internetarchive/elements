@@ -145,6 +145,7 @@ describe('IA button', () => {
       ['ariaHasPopup', 'aria-haspopup', 'menu'],
       ['ariaExpanded', 'aria-expanded', 'true'],
       ['ariaBusy', 'aria-busy', 'true'],
+      ['ariaCurrent', 'aria-current', 'true'],
     ] as const;
 
     test.each(forwarded)(
