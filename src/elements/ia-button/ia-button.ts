@@ -140,15 +140,15 @@ export class IAButton extends LitElement {
   }
 
   /**
-   * Sets the role and ARIA state on the inner button. They're set here rather
-   * than bound in the template because lit-plugin checks each `aria-*`
-   * binding against that attribute's allowed values, which these
-   * string-typed properties can't satisfy. `null`, `undefined` and `''`
-   * leave an attribute off. Anything else, a boolean `false` from an untyped
-   * binding included, is set as a string, so `aria-expanded` can still say
-   * "false".
+   * Sets the role and ARIA state on the inner button, following the value
+   * rules in the class comment. They're set here rather than bound in the
+   * template because lit-plugin checks each `aria-*` binding against that
+   * attribute's allowed values, which these string-typed properties can't
+   * satisfy. A subclass that overrides this must call `super.updated()`.
    */
-  protected updated(): void {
+  protected updated(changed: PropertyValues): void {
+    super.updated(changed);
+
     const button = this.shadowRoot?.querySelector('button');
     if (!button) return;
 
