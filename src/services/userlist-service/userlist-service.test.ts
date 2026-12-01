@@ -3,6 +3,7 @@ import { UserListService } from './userlist-service';
 import { UserListError, UserListErrorReason } from './userlist-error';
 import type { UserList, UserListMember } from './models';
 import { SearchType } from '../search-service/search-type';
+import { SearchService } from '../search-service/search-service';
 import type { SearchServiceInterface } from '../search-service/search-service-interface';
 import type { UserServiceInterface } from '../user-service/user-service';
 
@@ -33,6 +34,8 @@ function setup(
     loggedInAs?: string;
     searchResult?: Awaited<ReturnType<SearchServiceInterface['search']>>;
     baseUrl?: string;
+    /** Leave out the search service, so the service falls back to its default. */
+    omitSearchService?: boolean;
   } = {},
 ) {
   const answer = 'answer' in options ? options.answer : { success: true };
@@ -56,7 +59,9 @@ function setup(
       typeof UserListService
     >[0]['fetchHandler'],
     userService: { getLoggedInUser } as unknown as UserServiceInterface,
-    searchService: { search } as unknown as SearchServiceInterface,
+    searchService: options.omitSearchService
+      ? undefined
+      : ({ search } as unknown as SearchServiceInterface),
     baseUrl: options.baseUrl,
   });
   /** The url and options of the one request the service made. */
@@ -261,6 +266,86 @@ describe('UserListService', () => {
       );
 
       expect(result.error).to.equal(searchError);
+    });
+
+    it('falls back to the default search service when none is passed', async () => {
+      const defaultSearch = vi
+        .spyOn(SearchService.default, 'search')
+        .mockResolvedValue({
+          success: { response: { results: [{ identifier: 'goody' }] } },
+        } as unknown as Awaited<ReturnType<SearchServiceInterface['search']>>);
+      try {
+        const { service, search } = setup({
+          answer: { success: true, value: list },
+          omitSearchService: true,
+        });
+
+        const result = await service.fetchListMemberSearchResults(
+          '@brewster',
+          'abc',
+        );
+
+        expect(result.success).to.deep.equal([{ identifier: 'goody' }]);
+        expect(search).not.toHaveBeenCalled();
+        expect(defaultSearch).toHaveBeenCalledWith(
+          {
+            query: 'identifier:(goody)',
+            rows: 1,
+            aggregations: { omit: true },
+          },
+          SearchType.METADATA,
+        );
+      } finally {
+        defaultSearch.mockRestore();
+      }
+    });
+
+    it('reuses the default search service on later calls', async () => {
+      const defaultSearch = vi
+        .spyOn(SearchService.default, 'search')
+        .mockResolvedValue({
+          success: { response: { results: [] } },
+        } as unknown as Awaited<ReturnType<SearchServiceInterface['search']>>);
+      try {
+        const { service } = setup({
+          answer: { success: true, value: list },
+          omitSearchService: true,
+        });
+
+        await service.fetchListMemberSearchResults('@brewster', 'abc');
+        await service.fetchListMemberSearchResults('@brewster', 'abc');
+
+        expect(defaultSearch).toHaveBeenCalledTimes(2);
+      } finally {
+        defaultSearch.mockRestore();
+      }
+    });
+
+    it('returns a network error when the default search service fails to load', async () => {
+      const { service } = setup({
+        answer: { success: true, value: list },
+        omitSearchService: true,
+      });
+      const loadError = new Error(
+        'Failed to fetch dynamically imported module',
+      );
+      vi.spyOn(
+        service as unknown as {
+          getSearchService(): Promise<SearchServiceInterface>;
+        },
+        'getSearchService',
+      ).mockRejectedValue(loadError);
+
+      const result = await service.fetchListMemberSearchResults(
+        '@brewster',
+        'abc',
+      );
+
+      expect(result.error).to.be.instanceOf(UserListError);
+      expect((result.error as UserListError).reason).to.equal(
+        UserListErrorReason.NETWORK,
+      );
+      expect(causeOf(result.error)).to.equal(loadError);
     });
 
     it('passes on the error when the members fetch fails', async () => {
