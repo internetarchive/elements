@@ -216,6 +216,22 @@ describe('IA button', () => {
       const button = el.shadowRoot?.querySelector('a button');
       expect(button?.getAttribute('role')).to.equal('menuitem');
     });
+
+    test('keeps them when an href change re-renders the button', async () => {
+      const el = await fixture<IAButton>(
+        html`<ia-button .ariaCurrent=${'true'}>Go</ia-button>`,
+      );
+
+      el.href = '/foo';
+      await el.updateComplete;
+      const linked = el.shadowRoot?.querySelector('a button');
+      expect(linked?.getAttribute('aria-current')).to.equal('true');
+
+      el.href = undefined;
+      await el.updateComplete;
+      const unlinked = el.shadowRoot?.querySelector('button');
+      expect(unlinked?.getAttribute('aria-current')).to.equal('true');
+    });
   });
 
   describe('description', () => {

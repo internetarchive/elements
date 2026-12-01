@@ -14,16 +14,16 @@ import themeStyles from '@src/themes/theme-styles';
 
 import '../ia-status-indicator/ia-status-indicator';
 
-/**
- * An ARIA property's value as an attribute value. `null`, `undefined` and `''`
- * leave the attribute off. Anything else, a boolean `false` from an untyped
- * binding included, is stringified, so `aria-expanded` can still say "false".
- */
-function ariaValue(value: unknown): string | typeof nothing {
-  return value === null || value === undefined || value === ''
-    ? nothing
-    : String(value);
-}
+/** The properties set on the inner button, and the attribute each one sets */
+const INNER_BUTTON_ARIA = [
+  ['role', 'role'],
+  ['ariaChecked', 'aria-checked'],
+  ['ariaDisabled', 'aria-disabled'],
+  ['ariaHasPopup', 'aria-haspopup'],
+  ['ariaExpanded', 'aria-expanded'],
+  ['ariaBusy', 'aria-busy'],
+  ['ariaCurrent', 'aria-current'],
+] as const;
 
 /**
  * Renders a standardized button built off the ia-button styling and the activity indicator, with the option to show
@@ -139,19 +139,35 @@ export class IAButton extends LitElement {
     }
   }
 
+  /**
+   * Sets the role and ARIA state on the inner button. They're set here rather
+   * than bound in the template because lit-plugin checks each `aria-*`
+   * binding against that attribute's allowed values, which these
+   * string-typed properties can't satisfy. `null`, `undefined` and `''`
+   * leave an attribute off. Anything else, a boolean `false` from an untyped
+   * binding included, is set as a string, so `aria-expanded` can still say
+   * "false".
+   */
+  protected updated(): void {
+    const button = this.shadowRoot?.querySelector('button');
+    if (!button) return;
+
+    for (const [prop, attr] of INNER_BUTTON_ARIA) {
+      const value: unknown = this[prop];
+      if (value === null || value === undefined || value === '') {
+        button.removeAttribute(attr);
+      } else {
+        button.setAttribute(attr, String(value));
+      }
+    }
+  }
+
   /* The native button to render */
   private get buttonTemplate(): TemplateResult {
     return html`<button
       part="button"
       class=${this.mode}
       ?disabled=${this.disabled || this.loading}
-      role=${ariaValue(this.role)}
-      aria-checked=${ariaValue(this.ariaChecked)}
-      aria-disabled=${ariaValue(this.ariaDisabled)}
-      aria-haspopup=${ariaValue(this.ariaHasPopup)}
-      aria-expanded=${ariaValue(this.ariaExpanded)}
-      aria-busy=${ariaValue(this.ariaBusy)}
-      aria-current=${ariaValue(this.ariaCurrent)}
       aria-describedby=${this.description ? 'description' : nothing}
     >
       ${this.buttonTextTemplate}
