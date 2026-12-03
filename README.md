@@ -20,20 +20,6 @@ import "@internetarchive/elements/ia-button/ia-button";
 <ia-button @click=() => alert('Clicked!')>Click Me</ia-button>
 ```
 
-### ia-button role and ARIA state
-
-`ia-button` sets its role and ARIA state on its inner `<button>`, which is what takes focus. Set them with `.` property bindings. An `aria-*` or `role` attribute on `<ia-button>` stays on the host. Which binding to use:
-
-- `role`: a role name, `.role=${'menuitemcheckbox'}`
-- `aria-haspopup`: a token, `.ariaHasPopup=${'menu'}`
-- `aria-disabled`: a boolean, `.ariaDisabled=${this.unavailable}`. The button stays focusable, unlike with `disabled`.
-- `aria-busy`: a boolean, `.ariaBusy=${this.saving}`. `loading` sets it too, unless `ariaBusy` is set, `false` included.
-- `aria-current`: a boolean, `.ariaCurrent=${this.selected}`, or a token, `.ariaCurrent=${'page'}`
-- `aria-expanded`: a boolean, only on a disclosure, `.ariaExpanded=${this.open}`
-- `aria-checked`: a boolean, only on a checkable role, `.ariaChecked=${this.on}`, or `.ariaChecked=${'mixed'}`
-
-`true` sets `"true"`. `false` sets `"false"` for `ariaExpanded` and `ariaChecked`, and nothing for the others, where a missing attribute already means false. `null` sets nothing, so leave `ariaExpanded` and `ariaChecked` unset on buttons that aren't disclosures or checkable.
-
 Services (code with no UI, like a metadata fetcher or a parser) import the same way, from `services/`:
 
 ```typescript
