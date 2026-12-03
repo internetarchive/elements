@@ -42,6 +42,9 @@ export class StoryPropsSettings extends LitElement {
   @queryAll('.prop-input')
   private propInputs?: NodeListOf<HTMLInputElement>;
 
+  /* Props applied from a text or number field, so clearing one can reset it */
+  private appliedFromField = new Set<string>();
+
   render() {
     if (!this.propInputData) return nothing;
 
@@ -87,6 +90,7 @@ export class StoryPropsSettings extends LitElement {
             data-prop=${settings.propertyName}
             data-format=${typeof settings.defaultValue}
             placeholder=${settings.defaultValue}
+            @change=${this.applyProps}
           />
         </td>
       </tr>
@@ -129,14 +133,23 @@ export class StoryPropsSettings extends LitElement {
     const stringifiedProps: string[] = [];
     const appliedProps: AppliedProps = [];
     this.propInputs?.forEach((input) => {
-      if (
-        !input.dataset.prop ||
-        !input.value ||
-        (input.type === 'radio' && !input.checked)
-      )
+      if (!input.dataset.prop || (input.type === 'radio' && !input.checked))
         return;
 
       const propName = input.dataset.prop;
+      const setting = this.propInputData?.settings.find(
+        (candidate) => candidate.propertyName === propName,
+      );
+
+      // A field that was applied and then emptied resets the prop to its
+      // default, so clearing one really clears it on the demo.
+      if (!input.value) {
+        if (!setting || !this.appliedFromField.delete(propName)) return;
+        appliedProps.push({ propName, value: setting.defaultValue });
+        return;
+      }
+      if (input.type !== 'radio') this.appliedFromField.add(propName);
+
       let value: number | string | boolean = input.value;
 
       // Perform necessary conversions for props to apply
@@ -155,9 +168,6 @@ export class StoryPropsSettings extends LitElement {
 
       // But leave defaults out of the example — consumers only need to pass
       // what they are actually changing.
-      const setting = this.propInputData?.settings.find(
-        (candidate) => candidate.propertyName === propName,
-      );
       if (setting && value === setting.defaultValue) return;
 
       const stringifiedValue =
