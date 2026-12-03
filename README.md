@@ -27,7 +27,7 @@ import "@internetarchive/elements/ia-button/ia-button";
 - `role`: a role name, `.role=${'menuitemcheckbox'}`
 - `aria-haspopup`: a token, `.ariaHasPopup=${'menu'}`
 - `aria-disabled`: a boolean, `.ariaDisabled=${this.unavailable}`. The button stays focusable, unlike with `disabled`.
-- `aria-busy`: a boolean, `.ariaBusy=${this.saving}`. `loading` sets it too, unless `ariaBusy` is set.
+- `aria-busy`: a boolean, `.ariaBusy=${this.saving}`. `loading` sets it too, unless `ariaBusy` is set, `false` included.
 - `aria-current`: a boolean, `.ariaCurrent=${this.selected}`, or a token, `.ariaCurrent=${'page'}`
 - `aria-expanded`: a boolean, only on a disclosure, `.ariaExpanded=${this.open}`
 - `aria-checked`: a boolean, only on a checkable role, `.ariaChecked=${this.on}`, or `.ariaChecked=${'mixed'}`

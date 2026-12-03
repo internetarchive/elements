@@ -240,16 +240,49 @@ describe('IA button', () => {
         expect(el.hasAttribute(attr)).to.equal(false);
       });
 
-      test('null after true sets nothing', async () => {
+      test.each([null, undefined, ''])(
+        '%j after true sets nothing',
+        async (unset) => {
+          const el = await fixture<IAButton>(html`<ia-button>Go</ia-button>`);
+          el[prop] = true;
+          await el.updateComplete;
+          el[prop] = unset;
+          await el.updateComplete;
+
+          const button = el.shadowRoot?.querySelector('button');
+          expect(button?.hasAttribute(attr)).to.equal(false);
+          expect(el[prop]).to.equal(null);
+        },
+      );
+
+      test('is null and sets nothing when never set', async () => {
         const el = await fixture<IAButton>(html`<ia-button>Go</ia-button>`);
-        el[prop] = true;
-        await el.updateComplete;
-        el[prop] = null;
-        await el.updateComplete;
 
         const button = el.shadowRoot?.querySelector('button');
         expect(button?.hasAttribute(attr)).to.equal(false);
         expect(el[prop]).to.equal(null);
+      });
+
+      test('takes a value set before ia-button upgrades', async () => {
+        // Where the browser has no native ARIA reflection, a value set before
+        // the element is defined is an own property on the element.
+        const tag = `ia-button-upgrade-${prop.toLowerCase()}`;
+        const el = document.createElement(tag) as IAButton;
+        Object.defineProperty(el, prop, {
+          value: true,
+          writable: true,
+          configurable: true,
+          enumerable: true,
+        });
+        document.body.append(el);
+        customElements.define(tag, class extends IAButton {});
+        await el.updateComplete;
+
+        const button = el.shadowRoot?.querySelector('button');
+        expect(Object.prototype.hasOwnProperty.call(el, prop)).to.equal(false);
+        expect(el[prop]).to.equal('true');
+        expect(button?.getAttribute(attr)).to.equal('true');
+        el.remove();
       });
 
       test('a string still sets that string', async () => {
@@ -307,6 +340,23 @@ describe('IA button', () => {
         expect(el.ariaBusy).to.equal(null);
 
         el.loading = false;
+        await el.updateComplete;
+        expect(button?.hasAttribute('aria-busy')).to.equal(false);
+      });
+
+      test('ariaBusy false keeps loading from setting it', async () => {
+        const el = await fixture<IAButton>(
+          html`<ia-button ?loading=${true} .ariaBusy=${false}>Go</ia-button>`,
+        );
+        const button = el.shadowRoot?.querySelector('button');
+        expect(button?.hasAttribute('aria-busy')).to.equal(false);
+        expect(el.ariaBusy).to.equal(null);
+
+        el.ariaBusy = null;
+        await el.updateComplete;
+        expect(button?.getAttribute('aria-busy')).to.equal('true');
+
+        el.ariaBusy = false;
         await el.updateComplete;
         expect(button?.hasAttribute('aria-busy')).to.equal(false);
       });

@@ -25,6 +25,15 @@ const INNER_BUTTON_ARIA = [
   ['ariaCurrent', 'aria-current'],
 ] as const;
 
+/** The ARIA state properties that take a boolean */
+const BOOLEAN_ARIA_PROPS = [
+  'ariaChecked',
+  'ariaDisabled',
+  'ariaExpanded',
+  'ariaBusy',
+  'ariaCurrent',
+] as const;
+
 /** What the ARIA state properties that take a boolean accept */
 export type IAButtonAriaValue = string | boolean | null | undefined;
 
@@ -64,7 +73,8 @@ function ariaAttributeValue(
  * - `ariaDisabled`: a boolean, `.ariaDisabled=${this.unavailable}`. It keeps
  *   the button focusable, unlike `disabled`, so handle the click yourself.
  * - `ariaBusy`: a boolean, `.ariaBusy=${this.saving}`. `loading` sets
- *   aria-busy="true" too, unless `ariaBusy` is set.
+ *   aria-busy="true" too, unless `ariaBusy` is set, `false` included. That
+ *   one comes from `loading`, so `ariaBusy` still reads `null`.
  * - `ariaCurrent`: a boolean, `.ariaCurrent=${this.selected}`, or a token,
  *   `.ariaCurrent=${'page'}`.
  * - `ariaExpanded`: a boolean on a disclosure,
@@ -160,6 +170,14 @@ export class IAButton extends LitElement {
 
   private _ariaCurrent: string | null = null;
 
+  /* Whether `ariaBusy` was set to `false`, which keeps `loading` from setting it */
+  private _ariaBusyOff = false;
+
+  constructor() {
+    super();
+    this.upgradeAriaProperties();
+  }
+
   set ariaChecked(value: IAButtonAriaValue) {
     const old = this._ariaChecked;
     this._ariaChecked = ariaAttributeValue(value, true);
@@ -192,8 +210,12 @@ export class IAButton extends LitElement {
 
   set ariaBusy(value: IAButtonAriaValue) {
     const old = this._ariaBusy;
+    const oldOff = this._ariaBusyOff;
     this._ariaBusy = ariaAttributeValue(value, false);
+    this._ariaBusyOff = value === false;
     this.requestUpdate('ariaBusy', old);
+    // `false` and `null` both store `null`, but only `false` overrides `loading`
+    if (oldOff !== this._ariaBusyOff) this.requestUpdate();
   }
 
   get ariaBusy(): string | null {
@@ -236,8 +258,8 @@ export class IAButton extends LitElement {
 
   /**
    * Sets the role and ARIA state on the inner button, following the value
-   * rules in the class comment, and aria-busy while `loading`. They're set here rather than bound in the
-   * template because lit-plugin checks each `aria-*` binding against that
+   * rules in the class comment, and aria-busy while `loading`. They're set
+   * here rather than bound in the template because lit-plugin checks each `aria-*` binding against that
    * attribute's allowed values, which these string-typed properties can't
    * satisfy. A subclass that overrides this must call `super.updated()`.
    */
@@ -249,7 +271,12 @@ export class IAButton extends LitElement {
 
     for (const [prop, attr] of INNER_BUTTON_ARIA) {
       let value = ariaAttributeValue(this[prop], true);
-      if (prop === 'ariaBusy' && value === null && this.loading) {
+      if (
+        prop === 'ariaBusy' &&
+        value === null &&
+        this.loading &&
+        !this._ariaBusyOff
+      ) {
         value = 'true';
       }
       if (value === null) {
@@ -257,6 +284,21 @@ export class IAButton extends LitElement {
       } else {
         button.setAttribute(attr, value);
       }
+    }
+  }
+
+  /**
+   * Re-sets any of the boolean ARIA properties set on this element before
+   * `ia-button` was defined. Where the browser has no native ARIA reflection
+   * (e.g. Firefox before 119), such a value is an own property that would
+   * hide this class's setter, so the inner button would never get it.
+   */
+  private upgradeAriaProperties(): void {
+    for (const prop of BOOLEAN_ARIA_PROPS) {
+      if (!Object.prototype.hasOwnProperty.call(this, prop)) continue;
+      const value: IAButtonAriaValue = Reflect.get(this, prop);
+      Reflect.deleteProperty(this, prop);
+      this[prop] = value;
     }
   }
 
