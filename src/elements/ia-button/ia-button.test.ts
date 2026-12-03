@@ -97,6 +97,25 @@ describe('IA button', () => {
     expect(hiddenInput).to.exist;
   });
 
+  test('submits its form when clicked', async () => {
+    const form = await fixture<HTMLFormElement>(html`
+      <form>
+        <ia-button type="submit">Submit</ia-button>
+      </form>
+    `);
+    const el = form.querySelector('ia-button') as IAButton;
+    await el.updateComplete;
+
+    let submits = 0;
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      submits += 1;
+    });
+    el.click();
+
+    expect(submits).to.equal(1);
+  });
+
   test('does add a hidden light DOM reset input if type set to reset', async () => {
     const el = await fixture<IAButton>(html`
       <ia-button .type=${'reset'}>Clear</ia-button>

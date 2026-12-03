@@ -226,11 +226,13 @@ export class IAButton extends LitElement {
       e instanceof CustomEvent && e.detail.formActionsInProgress;
     if (formActionsInProgress) return;
 
-    // Request form submission/reset by clicking the hidden native submit/reset button we added earlier
+    // Request form submission/reset by clicking the hidden native submit/reset button we added earlier.
+    // Uses click() because Firefox ESR 115 and 128 don't run a submit input's
+    // activation behavior for a dispatched PointerEvent.
     const hiddenButton = this.querySelector(
       'input.hidden-button',
     ) as HTMLInputElement;
-    hiddenButton.dispatchEvent(new PointerEvent('click'));
+    hiddenButton.click();
   }
 
   /**
