@@ -21,6 +21,11 @@ export type PropInputSettings<T> = {
   radioOptions?: string[] | boolean[];
   /* Groups consecutive inputs under a shared heading */
   section?: string;
+  /*
+   * The attribute a boolean prop's `?` binding uses in the example, if it
+   * isn't Lit's default (the prop name, lowercased)
+   */
+  attributeName?: string;
 };
 
 export type PropInputData = {
@@ -170,6 +175,11 @@ export class StoryPropsSettings extends LitElement {
       // what they are actually changing.
       if (setting && value === setting.defaultValue) return;
 
+      if (typeof value === 'boolean') {
+        const attr = setting?.attributeName ?? propName.toLowerCase();
+        stringifiedProps.push(`?${attr}=\${${value}}`);
+        return;
+      }
       const stringifiedValue =
         typeof value === 'string' ? `'${value}'` : value.toString();
       stringifiedProps.push(`.${propName}=\${${stringifiedValue}}`);
