@@ -79,7 +79,6 @@ const propInputSettings: PropInputSettings<IAButton>[] = [
     defaultValue: '',
     inputType: 'text',
     section: 'Accessibility (set on the inner button)',
-    attributeName: 'ariaChecked',
   },
   {
     label: 'aria-disabled',
@@ -87,7 +86,6 @@ const propInputSettings: PropInputSettings<IAButton>[] = [
     defaultValue: '',
     inputType: 'text',
     section: 'Accessibility (set on the inner button)',
-    attributeName: 'ariaDisabled',
   },
   {
     label: 'aria-haspopup',
@@ -95,7 +93,6 @@ const propInputSettings: PropInputSettings<IAButton>[] = [
     defaultValue: '',
     inputType: 'text',
     section: 'Accessibility (set on the inner button)',
-    attributeName: 'ariaHasPopup',
   },
   {
     label: 'Disclosure',
@@ -111,7 +108,6 @@ const propInputSettings: PropInputSettings<IAButton>[] = [
     defaultValue: '',
     inputType: 'text',
     section: 'Accessibility (set on the inner button)',
-    attributeName: 'ariaExpanded',
   },
   {
     label: 'aria-busy',
@@ -119,7 +115,6 @@ const propInputSettings: PropInputSettings<IAButton>[] = [
     defaultValue: '',
     inputType: 'text',
     section: 'Accessibility (set on the inner button)',
-    attributeName: 'ariaBusy',
   },
   {
     label: 'aria-current',
@@ -127,7 +122,6 @@ const propInputSettings: PropInputSettings<IAButton>[] = [
     defaultValue: '',
     inputType: 'text',
     section: 'Accessibility (set on the inner button)',
-    attributeName: 'ariaCurrent',
   },
   {
     label: 'Description',
