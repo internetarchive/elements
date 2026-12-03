@@ -95,14 +95,6 @@ const propInputSettings: PropInputSettings<IAButton>[] = [
     section: 'Accessibility (set on the inner button)',
   },
   {
-    label: 'Disclosure',
-    propertyName: 'disclosure',
-    defaultValue: false,
-    inputType: 'radio',
-    radioOptions: [true, false],
-    section: 'Accessibility (set on the inner button)',
-  },
-  {
     label: 'aria-expanded',
     propertyName: 'ariaExpanded',
     defaultValue: '',

@@ -26,28 +26,17 @@ const INNER_BUTTON_ARIA = [
 ] as const;
 
 /**
- * The attributes on `<ia-button>` that set the ARIA state properties, so a
- * template can write `?ariaCurrent=${this.selected}` or `ariaCurrent="page"`.
- * HTML lowercases attribute names. They have no hyphen, so they aren't ARIA
- * on the host.
+ * Host attributes for the ARIA states, so a template can write
+ * `?ariaExpanded=${this.open}`. HTML lowercases the names, so they aren't
+ * ARIA on the host.
  */
-const HOST_ATTRIBUTES = {
+const BOOLEAN_ARIA_ATTRIBUTES = {
   ariachecked: 'ariaChecked',
   ariadisabled: 'ariaDisabled',
-  ariahaspopup: 'ariaHasPopup',
   ariaexpanded: 'ariaExpanded',
   ariabusy: 'ariaBusy',
   ariacurrent: 'ariaCurrent',
 } as const;
-
-/** The roles that take aria-checked */
-const CHECKABLE_ROLES = new Set([
-  'checkbox',
-  'switch',
-  'radio',
-  'menuitemcheckbox',
-  'menuitemradio',
-]);
 
 /**
  * Renders a standardized button built off the ia-button styling and the activity indicator, with the option to show
@@ -60,33 +49,23 @@ const CHECKABLE_ROLES = new Set([
  * run doSideEffects() and then submit the form.
  *
  * The inner `<button>` takes focus, so that's where its role and ARIA state
- * belong, and no ARIA is set on the host. Which binding to use:
- * - `role`: `.role=${'menuitemcheckbox'}`
- * - `aria-haspopup`: `ariaHasPopup="menu"`
- * - `aria-disabled`: `?ariaDisabled=${this.unavailable}`. Unlike `disabled`,
- *   the button stays focusable, so handle the click yourself.
- * - `aria-busy`: `?ariaBusy=${this.saving}`. `loading` sets it too.
- * - `aria-current`: `?ariaCurrent=${this.selected}`, or `ariaCurrent="page"`
- *   for a token.
- * - `aria-expanded`: `disclosure ?ariaExpanded=${this.open}`. On a
- *   disclosure (`disclosure` on, or `ariaHasPopup` set), off is
- *   aria-expanded="false". On any other button, off sets nothing.
- * - `aria-checked`: `.role=${'switch'} ?ariaChecked=${this.on}`. With a
- *   checkable role (checkbox, switch, radio, menuitemcheckbox,
- *   menuitemradio), off is aria-checked="false". Use `ariaChecked="mixed"`
- *   for mixed.
+ * belong. Set them with the `role`, `ariaChecked`, `ariaDisabled`,
+ * `ariaHasPopup`, `ariaExpanded`, `ariaBusy` and `ariaCurrent` properties, e.g.
+ * `<ia-button .role=${'menuitemcheckbox'} .ariaChecked=${'false'}>`. These
+ * shadow the native ARIA reflection properties, so nothing lands on the host
+ * and a screen reader hears the role or state once. `null`, `undefined` and
+ * `''` leave an attribute off; anything else, `false` included, is set as a
+ * string.
  *
- * Otherwise an attribute that's off sets nothing. A bare attribute, e.g.
- * `<ia-button ariaCurrent>`, sets "true", and one with a value sets that
- * value. The `ariaXxx` properties still work too, e.g.
- * `.ariaCurrent=${'page'}`. They shadow the native ARIA reflection
- * properties, and `null`, `undefined` and `''` leave them unset. Note:
- * - The attribute and the property are the same setting, so whichever was
- *   set last wins.
- * - A hyphenated `aria-*` or `role` attribute written on `<ia-button>`
- *   stays on the host and isn't read: use the bindings above instead.
- * - Set the properties once `ia-button` is defined. Before that, the native
- *   setter writes the hyphenated attribute onto the host instead.
+ * `ariaChecked`, `ariaDisabled`, `ariaExpanded`, `ariaBusy` and
+ * `ariaCurrent` also take a boolean attribute, like other Lit booleans:
+ * `<ia-button ?ariaExpanded=${this.open}>`. On sets "true" on the inner
+ * button and off sets nothing. Note:
+ * - A `role` or `aria-*` *attribute* written on `<ia-button>` stays on the
+ *   host, as before, and these properties don't read it back: with
+ *   `<ia-button aria-disabled="true">`, `ariaDisabled` is `null`.
+ * - Set them once `ia-button` is defined. Before that, the native setter
+ *   writes the attribute onto the host instead.
  *
  * `description` becomes the inner button's accessible description, e.g.
  * "List full". It isn't part of the button's name.
@@ -96,23 +75,24 @@ const CHECKABLE_ROLES = new Set([
  * it takes it instead; the ARIA properties and description stay on the
  * button.
  *
- * @attr {boolean | string} ariachecked - Sets aria-checked on the inner button
- * @attr {boolean | string} ariadisabled - Sets aria-disabled on the inner button
- * @attr {string} ariahaspopup - Sets aria-haspopup on the inner button
- * @attr {boolean | string} ariaexpanded - Sets aria-expanded on the inner button
- * @attr {boolean | string} ariabusy - Sets aria-busy on the inner button
- * @attr {boolean | string} ariacurrent - Sets aria-current on the inner button
+ * @attr {boolean} ariachecked - Sets aria-checked="true" on the inner button
+ * @attr {boolean} ariadisabled - Sets aria-disabled="true" on the inner button
+ * @attr {boolean} ariaexpanded - Sets aria-expanded="true" on the inner button
+ * @attr {boolean} ariabusy - Sets aria-busy="true" on the inner button
+ * @attr {boolean} ariacurrent - Sets aria-current="true" on the inner button
  */
 @customElement('ia-button')
 export class IAButton extends LitElement {
   /*
-   * The ARIA attributes are handled here rather than with `@property`, so
-   * lit-analyzer (lit-plugin) types them from the `@attr` tags above and
-   * accepts `?ariaCurrent=${bool}`. With `@property` it types them from the
-   * `string | null` properties and flags a boolean binding.
+   * The boolean ARIA attributes are handled here, not with `@property`, so
+   * lit-analyzer types them from the `@attr` tags above and accepts a `?`
+   * binding. With `@property` it would use the `string | null` type.
    */
   static get observedAttributes(): string[] {
-    return [...super.observedAttributes, ...Object.keys(HOST_ATTRIBUTES)];
+    return [
+      ...super.observedAttributes,
+      ...Object.keys(BOOLEAN_ARIA_ATTRIBUTES),
+    ];
   }
 
   attributeChangedCallback(
@@ -121,11 +101,11 @@ export class IAButton extends LitElement {
     value: string | null,
   ): void {
     super.attributeChangedCallback(name, old, value);
-    if (!Object.prototype.hasOwnProperty.call(HOST_ATTRIBUTES, name)) return;
-
-    const prop = HOST_ATTRIBUTES[name as keyof typeof HOST_ATTRIBUTES];
-    // A bare attribute is "true"
-    this[prop] = value === '' ? 'true' : value;
+    if (Object.prototype.hasOwnProperty.call(BOOLEAN_ARIA_ATTRIBUTES, name)) {
+      const prop =
+        BOOLEAN_ARIA_ATTRIBUTES[name as keyof typeof BOOLEAN_ARIA_ATTRIBUTES];
+      this[prop] = value === null ? null : 'true';
+    }
   }
 
   static shadowRootOptions: ShadowRootInit = {
@@ -184,9 +164,6 @@ export class IAButton extends LitElement {
 
   @property({ attribute: false }) ariaCurrent: string | null = null;
 
-  /* Makes the button a disclosure, so it has aria-expanded even when closed */
-  @property({ type: Boolean }) disclosure: boolean = false;
-
   /* The inner button's accessible description, e.g. "List full" */
   @property({ type: String }) description: string = '';
 
@@ -212,8 +189,8 @@ export class IAButton extends LitElement {
   }
 
   /**
-   * Sets the role and ARIA state on the inner button, following the rules
-   * in the class comment. They're set here rather than bound in the
+   * Sets the role and ARIA state on the inner button, following the value
+   * rules in the class comment. They're set here rather than bound in the
    * template because lit-plugin checks each `aria-*` binding against that
    * attribute's allowed values, which these string-typed properties can't
    * satisfy. A subclass that overrides this must call `super.updated()`.
@@ -225,49 +202,13 @@ export class IAButton extends LitElement {
     if (!button) return;
 
     for (const [prop, attr] of INNER_BUTTON_ARIA) {
-      const value = this.innerAriaValue(prop);
-      if (value === null) {
+      const value: unknown = this[prop];
+      if (value === null || value === undefined || value === '') {
         button.removeAttribute(attr);
       } else {
-        button.setAttribute(attr, value);
+        button.setAttribute(attr, String(value));
       }
     }
-  }
-
-  /**
-   * The value for one of the inner button's ARIA attributes, or `null` for
-   * none. See the class comment.
-   */
-  private innerAriaValue(
-    prop: (typeof INNER_BUTTON_ARIA)[number][0],
-  ): string | null {
-    const value: unknown = this[prop];
-    if (value !== null && value !== undefined && value !== '') {
-      return String(value);
-    }
-
-    switch (prop) {
-      case 'ariaBusy':
-        return this.loading ? 'true' : null;
-      case 'ariaExpanded':
-        return this.isDisclosure ? 'false' : null;
-      case 'ariaChecked':
-        return this.isCheckable ? 'false' : null;
-      default:
-        return null;
-    }
-  }
-
-  /* Whether the button opens something, so takes aria-expanded */
-  private get isDisclosure(): boolean {
-    return (
-      this.disclosure || (!!this.ariaHasPopup && this.ariaHasPopup !== 'false')
-    );
-  }
-
-  /* Whether the button's role takes aria-checked */
-  private get isCheckable(): boolean {
-    return !!this.role && CHECKABLE_ROLES.has(this.role);
   }
 
   /* The native button to render */
