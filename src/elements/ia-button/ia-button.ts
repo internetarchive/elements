@@ -68,7 +68,7 @@ const CHECKABLE_ROLES = new Set([
  * - `aria-busy`: `?ariaBusy=${this.saving}`. `loading` sets it too.
  * - `aria-current`: `?ariaCurrent=${this.selected}`, or `ariaCurrent="page"`
  *   for a token.
- * - `aria-expanded`: `?disclosure ?ariaExpanded=${this.open}`. On a
+ * - `aria-expanded`: `disclosure ?ariaExpanded=${this.open}`. On a
  *   disclosure (`disclosure` on, or `ariaHasPopup` set), off is
  *   aria-expanded="false". On any other button, off sets nothing.
  * - `aria-checked`: `.role=${'switch'} ?ariaChecked=${this.on}`. With a

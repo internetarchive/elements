@@ -22,10 +22,10 @@ export type PropInputSettings<T> = {
   /* Groups consecutive inputs under a shared heading */
   section?: string;
   /*
-   * The attribute to show in the example: `?attr=${true}` for a boolean, or
-   * `attr="value"` for a string. Without it, a boolean shows Lit's default
-   * attribute (the prop name, lowercased) and anything else a `.prop`
-   * binding.
+   * The attribute to show in the example: `?attr=${true}` for a boolean that
+   * defaults to false, or `attr="value"` for a string. Without it, such a
+   * boolean shows the prop name, which HTML lowercases to Lit's default
+   * attribute, and anything else shows a `.prop` binding.
    */
   attributeName?: string;
 };
@@ -177,13 +177,16 @@ export class StoryPropsSettings extends LitElement {
       // what they are actually changing.
       if (setting && value === setting.defaultValue) return;
 
-      if (typeof value === 'boolean') {
-        const attr = setting?.attributeName ?? propName.toLowerCase();
+      // A `?` binding can only add a boolean attribute, so it can't turn off
+      // a prop that defaults to true. That takes a `.prop` binding.
+      if (typeof value === 'boolean' && setting?.defaultValue === false) {
+        const attr = setting.attributeName ?? propName;
         stringifiedProps.push(`?${attr}=\${${value}}`);
         return;
       }
       if (typeof value === 'string' && setting?.attributeName) {
-        stringifiedProps.push(`${setting.attributeName}="${value}"`);
+        const escaped = value.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+        stringifiedProps.push(`${setting.attributeName}="${escaped}"`);
         return;
       }
       const stringifiedValue =

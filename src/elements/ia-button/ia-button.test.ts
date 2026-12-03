@@ -434,6 +434,65 @@ describe('IA button', () => {
       });
     });
 
+    describe('ariaHasPopup', () => {
+      test('sets its value, then nothing once removed', async () => {
+        const el = await fixture<IAButton>(
+          html`<ia-button ariaHasPopup="menu">Menu</ia-button>`,
+        );
+        expect(innerButton(el)?.getAttribute('aria-haspopup')).to.equal('menu');
+        expect(innerButton(el)?.getAttribute('aria-expanded')).to.equal(
+          'false',
+        );
+        expect(el.hasAttribute('aria-haspopup')).to.equal(false);
+
+        el.removeAttribute('ariahaspopup');
+        await el.updateComplete;
+        expect(el.ariaHasPopup).to.equal(null);
+        expect(innerButton(el)?.hasAttribute('aria-haspopup')).to.equal(false);
+        expect(innerButton(el)?.hasAttribute('aria-expanded')).to.equal(false);
+      });
+
+      test('unset sets nothing', async () => {
+        const el = await fixture<IAButton>(html`<ia-button>Go</ia-button>`);
+        expect(innerButton(el)?.hasAttribute('aria-haspopup')).to.equal(false);
+      });
+    });
+
+    test('a fresh disclosure is "false" with ariaExpanded never set', async () => {
+      const el = await fixture<IAButton>(
+        html`<ia-button disclosure>Go</ia-button>`,
+      );
+      expect(innerButton(el)?.getAttribute('aria-expanded')).to.equal('false');
+    });
+
+    test('ariaChecked on still sets "true" without a checkable role', async () => {
+      const el = await fixture<IAButton>(
+        html`<ia-button ariaChecked>Go</ia-button>`,
+      );
+      expect(innerButton(el)?.getAttribute('aria-checked')).to.equal('true');
+    });
+
+    test('a subclass keeps its own attributes and these', async () => {
+      class IAButtonSubclass extends IAButton {
+        static properties = { label: { type: String } };
+
+        declare label: string;
+      }
+      customElements.define('ia-button-attr-subclass', IAButtonSubclass);
+
+      const el = document.createElement(
+        'ia-button-attr-subclass',
+      ) as IAButtonSubclass;
+      el.setAttribute('label', 'Hi');
+      el.setAttribute('ariacurrent', '');
+      document.body.append(el);
+      await el.updateComplete;
+
+      expect(el.label).to.equal('Hi');
+      expect(innerButton(el)?.getAttribute('aria-current')).to.equal('true');
+      el.remove();
+    });
+
     test('sets them on the button inside a link too', async () => {
       const el = await fixture<IAButton>(
         html`<ia-button href="/foo" ?ariaExpanded=${true} ?ariaCurrent=${true}
