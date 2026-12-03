@@ -1,6 +1,6 @@
 import { fixture } from '@open-wc/testing-helpers';
 import { describe, expect, test } from 'vitest';
-import { html } from 'lit';
+import { html, render } from 'lit';
 
 import { IAButton } from './ia-button';
 import './ia-button';
@@ -305,6 +305,24 @@ describe('IA button', () => {
       const button = el.shadowRoot?.querySelector('button');
       expect(button?.getAttribute('aria-expanded')).to.equal('true');
       expect(button?.hasAttribute('aria-disabled')).to.equal(false);
+    });
+
+    test('a ? binding turns off when it re-renders false', async () => {
+      const container = document.createElement('div');
+      document.body.append(container);
+      const template = (open: boolean) =>
+        html`<ia-button ?ariaExpanded=${open}>Go</ia-button>`;
+
+      render(template(true), container);
+      const el = container.querySelector('ia-button') as IAButton;
+      await el.updateComplete;
+      const button = el.shadowRoot?.querySelector('button');
+      expect(button?.getAttribute('aria-expanded')).to.equal('true');
+
+      render(template(false), container);
+      await el.updateComplete;
+      expect(button?.hasAttribute('aria-expanded')).to.equal(false);
+      container.remove();
     });
   });
 

@@ -60,7 +60,9 @@ const BOOLEAN_ARIA_ATTRIBUTES = {
  * `ariaChecked`, `ariaDisabled`, `ariaExpanded`, `ariaBusy` and
  * `ariaCurrent` also take a boolean attribute, like other Lit booleans:
  * `<ia-button ?ariaExpanded=${this.open}>`. On sets "true" on the inner
- * button and off sets nothing. Note:
+ * button and off sets nothing. Use either the attribute or the string
+ * property for one state, not both: removing the attribute clears the
+ * property too. Note:
  * - A `role` or `aria-*` *attribute* written on `<ia-button>` stays on the
  *   host, as before, and these properties don't read it back: with
  *   `<ia-button aria-disabled="true">`, `ariaDisabled` is `null`.
@@ -84,9 +86,9 @@ const BOOLEAN_ARIA_ATTRIBUTES = {
 @customElement('ia-button')
 export class IAButton extends LitElement {
   /*
-   * The boolean ARIA attributes are handled here, not with `@property`, so
-   * lit-analyzer types them from the `@attr` tags above and accepts a `?`
-   * binding. With `@property` it would use the `string | null` type.
+   * The boolean ARIA attributes are handled here, since their properties
+   * are property-only. The `@attr` tags above declare them, so lit-analyzer
+   * in strict mode (no-unknown-attribute) and docs tooling know them.
    */
   static get observedAttributes(): string[] {
     return [
