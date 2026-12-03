@@ -22,8 +22,10 @@ export type PropInputSettings<T> = {
   /* Groups consecutive inputs under a shared heading */
   section?: string;
   /*
-   * The attribute a boolean prop's `?` binding uses in the example, if it
-   * isn't Lit's default (the prop name, lowercased)
+   * The attribute to show in the example: `?attr=${true}` for a boolean, or
+   * `attr="value"` for a string. Without it, a boolean shows Lit's default
+   * attribute (the prop name, lowercased) and anything else a `.prop`
+   * binding.
    */
   attributeName?: string;
 };
@@ -178,6 +180,10 @@ export class StoryPropsSettings extends LitElement {
       if (typeof value === 'boolean') {
         const attr = setting?.attributeName ?? propName.toLowerCase();
         stringifiedProps.push(`?${attr}=\${${value}}`);
+        return;
+      }
+      if (typeof value === 'string' && setting?.attributeName) {
+        stringifiedProps.push(`${setting.attributeName}="${value}"`);
         return;
       }
       const stringifiedValue =

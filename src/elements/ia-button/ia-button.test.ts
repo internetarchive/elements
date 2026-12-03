@@ -253,47 +253,52 @@ describe('IA button', () => {
     });
   });
 
-  describe('boolean ARIA bindings', () => {
+  describe('ARIA attributes on the host', () => {
     const innerButton = (el: IAButton) =>
       el.shadowRoot?.querySelector('button');
 
     // [property, attribute it sets on the inner button]
     const simple = [
-      ['softDisabled', 'aria-disabled'],
-      ['busy', 'aria-busy'],
-      ['current', 'aria-current'],
+      ['ariaDisabled', 'aria-disabled'],
+      ['ariaBusy', 'aria-busy'],
+      ['ariaCurrent', 'aria-current'],
     ] as const;
 
     describe.each(simple)('%s', (prop, attr) => {
-      test('on sets "true" on the inner button, not on the host', async () => {
+      const hostAttr = prop.toLowerCase();
+
+      test('on sets "true" on the inner button, not as ARIA on the host', async () => {
         const el = await fixture<IAButton>(html`<ia-button>Go</ia-button>`);
-        el[prop] = true;
+        el.toggleAttribute(hostAttr, true);
         await el.updateComplete;
 
+        expect(el[prop]).to.equal('true');
         expect(innerButton(el)?.getAttribute(attr)).to.equal('true');
         expect(el.hasAttribute(attr)).to.equal(false);
       });
 
       test('off sets nothing', async () => {
         const el = await fixture<IAButton>(html`<ia-button>Go</ia-button>`);
-        el[prop] = true;
+        el.toggleAttribute(hostAttr, true);
         await el.updateComplete;
-        el[prop] = false;
+        el.toggleAttribute(hostAttr, false);
         await el.updateComplete;
 
+        expect(el[prop]).to.equal(null);
         expect(innerButton(el)?.hasAttribute(attr)).to.equal(false);
       });
 
       test('unset sets nothing', async () => {
         const el = await fixture<IAButton>(html`<ia-button>Go</ia-button>`);
-        expect(el[prop]).to.equal(false);
+        expect(el[prop]).to.equal(null);
         expect(innerButton(el)?.hasAttribute(attr)).to.equal(false);
       });
     });
 
     test('take ? bindings', async () => {
+      const on = true;
       const el = await fixture<IAButton>(
-        html`<ia-button ?soft-disabled=${true} ?busy=${true} ?current=${true}
+        html`<ia-button ?ariaDisabled=${on} ?ariaBusy=${on} ?ariaCurrent=${on}
           >Go</ia-button
         >`,
       );
@@ -303,6 +308,32 @@ describe('IA button', () => {
       expect(button?.getAttribute('aria-busy')).to.equal('true');
       expect(button?.getAttribute('aria-current')).to.equal('true');
       expect(button?.disabled).to.equal(false);
+    });
+
+    test('take bare attributes and values', async () => {
+      const el = await fixture<IAButton>(
+        html`<ia-button ariaCurrent="page" ariaHasPopup="menu" ariaBusy
+          >Go</ia-button
+        >`,
+      );
+
+      const button = innerButton(el);
+      expect(button?.getAttribute('aria-current')).to.equal('page');
+      expect(button?.getAttribute('aria-haspopup')).to.equal('menu');
+      expect(button?.getAttribute('aria-busy')).to.equal('true');
+    });
+
+    test('the property and the attribute: the last one set wins', async () => {
+      const el = await fixture<IAButton>(
+        html`<ia-button ariaCurrent>Go</ia-button>`,
+      );
+      el.ariaCurrent = 'page';
+      await el.updateComplete;
+      expect(innerButton(el)?.getAttribute('aria-current')).to.equal('page');
+
+      el.setAttribute('ariacurrent', 'step');
+      await el.updateComplete;
+      expect(innerButton(el)?.getAttribute('aria-current')).to.equal('step');
     });
 
     test('loading sets aria-busy', async () => {
@@ -316,51 +347,42 @@ describe('IA button', () => {
       expect(innerButton(el)?.hasAttribute('aria-busy')).to.equal(false);
     });
 
-    test('a string property wins over its boolean', async () => {
-      const el = await fixture<IAButton>(
-        html`<ia-button ?current=${true} .ariaCurrent=${'page'}>Go</ia-button>`,
-      );
-      expect(innerButton(el)?.getAttribute('aria-current')).to.equal('page');
-
-      el.ariaCurrent = null;
-      await el.updateComplete;
-      expect(innerButton(el)?.getAttribute('aria-current')).to.equal('true');
-    });
-
-    describe('expanded', () => {
-      test('sets nothing on a button that is not a disclosure', async () => {
+    describe('ariaExpanded', () => {
+      test('on sets "true"', async () => {
         const el = await fixture<IAButton>(
-          html`<ia-button ?expanded=${true}>Go</ia-button>`,
+          html`<ia-button ?ariaExpanded=${true}>Go</ia-button>`,
+        );
+        expect(innerButton(el)?.getAttribute('aria-expanded')).to.equal('true');
+        expect(el.hasAttribute('aria-expanded')).to.equal(false);
+      });
+
+      test('off or unset sets nothing on a button that is not a disclosure', async () => {
+        const el = await fixture<IAButton>(
+          html`<ia-button ?ariaExpanded=${false}>Go</ia-button>`,
         );
         expect(innerButton(el)?.hasAttribute('aria-expanded')).to.equal(false);
       });
 
-      test('sets "true" and "false" on a disclosure', async () => {
+      test('off or unset is "false" on a disclosure', async () => {
         const el = await fixture<IAButton>(
-          html`<ia-button disclosure ?expanded=${true}>Go</ia-button>`,
+          html`<ia-button disclosure ?ariaExpanded=${true}>Go</ia-button>`,
         );
         expect(innerButton(el)?.getAttribute('aria-expanded')).to.equal('true');
 
-        el.expanded = false;
+        el.removeAttribute('ariaexpanded');
         await el.updateComplete;
         expect(innerButton(el)?.getAttribute('aria-expanded')).to.equal(
           'false',
         );
-        expect(el.hasAttribute('aria-expanded')).to.equal(false);
-      });
 
-      test('is "false" on a disclosure when unset', async () => {
-        const el = await fixture<IAButton>(
-          html`<ia-button disclosure>Go</ia-button>`,
-        );
-        expect(innerButton(el)?.getAttribute('aria-expanded')).to.equal(
-          'false',
-        );
+        el.disclosure = false;
+        await el.updateComplete;
+        expect(innerButton(el)?.hasAttribute('aria-expanded')).to.equal(false);
       });
 
       test('ariaHasPopup makes the button a disclosure', async () => {
         const el = await fixture<IAButton>(
-          html`<ia-button .ariaHasPopup=${'menu'} ?expanded=${false}
+          html`<ia-button ariaHasPopup="menu" ?ariaExpanded=${false}
             >Menu</ia-button
           >`,
         );
@@ -374,15 +396,13 @@ describe('IA button', () => {
       });
     });
 
-    describe('checked', () => {
-      test('sets nothing without a checkable role', async () => {
+    describe('ariaChecked', () => {
+      test('off or unset sets nothing without a checkable role', async () => {
         const el = await fixture<IAButton>(
-          html`<ia-button ?checked=${true}>Go</ia-button>`,
+          html`<ia-button .role=${'menuitem'} ?ariaChecked=${false}
+            >Go</ia-button
+          >`,
         );
-        expect(innerButton(el)?.hasAttribute('aria-checked')).to.equal(false);
-
-        el.role = 'menuitem';
-        await el.updateComplete;
         expect(innerButton(el)?.hasAttribute('aria-checked')).to.equal(false);
       });
 
@@ -392,24 +412,21 @@ describe('IA button', () => {
         'radio',
         'menuitemcheckbox',
         'menuitemradio',
-      ])('sets "true" and "false" with role %s', async (role) => {
+      ])('is "true", then "false" when off, with role %s', async (role) => {
         const el = await fixture<IAButton>(
-          html`<ia-button .role=${role} ?checked=${true}>Go</ia-button>`,
+          html`<ia-button .role=${role} ?ariaChecked=${true}>Go</ia-button>`,
         );
         expect(innerButton(el)?.getAttribute('aria-checked')).to.equal('true');
 
-        el.checked = false;
+        el.removeAttribute('ariachecked');
         await el.updateComplete;
         expect(innerButton(el)?.getAttribute('aria-checked')).to.equal('false');
         expect(el.hasAttribute('aria-checked')).to.equal(false);
       });
 
-      test('ariaChecked "mixed" wins', async () => {
+      test('takes "mixed"', async () => {
         const el = await fixture<IAButton>(
-          html`<ia-button
-            .role=${'checkbox'}
-            ?checked=${true}
-            .ariaChecked=${'mixed'}
+          html`<ia-button .role=${'checkbox'} ariaChecked="mixed"
             >Go</ia-button
           >`,
         );
@@ -419,11 +436,7 @@ describe('IA button', () => {
 
     test('sets them on the button inside a link too', async () => {
       const el = await fixture<IAButton>(
-        html`<ia-button
-          href="/foo"
-          disclosure
-          ?expanded=${true}
-          ?current=${true}
+        html`<ia-button href="/foo" ?ariaExpanded=${true} ?ariaCurrent=${true}
           >Go</ia-button
         >`,
       );
