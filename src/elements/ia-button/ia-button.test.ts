@@ -307,6 +307,24 @@ describe('IA button', () => {
       expect(button?.hasAttribute('aria-disabled')).to.equal(false);
     });
 
+    test('a string property wins over its boolean attribute', async () => {
+      const el = await fixture<IAButton>(
+        html`<ia-button ariaCurrent .ariaCurrent=${'page'}>Go</ia-button>`,
+      );
+      const button = el.shadowRoot?.querySelector('button');
+      expect(button?.getAttribute('aria-current')).to.equal('page');
+
+      el.removeAttribute('ariacurrent');
+      await el.updateComplete;
+      expect(el.ariaCurrent).to.equal('page');
+      expect(button?.getAttribute('aria-current')).to.equal('page');
+
+      el.ariaCurrent = null;
+      el.setAttribute('ariacurrent', '');
+      await el.updateComplete;
+      expect(button?.getAttribute('aria-current')).to.equal('true');
+    });
+
     test('a ? binding turns off when it re-renders false', async () => {
       const container = document.createElement('div');
       document.body.append(container);

@@ -26,19 +26,6 @@ const INNER_BUTTON_ARIA = [
 ] as const;
 
 /**
- * Host attributes for the ARIA states, so a template can write
- * `?ariaExpanded=${this.open}`. HTML lowercases the names, so they aren't
- * ARIA on the host.
- */
-const BOOLEAN_ARIA_ATTRIBUTES = {
-  ariachecked: 'ariaChecked',
-  ariadisabled: 'ariaDisabled',
-  ariaexpanded: 'ariaExpanded',
-  ariabusy: 'ariaBusy',
-  ariacurrent: 'ariaCurrent',
-} as const;
-
-/**
  * Renders a standardized button built off the ia-button styling and the activity indicator, with the option to show
  * a loading indicator instead of the text or to customize the text, and the ability to pass in any
  * function to run on click.
@@ -60,9 +47,8 @@ const BOOLEAN_ARIA_ATTRIBUTES = {
  * `ariaChecked`, `ariaDisabled`, `ariaExpanded`, `ariaBusy` and
  * `ariaCurrent` also take a boolean attribute, like other Lit booleans:
  * `<ia-button ?ariaExpanded=${this.open}>`. On sets "true" on the inner
- * button and off sets nothing. Use either the attribute or the string
- * property for one state, not both: removing the attribute clears the
- * property too. Note:
+ * button and off sets nothing. A string property that's set wins over its
+ * boolean attribute. Note:
  * - A `role` or `aria-*` *attribute* written on `<ia-button>` stays on the
  *   host, as before, and these properties don't read it back: with
  *   `<ia-button aria-disabled="true">`, `ariaDisabled` is `null`.
@@ -76,40 +62,9 @@ const BOOLEAN_ARIA_ATTRIBUTES = {
  * With `href`, the wrapping link is the first thing that can take focus, so
  * it takes it instead; the ARIA properties and description stay on the
  * button.
- *
- * @attr {boolean} ariachecked - Sets aria-checked="true" on the inner button
- * @attr {boolean} ariadisabled - Sets aria-disabled="true" on the inner button
- * @attr {boolean} ariaexpanded - Sets aria-expanded="true" on the inner button
- * @attr {boolean} ariabusy - Sets aria-busy="true" on the inner button
- * @attr {boolean} ariacurrent - Sets aria-current="true" on the inner button
  */
 @customElement('ia-button')
 export class IAButton extends LitElement {
-  /*
-   * The boolean ARIA attributes are handled here, since their properties
-   * are property-only. The `@attr` tags above declare them, so lit-analyzer
-   * in strict mode (no-unknown-attribute) and docs tooling know them.
-   */
-  static get observedAttributes(): string[] {
-    return [
-      ...super.observedAttributes,
-      ...Object.keys(BOOLEAN_ARIA_ATTRIBUTES),
-    ];
-  }
-
-  attributeChangedCallback(
-    name: string,
-    old: string | null,
-    value: string | null,
-  ): void {
-    super.attributeChangedCallback(name, old, value);
-    if (Object.prototype.hasOwnProperty.call(BOOLEAN_ARIA_ATTRIBUTES, name)) {
-      const prop =
-        BOOLEAN_ARIA_ATTRIBUTES[name as keyof typeof BOOLEAN_ARIA_ATTRIBUTES];
-      this[prop] = value === null ? null : 'true';
-    }
-  }
-
   static shadowRootOptions: ShadowRootInit = {
     ...LitElement.shadowRootOptions,
     delegatesFocus: true,
@@ -166,6 +121,25 @@ export class IAButton extends LitElement {
 
   @property({ attribute: false }) ariaCurrent: string | null = null;
 
+  /*
+   * Boolean attributes for the ARIA states, so a template can write
+   * `?ariaExpanded=${this.open}` (HTML lowercases it to `ariaexpanded`).
+   */
+  @property({ type: Boolean, attribute: 'ariachecked' })
+  private ariaCheckedAttr = false;
+
+  @property({ type: Boolean, attribute: 'ariadisabled' })
+  private ariaDisabledAttr = false;
+
+  @property({ type: Boolean, attribute: 'ariaexpanded' })
+  private ariaExpandedAttr = false;
+
+  @property({ type: Boolean, attribute: 'ariabusy' })
+  private ariaBusyAttr = false;
+
+  @property({ type: Boolean, attribute: 'ariacurrent' })
+  private ariaCurrentAttr = false;
+
   /* The inner button's accessible description, e.g. "List full" */
   @property({ type: String }) description: string = '';
 
@@ -203,12 +177,24 @@ export class IAButton extends LitElement {
     const button = this.shadowRoot?.querySelector('button');
     if (!button) return;
 
+    const booleanAttrs: Partial<
+      Record<(typeof INNER_BUTTON_ARIA)[number][0], boolean>
+    > = {
+      ariaChecked: this.ariaCheckedAttr,
+      ariaDisabled: this.ariaDisabledAttr,
+      ariaExpanded: this.ariaExpandedAttr,
+      ariaBusy: this.ariaBusyAttr,
+      ariaCurrent: this.ariaCurrentAttr,
+    };
+
     for (const [prop, attr] of INNER_BUTTON_ARIA) {
       const value: unknown = this[prop];
-      if (value === null || value === undefined || value === '') {
-        button.removeAttribute(attr);
-      } else {
+      if (value !== null && value !== undefined && value !== '') {
         button.setAttribute(attr, String(value));
+      } else if (booleanAttrs[prop]) {
+        button.setAttribute(attr, 'true');
+      } else {
+        button.removeAttribute(attr);
       }
     }
   }
