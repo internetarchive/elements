@@ -157,11 +157,23 @@ export class BraintreeManager implements BraintreeManagerInterface {
     }
 
     const collector = await this.paymentClients.dataCollector.get();
-    const dataCollector = await collector.create({
-      client: instance,
-      kount: false,
-      paypal: true,
-    });
+    // Kount supplies the device session Braintree's fraud tools read on card
+    // transactions; PayPal's correlation id only covers PayPal ones. If Kount
+    // can't be started, collect PayPal's alone so the form still works.
+    let dataCollector: braintree.DataCollector;
+    try {
+      dataCollector = await collector.create({
+        client: instance,
+        kount: true,
+        paypal: true,
+      });
+    } catch {
+      dataCollector = await collector.create({
+        client: instance,
+        kount: false,
+        paypal: true,
+      });
+    }
     this.deviceData = dataCollector.deviceData;
   }
 
