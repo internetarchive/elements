@@ -42,7 +42,13 @@ const INNER_BUTTON_ARIA = [
  * shadow the native ARIA reflection properties, so nothing lands on the host
  * and a screen reader hears the role or state once. `null`, `undefined` and
  * `''` leave an attribute off; anything else, `false` included, is set as a
- * string. Note:
+ * string.
+ *
+ * `ariaChecked`, `ariaDisabled`, `ariaExpanded`, `ariaBusy` and
+ * `ariaCurrent` also take a boolean attribute, like other Lit booleans:
+ * `<ia-button ?ariaExpanded=${this.open}>`. On sets "true" on the inner
+ * button and off sets nothing. A string property that's set wins over its
+ * boolean attribute. Note:
  * - A `role` or `aria-*` *attribute* written on `<ia-button>` stays on the
  *   host, as before, and these properties don't read it back: with
  *   `<ia-button aria-disabled="true">`, `ariaDisabled` is `null`.
@@ -115,6 +121,25 @@ export class IAButton extends LitElement {
 
   @property({ attribute: false }) ariaCurrent: string | null = null;
 
+  /*
+   * Boolean attributes for the ARIA states, so a template can write
+   * `?ariaExpanded=${this.open}` (HTML lowercases it to `ariaexpanded`).
+   */
+  @property({ type: Boolean, attribute: 'ariachecked' })
+  private ariaCheckedAttr = false;
+
+  @property({ type: Boolean, attribute: 'ariadisabled' })
+  private ariaDisabledAttr = false;
+
+  @property({ type: Boolean, attribute: 'ariaexpanded' })
+  private ariaExpandedAttr = false;
+
+  @property({ type: Boolean, attribute: 'ariabusy' })
+  private ariaBusyAttr = false;
+
+  @property({ type: Boolean, attribute: 'ariacurrent' })
+  private ariaCurrentAttr = false;
+
   /* The inner button's accessible description, e.g. "List full" */
   @property({ type: String }) description: string = '';
 
@@ -152,12 +177,24 @@ export class IAButton extends LitElement {
     const button = this.shadowRoot?.querySelector('button');
     if (!button) return;
 
+    const booleanAttrs: Partial<
+      Record<(typeof INNER_BUTTON_ARIA)[number][0], boolean>
+    > = {
+      ariaChecked: this.ariaCheckedAttr,
+      ariaDisabled: this.ariaDisabledAttr,
+      ariaExpanded: this.ariaExpandedAttr,
+      ariaBusy: this.ariaBusyAttr,
+      ariaCurrent: this.ariaCurrentAttr,
+    };
+
     for (const [prop, attr] of INNER_BUTTON_ARIA) {
       const value: unknown = this[prop];
-      if (value === null || value === undefined || value === '') {
-        button.removeAttribute(attr);
-      } else {
+      if (value !== null && value !== undefined && value !== '') {
         button.setAttribute(attr, String(value));
+      } else if (booleanAttrs[prop]) {
+        button.setAttribute(attr, 'true');
+      } else {
+        button.removeAttribute(attr);
       }
     }
   }
