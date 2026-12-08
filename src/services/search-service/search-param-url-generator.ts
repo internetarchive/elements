@@ -1,4 +1,4 @@
-import {
+import type {
   AggregateSearchParams,
   FilterMap,
   SearchParams,

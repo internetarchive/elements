@@ -1,12 +1,14 @@
-import { CSSResultGroup, LitElement, PropertyValues, css, html } from 'lit';
+import type { CSSResultGroup, PropertyValues } from 'lit';
+import { LitElement, css, html } from 'lit';
 import { property, queryAll, state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 
 import { defaultTopNavConfig } from './data/menus';
 import { formatUrl } from './lib/helpers';
 import './ia-topnav-media-button';
-import { MediaButton } from './ia-topnav-media-button';
-import { IATopNavConfig, TOPNAV_MOBILE_BREAKPOINT } from './models';
+import type { MediaButton } from './ia-topnav-media-button';
+import type { IATopNavConfig } from './models';
+import { TOPNAV_MOBILE_BREAKPOINT } from './models';
 import themeStyles from '@src/themes/theme-styles';
 import { localized, msg } from '@lit/localize';
 

@@ -1,12 +1,5 @@
-import {
-  html,
-  css,
-  LitElement,
-  nothing,
-  CSSResultGroup,
-  PropertyValues,
-  TemplateResult,
-} from 'lit';
+import type { CSSResultGroup, PropertyValues, TemplateResult } from 'lit';
+import { html, css, LitElement, nothing } from 'lit';
 import {
   property,
   state,
@@ -25,13 +18,12 @@ import type { RecaptchaManagerInterface } from '@src/services/recaptcha-manager/
 import type { RecaptchaWidgetInterface } from '@src/services/recaptcha-manager/recaptcha-widget';
 
 import type { FeatureFeedbackServiceInterface } from './feature-feedback-service';
+import type { SurveyError, SurveySubmissionState } from './models';
 import {
   canBeDisabled,
   canBeNumbered,
   canBeValidated,
   hasSurveyResponse,
-  SurveyError,
-  SurveySubmissionState,
 } from './models';
 import { timedPromise } from './utils/timed-promise';
 

@@ -2,7 +2,7 @@ import { fixture } from '@open-wc/testing-helpers';
 import { html } from 'lit';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import { IAItemNavSharePanel } from './ia-itemnav-share-panel';
+import type { IAItemNavSharePanel } from './ia-itemnav-share-panel';
 import './ia-itemnav-share-panel';
 
 /** Reaches the private copy handler for the edge-case paths. */

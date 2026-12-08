@@ -1,13 +1,5 @@
-import {
-  html,
-  LitElement,
-  TemplateResult,
-  CSSResultGroup,
-  css,
-  nothing,
-  PropertyValues,
-  render,
-} from 'lit';
+import type { TemplateResult, CSSResultGroup, PropertyValues } from 'lit';
+import { html, LitElement, css, nothing, render } from 'lit';
 import { property } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import themeStyles from '@src/themes/theme-styles';

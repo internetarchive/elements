@@ -1,9 +1,8 @@
 import { Memoize } from 'typescript-memoize';
+import type { Byte, Duration } from '../../field-parsers/field-parsers';
 import {
   BooleanParser,
-  Byte,
   ByteParser,
-  Duration,
   DurationParser,
   NumberParser,
 } from '../../field-parsers/field-parsers';

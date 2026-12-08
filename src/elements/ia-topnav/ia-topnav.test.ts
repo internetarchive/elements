@@ -8,8 +8,8 @@ import { html } from 'lit';
 
 import './ia-topnav';
 import { IATopNav } from './ia-topnav';
-import { SignedOutDropdown } from './ia-topnav-signed-out-dropdown';
-import UserMenu from './ia-topnav-user-menu';
+import type { SignedOutDropdown } from './ia-topnav-signed-out-dropdown';
+import type UserMenu from './ia-topnav-user-menu';
 import { defaultTopNavConfig } from './data/menus';
 
 import { afterEach, describe, expect, test, vi } from 'vitest';

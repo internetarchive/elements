@@ -1,18 +1,12 @@
-import {
-  html,
-  css,
-  LitElement,
-  nothing,
-  HTMLTemplateResult,
-  CSSResultGroup,
-} from 'lit';
+import type { HTMLTemplateResult, CSSResultGroup } from 'lit';
+import { html, css, LitElement, nothing } from 'lit';
 import { property, query, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { customElement } from '@src/utils/custom-element';
 import { localized, msg, str } from '@lit/localize';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 
-import { Review } from '@internetarchive/metadata-service';
+import type { Review } from '@internetarchive/metadata-service';
 
 import type { ReviewServiceInterface } from './models';
 import { createLegacyReviewService } from './legacy-review-service';

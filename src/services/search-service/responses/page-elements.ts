@@ -1,7 +1,7 @@
 import { Review } from '../../item-metadata/item-metadata';
-import { Aggregation } from '../models/aggregation';
+import type { Aggregation } from '../models/aggregation';
 import { Memoize } from 'typescript-memoize';
-import { CollectionExtraInfo } from './collection-extra-info';
+import type { CollectionExtraInfo } from './collection-extra-info';
 
 /**
  * The structure of the response body `hits` object returned from the PPS endpoint.

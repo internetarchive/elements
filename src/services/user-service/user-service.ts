@@ -1,6 +1,6 @@
 import { getCookie } from 'typescript-cookie';
 import type { Result } from '../result-type/result-type';
-import { UserResponse, UserServiceResponse } from './models/response';
+import type { UserResponse, UserServiceResponse } from './models/response';
 import { User } from './models/user';
 import type { UserInterface } from './models/user';
 import { UserServiceError, UserServiceErrorType } from './user-service-error';
