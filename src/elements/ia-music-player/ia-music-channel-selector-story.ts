@@ -18,7 +18,7 @@ const styleInputSettings: StyleInputSettings[] = [
     inputType: 'color',
   },
   {
-    label: 'Hover background',
+    label: 'Hover background (radio style only)',
     cssVariable: '--channel-selector-hover-bg-color',
     defaultValue: '#ffffff',
     inputType: 'color',
