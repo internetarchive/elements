@@ -1,7 +1,15 @@
-import type { TemplateResult, CSSResultGroup, PropertyValues } from 'lit';
-import { html, LitElement, css, nothing } from 'lit';
-import { msg } from '@lit/localize';
-import { property, customElement, query } from 'lit/decorators.js';
+import {
+  html,
+  LitElement,
+  TemplateResult,
+  CSSResultGroup,
+  css,
+  nothing,
+  PropertyValues,
+} from 'lit';
+import { localized, msg } from '@lit/localize';
+import { property, query } from 'lit/decorators.js';
+import { customElement } from '@src/utils/custom-element';
 
 import themeStyles from '@src/themes/theme-styles';
 
@@ -10,6 +18,7 @@ import type { LoadingStatus } from '@src/elements/ia-status-indicator/ia-status-
 
 import '@src/elements/ia-status-indicator/ia-status-indicator';
 import '@src/elements/ia-otp-input/ia-otp-input';
+import '@src/elements/ia-button/ia-button';
 
 /**
  * Custom events fired by the component
@@ -23,6 +32,7 @@ const Events = {
  * Form for entering OTP codes, including success/loading/error states and a request new code button
  */
 @customElement('ia-otp-form')
+@localized()
 export class IAOTPForm extends LitElement {
   /* The state of the validation process */
   @property({ type: String })
@@ -87,15 +97,16 @@ export class IAOTPForm extends LitElement {
           >${msg('Emailing...')}</span
         >`
       : html`
-          <button
-            class="new-code-btn link"
+          <ia-button
+            mode="link"
+            class="new-code-btn"
             part="new-code-button"
             .disabled=${this.validationStatus === 'loading' ||
             this.validationStatus === 'success'}
             @click=${this.handleNewCodeRequested}
           >
             ${msg('Email me another code')}
-          </button>
+          </ia-button>
         `;
   }
 
@@ -144,26 +155,6 @@ export class IAOTPForm extends LitElement {
           font-size: var(--font-size-standard--);
           color: var(--color-danger--);
           margin-bottom: -10px;
-        }
-
-        .new-code-btn {
-          font-family: inherit;
-          font-size: var(--font-size-standard--);
-          display: block;
-          width: fit-content;
-          margin-top: 10px;
-          border: 0;
-          padding: 0;
-          appearance: none;
-          background: none;
-          color: var(--link-color--);
-          text-decoration: none;
-          cursor: pointer;
-        }
-
-        .new-code-btn:hover,
-        .new-code-btn:focus {
-          text-decoration: underline;
         }
 
         .new-code-msg {

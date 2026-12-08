@@ -1,5 +1,6 @@
 import { css, html, LitElement, type CSSResultGroup } from 'lit';
-import { customElement, state, query } from 'lit/decorators.js';
+import { state, query } from 'lit/decorators.js';
+import { customElement } from '@src/utils/custom-element';
 import { map } from 'lit/directives/map.js';
 import type { StyleInputSettings } from '@demo/story-components/story-styles-settings';
 import type { SearchRequestedDetail } from './models';
@@ -27,6 +28,14 @@ const styleInputSettings: StyleInputSettings[] = [
     cssVariable: '--ia-theme-padding-sm',
     defaultValue: '5px',
     inputType: 'text',
+  },
+  {
+    label: 'Dropdown z-index',
+    cssVariable: '--dropdown-z-index',
+    defaultValue: 2,
+    inputType: 'number',
+    min: 0,
+    step: 1,
   },
 ];
 

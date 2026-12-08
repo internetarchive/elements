@@ -1,7 +1,8 @@
 import { css, html, LitElement, type CSSResultGroup } from 'lit';
-import { customElement, state, query } from 'lit/decorators.js';
-import type { StyleInputSettings } from '@demo/story-components/story-styles-settings';
-import type {
+import { state, query } from 'lit/decorators.js';
+import { customElement } from '@src/utils/custom-element';
+import { StyleInputSettings } from '@demo/story-components/story-styles-settings';
+import {
   IAComboBoxBehavior,
   IAComboBoxFilterOption,
   IAComboBoxFilterPreset,
@@ -39,6 +40,16 @@ const styleInputSettings: StyleInputSettings[] = [
     cssVariable: '--combo-box-list-max-height',
     defaultValue: '250px',
     inputType: 'text',
+  },
+  {
+    label: 'Dropdown fade duration',
+    cssVariable: '--combo-box-list-fade-duration',
+    defaultValue: 125,
+    inputType: 'range',
+    min: 0,
+    max: 1000,
+    step: 25,
+    unit: 'ms',
   },
 ];
 
