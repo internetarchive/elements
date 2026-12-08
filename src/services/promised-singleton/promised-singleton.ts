@@ -1,4 +1,14 @@
 /**
+ * The public surface of a PromisedSingleton. Types that consumers may build
+ * their own values for use this, so a singleton from another copy of the class
+ * is accepted.
+ */
+export interface PromisedSingletonInterface<T> {
+  get(): Promise<T>;
+  reset(): void;
+}
+
+/**
  * The PromisedSingleton is a generic wrapper for an asynchronous object that you only
  * want one instance of (a singleton).
  *
@@ -19,7 +29,7 @@
  * @class PromisedSingleton
  * @template T
  */
-export class PromisedSingleton<T> {
+export class PromisedSingleton<T> implements PromisedSingletonInterface<T> {
   /**
    * Request the singleton
    *

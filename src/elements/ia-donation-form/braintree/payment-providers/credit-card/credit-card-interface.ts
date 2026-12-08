@@ -1,5 +1,5 @@
 import type * as braintree from 'braintree-web';
-import type { PromisedSingleton } from '@internetarchive/promised-singleton';
+import type { PromisedSingletonInterface } from '@src/services/promised-singleton/promised-singleton';
 import type { Unsubscribe } from 'nanoevents';
 
 import type { HostedFieldName } from './hosted-field-container';
@@ -10,7 +10,7 @@ export interface CreditCardHandlerEvents {
 }
 
 export interface CreditCardHandlerInterface {
-  instance: PromisedSingleton<braintree.HostedFields | undefined>;
+  instance: PromisedSingletonInterface<braintree.HostedFields | undefined>;
   tokenizeHostedFields(): Promise<
     braintree.HostedFieldsTokenizePayload | undefined
   >;
