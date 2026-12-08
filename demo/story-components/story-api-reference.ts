@@ -138,7 +138,10 @@ export class StoryApiReference extends LitElement {
   }
 
   private oneLine(text: string): string {
-    return text.replace(/\s+/g, ' ').trim();
+    return text
+      .replace(/\s+/g, ' ')
+      .replace(/^\|\s*/, '')
+      .trim();
   }
 
   private code(text: string): TemplateResult {

@@ -25,6 +25,7 @@ describe('StoryApiReference', () => {
     );
     expect(cells).to.include('mode');
     expect(cells).to.not.include('shadowRootOptions');
+    expect(cells.some((c) => c?.startsWith('|'))).to.equal(false);
   });
 
   test('says so when the element has no manifest entry', async () => {
