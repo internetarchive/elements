@@ -4,6 +4,7 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "noEmitOnError": true,
+    "skipLibCheck": true,
     "lib": [
       "es2021",
       "dom",

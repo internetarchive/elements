@@ -1,21 +1,17 @@
-import type { CSSResultGroup } from 'lit';
-import { css, html, LitElement, nothing } from 'lit';
-import { state } from 'lit/decorators.js';
+import { html, LitElement, nothing } from 'lit';
+import { query, state } from 'lit/decorators.js';
 import { localized } from '@lit/localize';
 import { customElement } from '@src/utils/custom-element';
 
-/* BookReader expects jQuery as a global. */
+/* BookReader reads jQuery from the global scope, so load it first. */
 import '@internetarchive/bookreader/BookReader/jquery-3.js';
-import '@internetarchive/bookreader';
+import { BookReader } from '@internetarchive/bookreader';
+import '@internetarchive/bookreader/BookReader/BookReader.css';
 import '@demo/story-template';
 import './ia-music-photo-viewer';
-import type { BookManifest, BookReaderConstructor } from './interfaces-types';
+import type { IAMusicPhotoViewer } from './ia-music-photo-viewer';
+import type { BookManifest } from './interfaces-types';
 import { generateBookReaderManifest } from './bookreader-utils';
-
-/** Importing BookReader registers its class on `window.BookReader`. */
-const BookReaderClass = (
-  window as unknown as { BookReader: BookReaderConstructor }
-).BookReader;
 
 /** An item with cover art and photos, from the Grateful Dead collection. */
 const ITEM_ID = 'gd73-06-10.sbd.hollister.174.sbeok.shnf';
@@ -26,6 +22,15 @@ const ITEM_IMAGES = [
   'RFKJune73extras/Covers/GD6-10-73backtyedie.jpg',
 ];
 
+/**
+ * BookReader adds a modal-manager to the page that stays after the story
+ * goes. It paints while closed on this demo page, so it stays hidden until it
+ * opens. The rule lives in the document head so it outlasts the story.
+ */
+const pageStyle = document.createElement('style');
+pageStyle.textContent = `modal-manager[mode='closed'] { display: none; }`;
+document.head.append(pageStyle);
+
 @customElement('ia-music-photo-viewer-story')
 @localized()
 export class IAMusicPhotoViewerStory extends LitElement {
@@ -35,9 +40,22 @@ export class IAMusicPhotoViewerStory extends LitElement {
 
   @state() private loadError = '';
 
-  connectedCallback(): void {
-    super.connectedCallback();
-    this.loadManifest();
+  /**
+   * BookReader finds its mount point with a document-level query, so the
+   * story renders into the document instead of a shadow root.
+   */
+  protected createRenderRoot(): HTMLElement {
+    return this;
+  }
+
+  @query('#liner-notes-viewer') private viewer!: IAMusicPhotoViewer;
+
+  firstUpdated(): void {
+    this.viewer.lightDomHook = this.viewer;
+    /* BookReader only starts when the listener opens the photos. */
+    this.viewer.addEventListener('click', () => {
+      if (!this.manifest) this.loadManifest();
+    });
   }
 
   private async loadManifest(): Promise<void> {
@@ -54,6 +72,15 @@ export class IAMusicPhotoViewerStory extends LitElement {
 
   render() {
     return html`
+      <style>
+        ia-music-photo-viewer-story .demo-box {
+          width: 480px;
+          height: 480px;
+        }
+        ia-music-photo-viewer-story ia-music-photo-viewer .BookReader {
+          height: 480px;
+        }
+      </style>
       <story-template
         elementTag="ia-music-photo-viewer"
         elementClassName="IAMusicPhotoViewer"
@@ -62,17 +89,19 @@ export class IAMusicPhotoViewerStory extends LitElement {
       >
         <div slot="demo">
           <p>
-            Photos from <code>${ITEM_ID}</code>. Click the cover to open them in
-            BookReader.
+            Photos from <code>${ITEM_ID}</code>. Click the cover to open the
+            photos in BookReader.
           </p>
           ${this.loadError ? html`<p>${this.loadError}</p>` : nothing}
           <div class="demo-box">
             <ia-music-photo-viewer
+              id="liner-notes-viewer"
               .itemIdentifier=${ITEM_ID}
               .linerNotesManifest=${this.manifest}
-              .bookReaderConstructor=${BookReaderClass}
+              .bookReaderConstructor=${BookReader}
             ></ia-music-photo-viewer>
           </div>
+
           <p>
             No cover image. The placeholder's gradient is picked from the item
             identifier.
@@ -123,16 +152,7 @@ export class IAMusicPhotoViewerStory extends LitElement {
     return `<ia-music-photo-viewer
   .itemIdentifier=\${this.identifier}
   .linerNotesManifest=\${this.manifest}
-  .bookReaderConstructor=\${window.BookReader}
+  .bookReaderConstructor=\${BookReader}
 ></ia-music-photo-viewer>`;
-  }
-
-  static get styles(): CSSResultGroup {
-    return css`
-      .demo-box {
-        width: 300px;
-        height: 300px;
-      }
-    `;
   }
 }

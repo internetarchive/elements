@@ -1,10 +1,6 @@
 import { downloadUrl } from '@src/utils/download-url/download-url';
-import type {
-  BookManifest,
-  BookReader,
-  BookReaderConstructor,
-  BRImageInfo,
-} from './interfaces-types';
+import type { BookReader } from '@internetarchive/bookreader';
+import type { BookManifest, BRImageInfo } from './interfaces-types';
 
 function bookreaderDefaultOptions(): object {
   return {
@@ -38,7 +34,7 @@ function bookreaderDefaultOptions(): object {
  */
 export function loadBookReader(
   linerNotesManifest: BookManifest,
-  BookReaderClass: BookReaderConstructor | undefined,
+  BookReaderClass: typeof BookReader | undefined,
 ): BookReader {
   if (!BookReaderClass) {
     throw new Error(

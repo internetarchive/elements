@@ -6,10 +6,9 @@ import { customElement } from '@src/utils/custom-element';
 import { downloadUrl } from '@src/utils/download-url/download-url';
 import closeCircleIcon from '@src/icons/close-circle';
 
+import type { BookReader } from '@internetarchive/bookreader';
 import type {
   BookManifest,
-  BookReader,
-  BookReaderConstructor,
   BRImageInfo,
   IaItemMetadata,
 } from './interfaces-types';
@@ -41,7 +40,7 @@ export class IAMusicPhotoViewer extends LitElement {
    * imports BookReader and passes the class in.
    */
   @property({ attribute: false })
-  bookReaderConstructor?: BookReaderConstructor;
+  bookReaderConstructor?: typeof BookReader;
 
   @property({ type: Boolean, reflect: true }) fullscreenActive: boolean = false;
 

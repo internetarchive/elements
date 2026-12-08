@@ -1,6 +1,6 @@
-import type { BookReader } from '../interfaces-types';
+import type { BookReader } from '@internetarchive/bookreader';
 
-export class BookReaderClass implements BookReader {
+class BookReaderStub {
   init: () => void;
 
   resize: () => void;
@@ -23,3 +23,6 @@ export class BookReaderClass implements BookReader {
       `${index}/${reduce}/${rotate}`;
   }
 }
+
+/** The stub, typed as the real class so it can be passed where one is expected. */
+export const BookReaderClass = BookReaderStub as unknown as typeof BookReader;
