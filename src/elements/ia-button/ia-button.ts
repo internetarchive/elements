@@ -62,6 +62,46 @@ const INNER_BUTTON_ARIA = [
  * With `href`, the wrapping link is the first thing that can take focus, so
  * it takes it instead; the ARIA properties and description stay on the
  * button.
+ *
+ * @summary Button with loading state, link and form support.
+ *
+ * @fires click - Re-dispatched on the host with `detail.formActionsInProgress` set, after a click that came from a parent form control.
+ *
+ * @slot - The button content, shown unless the button is loading.
+ * @slot hidden-button - Where a hidden native button is placed so form submit and reset keep working.
+ *
+ * @csspart button - The inner `<button>` element.
+ *
+ * @cssprop --button-padding - Button padding.
+ * @cssprop --button-width - Button width.
+ * @cssprop --button-height - Button height.
+ * @cssprop --button-border-width - Button border width.
+ * @cssprop --button-border-radius - Button corner radius.
+ * @cssprop --ia-button-transition - Transition applied to the button's colors.
+ * @cssprop --ia-button-custom-text-color - Text color of the custom variant.
+ * @cssprop --ia-button-custom-fill - Background color of the custom variant.
+ * @cssprop --ia-button-custom-border - Border color of the custom variant.
+ * @cssprop --ia-button-custom-active-text-color - Text color of the custom variant while pressed.
+ * @cssprop --ia-button-custom-active-fill - Background color of the custom variant while pressed.
+ * @cssprop --ia-button-custom-active-border - Border color of the custom variant while pressed.
+ * @cssprop --primary-cta-fill - Primary button background color.
+ * @cssprop --primary-cta-border - Primary button border color.
+ * @cssprop --primary-cta-text-color - Primary button text color.
+ * @cssprop --secondary-cta-fill - Secondary button background color.
+ * @cssprop --secondary-cta-border - Secondary button border color.
+ * @cssprop --secondary-cta-text-color - Secondary button text color.
+ * @cssprop --danger-cta-fill - Danger button background color.
+ * @cssprop --danger-cta-border - Danger button border color.
+ * @cssprop --danger-cta-text-color - Danger button text color.
+ * @cssprop --warning-cta-fill - Warning button background color.
+ * @cssprop --warning-cta-border - Warning button border color.
+ * @cssprop --warning-cta-text-color - Warning button text color.
+ * @cssprop --disabled-cta-fill - Disabled button background color.
+ * @cssprop --disabled-cta-border - Disabled button border color.
+ * @cssprop --disabled-cta-text-color - Disabled button text color.
+ * @cssprop --base-font-family - Font family.
+ * @cssprop --font-size-standard - Font size.
+ * @cssprop --link-color - Color of the link variant.
  */
 @customElement('ia-button')
 export class IAButton extends LitElement {

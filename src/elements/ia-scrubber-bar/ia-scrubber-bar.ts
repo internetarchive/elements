@@ -54,6 +54,25 @@ interface SurroundingMarkers {
 /**
  * A range slider styled as a playback scrubber, with optional section markers
  * laid over the track.
+ *
+ * @summary A range slider styled as a playback scrubber.
+ *
+ * @fires valuechange - The slider value changed. `detail.value` is the new value.
+ * @fires userInteractionStarted - The user started dragging or pressing keys on the slider.
+ * @fires userInteractionEnded - The user finished interacting with the slider.
+ *
+ * @cssprop --ia-theme-scrubber-bar-height - Height of the whole bar. Defaults to 20px.
+ * @cssprop --ia-theme-scrubber-marker-inset - Horizontal inset of the section markers. Defaults to 10px.
+ * @cssprop --ia-theme-scrubber-track-height - Height of the track. Defaults to 10px.
+ * @cssprop --ia-theme-scrubber-track-color - Track color.
+ * @cssprop --ia-theme-scrubber-track-fill-color - Color of the played part of the track.
+ * @cssprop --ia-theme-scrubber-track-border - Track border.
+ * @cssprop --ia-theme-scrubber-track-border-radius - Track corner radius.
+ * @cssprop --ia-theme-scrubber-thumb-color - Thumb color. Defaults to white.
+ * @cssprop --ia-theme-scrubber-thumb-diameter - Thumb diameter.
+ * @cssprop --ia-theme-scrubber-thumb-border - Thumb border.
+ * @cssprop --ia-theme-scrubber-thumb-border-radius - Thumb corner radius.
+ * @cssprop --ia-theme-scrubber-thumb-top-margin - Vertical offset of the thumb.
  */
 @customElement('ia-scrubber-bar')
 @localized()

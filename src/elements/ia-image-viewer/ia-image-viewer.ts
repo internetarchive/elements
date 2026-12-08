@@ -27,6 +27,8 @@ type SlideImageEvent = CustomEvent<{ image: ImageViewerImage }>;
 /**
  * A swipeable image carousel.
  *
+ * @summary Swipeable image carousel with previous and next buttons.
+ *
  * Shows one image at a time from a list, with previous/next buttons, a
  * counter, keyboard arrows, horizontal wheel scrolling and touch swipes.
  * Clicking an image opens it in a new tab.
@@ -41,6 +43,9 @@ type SlideImageEvent = CustomEvent<{ image: ImageViewerImage }>;
  *   Fires once per image until it loads successfully or the set changes.
  * @fires imageActivated - An image was clicked. Cancelable: preventing it
  *   stops the default of opening the image in a new tab.
+ *
+ * @cssprop --image-viewer-slide-duration - Duration of the slide animation between images.
+ * @cssprop --image-viewer-glow-color - Color of the glow around the image.
  */
 @customElement('ia-image-viewer')
 @localized()

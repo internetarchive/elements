@@ -81,6 +81,30 @@ const tooltipTextColor = css`var(--histogramDateRangeTooltipTextColor, #FFFFFF)`
 const tooltipFontSize = css`var(--histogramDateRangeTooltipFontSize, 1.1rem)`;
 const tooltipFontFamily = css`var(--histogramDateRangeTooltipFontFamily, sans-serif)`;
 
+/**
+ * A histogram of item counts over time with draggable sliders and date inputs for choosing a date range.
+ *
+ * @summary Histogram with a draggable date range selector.
+ *
+ * @fires histogramDateRangeUpdated - The selected range changed. `detail` has `minDate` and `maxDate`.
+ *
+ * @slot inputs-right-side - Extra content placed to the right of the date inputs.
+ *
+ * @cssprop --histogramDateRangeSliderColor - Slider color.
+ * @cssprop --histogramDateRangeSelectedRangeColor - Fill color of the selected range.
+ * @cssprop --histogramDateRangeBarIncludedFill - Fill color of bars inside the selected range.
+ * @cssprop --histogramDateRangeBarExcludedFill - Fill color of bars outside the selected range.
+ * @cssprop --histogramDateRangeActivityIndicator - Color of the loading activity indicator.
+ * @cssprop --histogramDateRangeInputRowMargin - Margin around the row of date inputs.
+ * @cssprop --histogramDateRangeInputBorder - Border of the date inputs.
+ * @cssprop --histogramDateRangeInputWidth - Width of the date inputs.
+ * @cssprop --histogramDateRangeInputFontSize - Font size of the date inputs.
+ * @cssprop --histogramDateRangeInputFontFamily - Font family of the date inputs.
+ * @cssprop --histogramDateRangeTooltipBackgroundColor - Tooltip background color.
+ * @cssprop --histogramDateRangeTooltipTextColor - Tooltip text color.
+ * @cssprop --histogramDateRangeTooltipFontSize - Tooltip font size.
+ * @cssprop --histogramDateRangeTooltipFontFamily - Tooltip font family.
+ */
 @customElement('ia-histogram-date-range')
 export class IAHistogramDateRange extends LitElement {
   // public reactive properties that can be set via HTML attributes

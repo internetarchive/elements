@@ -4,6 +4,39 @@ import { customElement } from '@src/utils/custom-element';
 
 import closeIcon from './assets/close';
 
+/**
+ * A text input with a button that clears it.
+ *
+ * @summary Text input with a clear button.
+ *
+ * @fires submit - Enter was pressed. `detail` is the input value.
+ * @fires clear - The clear button was clicked. `detail` is the value before clearing.
+ * @fires input - The value changed, including when the clear button empties it.
+ *
+ * @slot icon - An icon shown inside the input.
+ *
+ * @cssprop --input-height - Input height. The clear button takes the same size by default.
+ * @cssprop --input-padding - Input padding. Defaults to `0 1rem`.
+ * @cssprop --input-border-width - Input border width.
+ * @cssprop --input-border-style - Input border style.
+ * @cssprop --input-border-color - Input border color.
+ * @cssprop --input-focused-border-color - Input border color when focused.
+ * @cssprop --input-border-radius - Input corner radius.
+ * @cssprop --input-background-color - Input background color.
+ * @cssprop --input-background-image - Input background image.
+ * @cssprop --input-color - Input text color.
+ * @cssprop --input-font-size - Input font size.
+ * @cssprop --input-line-height - Input line height.
+ * @cssprop --input-box-shadow - Input box shadow.
+ * @cssprop --clear-button-top - Top offset of the clear button.
+ * @cssprop --clear-button-right - Right offset of the clear button.
+ * @cssprop --clear-button-height - Clear button height.
+ * @cssprop --clear-button-width - Clear button width.
+ * @cssprop --clear-button-padding - Clear button padding.
+ * @cssprop --clear-button-border - Clear button border.
+ * @cssprop --clear-button-icon-background - Background of the clear button icon.
+ * @cssprop --clear-button-icon-color - Color of the clear button icon.
+ */
 @customElement('ia-clearable-text-input')
 export class IaClearableTextInput extends LitElement {
   /**

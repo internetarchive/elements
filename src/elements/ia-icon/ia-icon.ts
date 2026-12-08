@@ -29,6 +29,16 @@ function encodeForCssUrl(src: string): string {
  * take on the current color, with --ia-theme-icon-transition available to animate
  * color changes. The rest fall back to a plain image, which --ia-theme-icon-filter
  * can recolor.
+ *
+ * @summary An icon that takes on the surrounding text color.
+ *
+ * @csspart icon - The element that draws the icon (a masked element, or the fallback image).
+ *
+ * @cssprop --ia-theme-icon-color - Icon color. Defaults to the surrounding text color.
+ * @cssprop --ia-theme-icon-width - Icon width and, unless a height is set, its height.
+ * @cssprop --ia-theme-icon-height - Icon height, for non-square icons.
+ * @cssprop --ia-theme-icon-transition - Transition applied to the icon color.
+ * @cssprop --ia-theme-icon-filter - Filter applied to the icon, to recolor the fallback image.
  */
 @customElement('ia-icon')
 export class IAIcon extends LitElement {

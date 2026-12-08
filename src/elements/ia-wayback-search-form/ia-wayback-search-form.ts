@@ -18,6 +18,17 @@ const WAYBACK_SEARCH_DESKTOP_BREAKPOINT = 890;
  * Submitting calls `queryHandler.performQuery` with what was typed, which by
  * default goes to the Wayback Machine's results for it, and fires
  * `waybackSearchSubmitted`.
+ *
+ * @summary Wayback Machine search form.
+ *
+ * @fires waybackSearchSubmitted - A search was submitted. `detail.query` is what was typed.
+ * @fires waybackMachineStatsLinkClicked - The page count link was clicked.
+ * @fires waybackMachineLogoLink - The Wayback Machine logo link was clicked.
+ *
+ * @cssprop --ia-theme-secondary-text-color - Input text color.
+ * @cssprop --ia-theme-secondary-background-color - Input background color.
+ * @cssprop --desktopSearchIconFill - Search icon color at desktop width.
+ * @cssprop --iconFill - Search icon color at mobile width.
  */
 @customElement('ia-wayback-search-form')
 @localized()

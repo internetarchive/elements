@@ -29,6 +29,16 @@ import './ia-review-form';
 
 /**
  * Renders the full IA reviews piece
+ *
+ * @summary Reviews list with a form for adding a review.
+ *
+ * @fires newReviewAdded - The user added a new review.
+ *
+ * @cssprop --ia-text-color - Text color.
+ * @cssprop --container-bg-color - Background color of the reviews container.
+ * @cssprop --container-border-color - Border color of the reviews container.
+ * @cssprop --container-error-color - Color of error messages.
+ * @cssprop --container-link-color - Link color.
  */
 @customElement('ia-reviews')
 @localized()

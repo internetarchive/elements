@@ -23,6 +23,61 @@ export interface OptionInterface {
   id: string;
 }
 
+/**
+ * A button that opens a list of options. The options come from the `options`
+ * property or from a custom list in the `list` slot.
+ *
+ * @summary Button that opens a list of selectable options.
+ *
+ * @fires optionSelected - An option was picked. `detail.option` is the chosen option. Not fired when the selected option is picked again.
+ *
+ * @slot caret-up - Replaces the default up caret.
+ * @slot caret-down - Replaces the default down caret.
+ * @slot list - Replaces the default option list.
+ * @slot dropdown-label - Content for the main button.
+ *
+ * @cssprop --dropdownFontSize - Font size.
+ * @cssprop --dropdownTextColor - Text color.
+ * @cssprop --dropdownTextAlign - Text alignment of the option list.
+ * @cssprop --dropdownWhiteSpace - White-space handling of option text.
+ * @cssprop --dropdownBgColor - Option list background color.
+ * @cssprop --dropdownPadding - Option list padding.
+ * @cssprop --dropdownBorderWidth - Option list border width on all sides.
+ * @cssprop --dropdownBorderTopWidth - Top border width of the option list.
+ * @cssprop --dropdownBorderRightWidth - Right border width of the option list.
+ * @cssprop --dropdownBorderLeftWidth - Left border width of the option list.
+ * @cssprop --dropdownBorderColor - Option list border color.
+ * @cssprop --dropdownBorderRadius - Option list corner radius.
+ * @cssprop --dropdownBorderTopLeftRadius - Top left corner radius of the option list.
+ * @cssprop --dropdownBorderTopRightRadius - Top right corner radius of the option list.
+ * @cssprop --dropdownBorderBottomLeftRadius - Bottom left corner radius of the option list.
+ * @cssprop --dropdownBorderBottomRightRadius - Bottom right corner radius of the option list.
+ * @cssprop --dropdownListPosition - CSS position of the option list.
+ * @cssprop --dropdownListZIndex - Z-index of the option list.
+ * @cssprop --dropdownBackdropZIndex - Z-index of the backdrop behind the open list.
+ * @cssprop --dropdownOffsetTop - Gap between the main button and the option list.
+ * @cssprop --dropdownItemPaddingTop - Top padding of each option.
+ * @cssprop --dropdownItemPaddingRight - Right padding of each option.
+ * @cssprop --dropdownItemPaddingBottom - Bottom padding of each option.
+ * @cssprop --dropdownItemPaddingLeft - Left padding of each option.
+ * @cssprop --dropdownItemButtonPadding - Padding of each option button.
+ * @cssprop --dropdownItemButtonBgColor - Background color of each option button.
+ * @cssprop --dropdownHoverBgColor - Option background color on hover.
+ * @cssprop --dropdownHoverTextColor - Option text color on hover.
+ * @cssprop --dropdownHoverTopBottomBorderColor - Top and bottom border color of an option on hover.
+ * @cssprop --dropdownSelectedBgColor - Background color of the selected option.
+ * @cssprop --dropdownSelectedTextColor - Text color of the selected option.
+ * @cssprop --dropdownMainButtonBgColor - Main button background color.
+ * @cssprop --dropdownMainButtonBorder - Main button border.
+ * @cssprop --dropdownMainButtonBorderRadius - Main button corner radius.
+ * @cssprop --dropdownMainButtonPadding - Main button padding.
+ * @cssprop --dropdownMainButtonFlexDirection - Flex direction of the main button content.
+ * @cssprop --buttonSlotPaddingRight - Space between the label and the caret.
+ * @cssprop --dropdownCaretColor - Caret color.
+ * @cssprop --caretWidth - Caret width.
+ * @cssprop --caretHeight - Caret height.
+ * @cssprop --caretPadding - Caret padding.
+ */
 @customElement('ia-dropdown')
 @localized()
 export class IADropdown extends LitElement {

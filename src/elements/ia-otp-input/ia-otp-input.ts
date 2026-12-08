@@ -24,6 +24,15 @@ const ALPHANUMERIC_REGEX = /^[a-zA-Z0-9]+$/;
  * Renders an input for OTP entry, which combines a series of separate
  * inputs into one, shifting focus as needed and handling paste and backspace
  * events.
+ *
+ * @summary A one-time code input made of separate character boxes.
+ *
+ * @fires codeSubmitted - The code was fully entered. `detail` is the code. Bubbles and is composed.
+ *
+ * @csspart input - Each single-character input.
+ *
+ * @cssprop --primary-text-color - Input text color.
+ * @cssprop --font-size-lg - Input font size, which also sets the input width.
  */
 @customElement('ia-otp-input')
 export class IAOTPInput extends LitElement {

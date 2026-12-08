@@ -27,6 +27,30 @@ import type {
 import { thumbsUp } from './assets/img/thumb-up';
 import { thumbsDown } from './assets/img/thumb-down';
 
+/**
+ * A button that opens a popup asking for feedback on a feature, with a thumbs
+ * up or down vote and an optional comment.
+ *
+ * @summary Feature feedback button and survey popup.
+ *
+ * @cssprop --featureFeedbackBackdropZindex - Z-index of the backdrop behind the popup.
+ * @cssprop --featureFeedbackModalZindex - Z-index of the popup.
+ * @cssprop --featureFeedbackPopupBackgroundColor - Popup background color.
+ * @cssprop --featureFeedbackPopupBlockerColor - Color of the layer that blocks the page behind the popup.
+ * @cssprop --featureFeedbackPopupBorderColor - Popup border color.
+ * @cssprop --featureFeedbackPromptFontSize - Prompt font size.
+ * @cssprop --featureFeedbackPromptFontWeight - Prompt font weight.
+ * @cssprop --featureFeedbackBetaButtonBackground - Beta button background.
+ * @cssprop --featureFeedbackBetaButtonBorderColor - Beta button border color.
+ * @cssprop --featureFeedbackBetaButtonSvgFilter - Filter applied to the beta button icon.
+ * @cssprop --featureFeedbackBetaButtonTextColor - Beta button text color.
+ * @cssprop --featureFeedbackBlueColor - Accent color.
+ * @cssprop --featureFeedbackDarkGrayColor - Dark gray text color.
+ * @cssprop --featureFeedbackCancelButtonColor - Cancel button color.
+ * @cssprop --featureFeedbackSubmitButtonColor - Submit button color.
+ * @cssprop --featureFeedbackCommentButtonFontWeight - Comment button font weight.
+ * @cssprop --ia-theme-link-color - Link color.
+ */
 @customElement('ia-feature-feedback')
 @localized()
 export class IAFeatureFeedback

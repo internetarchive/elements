@@ -48,6 +48,29 @@ import './form-elements/ia-donation-total-amount';
  * contact form and Donate button for the methods that need them. The
  * controller wires it to Braintree, the modals and recaptcha; on its own it
  * renders and emits events.
+ *
+ * @summary Donation form with amount picker, payment buttons and contact form.
+ *
+ * @fires paymentProviderSelected - A payment method was picked.
+ * @fires donationInfoChanged - The donation amount or frequency changed. `detail.donationInfo` has the new value.
+ * @fires paymentFlowStarted - The user started paying. `detail.paymentProvider` is the selected provider.
+ * @fires paymentFlowConfirmed - The payment was confirmed. `detail.paymentProvider` is the selected provider.
+ * @fires paymentFlowCancelled - The user backed out of the payment. `detail.paymentProvider` is the selected provider.
+ * @fires paymentFlowError - The payment failed. `detail.paymentProvider` and `detail.error` describe it.
+ *
+ * @slot paypal-button - Where the PayPal button is rendered.
+ * @slot braintree-hosted-fields - The Braintree hosted credit card fields.
+ * @slot contact-form - The contact form shown for payment methods that need one.
+ * @slot recaptcha - The recaptcha widget, shown above the Donate button.
+ *
+ * @cssprop --ia-donation-form-base-font-size - Base size the form's measurements scale from. Defaults to 10px.
+ * @cssprop --ia-donation-form-donate-button-font-size - Donate button font size.
+ * @cssprop --ia-donation-form-donate-button-height - Donate button height.
+ * @cssprop --ia-donation-form-donate-button-color - Donate button background color.
+ * @cssprop --ia-donation-form-donate-button-text-color - Donate button text color.
+ * @cssprop --ia-donation-form-donate-button-hover-color - Donate button background color on hover.
+ * @cssprop --ia-donation-form-total-amount-top-margin - Space above the total amount.
+ * @cssprop --ia-donation-form-total-amount-bottom-margin - Space below the total amount.
  */
 @customElement('ia-donation-form')
 export class IADonationForm extends LitElement {

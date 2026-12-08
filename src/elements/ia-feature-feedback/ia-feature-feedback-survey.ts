@@ -42,6 +42,15 @@ import './ia-feature-feedback-survey-vote';
 import './ia-feature-feedback-survey-comment';
 import './ia-feature-feedback-survey-extra';
 
+/**
+ * The survey inside the feature feedback popup.
+ *
+ * @summary Feature feedback survey with vote, comment and extra questions.
+ *
+ * @fires submissionStateChanged - The submission state changed. `detail` is the new state.
+ *
+ * @slot - The survey questions.
+ */
 @customElement('ia-feature-feedback-survey')
 @localized()
 export class IAFeatureFeedbackSurvey
