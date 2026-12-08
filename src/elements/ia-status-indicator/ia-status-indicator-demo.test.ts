@@ -51,7 +51,7 @@ function panel(template: Story, tag: string): Story {
 /** Finds a control by its visible label, so markup churn doesn't break these. */
 function byLabel(host: Story, selector: string, label: string): HTMLElement {
   const match = [...(host.shadowRoot?.querySelectorAll(selector) ?? [])].find(
-    (node) => node.textContent?.includes(label),
+    node => node.textContent?.includes(label),
   );
   expect(match, `"${label}" should exist among ${selector}`).to.exist;
   return match as HTMLElement;

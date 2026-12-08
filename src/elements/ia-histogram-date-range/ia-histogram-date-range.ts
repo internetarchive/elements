@@ -876,7 +876,7 @@ export class IAHistogramDateRange extends LitElement {
     const barWidth = xScale - 1;
     let x = this.sliderWidth; // start at the left edge of the histogram
 
-    return this._histData.map((data) => {
+    return this._histData.map(data => {
       const { minSelectedDate, maxSelectedDate } = this;
       const barHeight = data.height;
 

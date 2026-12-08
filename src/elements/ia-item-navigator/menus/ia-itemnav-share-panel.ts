@@ -182,7 +182,7 @@ export class IAItemNavSharePanel extends LitElement {
       ${this.header}
       <div>
         ${this.sharingOptions.map(
-          (option) =>
+          option =>
             html`<a class="share-option" href=${option.url} target="_blank">
               ${option.icon} ${option.name}
             </a>`,

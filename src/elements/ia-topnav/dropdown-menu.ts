@@ -91,7 +91,7 @@ export default class DropdownMenu extends TrackedElement {
 
   private dropdownSection(submenu: IATopNavLink[]): TemplateResult[] {
     return submenu.map(
-      (item) => html`
+      item => html`
         <li>
           ${item.url
             ? this.dropdownLink(item)

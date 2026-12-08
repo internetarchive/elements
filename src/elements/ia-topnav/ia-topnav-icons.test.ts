@@ -72,7 +72,7 @@ describe('ia-topnav icons', () => {
           'ia-topnav-media-button',
         ) ?? [],
       );
-      expect(buttons.map((button) => button.mediatype)).to.deep.equal(menus);
+      expect(buttons.map(button => button.mediatype)).to.deep.equal(menus);
 
       for (const button of buttons) {
         const menuName = button.mediatype;
@@ -231,7 +231,7 @@ describe('ia-topnav icons', () => {
       const link = el.shadowRoot?.querySelector('fieldset a');
       const logo = svgIn(link);
       const fills = Array.from(logo.querySelectorAll('path')).map(
-        (path) => getComputedStyle(path).fill,
+        path => getComputedStyle(path).fill,
       );
 
       expect(link?.getAttribute('aria-label')).to.be.a('string');

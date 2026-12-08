@@ -204,7 +204,7 @@ export class LazyLoaderService implements LazyLoaderServiceInterface {
     script.async = true;
 
     const attributes = options.attributes ?? {};
-    Object.keys(attributes).forEach((key) => {
+    Object.keys(attributes).forEach(key => {
       script.setAttribute(key, attributes[key]);
     });
 

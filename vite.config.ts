@@ -57,9 +57,9 @@ export default defineConfig({
       '/__archive__': {
         target: 'https://archive.org',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/__archive__/, ''),
-        configure: (proxy) =>
-          proxy.on('proxyReq', (proxyReq) => proxyReq.removeHeader('cookie')),
+        rewrite: path => path.replace(/^\/__archive__/, ''),
+        configure: proxy =>
+          proxy.on('proxyReq', proxyReq => proxyReq.removeHeader('cookie')),
       },
     },
   },

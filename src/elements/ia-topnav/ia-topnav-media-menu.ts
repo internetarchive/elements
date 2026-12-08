@@ -183,11 +183,11 @@ export class MediaMenu extends LitElement {
     const update = () => {
       this.hasLanguagePicker = slot
         .assignedElements({ flatten: true })
-        .some((el) => !el.hasAttribute('hidden'));
+        .some(el => !el.hasAttribute('hidden'));
     };
     this.languagePickerObserver?.disconnect();
     this.languagePickerObserver = new MutationObserver(update);
-    slot.assignedElements({ flatten: true }).forEach((el) => {
+    slot.assignedElements({ flatten: true }).forEach(el => {
       this.languagePickerObserver?.observe(el, {
         attributes: true,
         attributeFilter: ['hidden'],

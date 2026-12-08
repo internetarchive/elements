@@ -64,7 +64,7 @@ export class File {
   @Memoize() get size(): Byte | undefined {
     return parseField(
       this.rawValue,
-      (v) => ByteParser.shared.parseValue(v),
+      v => ByteParser.shared.parseValue(v),
       'size',
     );
   }
@@ -76,7 +76,7 @@ export class File {
   @Memoize() get length(): Duration | undefined {
     return parseField(
       this.rawValue,
-      (v) => DurationParser.shared.parseValue(v),
+      v => DurationParser.shared.parseValue(v),
       'length',
     );
   }
@@ -84,7 +84,7 @@ export class File {
   @Memoize() get height(): number | undefined {
     return parseField(
       this.rawValue,
-      (v) => NumberParser.shared.parseValue(v),
+      v => NumberParser.shared.parseValue(v),
       'height',
     );
   }
@@ -92,7 +92,7 @@ export class File {
   @Memoize() get width(): number | undefined {
     return parseField(
       this.rawValue,
-      (v) => NumberParser.shared.parseValue(v),
+      v => NumberParser.shared.parseValue(v),
       'width',
     );
   }
@@ -100,7 +100,7 @@ export class File {
   @Memoize() get track(): number | undefined {
     return parseField(
       this.rawValue,
-      (v) => NumberParser.shared.parseValue(v),
+      v => NumberParser.shared.parseValue(v),
       'track',
     );
   }
@@ -120,7 +120,7 @@ export class File {
   @Memoize() get bitrate(): number | undefined {
     return parseField(
       this.rawValue,
-      (v) => NumberParser.shared.parseValue(v),
+      v => NumberParser.shared.parseValue(v),
       'bitrate',
     );
   }
@@ -128,7 +128,7 @@ export class File {
   @Memoize() get private(): boolean | undefined {
     return parseField(
       this.rawValue,
-      (v) => BooleanParser.shared.parseValue(v),
+      v => BooleanParser.shared.parseValue(v),
       'private',
     );
   }

@@ -69,7 +69,7 @@ export class WaybackSlider extends TrackedElement {
 
   private linkList(links: IATopNavLink[], eventPrefix: string) {
     return links.map(
-      (link) =>
+      link =>
         html`<li>
           <a
             .href=${formatUrl(link.url, this.baseHost)}

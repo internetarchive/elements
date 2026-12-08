@@ -200,7 +200,7 @@ export const metadataSchema: Readonly<Record<string, MetadataFieldSchema>> =
           'publicdate',
           'reviewdate',
           'titleSorter',
-        ].flatMap((key) => [key, `-${key}`]),
+        ].flatMap(key => [key, `-${key}`]),
       ),
     ),
     sound: user('text', false, common(['sound', 'silent'])),
@@ -274,7 +274,7 @@ export function fieldSchema(key: string): MetadataFieldSchema {
   if (Object.prototype.hasOwnProperty.call(metadataSchema, key)) {
     return metadataSchema[key];
   }
-  if (systemKeyPrefixes.some((prefix) => key.startsWith(prefix))) {
+  if (systemKeyPrefixes.some(prefix => key.startsWith(prefix))) {
     return system('text');
   }
   return user('text', true);

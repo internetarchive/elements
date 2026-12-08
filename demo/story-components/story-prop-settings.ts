@@ -106,7 +106,7 @@ export class StoryPropsSettings extends LitElement {
         <td><legend>${settings.label}</legend></td>
         <td>
           ${settings.radioOptions.map(
-            (option) =>
+            option =>
               html`<input
                   type="radio"
                   class="prop-input"
@@ -128,7 +128,7 @@ export class StoryPropsSettings extends LitElement {
   private applyProps() {
     const stringifiedProps: string[] = [];
     const appliedProps: AppliedProps = [];
-    this.propInputs?.forEach((input) => {
+    this.propInputs?.forEach(input => {
       if (
         !input.dataset.prop ||
         !input.value ||
@@ -156,7 +156,7 @@ export class StoryPropsSettings extends LitElement {
       // But leave defaults out of the example — consumers only need to pass
       // what they are actually changing.
       const setting = this.propInputData?.settings.find(
-        (candidate) => candidate.propertyName === propName,
+        candidate => candidate.propertyName === propName,
       );
       if (setting && value === setting.defaultValue) return;
 

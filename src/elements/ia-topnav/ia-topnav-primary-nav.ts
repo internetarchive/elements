@@ -87,7 +87,7 @@ export class PrimaryNav extends TrackedElement {
             ?.querySelector('ia-topnav-media-menu')
             ?.shadowRoot?.querySelectorAll('ia-topnav-media-button') ?? [],
         );
-        const lastMediaButton = mediaButtons.filter((element) => {
+        const lastMediaButton = mediaButtons.filter(element => {
           return element.shadowRoot
             ?.querySelector('a')
             ?.classList.contains('images');

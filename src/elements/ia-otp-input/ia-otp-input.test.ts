@@ -516,7 +516,7 @@ describe('IA OTP Input', () => {
     const eventPromise = oneEvent(el, 'codeSubmitted');
 
     const inputs = el.shadowRoot?.querySelectorAll('input');
-    inputs?.forEach((input) => {
+    inputs?.forEach(input => {
       input.dispatchEvent(new InputEvent('beforeinput', { data: '0' }));
     });
 
@@ -532,7 +532,7 @@ describe('IA OTP Input', () => {
     el.addEventListener('codeSubmitted', submitFn);
 
     const inputs = el.shadowRoot?.querySelectorAll('input');
-    inputs?.forEach((input) => {
+    inputs?.forEach(input => {
       if (!input.id.includes('3')) {
         input.value = '0';
         input.dispatchEvent(new InputEvent('beforeinput', { data: '0' }));
@@ -545,7 +545,7 @@ describe('IA OTP Input', () => {
   test('supports clearing all inputs via prefill value property', async () => {
     const el = await fixture<IAOTPInput>(html`<ia-otp-input></ia-otp-input>`);
     const inputs = el.shadowRoot?.querySelectorAll('input');
-    inputs?.forEach((input) => {
+    inputs?.forEach(input => {
       input.value = '1';
     });
 
@@ -578,7 +578,7 @@ describe('IA OTP Input', () => {
   test('returns focus to first character if inputs cleared', async () => {
     const el = await fixture<IAOTPInput>(html`<ia-otp-input></ia-otp-input>`);
     const inputs = el.shadowRoot?.querySelectorAll('input');
-    inputs?.forEach((input) => {
+    inputs?.forEach(input => {
       input.value = '1';
     });
 

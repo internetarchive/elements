@@ -294,8 +294,8 @@ export class IADonationFormController extends LitElement {
       const stripBrackets = amountOptionsParam.slice(1, -1);
       amountOptions = stripBrackets
         .split(',')
-        .map((value) => parseFloat(value))
-        .filter((value) => !isNaN(value));
+        .map(value => parseFloat(value))
+        .filter(value => !isNaN(value));
     }
 
     let coverFees = this.donationInfo.coverFees;

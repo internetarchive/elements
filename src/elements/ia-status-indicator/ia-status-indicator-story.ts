@@ -123,13 +123,13 @@ function luminance(color: string): number | undefined {
     hex.length === 3
       ? hex
           .split('')
-          .map((c) => c + c)
+          .map(c => c + c)
           .join('')
       : hex;
   if (!/^[0-9a-f]{6}$/i.test(full)) return undefined;
 
   const [r, g, b] = [0, 2, 4].map(
-    (i) => parseInt(full.slice(i, i + 2), 16) / 255,
+    i => parseInt(full.slice(i, i + 2), 16) / 255,
   );
   return 0.299 * r + 0.587 * g + 0.114 * b;
 }

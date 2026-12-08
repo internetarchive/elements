@@ -8,7 +8,7 @@ describe('DefaultMetadataBackend', () => {
   it('can fetch metadata', async () => {
     const fetchBackup = window.fetch;
     window.fetch = (): Promise<Response> => {
-      return new Promise((resolve) => {
+      return new Promise(resolve => {
         const response = new Response('{ "foo": "bar" }');
         resolve(response);
       });
@@ -50,7 +50,7 @@ describe('DefaultMetadataBackend', () => {
     const fetchBackup = window.fetch;
     window.fetch = (): Promise<Response> => {
       const response = new Response('boop');
-      return new Promise((resolve) => resolve(response));
+      return new Promise(resolve => resolve(response));
     };
 
     const backend = new DefaultMetadataBackend();
@@ -68,7 +68,7 @@ describe('DefaultMetadataBackend', () => {
     ): Promise<Response> => {
       urlCalled = input.toString();
       const response = new Response('boop');
-      return new Promise((resolve) => resolve(response));
+      return new Promise(resolve => resolve(response));
     };
 
     const backend = new DefaultMetadataBackend({
@@ -88,7 +88,7 @@ describe('DefaultMetadataBackend', () => {
     ): Promise<Response> => {
       urlConfig = init;
       const response = new Response('boop');
-      return new Promise((resolve) => resolve(response));
+      return new Promise(resolve => resolve(response));
     };
 
     const backend = new DefaultMetadataBackend({

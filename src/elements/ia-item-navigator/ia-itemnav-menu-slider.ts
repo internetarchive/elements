@@ -78,7 +78,7 @@ export class IAItemNavMenuSlider extends LitElement {
       this.menuList?.querySelectorAll<IAItemNavMenuButton>(
         'ia-itemnav-menu-button',
       ) ?? [];
-    return [...buttons].find((button) => button.buttonId === menuId);
+    return [...buttons].find(button => button.buttonId === menuId);
   }
 
   /**
@@ -127,7 +127,7 @@ export class IAItemNavMenuSlider extends LitElement {
   }
 
   get selectedMenuDetails(): MenuProviderInterface | undefined {
-    return this.menus.find((menu) => menu.id === this.selectedMenu);
+    return this.menus.find(menu => menu.id === this.selectedMenu);
   }
 
   /* render */
@@ -138,7 +138,7 @@ export class IAItemNavMenuSlider extends LitElement {
 
   get menuItems(): TemplateResult[] {
     return this.menus.map(
-      (menu) => html`
+      menu => html`
         <li>
           <ia-itemnav-menu-button
             .icon=${menu.icon}

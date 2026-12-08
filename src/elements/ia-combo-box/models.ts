@@ -79,7 +79,7 @@ export type IAComboBoxFilterOption =
  * @param keys The list of keys to check
  */
 export function hasAnyOf<T>(map: Map<T, unknown>, keys: T[]): boolean {
-  return keys.some((prop) => map.has(prop));
+  return keys.some(prop => map.has(prop));
 }
 
 /**

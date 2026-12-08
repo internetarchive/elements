@@ -90,7 +90,7 @@ export class MockUserListService implements UserListServiceInterface {
     list: UserList,
   ): Promise<Result<UserList, UserListError>> {
     if (this.delay) {
-      await new Promise((resolve) => setTimeout(resolve, this.delay));
+      await new Promise(resolve => setTimeout(resolve, this.delay));
     }
     return this.saveError ? { error: this.saveError } : { success: list };
   }

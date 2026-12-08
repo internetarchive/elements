@@ -16,5 +16,5 @@ export function parseField<T>(
   parse: (value: FieldParserRawValue) => T | undefined,
   ...keys: string[]
 ): T | undefined {
-  return mapField(raw, (value) => parse(value as FieldParserRawValue), ...keys);
+  return mapField(raw, value => parse(value as FieldParserRawValue), ...keys);
 }

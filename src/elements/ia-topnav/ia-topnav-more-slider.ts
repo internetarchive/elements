@@ -18,7 +18,7 @@ export class MoreSlider extends TrackedElement {
     return html`
       <ul>
         ${this.menuItems.map(
-          (item) =>
+          item =>
             html`<li>
               <a
                 @click=${this.trackClick}
