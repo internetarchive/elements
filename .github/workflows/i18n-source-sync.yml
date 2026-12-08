@@ -1,0 +1,44 @@
+name: Sync source strings to Weblate
+
+# Sends the source strings to archiveorg-i18n (elements/<locale>.xlf) so
+# translators see them in Weblate. Existing translations are kept.
+# Run it by hand with dry_run set to see what it would push.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**/*.ts'
+      - 'lit-localize.json'
+      - 'scripts/sync-source-strings.mts'
+      - 'scripts/source-sync.mts'
+      - 'scripts/merge-xliff-units.mts'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Report what would be pushed, push nothing
+        type: boolean
+        default: true
+
+concurrency:
+  group: i18n-source-sync
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Sync
+        env:
+          I18N_REPO_TOKEN: ${{ secrets.I18N_REPO_TOKEN }}
+          I18N_SYNC_DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+        run: pnpm run i18n:sync
