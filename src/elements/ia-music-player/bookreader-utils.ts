@@ -46,11 +46,7 @@ export function loadBookReader(
     );
   }
 
-  // fetch manifest
-  // debugger;
-
   const brOptions = linerNotesManifest.brOptions;
-  // core BR must be already loaded
   const fullOptions = {
     ...bookreaderDefaultOptions(),
     ...brOptions,

@@ -179,17 +179,6 @@ export class Album {
     return !!fileName.match(/_jp2.(zip|tar)/gi)?.length;
   }
 
-  // tracksEntry(file: File): PlaylistTrack | undefined {
-  //   return this.tracks.find(tr => {
-  //     if (file.original) {
-  //       // segmented track
-  //       return tr.orig === file.original;
-  //     }
-  //     // original audio track
-  //     return tr.orig === file.name;
-  //   });
-  // }
-
   /**
    * Fills sorted track list properties.
    * During `MetadataResponse.files` walk, we identify TrackDetails

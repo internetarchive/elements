@@ -1,5 +1,3 @@
-/* global: BookReader */
-
 import type { TemplateResult, PropertyValues } from 'lit';
 import { LitElement, html, css } from 'lit';
 import { property, query } from 'lit/decorators.js';
