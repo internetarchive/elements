@@ -139,7 +139,9 @@ export class IAStatusIndicator extends LitElement {
     return html`
       <div
         class="layers ${this._canAnimate ? 'animate' : ''}"
-        aria-busy=${this.mode === 'loading' ? 'true' : nothing}
+        aria-busy=${this.usesStates && this.mode === 'loading'
+          ? 'true'
+          : nothing}
       >
         ${LAYER_ORDER.map(mode => this.layerTemplate(mode))}
       </div>
@@ -154,9 +156,7 @@ export class IAStatusIndicator extends LitElement {
    * added to it are announced.
    */
   private get messagesTemplate(): TemplateResult | typeof nothing {
-    if (!this.slowAfter && !this.errorMessage && !this.retryable) {
-      return nothing;
-    }
+    if (!this.usesStates) return nothing;
 
     const isSlow = this.mode === 'loading' && this.slow;
     const isError = this.mode === 'error';
@@ -184,6 +184,11 @@ export class IAStatusIndicator extends LitElement {
           : nothing}
       </div>
     `;
+  }
+
+  /** Whether any of the opt-in slow, error or retry props is in use */
+  private get usesStates(): boolean {
+    return this.slowAfter > 0 || !!this.errorMessage || this.retryable;
   }
 
   private handleRetryClick(): void {
@@ -255,7 +260,12 @@ export class IAStatusIndicator extends LitElement {
   }
 
   willUpdate(changedProps: PropertyValues): void {
-    if (changedProps.has('mode') || changedProps.has('slowAfter')) {
+    // A slowAfter change while the note is showing leaves it alone, so
+    // loadingSlow still fires once per loading entry.
+    if (
+      changedProps.has('mode') ||
+      (changedProps.has('slowAfter') && !this.slow)
+    ) {
       this.syncSlowTimer();
     }
 

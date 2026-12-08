@@ -758,6 +758,10 @@ describe('IA Status Indicator states', () => {
       html`<ia-status-indicator></ia-status-indicator>`,
     );
     const layers = () => el.shadowRoot!.querySelector('.layers')!;
+    expect(layers().hasAttribute('aria-busy')).to.be.false;
+
+    el.slowAfter = 1000;
+    await el.updateComplete;
     expect(layers().getAttribute('aria-busy')).to.equal('true');
     expect(el.hasAttribute('aria-busy')).to.be.false;
 
@@ -768,6 +772,39 @@ describe('IA Status Indicator states', () => {
     el.mode = 'loading';
     await el.updateComplete;
     expect(layers().getAttribute('aria-busy')).to.equal('true');
+  });
+
+  test('aria-busy is set when retryable or errorMessage opt in', async () => {
+    for (const attrs of [{ retryable: true }, { errorMessage: 'Oops' }]) {
+      const el = await fixture<IAStatusIndicator>(
+        html`<ia-status-indicator
+          .retryable=${attrs.retryable ?? false}
+          .errorMessage=${attrs.errorMessage}
+        ></ia-status-indicator>`,
+      );
+      expect(
+        el.shadowRoot!.querySelector('.layers')!.getAttribute('aria-busy'),
+      ).to.equal('true');
+    }
+  });
+
+  test('changing slowAfter while the note shows keeps it and fires once', async () => {
+    vi.useFakeTimers();
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator slow-after="100"></ia-status-indicator>`,
+    );
+    const onSlow = vi.fn();
+    el.addEventListener('loadingSlow', onSlow);
+    vi.advanceTimersByTime(100);
+    await el.updateComplete;
+    expect(el.slow).to.be.true;
+
+    el.slowAfter = 200;
+    await el.updateComplete;
+    vi.advanceTimersByTime(1000);
+    await el.updateComplete;
+    expect(el.slow).to.be.true;
+    expect(onSlow).toHaveBeenCalledTimes(1);
   });
 
   test('the announcer is not inside an aria-busy element', async () => {
