@@ -19,3 +19,5 @@ minimumReleaseAgeExclude:
 # esbuild's postinstall places its platform binary; vite and vitest need it.
 allowBuilds:
   esbuild: true
+  # The analyzer's native lexer falls back to its wasm build without this.
+  rs-module-lexer: false
