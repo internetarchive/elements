@@ -753,19 +753,30 @@ describe('IA Status Indicator states', () => {
     expect(el.mode).to.equal('error');
   });
 
-  test('aria-busy follows loading mode', async () => {
+  test('aria-busy follows loading mode, on the layers and not the host', async () => {
     const el = await fixture<IAStatusIndicator>(
       html`<ia-status-indicator></ia-status-indicator>`,
     );
-    expect(el.getAttribute('aria-busy')).to.equal('true');
+    const layers = () => el.shadowRoot!.querySelector('.layers')!;
+    expect(layers().getAttribute('aria-busy')).to.equal('true');
+    expect(el.hasAttribute('aria-busy')).to.be.false;
 
     el.mode = 'success';
     await el.updateComplete;
-    expect(el.hasAttribute('aria-busy')).to.be.false;
+    expect(layers().hasAttribute('aria-busy')).to.be.false;
 
     el.mode = 'loading';
     await el.updateComplete;
-    expect(el.getAttribute('aria-busy')).to.equal('true');
+    expect(layers().getAttribute('aria-busy')).to.equal('true');
+  });
+
+  test('the announcer is not inside an aria-busy element', async () => {
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator slow-after="100"></ia-status-indicator>`,
+    );
+    const announcer = el.shadowRoot!.querySelector('.announcer')!;
+    expect(announcer.closest('[aria-busy]')).to.equal(null);
+    expect(el.closest('[aria-busy]')).to.equal(null);
   });
 
   test('defaults render no message block', async () => {

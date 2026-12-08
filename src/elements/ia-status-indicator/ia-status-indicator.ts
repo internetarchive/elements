@@ -137,7 +137,10 @@ export class IAStatusIndicator extends LitElement {
     // the middle of, so a layer partway through a fade would snap to its end
     // value. A layer only has content while it's on screen.
     return html`
-      <div class="layers ${this._canAnimate ? 'animate' : ''}">
+      <div
+        class="layers ${this._canAnimate ? 'animate' : ''}"
+        aria-busy=${this.mode === 'loading' ? 'true' : nothing}
+      >
         ${LAYER_ORDER.map(mode => this.layerTemplate(mode))}
       </div>
       ${this.messagesTemplate}
@@ -252,10 +255,6 @@ export class IAStatusIndicator extends LitElement {
   }
 
   willUpdate(changedProps: PropertyValues): void {
-    if (changedProps.has('mode')) {
-      if (this.mode === 'loading') this.setAttribute('aria-busy', 'true');
-      else this.removeAttribute('aria-busy');
-    }
     if (changedProps.has('mode') || changedProps.has('slowAfter')) {
       this.syncSlowTimer();
     }
