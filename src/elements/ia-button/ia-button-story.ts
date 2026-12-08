@@ -74,6 +74,62 @@ const propInputSettings: PropInputSettings<IAButton>[] = [
     inputType: 'radio',
     radioOptions: [true, false],
   },
+  {
+    label: 'Role',
+    propertyName: 'role',
+    defaultValue: '',
+    inputType: 'text',
+    section: 'Accessibility (set on the button or link)',
+  },
+  {
+    label: 'aria-checked',
+    propertyName: 'ariaChecked',
+    defaultValue: '',
+    inputType: 'text',
+    section: 'Accessibility (set on the button or link)',
+  },
+  {
+    label: 'aria-disabled',
+    propertyName: 'ariaDisabled',
+    defaultValue: '',
+    inputType: 'text',
+    section: 'Accessibility (set on the button or link)',
+  },
+  {
+    label: 'aria-haspopup',
+    propertyName: 'ariaHasPopup',
+    defaultValue: '',
+    inputType: 'text',
+    section: 'Accessibility (set on the button or link)',
+  },
+  {
+    label: 'aria-expanded',
+    propertyName: 'ariaExpanded',
+    defaultValue: '',
+    inputType: 'text',
+    section: 'Accessibility (set on the button or link)',
+  },
+  {
+    label: 'aria-busy',
+    propertyName: 'ariaBusy',
+    defaultValue: '',
+    inputType: 'text',
+    section: 'Accessibility (set on the button or link)',
+  },
+  {
+    label: 'aria-current',
+    propertyName: 'ariaCurrent',
+    defaultValue: '',
+    inputType: 'text',
+    section: 'Accessibility (set on the button or link)',
+  },
+  {
+    label: 'Description',
+    propertyName: 'description',
+    defaultValue: '',
+    inputType: 'text',
+    section: 'Accessibility (set on the button or link)',
+  },
 ];
 
 const styleInputSettings: StyleInputSettings[] = [
