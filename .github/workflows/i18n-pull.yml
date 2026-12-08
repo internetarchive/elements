@@ -1,0 +1,51 @@
+name: Pull translations from Weblate
+
+# Opens a PR with the translations from archiveorg-i18n. Run it before a
+# release. Each file goes through the validation gate in
+# scripts/i18n-validate.mts first, and a locale that fails keeps its
+# committed file. The PR body lists what happened to each locale.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: archiveorg-i18n branch, tag or commit
+        default: main
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Pull
+        env:
+          REF: ${{ inputs.ref }}
+        run: node scripts/pull-translations.mts "$REF" --manifest "$RUNNER_TEMP/i18n-manifest.json"
+      - name: Open the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet; then
+            echo "No translation changes."
+            exit 0
+          fi
+          branch="i18n-pull-${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add xliff src/locales
+          git commit -m "Pull translations from archiveorg-i18n"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "Pull translations from archiveorg-i18n" \
+            --body "$(printf 'Pulled by the i18n-pull workflow.\n\n```json\n%s\n```\n' "$(cat "$RUNNER_TEMP/i18n-manifest.json")")"
