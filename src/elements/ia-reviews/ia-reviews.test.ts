@@ -53,7 +53,7 @@ function listedReviewers(el: IAReviews): (string | undefined)[] {
   const reviews = el.shadowRoot?.querySelectorAll(
     '.reviews-list > ia-review',
   ) as NodeListOf<IAReview>;
-  return [...reviews].map((review) => review.review?.reviewer);
+  return [...reviews].map(review => review.review?.reviewer);
 }
 
 /**

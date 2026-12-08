@@ -110,7 +110,7 @@ export class IAStatusIndicator extends LitElement {
     // value. A layer only has content while it's on screen.
     return html`
       <div class="layers ${this._canAnimate ? 'animate' : ''}">
-        ${LAYER_ORDER.map((mode) => this.layerTemplate(mode))}
+        ${LAYER_ORDER.map(mode => this.layerTemplate(mode))}
       </div>
     `;
   }
@@ -191,7 +191,7 @@ export class IAStatusIndicator extends LitElement {
   }
 
   disconnectedCallback(): void {
-    this._fadeTimers.forEach((timer) => clearTimeout(timer));
+    this._fadeTimers.forEach(timer => clearTimeout(timer));
     this._fadeTimers.clear();
     // Nothing reschedules these timers, so leaving the modes set would strand
     // the outgoing layers on reconnect.

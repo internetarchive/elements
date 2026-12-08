@@ -18,7 +18,7 @@ export class DesktopSubnav extends TrackedElement {
     return html`
       <ul>
         ${this.menuItems.map(
-          (link) => html`
+          link => html`
             <li>
               <a
                 class="${(link.key ?? link.title).toLowerCase()}"

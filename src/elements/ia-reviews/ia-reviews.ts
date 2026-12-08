@@ -151,7 +151,7 @@ export class IAReviews extends LitElement {
             </div>`
           : nothing}
         ${this.editableCurrentReviewTemplate}
-        ${this.visibleReviews.map((review) => this.renderReview(review))}
+        ${this.visibleReviews.map(review => this.renderReview(review))}
         ${this.showMoreButtonTemplate}
       </div>
     `;
@@ -292,7 +292,7 @@ export class IAReviews extends LitElement {
     let patronsOwnReview: Review | undefined;
     const filteredReviews: Review[] = [];
 
-    this.reviews.forEach((review) => {
+    this.reviews.forEach(review => {
       if (review.reviewer_itemname !== this.submitterItemname) {
         filteredReviews.push(review);
       } else if (!patronsOwnReview) {

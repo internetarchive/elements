@@ -7,7 +7,7 @@ type LocaleStatusDetail = { status: string; readyLocale?: string };
 let readyLocale: string | undefined;
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('lit-localize-status', (event) => {
+  window.addEventListener('lit-localize-status', event => {
     const detail = (event as CustomEvent<LocaleStatusDetail>).detail;
     if (detail.status === 'ready') readyLocale = detail.readyLocale;
   });

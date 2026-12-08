@@ -105,7 +105,7 @@ export class MediaSubnav extends TrackedElement {
 
   get iconLinks() {
     return this.links.iconLinks.map(
-      (link) => html`
+      link => html`
         <a
           .href="${formatUrl(link.url, this.baseHost)}"
           @click=${this.trackClick}
@@ -120,7 +120,7 @@ export class MediaSubnav extends TrackedElement {
 
   renderLinks(links: IATopNavLink[]) {
     return links.map(
-      (link) => html`
+      link => html`
         <li>
           <a
             .href="${formatUrl(link.url, this.baseHost)}"

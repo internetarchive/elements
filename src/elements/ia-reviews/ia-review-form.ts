@@ -276,7 +276,7 @@ export class IAReviewForm extends LitElement {
         required
       />
       <div class="stars">
-        ${[1, 2, 3, 4, 5].map((num) => this.renderStar(num))}
+        ${[1, 2, 3, 4, 5].map(num => this.renderStar(num))}
         <button
           type="button"
           class="clear-stars-btn"

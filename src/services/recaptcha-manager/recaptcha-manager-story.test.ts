@@ -29,7 +29,7 @@ async function execute(options: { mode?: string; siteKey?: string } = {}) {
     call: root.querySelector('.call')?.textContent,
     output: root.querySelector('.output')?.textContent,
     details: Array.from(root.querySelectorAll('.details li')).map(
-      (li) => li.textContent,
+      li => li.textContent,
     ),
   };
 }

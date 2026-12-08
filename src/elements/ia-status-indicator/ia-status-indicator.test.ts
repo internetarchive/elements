@@ -7,7 +7,7 @@ import './ia-status-indicator';
 
 /** slotchange lands after the initial render, so give it a turn of the loop */
 async function settle(el: IAStatusIndicator): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise(resolve => setTimeout(resolve, 0));
   await el.updateComplete;
 }
 
@@ -138,7 +138,7 @@ describe('IA Status Indicator', () => {
     expect(getComputedStyle(ring).animationName).to.equal('rotate');
   });
 
-  ALL_MEDIATYPES.forEach((mediatype) => {
+  ALL_MEDIATYPES.forEach(mediatype => {
     test(`renders a glyph for the ${mediatype} mediatype`, async () => {
       const el = await fixture<IAStatusIndicator>(
         html`<ia-status-indicator
@@ -424,7 +424,7 @@ describe('IA Status Indicator', () => {
     });
   });
 
-  (['ready', 'loading', 'success', 'error'] as const).forEach((mode) => {
+  (['ready', 'loading', 'success', 'error'] as const).forEach(mode => {
     test(`keeps a square footprint in ${mode} mode`, async () => {
       const el = await fixture<IAStatusIndicator>(
         html`<ia-status-indicator
@@ -445,8 +445,8 @@ describe('IA Status Indicator', () => {
     /** The layers drawing something. The rest sit empty until they're needed. */
     const layers = (el: IAStatusIndicator) =>
       Array.from(el.shadowRoot?.querySelectorAll('.layer') ?? [])
-        .filter((l) => l.childElementCount > 0)
-        .map((l) => ({
+        .filter(l => l.childElementCount > 0)
+        .map(l => ({
           outgoing: l.classList.contains('outgoing'),
           opacity: Number(getComputedStyle(l).opacity),
         }));
@@ -457,7 +457,7 @@ describe('IA Status Indicator', () => {
       );
       await settle(el);
       // the element is allowed to animate only after its first render
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      await new Promise(resolve => setTimeout(resolve, 300));
       return el;
     }
 
@@ -476,7 +476,7 @@ describe('IA Status Indicator', () => {
 
       el.mode = 'success';
       await el.updateComplete;
-      await new Promise((resolve) => setTimeout(resolve, MID_FADE_MS));
+      await new Promise(resolve => setTimeout(resolve, MID_FADE_MS));
 
       const [outgoing, incoming] = layers(el);
       expect(outgoing.outgoing, 'the old mode is still on screen').to.be.true;
@@ -494,7 +494,7 @@ describe('IA Status Indicator', () => {
 
       el.mode = 'success';
       await el.updateComplete;
-      await new Promise((resolve) => setTimeout(resolve, 400));
+      await new Promise(resolve => setTimeout(resolve, 400));
 
       expect(layers(el)).to.eql([{ outgoing: false, opacity: 1 }]);
       expect(
@@ -527,13 +527,13 @@ describe('IA Status Indicator', () => {
 
       el.mode = 'success';
       await el.updateComplete;
-      await new Promise((resolve) => setTimeout(resolve, MID_FADE_MS));
+      await new Promise(resolve => setTimeout(resolve, MID_FADE_MS));
       el.mode = 'loading';
       await el.updateComplete;
 
       // going back mid-fade turns both fades around from where they got to,
       // rather than snapping them to their end values
-      const opacities = layers(el).map((l) => l.opacity);
+      const opacities = layers(el).map(l => l.opacity);
       expect(
         Math.max(...opacities),
         'a layer is still part way through its fade',
@@ -562,14 +562,14 @@ describe('IA Status Indicator', () => {
 
       el.mode = 'success';
       await el.updateComplete;
-      await new Promise((resolve) => setTimeout(resolve, MID_FADE_MS));
+      await new Promise(resolve => setTimeout(resolve, MID_FADE_MS));
       const successLayer = el.shadowRoot?.querySelector('.success-indicator')
         ?.parentElement as HTMLElement;
       const before = Number(getComputedStyle(successLayer).opacity);
 
       el.mode = 'error';
       await el.updateComplete;
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await new Promise(resolve => requestAnimationFrame(resolve));
 
       // the half faded in layer fades back out from where it got to, rather
       // than snapping to nothing
@@ -588,7 +588,7 @@ describe('IA Status Indicator', () => {
       await el.updateComplete;
       el.mode = 'error';
       await el.updateComplete;
-      await new Promise((resolve) => setTimeout(resolve, 400));
+      await new Promise(resolve => setTimeout(resolve, 400));
 
       expect(layers(el)).to.eql([{ outgoing: false, opacity: 1 }]);
       expect(el.shadowRoot?.querySelector('.error-icon')).to.exist;

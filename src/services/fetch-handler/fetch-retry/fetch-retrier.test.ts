@@ -73,8 +73,7 @@ describe('FetchRetrier', () => {
 
     expect(res.status).to.equal(200);
     expect(fetchStub.mock.calls.length).to.equal(2);
-    expect(analytics.events.some((e) => e.action === 'retryingFetch')).to.be
-      .true;
+    expect(analytics.events.some(e => e.action === 'retryingFetch')).to.be.true;
   });
 
   it('retries on 500 and logs retry/failure events', async () => {
@@ -95,9 +94,8 @@ describe('FetchRetrier', () => {
 
     expect(res.status).to.equal(500);
     expect(fetchStub.mock.calls.length).to.equal(3);
-    expect(analytics.events.some((e) => e.action === 'retryingFetch')).to.be
-      .true;
-    expect(analytics.events.some((e) => e.action === 'fetchFailed')).to.be.true;
+    expect(analytics.events.some(e => e.action === 'retryingFetch')).to.be.true;
+    expect(analytics.events.some(e => e.action === 'fetchFailed')).to.be.true;
   });
 
   it('retries on fetch error and eventually succeeds', async () => {
@@ -113,8 +111,7 @@ describe('FetchRetrier', () => {
 
     expect(res.status).to.equal(200);
     expect(fetchStub.mock.calls.length).to.equal(2);
-    expect(analytics.events.some((e) => e.action === 'retryingFetch')).to.be
-      .true;
+    expect(analytics.events.some(e => e.action === 'retryingFetch')).to.be.true;
   });
 
   it('throws and logs when retries are exhausted due to network error', async () => {
@@ -133,7 +130,7 @@ describe('FetchRetrier', () => {
     }
 
     expect(fetchStub.mock.calls.length).to.equal(3);
-    expect(analytics.events.some((e) => e.action === 'fetchFailed')).to.be.true;
+    expect(analytics.events.some(e => e.action === 'fetchFailed')).to.be.true;
   });
 
   it('detects content blocker error and does not retry', async () => {
@@ -154,7 +151,7 @@ describe('FetchRetrier', () => {
     expect(fetchStub.mock.calls.length).to.equal(1);
     expect(
       analytics.events.some(
-        (e) => e.action === 'contentBlockerDetectedNotRetrying',
+        e => e.action === 'contentBlockerDetectedNotRetrying',
       ),
     ).to.be.true;
   });
@@ -193,7 +190,7 @@ describe('FetchRetrier', () => {
     const res = await retrier.fetchRetry('https://foo.org/no-retry-500');
     expect(res.status).to.equal(500);
     expect(fetchStub.mock.calls.length).to.equal(1);
-    expect(analytics.events.some((e) => e.action === 'fetchFailed')).to.be.true;
+    expect(analytics.events.some(e => e.action === 'fetchFailed')).to.be.true;
   });
 
   it('does not retry on error when configuration disables retries', async () => {
@@ -218,6 +215,6 @@ describe('FetchRetrier', () => {
     }
 
     expect(fetchStub.mock.calls.length).to.equal(1);
-    expect(analytics.events.some((e) => e.action === 'fetchFailed')).to.be.true;
+    expect(analytics.events.some(e => e.action === 'fetchFailed')).to.be.true;
   });
 });

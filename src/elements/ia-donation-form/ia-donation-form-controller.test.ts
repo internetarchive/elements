@@ -224,9 +224,9 @@ describe('IADonationFormController', () => {
     await elementUpdated(controller);
 
     const flowEvents = analytics.events.filter(
-      (e) => e.category === 'DonationFlow',
+      e => e.category === 'DonationFlow',
     );
-    expect(flowEvents.map((e) => [e.action, e.label])).to.deep.equal([
+    expect(flowEvents.map(e => [e.action, e.label])).to.deep.equal([
       ['referrer', 'https://archive.org/details/foo'],
       ['origin', 'DonateBanner-Test-Variant'],
     ]);

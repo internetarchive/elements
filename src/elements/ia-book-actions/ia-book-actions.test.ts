@@ -55,7 +55,7 @@ afterEach(async () => {
   vi.useRealTimers();
   document.querySelector('modal-manager')?.remove();
   await Promise.all(
-    testIdentifiers.map((id) => localCache.delete(`${id}-loanTime`)),
+    testIdentifiers.map(id => localCache.delete(`${id}-loanTime`)),
   );
 });
 
@@ -1560,7 +1560,7 @@ describe('Renewal and expiry edge cases', () => {
     await el.updateComplete;
 
     expect(el.primaryActions.length).to.be.greaterThan(0);
-    expect(el.primaryActions.map((a) => a.id)).to.include('browseBook');
+    expect(el.primaryActions.map(a => a.id)).to.include('browseBook');
   });
 
   test('still leaves a rendered action bar untouched when the loan auto-returns', async () => {

@@ -150,7 +150,7 @@ export class IADropdownStory extends LitElement {
   }
 
   private get selectedLabel(): string {
-    const match = this.options.find((o) => o.id === this.selectedOption);
+    const match = this.options.find(o => o.id === this.selectedOption);
     return (match?.label as string) ?? 'Select one';
   }
 

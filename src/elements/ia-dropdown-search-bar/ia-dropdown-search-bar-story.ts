@@ -138,7 +138,7 @@ export class IADropdownSearchBarStory extends LitElement {
                 <select id="settings__selected-category">
                   ${map(
                     DEFAULT_CATEGORIES,
-                    (category) =>
+                    category =>
                       html`<option value=${category.id}>
                         ${category.label}
                       </option>`,

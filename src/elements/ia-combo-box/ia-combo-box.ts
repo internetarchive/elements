@@ -502,7 +502,7 @@ export class IAComboBox extends LitElement {
     }
 
     // Otherwise build a list item for each filtered option
-    return this.filteredOptions.map((opt) => {
+    return this.filteredOptions.map(opt => {
       const isHighlighted = opt === this.highlightedOption;
       const optionClasses = classMap({
         option: true,
@@ -1138,7 +1138,7 @@ export class IAComboBox extends LitElement {
         : resolvedFilterOption;
 
     const filtered = this.optionsRespectingSortFlag
-      .filter((opt) => {
+      .filter(opt => {
         const optionFilteringValue = this.optionFilteringValues.get(opt);
         if (!optionFilteringValue) return false;
 

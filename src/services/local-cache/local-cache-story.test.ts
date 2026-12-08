@@ -14,7 +14,7 @@ describe('local-cache-story', () => {
     const output = () => root.querySelector('.output')?.textContent;
     const button = (label: string) =>
       [...root.querySelectorAll('button')].find(
-        (b) => b.textContent?.trim() === label,
+        b => b.textContent?.trim() === label,
       ) as HTMLButtonElement;
 
     button('Set').click();

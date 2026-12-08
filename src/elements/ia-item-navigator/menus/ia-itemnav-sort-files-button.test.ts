@@ -82,7 +82,7 @@ describe('IAItemNavSortFilesButton', () => {
     await el.updateComplete;
 
     el.sortVolumes('title_desc');
-    expect(el.fileListSorted.map((f) => f.title)).to.deep.equal([
+    expect(el.fileListSorted.map(f => f.title)).to.deep.equal([
       'Gamma',
       'Beta',
       'Alpha',
@@ -97,7 +97,7 @@ describe('IAItemNavSortFilesButton', () => {
     await el.updateComplete;
 
     el.sortVolumes('default');
-    expect(el.fileListSorted.map((f) => f.title)).to.deep.equal([
+    expect(el.fileListSorted.map(f => f.title)).to.deep.equal([
       'Alpha',
       'Beta',
       'Gamma',
@@ -113,7 +113,7 @@ describe('IAItemNavSortFilesButton', () => {
     await el.updateComplete;
 
     el.sortVolumes('title_asc');
-    expect(raw.map((f) => f.title)).to.deep.equal(['Beta', 'Alpha']);
+    expect(raw.map(f => f.title)).to.deep.equal(['Beta', 'Alpha']);
   });
 
   test('default sort treats a missing orig_sort as 0', async () => {

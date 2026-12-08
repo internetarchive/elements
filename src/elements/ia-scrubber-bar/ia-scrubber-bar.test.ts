@@ -374,7 +374,7 @@ describe('IA Section Marker', () => {
         '.arrow > svg',
       ) as NodeListOf<SVGElement>;
       expect(arrows).to.have.lengthOf(2);
-      arrows.forEach((arrow) => {
+      arrows.forEach(arrow => {
         const { width, height } = arrow.getBoundingClientRect();
         expect(width).to.equal(8);
         expect(height).to.equal(10);

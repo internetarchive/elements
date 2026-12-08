@@ -14,7 +14,7 @@ const MEDIA_CATEGORIES: (keyof IATopNavMenuConfig)[] = [
 ];
 
 describe('Menu data', () => {
-  test.each(MEDIA_CATEGORIES)('builds a %s media menu', (category) => {
+  test.each(MEDIA_CATEGORIES)('builds a %s media menu', category => {
     const menus = buildTopNavMenus();
     const menu = menus[category];
 
@@ -51,7 +51,7 @@ describe('Menu data', () => {
   test('points the mobile upload item at uploadUrl', () => {
     const uploadItem = (...args: Parameters<typeof buildTopNavMenus>) =>
       buildTopNavMenus(...args).user.find(
-        (link) => link.class === 'mobile-upload',
+        link => link.class === 'mobile-upload',
       )?.url;
 
     expect(uploadItem('brewster', 'https://archive.org')).to.equal(

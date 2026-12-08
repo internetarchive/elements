@@ -17,7 +17,7 @@ const idbGet = (key: string) => rawGet(key, cacheStore);
 const idbSet = (key: string, value: unknown) => rawSet(key, value, cacheStore);
 
 const promisedSleep = (ms: number) =>
-  new Promise<void>((resolve) => setTimeout(resolve, ms));
+  new Promise<void>(resolve => setTimeout(resolve, ms));
 
 describe('LocalCache', () => {
   it('can set a cache entry with default ttl', async () => {
