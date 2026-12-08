@@ -1,4 +1,4 @@
-import { Seconds } from './models';
+import type { Seconds } from './models';
 
 /**
  * Add seconds to a given date
