@@ -411,7 +411,7 @@ describe('IA button', () => {
     ] as const;
 
     test.each(forwarded)(
-      'sets %s on the inner button and not the host',
+      'sets %s on the button and not the host',
       async (prop, attr, value) => {
         const el = await fixture<IAButton>(html`<ia-button>Go</ia-button>`);
         el[prop] = value;
@@ -423,7 +423,7 @@ describe('IA button', () => {
       },
     );
 
-    test('leaves them all off the inner button when unset', async () => {
+    test('leaves them all off the button when unset', async () => {
       const el = await fixture<IAButton>(html`<ia-button>Go</ia-button>`);
 
       const button = el.shadowRoot?.querySelector('button');
@@ -433,7 +433,7 @@ describe('IA button', () => {
       expect(button?.hasAttribute('aria-describedby')).to.equal(false);
     });
 
-    test('removes one from the inner button when cleared', async () => {
+    test('removes one from the button when cleared', async () => {
       const el = await fixture<IAButton>(
         html`<ia-button .ariaDisabled=${'true'}>Go</ia-button>`,
       );
@@ -553,6 +553,15 @@ describe('IA button', () => {
     });
   });
 
+  test('ariaDisabled alone keeps the enabled look', async () => {
+    const el = await fixture<IAButton>(
+      html`<ia-button .ariaDisabled=${'true'}>Go</ia-button>`,
+    );
+
+    const button = el.shadowRoot!.querySelector('button')!;
+    expect(getComputedStyle(button).cursor).to.equal('pointer');
+  });
+
   describe('boolean ARIA attributes', () => {
     const booleans = [
       ['ariaChecked', 'aria-checked'],
@@ -565,7 +574,7 @@ describe('IA button', () => {
     describe.each(booleans)('%s', (prop, attr) => {
       const hostAttr = prop.toLowerCase();
 
-      test('on sets "true" on the inner button', async () => {
+      test('on sets "true" on the button', async () => {
         const el = await fixture<IAButton>(html`<ia-button>Go</ia-button>`);
         el.toggleAttribute(hostAttr, true);
         await el.updateComplete;
@@ -645,7 +654,7 @@ describe('IA button', () => {
   });
 
   describe('description', () => {
-    test('describes the inner button', async () => {
+    test('describes the button', async () => {
       const el = await fixture<IAButton>(
         html`<ia-button description="List full">My list</ia-button>`,
       );
@@ -701,7 +710,7 @@ describe('IA button', () => {
   });
 
   describe('focus', () => {
-    test('focus() on the host focuses the inner button', async () => {
+    test('focus() on the host focuses the button', async () => {
       const el = await fixture<IAButton>(html`<ia-button>Go</ia-button>`);
 
       el.focus();
