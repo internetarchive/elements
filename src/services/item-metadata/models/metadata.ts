@@ -17,7 +17,7 @@ import { EnumField, EnumParser } from './metadata-fields/field-types/enum';
 import { AspectRatioField } from './metadata-fields/field-types/aspect-ratio';
 import { UtcOffsetField } from './metadata-fields/field-types/utc-offset';
 import { TunerField } from './metadata-fields/field-types/tuner';
-import { MetadataRawValue } from './metadata-fields/metadata-field';
+import type { MetadataRawValue } from './metadata-fields/metadata-field';
 import { mapField } from './map-field';
 
 /** Allowed values for the `reviews-allowed` item metadata field. */

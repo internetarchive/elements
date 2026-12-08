@@ -4,7 +4,7 @@ import {
   MetadataServiceError,
   MetadataServiceErrorType,
 } from '../metadata-service-error';
-import { MetadataBackendInterface } from './metadata-backend-interface';
+import type { MetadataBackendInterface } from './metadata-backend-interface';
 import type { MetadataPatchOperation } from '../metadata-patch';
 
 /**

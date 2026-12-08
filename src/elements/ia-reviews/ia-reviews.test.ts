@@ -6,7 +6,7 @@ import { html } from 'lit';
 import type { IAReviews } from './ia-reviews';
 import { Review } from '@internetarchive/metadata-service';
 import './ia-reviews';
-import { IAReviewForm } from './ia-review-form';
+import type { IAReviewForm } from './ia-review-form';
 import { IAReview } from './ia-review';
 
 const mockReview1 = new Review({

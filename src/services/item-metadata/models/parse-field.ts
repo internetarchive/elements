@@ -1,4 +1,4 @@
-import { FieldParserRawValue } from '../../field-parsers/field-parsers';
+import type { FieldParserRawValue } from '../../field-parsers/field-parsers';
 import { mapField } from './map-field';
 
 /**

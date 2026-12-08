@@ -2,7 +2,7 @@ import { fixture } from '@open-wc/testing-helpers';
 import { html } from 'lit';
 import { describe, expect, test, vi } from 'vitest';
 
-import { IAItemNavSortFilesButton } from './ia-itemnav-sort-files-button';
+import type { IAItemNavSortFilesButton } from './ia-itemnav-sort-files-button';
 import './ia-itemnav-sort-files-button';
 import type { ViewableFileInfo } from './models';
 

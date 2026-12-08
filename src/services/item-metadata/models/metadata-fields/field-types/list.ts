@@ -1,10 +1,11 @@
+import type { FieldParserInterface } from '../../../../field-parsers/field-parsers';
 import {
-  FieldParserInterface,
   ListParser,
   NumberParser,
   StringParser,
 } from '../../../../field-parsers/field-parsers';
-import { MetadataField, MetadataRawValue } from '../metadata-field';
+import type { MetadataRawValue } from '../metadata-field';
+import { MetadataField } from '../metadata-field';
 
 /**
  * The ListField handles parsing of a list of values.

@@ -1,15 +1,10 @@
-import {
-  css,
-  unsafeCSS,
+import type {
   CSSResultGroup,
-  html,
-  LitElement,
-  nothing,
   PropertyValues,
-  svg,
   SVGTemplateResult,
   TemplateResult,
 } from 'lit';
+import { css, unsafeCSS, html, LitElement, nothing, svg } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import { localized, msg } from '@lit/localize';

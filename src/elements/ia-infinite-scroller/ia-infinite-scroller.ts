@@ -1,12 +1,5 @@
-import {
-  LitElement,
-  html,
-  css,
-  TemplateResult,
-  CSSResultGroup,
-  PropertyValues,
-  nothing,
-} from 'lit';
+import type { TemplateResult, CSSResultGroup, PropertyValues } from 'lit';
+import { LitElement, html, css, nothing } from 'lit';
 import { property, query, queryAll, state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import { keyed } from 'lit/directives/keyed.js';
@@ -16,7 +9,8 @@ import {
   isDocumentScroller,
 } from './internal/scroll-container-utils';
 import { RowHeightCache } from './internal/row-height-cache';
-import { ScrollAnchor, ScrollAnchorPoint } from './internal/scroll-anchor';
+import type { ScrollAnchorPoint } from './internal/scroll-anchor';
+import { ScrollAnchor } from './internal/scroll-anchor';
 import { generateRange } from './internal/range-generator';
 
 export interface InfiniteScrollerCellProviderInterface {

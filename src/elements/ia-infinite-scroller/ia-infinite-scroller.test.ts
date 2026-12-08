@@ -1,6 +1,7 @@
 import { fixture, fixtureCleanup, oneEvent } from '@open-wc/testing-helpers';
 import { afterEach, describe, expect, test } from 'vitest';
-import { html, TemplateResult } from 'lit';
+import type { TemplateResult } from 'lit';
+import { html } from 'lit';
 import type {
   CellSelectionDetails,
   IAInfiniteScroller,

@@ -1,10 +1,10 @@
+import type { TemplateResult } from 'lit';
 import {
   css,
   html,
   LitElement,
   nothing,
   type PropertyValues,
-  TemplateResult,
   type CSSResultGroup,
 } from 'lit';
 import { property } from 'lit/decorators.js';

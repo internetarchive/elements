@@ -1,11 +1,5 @@
-import {
-  html,
-  css,
-  LitElement,
-  TemplateResult,
-  PropertyValues,
-  CSSResultGroup,
-} from 'lit';
+import type { TemplateResult, PropertyValues, CSSResultGroup } from 'lit';
+import { html, css, LitElement } from 'lit';
 import { property, query, queryAssignedElements } from 'lit/decorators.js';
 import { when } from 'lit/directives/when.js';
 import { localized, msg, str } from '@lit/localize';

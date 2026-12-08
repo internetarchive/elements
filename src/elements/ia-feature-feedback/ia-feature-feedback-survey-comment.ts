@@ -1,16 +1,12 @@
-import {
-  html,
-  css,
-  nothing,
-  CSSResultGroup,
-  TemplateResult,
-  LitElement,
-  PropertyValues,
-} from 'lit';
+import type { CSSResultGroup, TemplateResult, PropertyValues } from 'lit';
+import { html, css, nothing, LitElement } from 'lit';
 import { property, query } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import { localized, msg } from '@lit/localize';
-import { IASurveyQuestionInterface, IASurveyQuestionResponse } from './models';
+import type {
+  IASurveyQuestionInterface,
+  IASurveyQuestionResponse,
+} from './models';
 
 @customElement('ia-feature-feedback-survey-comment')
 @localized()

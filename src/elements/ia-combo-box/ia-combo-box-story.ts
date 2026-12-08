@@ -1,8 +1,8 @@
 import { css, html, LitElement, type CSSResultGroup } from 'lit';
 import { state, query } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
-import { StyleInputSettings } from '@demo/story-components/story-styles-settings';
-import {
+import type { StyleInputSettings } from '@demo/story-components/story-styles-settings';
+import type {
   IAComboBoxBehavior,
   IAComboBoxFilterOption,
   IAComboBoxFilterPreset,

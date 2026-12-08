@@ -1,4 +1,5 @@
-import { CSSResultGroup, css, html } from 'lit';
+import type { CSSResultGroup } from 'lit';
+import { css, html } from 'lit';
 import { ifDefined } from 'lit/directives/if-defined.js';
 
 import TrackedElement from './tracked-element';
@@ -7,12 +8,8 @@ import './ia-topnav-more-slider';
 import { formatUrl, toSentenceCase } from './lib/helpers';
 import { property } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
-import {
-  IATopNavConfig,
-  IATopNavLink,
-  IATopNavMediaMenu,
-  TOPNAV_MOBILE_BREAKPOINT,
-} from './models';
+import type { IATopNavConfig, IATopNavLink, IATopNavMediaMenu } from './models';
+import { TOPNAV_MOBILE_BREAKPOINT } from './models';
 import { defaultTopNavConfig } from './data/menus';
 import { subnavListCSS } from './subnav-list-styles';
 import themeStyles from '@src/themes/theme-styles';

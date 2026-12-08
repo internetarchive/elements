@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { html } from 'lit';
 
 import { HostingEnvironment } from './braintree/hosting-environment';
+import type { MockHostedFieldsClient } from './braintree/test-helpers/mock-clients.test-helpers';
 import {
   MockGrecaptcha,
   MockGrecaptchaMode,
-  MockHostedFieldsClient,
 } from './braintree/test-helpers/mock-clients.test-helpers';
 import {
   MockEndpointManager,
