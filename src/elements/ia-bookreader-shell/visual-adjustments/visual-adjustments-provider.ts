@@ -20,18 +20,18 @@ export function createVisualAdjustmentOptions(): VisualAdjustmentOption[] {
       name: 'Adjust brightness',
       active: false,
       min: 0,
-      max: 150,
+      max: 200,
       step: 1,
-      value: 100,
+      value: 120,
     },
     {
       id: 'contrast',
       name: 'Adjust contrast',
       active: false,
       min: 0,
-      max: 150,
+      max: 200,
       step: 1,
-      value: 100,
+      value: 120,
     },
     {
       id: 'invert',
@@ -55,7 +55,7 @@ const filterFor: Record<string, (value?: number) => string> = {
 
 /** The "Visual adjustments" menu. Applies its filters to BookReader's pages. */
 export class VisualAdjustmentsProvider implements ShellMenuProvider {
-  id = 'adjustment';
+  id = 'visualAdjustments';
 
   label = 'Visual Adjustments';
 

@@ -25,7 +25,7 @@ export class SharingProvider implements ShellMenuProvider {
   constructor({ item, baseHost, bookreader }: BaseProviderConfig) {
     const { identifier = '', creator, title } = item?.metadata ?? {};
     const creatorToUse = Array.isArray(creator) ? creator[0] : creator;
-    const subPrefix = bookreader.options.subPrefix || '';
+    const subPrefix = bookreader.subPrefix || '';
 
     this.identifier = identifier;
     this.baseHost = baseHost;

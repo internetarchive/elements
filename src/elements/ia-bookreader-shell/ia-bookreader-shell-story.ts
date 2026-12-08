@@ -35,12 +35,14 @@ function createStubBookReader(
   filter: string;
 } {
   const stub = {
-    el: '#BookReader',
     fullscreen: false,
     zoomLevel: 0,
     filter: '',
     options: { enableFSLogoShortcut: true } as BookReaderInterface['options'],
     refs: {
+      get $br() {
+        return [getPages() ?? undefined];
+      },
       $brContainer: {
         css(_property: string, value: string) {
           stub.filter = value;

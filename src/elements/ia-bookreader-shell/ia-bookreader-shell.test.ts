@@ -54,10 +54,8 @@ describe('IABookreaderShell', () => {
 
     expect(el).to.be.instanceOf(IABookreaderShell);
     expect(el.baseHost).to.equal('archive.org');
-    expect(el.loaded).to.equal(false);
     expect(el.fullscreen).to.equal(false);
     expect(navigator(el).identifier).to.equal('sample-book');
-    expect(navigator(el).loaded).to.equal(false);
     expect(el.menuContents).to.deep.equal([]);
   });
 
@@ -83,19 +81,12 @@ describe('IABookreaderShell', () => {
     test('is picked up from BookReader:PostInit', async () => {
       const el = await renderShell();
       const br = fakeBookReader();
-      const loadingEvent = vi.fn();
-      el.addEventListener('loadingStateUpdated', loadingEvent);
-
       await postInit(el, br);
 
       expect(el.bookreader).to.equal(br);
       expect(br.shell).to.equal(el);
       expect(el.loaded).to.equal(true);
       expect(navigator(el).loaded).to.equal(true);
-      expect(loadingEvent).toHaveBeenCalledOnce();
-      expect(loadingEvent.mock.calls[0][0].detail).to.deep.equal({
-        loaded: true,
-      });
     });
 
     test('is picked up from the bookreader property', async () => {
@@ -107,7 +98,7 @@ describe('IABookreaderShell', () => {
 
       expect(br.shell).to.equal(el);
       expect(el.loaded).to.equal(true);
-      await waitUntil(() => menuIds(el).includes('adjustment'));
+      await waitUntil(() => menuIds(el).includes('visualAdjustments'));
     });
 
     test('is resized once after loading', async () => {
@@ -147,7 +138,7 @@ describe('IABookreaderShell', () => {
       const el = await renderShell();
       await postInit(el, fakeBookReader());
 
-      expect(menuIds(el)).to.deep.equal(['adjustment', 'share']);
+      expect(menuIds(el)).to.deep.equal(['visualAdjustments', 'share']);
       expect(navigator(el).menuContents).to.equal(el.menuContents);
     });
 
@@ -167,7 +158,11 @@ describe('IABookreaderShell', () => {
       });
       await postInit(el, fakeBookReader());
 
-      expect(menuIds(el)).to.deep.equal(['downloads', 'adjustment', 'share']);
+      expect(menuIds(el)).to.deep.equal([
+        'downloads',
+        'visualAdjustments',
+        'share',
+      ]);
     });
 
     test('adds downloads when the types arrive after loading', async () => {
@@ -273,7 +268,11 @@ describe('IABookreaderShell', () => {
       shell.updateMenuContents();
       await el.updateComplete;
 
-      expect(menuIds(el)).to.deep.equal(['chapters', 'adjustment', 'share']);
+      expect(menuIds(el)).to.deep.equal([
+        'chapters',
+        'visualAdjustments',
+        'share',
+      ]);
       expect(el.menuShortcuts.map(s => s.id)).to.deep.equal(['chapters']);
     });
 
@@ -290,6 +289,30 @@ describe('IABookreaderShell', () => {
       await el.updateComplete;
 
       await waitUntil(() => menuIds(el).includes('chapters'));
+    });
+
+    test("orders menus by the shell's order and puts unknown ones last", async () => {
+      const el = await renderShell({
+        downloadableTypes: [['pdf', '#']],
+      });
+      await postInit(el, fakeBookReader());
+      const icon = html``;
+      for (const id of ['experiments', 'translate', 'chapters', 'mystery']) {
+        el.menuProviders[id] = { id, label: id, icon };
+      }
+      el.menuProviders.empty = null as never;
+
+      el.updateMenuContents();
+
+      expect(menuIds(el)).to.deep.equal([
+        'chapters',
+        'translate',
+        'downloads',
+        'visualAdjustments',
+        'share',
+        'experiments',
+        'mystery',
+      ]);
     });
 
     test('orders shortcuts and ignores ones without a provider', async () => {
@@ -376,7 +399,7 @@ describe('IABookreaderShell', () => {
 
     test('reflects BookReader and fires fullscreenStateUpdated', async () => {
       const el = await renderShell();
-      const br = fakeBookReader();
+      const br = fakeBookReader({ enableFSLogoShortcut: true });
       await postInit(el, br);
       const stateEvent = vi.fn();
       el.addEventListener('fullscreenStateUpdated', stateEvent);
@@ -416,13 +439,17 @@ describe('IABookreaderShell', () => {
       expect(el.menuShortcuts).to.deep.equal([]);
     });
 
-    test('adds no shortcut unless BookReader asks for one', async () => {
+    test('does nothing unless BookReader asks for the fullscreen shortcut', async () => {
       const el = await renderShell();
       const br = fakeBookReader();
       await postInit(el, br);
+      const stateEvent = vi.fn();
+      el.addEventListener('fullscreenStateUpdated', stateEvent);
 
       await toggleFullscreen(el, br, true);
 
+      expect(el.fullscreen).to.equal(false);
+      expect(stateEvent).not.toHaveBeenCalled();
       expect(el.menuShortcuts).to.deep.equal([]);
     });
   });
@@ -605,7 +632,7 @@ describe('IABookreaderShell', () => {
 
     test('fills the viewport in fullscreen', async () => {
       const el = await renderShell();
-      const br = fakeBookReader();
+      const br = fakeBookReader({ enableFSLogoShortcut: true });
       await postInit(el, br);
       br.fullscreen = true;
       window.dispatchEvent(

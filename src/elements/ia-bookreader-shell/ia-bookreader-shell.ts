@@ -41,16 +41,30 @@ import type {
 } from './bookreader-interface';
 
 /**
- * Menus a shortcut is shown for, in the order the shortcuts appear. The
- * fullscreen shortcut is the exit-fullscreen button.
+ * The order menus and shortcuts appear in, by provider key (shortcuts by id).
+ * `fullscreen` is the exit-fullscreen button. Anything not listed goes last.
  */
-const SHORTCUT_ORDER = [
+const MENU_ORDER = [
   'fullscreen',
   'volumes',
   'chapters',
   'search',
+  'translate',
   'bookmarks',
+  'downloads',
+  'visualAdjustments',
+  'share',
+  'experiments',
 ];
+
+/** Sorts by `MENU_ORDER`, keeping the given order among unlisted ids. */
+function sortByMenuOrder<T>(items: T[], idOf: (item: T) => string): T[] {
+  const rank = (item: T) => {
+    const index = MENU_ORDER.indexOf(idOf(item));
+    return index === -1 ? MENU_ORDER.length : index;
+  };
+  return [...items].sort((a, b) => rank(a) - rank(b));
+}
 
 /** A width at or above which the side menu may open on its own. */
 const WIDE_ENOUGH_TO_OPEN_MENU = 640;
@@ -75,9 +89,6 @@ const WIDE_ENOUGH_TO_OPEN_MENU = 640;
  *
  * @fires fullscreenStateUpdated - Fullscreen was entered or exited. `detail`
  *   is `{ fullscreen: boolean }`.
- * @fires loadingStateUpdated - The reader finished loading. `detail` is
- *   `{ loaded: boolean }`.
- * @fires BrBookNav:PostInit - The shell finished its first render. Bubbles.
  *
  * @cssprop --br-height - Height of the reader.
  * @cssprop --primaryBGColor - Background.
@@ -126,7 +137,11 @@ export class IABookreaderShell extends LitElement {
    */
   @property({ type: Object }) bookreader?: BookReaderInterface;
 
-  /** True once the reader is ready. Until then a loading indicator shows. */
+  /**
+   * Whether the reader is ready. Set once the shell first renders, and again
+   * when a reader attaches. A page can set it to false to show the loading
+   * indicator.
+   */
   @property({ type: Boolean }) loaded = false;
 
   /** The shortcuts shown when the side menu is closed. */
@@ -152,6 +167,9 @@ export class IABookreaderShell extends LitElement {
   @property({ type: Boolean }) bookIsRestricted = false;
 
   @property({ type: Boolean }) isAdmin = false;
+
+  /** Whether the page's lending flow has run. Held for the page's use. */
+  @property({ type: Boolean }) lendingInitialized = false;
 
   /** The patron's loan, used to decide whether to offer downloads. */
   @property({ type: Object }) lendingStatus: LendingStatusInterface = {};
@@ -236,13 +254,7 @@ export class IABookreaderShell extends LitElement {
   }
 
   protected firstUpdated(): void {
-    this.dispatchEvent(
-      new CustomEvent('BrBookNav:PostInit', {
-        detail: { brSelector: this.bookreader?.el },
-        bubbles: true,
-        composed: true,
-      }),
-    );
+    this.loaded = true;
   }
 
   protected updated(changed: PropertyValues<this>): void {
@@ -252,14 +264,6 @@ export class IABookreaderShell extends LitElement {
       this.bookreader !== this.attachedBookreader
     ) {
       this.attachBookreader(this.bookreader);
-    }
-
-    if (changed.get('loaded') !== undefined) {
-      this.dispatchEvent(
-        new CustomEvent('loadingStateUpdated', {
-          detail: { loaded: this.loaded },
-        }),
-      );
     }
 
     if (!this.bookreader || !this.item || !this.bookReaderLoaded) {
@@ -302,11 +306,9 @@ export class IABookreaderShell extends LitElement {
     return this.modal;
   }
 
-  /** The element BookReader is drawn into. */
+  /** The element BookReader is drawn into, from BookReader's own refs. */
   private get mainBRContainer(): Element | null {
-    const selector = this.bookreader?.el;
-    if (!selector) return null;
-    return this.querySelector(selector) ?? document.querySelector(selector);
+    return this.bookreader?.refs?.$br?.[0] ?? null;
   }
 
   /** The width at or above which the side menu may open on its own. */
@@ -503,30 +505,23 @@ export class IABookreaderShell extends LitElement {
   }
 
   /**
-   * Sets the order of the menus and publishes them to the side menu.
+   * Orders the menus (see `MENU_ORDER`) and publishes them to the side menu.
    * Plugins call this after they change `menuProviders`.
    */
   updateMenuContents(): void {
-    const { search, downloads, visualAdjustments, share, bookmarks, volumes } =
-      this.menuProviders;
-    const { chapters } = this.menuProviders;
-    const availableMenus = [
-      volumes,
-      chapters,
-      search,
-      bookmarks,
-      visualAdjustments,
-      share,
-    ].filter((menu): menu is ShellMenuProvider => !!menu);
+    const showDownloads = this.shouldShowDownloadsMenu();
+    const available = Object.entries(this.menuProviders).filter(
+      ([id, menu]) => !!menu && (id !== 'downloads' || showDownloads),
+    );
 
-    if (this.shouldShowDownloadsMenu() && downloads) {
-      if (downloads instanceof DownloadsProvider) {
-        downloads.update(this.downloadableTypes);
-      }
-      availableMenus.splice(-2, 0, downloads);
+    const { downloads } = this.menuProviders;
+    if (showDownloads && downloads instanceof DownloadsProvider) {
+      downloads.update(this.downloadableTypes);
     }
 
-    this.menuContents = availableMenus;
+    this.menuContents = sortByMenuOrder(available, ([id]) => id).map(
+      ([, menu]) => menu,
+    );
   }
 
   /** Whether to offer the downloads menu. */
@@ -567,23 +562,21 @@ export class IABookreaderShell extends LitElement {
   private sortMenuShortcuts(
     shortcuts: MenuShortcutInterface[],
   ): MenuShortcutInterface[] {
-    return SHORTCUT_ORDER.reduce<MenuShortcutInterface[]>((sorted, id) => {
-      const menu = shortcuts.find(m => m.id === id);
-      if (menu) sorted.push(menu);
-      return sorted;
-    }, []);
+    return sortByMenuOrder(shortcuts, ({ id }) => id);
   }
 
   /* Fullscreen */
 
   /**
-   * Relays BookReader's fullscreen state and, when BookReader asks for it,
-   * adds or removes the exit-fullscreen shortcut so the controls stay in view
-   * above the loan bar.
+   * When BookReader's `enableFSLogoShortcut` is on, relays its fullscreen
+   * state and adds or removes the exit-fullscreen shortcut, so the controls
+   * stay in view above the loan bar.
    */
   private manageFullScreenBehavior(): void {
     const bookreader = this.bookreader;
     if (!bookreader) return;
+
+    if (!bookreader.options.enableFSLogoShortcut) return;
 
     const isFullScreen = bookreader.isFullscreen();
     this.fullscreen = isFullScreen;
@@ -592,8 +585,6 @@ export class IABookreaderShell extends LitElement {
         detail: { fullscreen: isFullScreen },
       }),
     );
-
-    if (!bookreader.options.enableFSLogoShortcut) return;
 
     if (isFullScreen) {
       this.menuShortcuts = this.sortMenuShortcuts([
@@ -650,11 +641,9 @@ export class IABookreaderShell extends LitElement {
             <slot name="header"></slot>
           </div>
           <div slot="main">
-            <div id="book-root">
-              ${this.bookReaderCannotLoad
-                ? html`<div class="placeholder">${this.coverImage}</div>`
-                : html`<slot name="main"></slot>`}
-            </div>
+            ${this.bookReaderCannotLoad
+              ? html`<div class="placeholder">${this.coverImage}</div>`
+              : html`<slot name="main"></slot>`}
           </div>
         </ia-item-navigator>
       </div>
@@ -708,11 +697,11 @@ export class IABookreaderShell extends LitElement {
         flex: 1;
       }
 
-      #book-root,
-      #book-root slot {
+      slot,
+      slot > * {
         display: block;
         height: 100%;
-        width: 100%;
+        width: inherit;
       }
 
       /* The reader's wrapper fills the reader area unless the page sizes it. */
@@ -734,7 +723,7 @@ export class IABookreaderShell extends LitElement {
 
       ia-item-navigator {
         min-height: var(--br-height, inherit);
-        height: var(--br-height, inherit);
+        height: var(--br-height, 100%);
         display: block;
         width: 100%;
         color: var(--primaryTextColor);

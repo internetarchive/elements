@@ -13,10 +13,12 @@ import type { ViewableFileInfo } from '@src/elements/ia-item-navigator/menus/mod
  * works.
  */
 export interface BookReaderInterface {
-  /** Selector of the element BookReader draws into, e.g. `#BookReader`. */
-  el?: string;
   options: BookReaderOptionsInterface;
+  /** The book's sub-prefix, for a multi-volume item. */
+  subPrefix?: string;
   refs: {
+    /** The jQuery-wrapped element BookReader draws into. */
+    $br?: ArrayLike<Element | undefined>;
     /** The jQuery-wrapped element that holds the pages. */
     $brContainer: { css(property: string, value: string): unknown };
   };

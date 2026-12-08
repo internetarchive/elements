@@ -4,6 +4,7 @@ import { html, render } from 'lit';
 import { SharingProvider } from './sharing-provider';
 import { ViewableFilesProvider } from './viewable-files-provider';
 import { fakeBookReader, sampleItem } from './bookreader.test-helper';
+import type { FakeBookReader } from './bookreader.test-helper';
 import type { BookReaderUrlPluginInterface } from './bookreader-interface';
 
 const files = {
@@ -28,7 +29,9 @@ const files = {
 };
 
 function config(
-  bookreader = fakeBookReader({ subPrefix: 'sub' }),
+  bookreader: FakeBookReader = Object.assign(fakeBookReader(), {
+    subPrefix: 'sub',
+  }),
   extra: Record<string, unknown> = {},
 ) {
   return {

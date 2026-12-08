@@ -11,6 +11,18 @@ import {
 } from './visual-adjustments-provider';
 import { fakeBookReader, sampleItem } from '../bookreader.test-helper';
 
+const OPTION_ORDER = ['brightness', 'contrast', 'invert', 'grayscale'];
+
+/** The checkbox for an option, found by its position. */
+function box(
+  panel: IABookreaderVisualAdjustments,
+  id: string,
+): HTMLInputElement {
+  return panel.shadowRoot!.querySelectorAll<HTMLInputElement>(
+    'input[type="checkbox"]',
+  )[OPTION_ORDER.indexOf(id)];
+}
+
 async function renderPanel() {
   const options = createVisualAdjustmentOptions();
   const el = await fixture<IABookreaderVisualAdjustments>(html`
@@ -53,7 +65,7 @@ describe('ia-bookreader-visual-adjustments', () => {
     el.addEventListener('visualAdjustmentOptionChanged', listener);
 
     const checkbox = el.shadowRoot!.querySelector<HTMLInputElement>(
-      '#adjustment_brightness',
+      'input[type="checkbox"]',
     )!;
     expect(el.shadowRoot!.querySelector('.range.visible')).to.not.exist;
 
@@ -72,18 +84,28 @@ describe('ia-bookreader-visual-adjustments', () => {
   test('keeps its checkboxes available to the keyboard', async () => {
     const el = await renderPanel();
 
-    const checkbox =
-      el.shadowRoot!.querySelector<HTMLInputElement>('#adjustment_invert')!;
+    const checkbox = box(el, 'invert');
     expect(getComputedStyle(checkbox).display).to.not.equal('none');
     checkbox.focus();
     expect(el.shadowRoot!.activeElement).to.equal(checkbox);
   });
 
+  test('moves focus to the slider when an option with one is turned on', async () => {
+    const el = await renderPanel();
+
+    box(el, 'brightness').click();
+    await el.updateComplete;
+
+    await vi.waitFor(() =>
+      expect(el.shadowRoot!.activeElement).to.equal(
+        el.shadowRoot!.querySelector('input[name="brightness_range"]'),
+      ),
+    );
+  });
+
   test('reports a slider change', async () => {
     const el = await renderPanel();
-    el.shadowRoot!.querySelector<HTMLInputElement>(
-      '#adjustment_contrast',
-    )!.click();
+    box(el, 'contrast').click();
     await el.updateComplete;
     const listener = vi.fn();
     el.addEventListener('visualAdjustmentOptionChanged', listener);
@@ -101,7 +123,7 @@ describe('ia-bookreader-visual-adjustments', () => {
     );
     expect(contrast.value).to.equal(120);
     expect(
-      el.shadowRoot!.querySelector('.range.visible p')?.textContent,
+      el.shadowRoot!.querySelector('.range.visible [aria-hidden]')?.textContent,
     ).to.equal('120%');
   });
 
@@ -126,7 +148,7 @@ describe('ia-bookreader-visual-adjustments', () => {
     const el = await renderPanel();
     el.renderHeader = true;
     el.shadowRoot!.querySelector<HTMLInputElement>(
-      '#adjustment_brightness',
+      'input[type="checkbox"]',
     )!.click();
     await el.updateComplete;
 
@@ -164,16 +186,12 @@ describe('VisualAdjustmentsProvider', () => {
     bookreader.css.mockClear();
     onProviderChange.mockClear();
 
-    panel
-      .shadowRoot!.querySelector<HTMLInputElement>('#adjustment_brightness')!
-      .click();
-    panel
-      .shadowRoot!.querySelector<HTMLInputElement>('#adjustment_invert')!
-      .click();
+    box(panel, 'brightness').click();
+    box(panel, 'invert').click();
 
     expect(bookreader.css).toHaveBeenLastCalledWith(
       'filter',
-      'brightness(100%) invert(100%)',
+      'brightness(120%) invert(100%)',
     );
     expect(provider.menuDetails).to.equal('(2 active)');
     expect(onProviderChange).toHaveBeenCalled();

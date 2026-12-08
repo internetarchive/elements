@@ -12,11 +12,15 @@ export function fakeBookReader(
 ): FakeBookReader {
   const css = vi.fn();
   const br = {
-    el: '#BookReader',
     fullscreen: false,
     css,
     options,
-    refs: { $brContainer: { css } },
+    refs: {
+      get $br() {
+        return [document.querySelector('#BookReader') ?? undefined];
+      },
+      $brContainer: { css },
+    },
     resize: vi.fn(),
     zoom: vi.fn(),
     isFullscreen: () => br.fullscreen,

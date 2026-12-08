@@ -1,12 +1,13 @@
 import { css, html, LitElement, nothing } from 'lit';
 import type { CSSResultGroup, TemplateResult } from 'lit';
 import { property } from 'lit/decorators.js';
+import { classMap } from 'lit/directives/class-map.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { customElement } from '@src/utils/custom-element';
-import checkIcon from '@src/icons/check';
 import magnifyMinusIcon from '@src/icons/magnify-minus';
 import magnifyPlusIcon from '@src/icons/magnify-plus';
 import { iconBox, iconBoxStyles } from '@src/utils/icon-box';
+import { sharedStyles } from '../shared-styles';
 
 /** One adjustment the panel offers. Options with a `value` get a slider. */
 export interface VisualAdjustmentOption {
@@ -83,6 +84,13 @@ export class IABookreaderVisualAdjustments extends LitElement {
     const checkedOption = updatedOptions.find(({ id }) => id === optionName);
     if (!checkedOption) return;
     checkedOption.active = !checkedOption.active;
+    if (checkedOption.active && checkedOption.value !== undefined) {
+      // Move focus to the slider that just appeared.
+      const rangeInput = this.shadowRoot?.querySelector<HTMLInputElement>(
+        `input[name="${checkedOption.id}_range"]`,
+      );
+      requestAnimationFrame(() => rangeInput?.focus());
+    }
     this.options = updatedOptions;
     this.activeCount = this.activeOptions.length;
     this.emitOptionChangedEvent(checkedOption.id);
@@ -98,14 +106,15 @@ export class IABookreaderVisualAdjustments extends LitElement {
 
   rangeSlider(option: VisualAdjustmentOption): TemplateResult {
     return html`
-      <div class=${`range${option.active ? ' visible' : ''}`}>
+      <label class=${`range${option.active ? ' visible' : ''}`}>
+        <span class="sr-only">${option.name}</span>
         <input
           type="range"
           name="${option.id}_range"
-          aria-label=${option.name}
           min=${option.min || 0}
           max=${option.max || 100}
           step=${option.step || 1}
+          aria-valuetext=${`${option.value}%`}
           .value=${String(option.value)}
           @input=${(e: Event) =>
             this.setRangeValue(
@@ -114,27 +123,30 @@ export class IABookreaderVisualAdjustments extends LitElement {
             )}
           @change=${() => this.emitOptionChangedEvent()}
         />
-        <p>${option.value}%</p>
-      </div>
+        <span aria-hidden="true">${option.value}%</span>
+      </label>
     `;
   }
 
   adjustmentCheckbox(option: VisualAdjustmentOption): TemplateResult {
-    const formID = `adjustment_${option.id}`;
-    return html`<li>
-      <label for=${formID}>
-        <span class="name">${option.name}</span>
-        <input
-          type="checkbox"
-          name=${formID}
-          id=${formID}
-          @change=${() => this.changeActiveStateFor(option.id)}
-          ?checked=${option.active}
-        />
-        <span class="box">${iconBox(checkIcon)}</span>
-      </label>
-      ${option.value !== undefined ? this.rangeSlider(option) : nothing}
-    </li>`;
+    return html`
+      <div
+        class="adjustment-option ${classMap({
+          active: option.active,
+          'has-range': option.value !== undefined,
+        })}"
+      >
+        <label class="checkbox-label">
+          ${option.name}
+          <input
+            type="checkbox"
+            @change=${() => this.changeActiveStateFor(option.id)}
+            ?checked=${option.active}
+          />
+        </label>
+        ${option.value !== undefined ? this.rangeSlider(option) : nothing}
+      </div>
+    `;
   }
 
   get headerSection(): TemplateResult | typeof nothing {
@@ -154,7 +166,7 @@ export class IABookreaderVisualAdjustments extends LitElement {
       <button
         class="zoom_out"
         @click=${this.emitZoomOut}
-        title="zoom out"
+        title="Zoom out"
         aria-label="Zoom out"
       >
         ${iconBox(magnifyMinusIcon)}
@@ -162,7 +174,7 @@ export class IABookreaderVisualAdjustments extends LitElement {
       <button
         class="zoom_in"
         @click=${this.emitZoomIn}
-        title="zoom in"
+        title="Zoom in"
         aria-label="Zoom in"
       >
         ${iconBox(magnifyPlusIcon)}
@@ -173,19 +185,18 @@ export class IABookreaderVisualAdjustments extends LitElement {
   render(): TemplateResult {
     return html`
       ${this.headerSection}
-      <ul>
-        ${repeat(
-          this.options,
-          option => option.id,
-          option => this.adjustmentCheckbox(option),
-        )}
-      </ul>
+      ${repeat(
+        this.options,
+        option => option.id,
+        option => this.adjustmentCheckbox(option),
+      )}
       ${this.showZoomControls ? this.zoomControls : nothing}
     `;
   }
 
   static get styles(): CSSResultGroup {
     return [
+      sharedStyles,
       iconBoxStyles,
       css`
         :host {
@@ -195,6 +206,7 @@ export class IABookreaderVisualAdjustments extends LitElement {
           overflow-y: auto;
           font-size: calc(1.4 * var(--u));
           box-sizing: border-box;
+          padding: 10px 10px 0 0;
         }
 
         header {
@@ -216,71 +228,53 @@ export class IABookreaderVisualAdjustments extends LitElement {
           font-style: italic;
         }
 
-        ul {
-          padding: var(--u) calc(2 * var(--u)) 0 0;
-          list-style: none;
-          margin-top: 0;
+        .adjustment-option {
+          border: 2px solid transparent;
+          border-radius: 4px;
+          margin-bottom: 4px;
         }
 
-        label {
-          position: relative;
+        .adjustment-option.has-range.active {
+          border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .checkbox-label {
           display: flex;
           justify-content: space-between;
-          align-items: baseline;
+          align-items: center;
           font-size: calc(1.4 * var(--u));
           font-weight: bold;
-          line-height: 150%;
-          vertical-align: middle;
           cursor: pointer;
+          padding: 6px 8px;
+          transition: background-color 0.2s;
+          border-radius: inherit;
         }
 
-        /* Visually hidden, but still focusable and read out. */
+        .checkbox-label:hover {
+          background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .adjustment-option.has-range.active > .checkbox-label {
+          border-radius: 4px 4px 0 0;
+        }
+
         [type='checkbox'] {
-          position: absolute;
-          opacity: 0;
-          width: 1px;
-          height: 1px;
-          margin: 0;
-        }
-
-        .box {
-          display: inline-block;
-          box-sizing: border-box;
-          width: 14px;
-          height: 14px;
-          margin-left: calc(0.7 * var(--u));
-          border: 1px solid var(--primaryTextColor, #fff);
-          border-radius: 2px;
-          background: var(--item-navigator-active-button-bg, #333);
-          color: var(--primaryTextColor, #fff);
-        }
-
-        .box .ia-icon {
-          display: none;
-          width: 100%;
-          height: 100%;
-        }
-
-        :checked + .box .ia-icon {
-          display: block;
-        }
-
-        :focus-visible + .box {
-          outline: 2px solid currentColor;
-          outline-offset: 2px;
+          transform: scale(1.5);
         }
 
         .range {
           display: none;
-          padding-top: calc(0.5 * var(--u));
+          padding: 10px;
+          align-items: center;
+          gap: 10px;
         }
 
         .range.visible {
           display: flex;
         }
 
-        .range p {
-          margin-left: var(--u);
+        .range input[type='range'] {
+          flex: 1;
         }
 
         h4 {
@@ -292,13 +286,18 @@ export class IABookreaderVisualAdjustments extends LitElement {
         button {
           appearance: none;
           border: none;
-          border-radius: 0;
           background: transparent;
           cursor: pointer;
           color: var(--primaryTextColor, #fff);
           height: calc(4 * var(--u));
           width: calc(4 * var(--u));
           padding: 0;
+          transition: background-color 0.2s;
+          border-radius: 4px;
+        }
+
+        button:hover {
+          background-color: rgba(255, 255, 255, 0.1);
         }
 
         button .ia-icon {
