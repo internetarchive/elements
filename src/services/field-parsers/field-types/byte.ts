@@ -1,4 +1,4 @@
-import {
+import type {
   FieldParserInterface,
   FieldParserRawValue,
 } from '../field-parser-interface';

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { TemplateResult } from 'lit';
+import type { TemplateResult } from 'lit';
 
 import audio from './icon-audio';
 import close from './icon-close';

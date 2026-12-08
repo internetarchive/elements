@@ -1,10 +1,10 @@
+import type { TemplateResult } from 'lit';
 import {
   css,
   html,
   LitElement,
   nothing,
   type PropertyValues,
-  TemplateResult,
   type CSSResultGroup,
 } from 'lit';
 import { property, query } from 'lit/decorators.js';
@@ -14,7 +14,7 @@ import collapseSidebar from '@src/icons/collapse-sidebar';
 import { iconBox, iconBoxStyles } from '@src/utils/icon-box';
 import './ia-itemnav-menu-button';
 import type { IAItemNavMenuButton } from './ia-itemnav-menu-button';
-import { MenuProviderInterface } from './interfaces/menu-interfaces';
+import type { MenuProviderInterface } from './interfaces/menu-interfaces';
 
 const sliderEvents = {
   closeDrawer: 'menuSliderClosed',

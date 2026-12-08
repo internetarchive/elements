@@ -2,7 +2,7 @@ import { fixture } from '@open-wc/testing-helpers';
 import { describe, expect, test } from 'vitest';
 import { html, render } from 'lit';
 
-import { IAButton } from './ia-button';
+import type { IAButton } from './ia-button';
 import './ia-button';
 
 describe('IA button', () => {

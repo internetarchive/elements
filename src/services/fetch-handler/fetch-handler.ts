@@ -1,7 +1,5 @@
-import {
-  FetchRetrier,
-  FetchRetrierInterface,
-} from './fetch-retry/fetch-retrier';
+import type { FetchRetrierInterface } from './fetch-retry/fetch-retrier';
+import { FetchRetrier } from './fetch-retry/fetch-retrier';
 import { legacyArgsAsFetchOptions } from './fetch-retry/legacy-args';
 import type { FetchHandlerInterface } from './fetch-handler-interface';
 import type {

@@ -1,4 +1,5 @@
-import { html, css, nothing, LitElement, TemplateResult } from 'lit';
+import type { TemplateResult } from 'lit';
+import { html, css, nothing, LitElement } from 'lit';
 import { property, query } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 

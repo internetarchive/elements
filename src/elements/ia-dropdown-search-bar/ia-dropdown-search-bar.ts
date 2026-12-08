@@ -1,12 +1,6 @@
 import { localized, msg } from '@lit/localize';
-import {
-  css,
-  html,
-  LitElement,
-  nothing,
-  PropertyValues,
-  TemplateResult,
-} from 'lit';
+import type { PropertyValues, TemplateResult } from 'lit';
+import { css, html, LitElement, nothing } from 'lit';
 import { property, query } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import type { IaClearableTextInput } from '@src/elements/ia-clearable-text-input/ia-clearable-text-input';
