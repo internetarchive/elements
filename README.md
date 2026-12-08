@@ -4,6 +4,16 @@
 
 <https://internetarchive.github.io/elements>
 
+## Philosophy
+
+The Internet Archive has a lot of front-end projects, and over the years each one grew its own small set of widgets. The same button, modal or toggle got rewritten several times, each with a different API and different accessibility. `elements` is one shared set of web components that any IA project can pick up a piece at a time.
+
+- **One component, one place.** When a few teams have already built the same thing (see the [Component Inventory](#component-inventory)), we take the best parts, merge them, and ship one version. The old copies get ported or deprecated.
+- **Web components.** They're built with [Lit](https://lit.dev) and ship as custom elements, so they work in plain TypeScript, older pages and any framework.
+- **Accessibility is built in.** Keyboard use, screen reader semantics and visible focus live inside each element, so you get them by default.
+- **Customize without forking.** Look is set with CSS custom properties and parts, behavior with slots and props. If you have to fork a component to use it, that's a bug.
+- **Built to last.** The Archive's software needs to keep working for decades. We stick to the platform and well-maintained basics, and we version carefully so projects can upgrade when they're ready.
+
 ## Installation
 
 ```zsh
