@@ -1,5 +1,6 @@
 import { fixture } from '@open-wc/testing-helpers';
-import { describe, expect, test } from 'vitest';
+import axe from 'axe-core';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { html } from 'lit';
 
 import type { MediaTypeIcon, IAStatusIndicator } from './ia-status-indicator';
@@ -593,5 +594,220 @@ describe('IA Status Indicator', () => {
       expect(layers(el)).to.eql([{ outgoing: false, opacity: 1 }]);
       expect(el.shadowRoot?.querySelector('.error-icon')).to.exist;
     });
+  });
+});
+
+describe('IA Status Indicator states', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const noteText = (el: IAStatusIndicator) =>
+    el.shadowRoot?.querySelector('.slow-message')?.textContent?.trim();
+
+  test('shows the slow note once slowAfter elapses', async () => {
+    vi.useFakeTimers();
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator slow-after="1000"></ia-status-indicator>`,
+    );
+    expect(noteText(el)).to.be.undefined;
+    expect(el.slow).to.be.false;
+
+    vi.advanceTimersByTime(999);
+    await el.updateComplete;
+    expect(noteText(el)).to.be.undefined;
+
+    vi.advanceTimersByTime(1);
+    await el.updateComplete;
+    expect(noteText(el)).to.equal('Taking longer than usual...');
+    expect(el.slow).to.be.true;
+    expect(el.hasAttribute('slow')).to.be.true;
+  });
+
+  test('slowMessage overrides the default note', async () => {
+    vi.useFakeTimers();
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator
+        slow-after="100"
+        slow-message="Hang tight"
+      ></ia-status-indicator>`,
+    );
+    vi.advanceTimersByTime(100);
+    await el.updateComplete;
+    expect(noteText(el)).to.equal('Hang tight');
+  });
+
+  test('leaving loading clears the note and the timer', async () => {
+    vi.useFakeTimers();
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator slow-after="1000"></ia-status-indicator>`,
+    );
+    const onSlow = vi.fn();
+    el.addEventListener('loadingSlow', onSlow);
+
+    vi.advanceTimersByTime(900);
+    el.mode = 'success';
+    await el.updateComplete;
+    vi.advanceTimersByTime(5000);
+    await el.updateComplete;
+    expect(onSlow).not.toHaveBeenCalled();
+    expect(el.slow).to.be.false;
+
+    // Re-entering loading starts a fresh countdown
+    el.mode = 'loading';
+    await el.updateComplete;
+    vi.advanceTimersByTime(999);
+    await el.updateComplete;
+    expect(el.slow).to.be.false;
+    vi.advanceTimersByTime(1);
+    await el.updateComplete;
+    expect(el.slow).to.be.true;
+    expect(onSlow).toHaveBeenCalledTimes(1);
+
+    el.mode = 'error';
+    await el.updateComplete;
+    expect(el.slow).to.be.false;
+    expect(noteText(el)).to.be.undefined;
+  });
+
+  test('loadingSlow fires once, bubbling and composed', async () => {
+    vi.useFakeTimers();
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator slow-after="500"></ia-status-indicator>`,
+    );
+    const onSlow = vi.fn();
+    document.body.addEventListener('loadingSlow', onSlow);
+    vi.advanceTimersByTime(5000);
+    await el.updateComplete;
+    document.body.removeEventListener('loadingSlow', onSlow);
+    expect(onSlow).toHaveBeenCalledTimes(1);
+    expect(onSlow.mock.calls[0][0].composed).to.be.true;
+  });
+
+  test('stops the timer when disconnected', async () => {
+    vi.useFakeTimers();
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator slow-after="500"></ia-status-indicator>`,
+    );
+    const onSlow = vi.fn();
+    el.addEventListener('loadingSlow', onSlow);
+    el.remove();
+    vi.advanceTimersByTime(5000);
+    expect(onSlow).not.toHaveBeenCalled();
+  });
+
+  test('no slow note when slowAfter is unset', async () => {
+    vi.useFakeTimers();
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator></ia-status-indicator>`,
+    );
+    vi.advanceTimersByTime(60_000);
+    await el.updateComplete;
+    expect(el.slow).to.be.false;
+  });
+
+  test('Retry button only shows when retryable and in error', async () => {
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator mode="error"></ia-status-indicator>`,
+    );
+    const button = () => el.shadowRoot?.querySelector('button');
+    expect(button()).to.not.exist;
+
+    el.retryable = true;
+    await el.updateComplete;
+    expect(button()).to.exist;
+    expect(button()?.textContent?.trim()).to.equal('Retry');
+
+    el.retryLabel = 'Try again';
+    await el.updateComplete;
+    expect(button()?.textContent?.trim()).to.equal('Try again');
+
+    el.mode = 'loading';
+    await el.updateComplete;
+    expect(button()).to.not.exist;
+  });
+
+  test('shows the error message when set', async () => {
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator
+        mode="error"
+        error-message="Could not load"
+      ></ia-status-indicator>`,
+    );
+    expect(
+      el.shadowRoot?.querySelector('.error-message')?.textContent?.trim(),
+    ).to.equal('Could not load');
+  });
+
+  test('clicking Retry fires retryRequested and leaves the mode alone', async () => {
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator mode="error" retryable></ia-status-indicator>`,
+    );
+    const onRetry = vi.fn();
+    document.body.addEventListener('retryRequested', onRetry);
+    el.shadowRoot?.querySelector('button')?.click();
+    document.body.removeEventListener('retryRequested', onRetry);
+
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(onRetry.mock.calls[0][0].composed).to.be.true;
+    expect(el.mode).to.equal('error');
+  });
+
+  test('aria-busy follows loading mode', async () => {
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator></ia-status-indicator>`,
+    );
+    expect(el.getAttribute('aria-busy')).to.equal('true');
+
+    el.mode = 'success';
+    await el.updateComplete;
+    expect(el.hasAttribute('aria-busy')).to.be.false;
+
+    el.mode = 'loading';
+    await el.updateComplete;
+    expect(el.getAttribute('aria-busy')).to.equal('true');
+  });
+
+  test('defaults render no message block', async () => {
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator mode="error"></ia-status-indicator>`,
+    );
+    expect(el.shadowRoot?.querySelector('.messages')).to.not.exist;
+    expect(el.slowAfter).to.equal(0);
+    expect(el.retryable).to.be.false;
+    expect(el.slow).to.be.false;
+    expect(el.hasAttribute('slow')).to.be.false;
+  });
+
+  test('the message block does not widen the host', async () => {
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator
+        mode="error"
+        retryable
+        error-message="Something went wrong while loading this very long thing"
+        style="--ia-theme-icon-width: 3rem"
+      ></ia-status-indicator>`,
+    );
+    expect(el.getBoundingClientRect().width).to.equal(48);
+  });
+
+  test('has no axe violations in the slow and error states', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator
+        slow-after="100"
+        retryable
+        error-message="Could not load"
+      ></ia-status-indicator>`,
+    );
+    vi.advanceTimersByTime(100);
+    await el.updateComplete;
+    // axe schedules its own timers
+    vi.useRealTimers();
+    expect((await axe.run(el)).violations).to.deep.equal([]);
+
+    el.mode = 'error';
+    await el.updateComplete;
+    expect((await axe.run(el)).violations).to.deep.equal([]);
   });
 });

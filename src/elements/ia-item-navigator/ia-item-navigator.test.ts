@@ -187,7 +187,11 @@ describe('IAItemNavigator', () => {
         ></ia-item-navigator>`,
       );
 
-      const busy = el.shadowRoot!.querySelectorAll('[aria-busy]');
+      // The indicator marks its own host busy while loading; that's its own
+      // state, not a container holding back the status.
+      const busy = el.shadowRoot!.querySelectorAll(
+        '[aria-busy]:not(ia-status-indicator)',
+      );
       expect([...busy].map(n => n.id)).to.deep.equal(['reader']);
       expect(loadingArea(el)!.closest('[aria-busy]')).to.equal(null);
       expect(
