@@ -620,7 +620,7 @@ export class IAButton extends LitElement {
 
         /* :focus, not :focus-visible, so a clicked custom button keeps its
            active colors, as hosts that style it that way expect. */
-        .custom:not([aria-disabled='true']):is(
+        .custom:not(.is-disabled, .is-loading):is(
             :hover,
             :focus,
             :active,
@@ -720,8 +720,10 @@ export class IAButton extends LitElement {
           opacity: 0.5;
         }
 
-        /* Last, so no hover or press shows on a button that won't act. */
-        .button[aria-disabled='true'] {
+        /* Last, so no hover or press shows on a button that won't act.
+           Keyed on its own state, not aria-disabled, which a consumer can
+           also set on a button that still acts. */
+        .button:is(.is-disabled, .is-loading) {
           cursor: not-allowed;
           filter: none;
           transform: none;
