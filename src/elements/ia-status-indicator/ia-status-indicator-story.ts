@@ -55,7 +55,6 @@ const propInputSettings: PropInputSettings<IAStatusIndicator>[] = [
   {
     label: 'Mode',
     propertyName: 'mode',
-    defaultValue: 'loading',
     inputType: 'radio',
     radioOptions: ['ready', 'loading', 'success', 'error'],
   },
@@ -83,9 +82,6 @@ const propInputSettings: PropInputSettings<IAStatusIndicator>[] = [
   {
     label: 'Hide dots (bare ring)',
     propertyName: 'hideDots',
-    // A boolean defaultValue makes the settings panel coerce 'true'/'false'
-    // back into real booleans before assigning them.
-    defaultValue: false,
     inputType: 'radio',
     radioOptions: [false, true],
   },

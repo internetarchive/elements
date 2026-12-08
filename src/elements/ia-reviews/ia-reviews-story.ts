@@ -94,36 +94,27 @@ const propInputSettings: PropInputSettings<IAReviews>[] = [
   {
     label: 'Max reviews before "Show more"',
     propertyName: 'maxInitialReviews',
-    defaultValue: 5,
     inputType: 'number',
   },
   {
     label: 'Show every review, untruncated',
     propertyName: 'displayReviewsByDefault',
-    defaultValue: false,
     inputType: 'radio',
-    radioOptions: [true, false],
   },
   {
     label: 'Reviews disabled',
     propertyName: 'reviewsDisabled',
-    defaultValue: false,
     inputType: 'radio',
-    radioOptions: [true, false],
   },
   {
     label: 'Reviews frozen',
     propertyName: 'reviewsFrozen',
-    defaultValue: false,
     inputType: 'radio',
-    radioOptions: [true, false],
   },
   {
     label: 'Can delete',
     propertyName: 'canDelete',
-    defaultValue: false,
     inputType: 'radio',
-    radioOptions: [true, false],
   },
   {
     label: 'Submitter screenname',

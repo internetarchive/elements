@@ -204,16 +204,12 @@ const propInputSettings: PropInputSettings<IARadioPlayer>[] = [
   {
     label: 'Skip music sections',
     propertyName: 'skipMusicSections',
-    defaultValue: false,
     inputType: 'radio',
-    radioOptions: [true, false],
   },
   {
     label: 'Show music zones',
     propertyName: 'showMusicZones',
-    defaultValue: false,
     inputType: 'radio',
-    radioOptions: [true, false],
   },
 ];
 

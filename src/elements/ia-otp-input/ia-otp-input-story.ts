@@ -27,15 +27,12 @@ const propInputSettings: PropInputSettings<IAOTPInput>[] = [
   {
     label: 'Number of characters',
     propertyName: 'numChars',
-    defaultValue: 6,
     inputType: 'number',
   },
   {
     label: 'Numeric only',
     propertyName: 'numericOnly',
-    defaultValue: true,
     inputType: 'radio',
-    radioOptions: [true, false],
   },
   {
     label: 'Prefill value',
@@ -45,9 +42,7 @@ const propInputSettings: PropInputSettings<IAOTPInput>[] = [
   {
     label: 'Disabled',
     propertyName: 'disabled',
-    defaultValue: false,
     inputType: 'radio',
-    radioOptions: [true, false],
   },
 ];
 

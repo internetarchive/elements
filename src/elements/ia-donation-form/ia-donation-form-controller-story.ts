@@ -199,7 +199,6 @@ const propInputSettings: PropInputSettings<IADonationFormController>[] = [
   {
     label: 'Donor email',
     propertyName: 'donorEmail',
-    defaultValue: '',
   },
   {
     label: 'Referrer',

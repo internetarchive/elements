@@ -95,33 +95,28 @@ const propInputSettings: PropInputSettings<IADonationThermometer>[] = [
   {
     label: 'Show current amount',
     propertyName: 'currentAmountMode',
-    defaultValue: 'on',
     inputType: 'radio',
     radioOptions: ['on', 'off'],
   },
   {
     label: 'Goal text',
     propertyName: 'goalMessageMode',
-    defaultValue: 'amount',
     inputType: 'radio',
     radioOptions: ['amount', 'message', 'off'],
   },
   {
     label: 'Accessible label',
     propertyName: 'label',
-    defaultValue: '',
   },
   {
     section: 'Goal messages',
     label: 'Near goal',
     propertyName: 'goalNearMessage',
-    defaultValue: '',
   },
   {
     section: 'Goal messages',
     label: 'Goal reached',
     propertyName: 'goalReachedMessage',
-    defaultValue: '',
   },
 ];
 

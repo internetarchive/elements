@@ -60,19 +60,16 @@ const propInputSettings: PropInputSettings<IAHistogramDateRange>[] = [
     propertyName: 'loading',
     defaultValue: false,
     inputType: 'radio',
-    radioOptions: [true, false],
   },
   {
     label: 'Bar scaling',
     propertyName: 'barScaling',
-    defaultValue: 'logarithmic',
     inputType: 'radio',
     radioOptions: ['logarithmic', 'linear'],
   },
   {
     label: 'Tooltip label',
     propertyName: 'tooltipLabel',
-    defaultValue: 'item',
     inputType: 'text',
   },
   {
@@ -82,9 +79,7 @@ const propInputSettings: PropInputSettings<IAHistogramDateRange>[] = [
     // real usage, since loading data always disables interaction).
     label: 'Disabled',
     propertyName: 'disabled',
-    defaultValue: false,
     inputType: 'radio',
-    radioOptions: [true, false],
   },
 ];
 

@@ -54,7 +54,6 @@ const propInputSettings: PropInputSettings<IaClearableTextInput>[] = [
   {
     label: 'Value',
     propertyName: 'value',
-    defaultValue: '',
   },
   {
     label: 'Placeholder',
@@ -69,21 +68,16 @@ const propInputSettings: PropInputSettings<IaClearableTextInput>[] = [
   {
     label: 'Clear button screen reader label',
     propertyName: 'clearButtonScreenReaderLabel',
-    defaultValue: 'Clear',
   },
   {
     label: 'Focus the field after clearing',
     propertyName: 'focusOnClear',
-    defaultValue: true,
     inputType: 'radio',
-    radioOptions: [true, false],
   },
   {
     label: 'Always show the clear button',
     propertyName: 'forceClearButton',
-    defaultValue: false,
     inputType: 'radio',
-    radioOptions: [true, false],
   },
 ];
 
