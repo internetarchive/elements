@@ -1,12 +1,5 @@
-import {
-  html,
-  LitElement,
-  nothing,
-  TemplateResult,
-  CSSResultGroup,
-  css,
-  PropertyValues,
-} from 'lit';
+import type { TemplateResult, CSSResultGroup, PropertyValues } from 'lit';
+import { html, LitElement, nothing, css } from 'lit';
 import { property, state, query } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import { classMap } from 'lit/directives/class-map.js';

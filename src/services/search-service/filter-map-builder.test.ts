@@ -1,6 +1,7 @@
 import { afterEach, describe, it, expect } from 'vitest';
 import { FilterMapBuilder } from './filter-map-builder';
-import { FilterConstraint, FilterMap } from './search-params';
+import type { FilterMap } from './search-params';
+import { FilterConstraint } from './search-params';
 
 /**
  * Creates a filter map builder with the following structure:

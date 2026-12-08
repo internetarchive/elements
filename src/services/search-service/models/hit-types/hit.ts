@@ -1,7 +1,7 @@
 import type { ItemHit } from './item-hit';
 import type { TextHit } from './text-hit';
 import type { FavoritedSearchHit } from './favorited-search-hit';
-import { WebArchiveHit } from './web-archive-hit';
+import type { WebArchiveHit } from './web-archive-hit';
 import type { TvClipHit } from './tv-clip-hit';
 
 /**

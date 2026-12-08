@@ -1,6 +1,7 @@
-import { createNanoEvents, Unsubscribe } from 'nanoevents';
+import type { Unsubscribe } from 'nanoevents';
+import { createNanoEvents } from 'nanoevents';
 import type { BundleType } from './bundle-type';
-import {
+import type {
   LazyLoaderServiceEvents,
   LazyLoaderServiceInterface,
 } from './lazy-loader-service-interface';

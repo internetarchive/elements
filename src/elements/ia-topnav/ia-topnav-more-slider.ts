@@ -1,10 +1,11 @@
-import { CSSResultGroup, css, html } from 'lit';
+import type { CSSResultGroup } from 'lit';
+import { css, html } from 'lit';
 import { property } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 
 import TrackedElement from './tracked-element';
 import { formatUrl, toSentenceCase } from './lib/helpers';
-import { IATopNavConfig, IATopNavLink } from './models';
+import type { IATopNavConfig, IATopNavLink } from './models';
 import { defaultTopNavConfig } from './data/menus';
 import themeStyles from '@src/themes/theme-styles';
 

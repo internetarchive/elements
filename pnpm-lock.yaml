@@ -205,6 +205,9 @@ importers:
       dompurify:
         specifier: ^3.2.5
         version: 3.4.16
+      idb-keyval:
+        specifier: ^6.3.0
+        version: 6.3.0
       lit:
         specifier: ^2.8.0 || ^3.3.2
         version: 3.3.3

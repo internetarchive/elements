@@ -3,7 +3,8 @@ import type {
   FieldParserRawValue,
 } from '../../../../field-parsers/field-parsers';
 import { DateParser } from '../../../../field-parsers/field-parsers';
-import { MetadataField, MetadataRawValue } from '../metadata-field';
+import type { MetadataRawValue } from '../metadata-field';
+import { MetadataField } from '../metadata-field';
 
 /**
  * A parsed curation note. The raw form is a run of bracketed tags, e.g.
