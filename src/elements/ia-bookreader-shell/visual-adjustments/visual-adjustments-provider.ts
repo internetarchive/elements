@@ -91,6 +91,7 @@ export class VisualAdjustmentsProvider implements ShellMenuProvider {
     this.identifier = item?.metadata.identifier ?? '';
     this.baseHost = baseHost;
     this.subPrefix = bookreader.options.subPrefix || '';
+    this.activeCount = options.filter(option => option.active).length;
     this.updateOptionsCount();
 
     this.component = html`

@@ -564,6 +564,22 @@ describe('IABookreaderShell', () => {
       expect(br.resize).not.toHaveBeenCalled();
     });
 
+    test('watches again when the shell is moved and reconnected', async () => {
+      const sharedObserver = fakeObserver();
+      const el = await renderShell({ sharedObserver });
+      await postInit(el, fakeBookReader());
+      const parent = el.parentElement!;
+      sharedObserver.addObserver.mockClear();
+
+      el.remove();
+      parent.appendChild(el);
+
+      expect(sharedObserver.addObserver).toHaveBeenCalledOnce();
+      expect(sharedObserver.addObserver.mock.lastCall![0].target).to.equal(
+        el.querySelector('#BookReader'),
+      );
+    });
+
     test('stops watching when the shell is removed', async () => {
       const sharedObserver = fakeObserver();
       const el = await renderShell({ sharedObserver });

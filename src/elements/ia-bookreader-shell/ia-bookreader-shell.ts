@@ -219,6 +219,8 @@ export class IABookreaderShell extends LitElement {
     window.addEventListener('contextmenu', this.onContextMenu, {
       capture: true,
     });
+    // PostInit doesn't fire again for a reader that is already attached.
+    if (this.attachedBookreader) this.loadSharedObserver();
   }
 
   disconnectedCallback(): void {

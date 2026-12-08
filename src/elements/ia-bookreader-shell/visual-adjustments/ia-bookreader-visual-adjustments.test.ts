@@ -197,6 +197,27 @@ describe('VisualAdjustmentsProvider', () => {
     expect(onProviderChange).toHaveBeenCalled();
   });
 
+  test('counts options that are already on when rebuilt', () => {
+    const options = createVisualAdjustmentOptions();
+    options[0].active = true;
+    options[2].active = true;
+
+    const provider = new VisualAdjustmentsProvider(
+      {
+        baseHost: 'archive.org',
+        bookreader: fakeBookReader(),
+        item: sampleItem,
+        signedIn: false,
+        isAdmin: false,
+        onProviderChange: () => {},
+      },
+      options,
+    );
+
+    expect(provider.activeCount).to.equal(2);
+    expect(provider.menuDetails).to.equal('(2 active)');
+  });
+
   test('zooms BookReader', async () => {
     const { bookreader, provider } = setup();
     const host = await fixture<HTMLElement>(
