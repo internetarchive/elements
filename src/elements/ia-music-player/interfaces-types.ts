@@ -1,3 +1,8 @@
+/**
+ * The BookReader fields ia-music-player uses. Temporary: this file goes away
+ * when BookReader ships its own types (WEBDEV-10229), and these become
+ * `import type` from @internetarchive/bookreader.
+ */
 export interface IaItemMetadata {
   title: string;
   identifier: string;
@@ -33,12 +38,6 @@ export interface BookReader {
   getPageURI: (index: number, reduce: number, rotate: number) => string;
   isFullscreen: () => boolean;
   exitFullScreen: () => void;
-  enterFullScreen: () => void;
-  ppi: string;
-  options: {
-    /* lists images in 1 page or 2 page spread displays */
-    data: [[BRImageInfo] | [BRImageInfo, BRImageInfo]];
-  };
 }
 
 /**

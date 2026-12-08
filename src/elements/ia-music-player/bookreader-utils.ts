@@ -1,9 +1,9 @@
 import { downloadUrl } from '@src/utils/download-url/download-url';
-import type { BookReaderLeafInfo } from './bookreader-interface';
 import type {
   BookManifest,
   BookReader,
   BookReaderConstructor,
+  BRImageInfo,
 } from './interfaces-types';
 
 function bookreaderDefaultOptions(): object {
@@ -120,7 +120,7 @@ async function getImageData(
 }
 
 export async function generateBookReaderManifest({
-  images = [],
+  images = [] as string[],
   itemIdentifier = '',
   itemTitle = '',
   baseHost = 'archive.org',
@@ -147,8 +147,8 @@ export async function generateBookReaderManifest({
 
   const formattedWithImageData = (await getImageData(
     formatted,
-  )) as BookReaderLeafInfo[];
-  const spread: BookReaderLeafInfo[][] = [];
+  )) as BRImageInfo[];
+  const spread: BRImageInfo[][] = [];
   formattedWithImageData.forEach((page, index) => {
     if (index === 0) {
       spread.push([page]);
