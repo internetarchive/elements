@@ -78,10 +78,13 @@ describe('`generateBookReaderManifest`', () => {
 });
 
 describe('`loadBookReader`', () => {
-  it('throws a clear error when BookReader is not loaded', () => {
+  it('throws a clear error when no BookReader class is passed', () => {
     expect(() =>
-      loadBookReader(linerNotesManifestStub as unknown as BookManifest),
-    ).toThrow(/BookReader is not loaded/);
+      loadBookReader(
+        linerNotesManifestStub as unknown as BookManifest,
+        undefined,
+      ),
+    ).toThrow(/needs the BookReader class/);
   });
 
   it('uses the constructor it is given', () => {

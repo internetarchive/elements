@@ -58,8 +58,10 @@ export class IAMusicPhotoViewerStory extends LitElement {
             BookReader when it has them. Pass the BookReader manifest in
             <code>linerNotesManifest</code> (see
             <code>generateBookReaderManifest</code> in
-            <code>ia-music-player/bookreader-utils</code>). BookReader itself
-            has to be loaded on the page.
+            <code>ia-music-player/bookreader-utils</code>). Also pass the
+            BookReader class in <code>bookReaderConstructor</code>. The element
+            doesn't look it up on <code>window</code>, and it throws if it's
+            missing.
           </p>
         </div>
       </story-template>
@@ -70,6 +72,7 @@ export class IAMusicPhotoViewerStory extends LitElement {
     return `<ia-music-photo-viewer
   .itemIdentifier=\${this.identifier}
   .linerNotesManifest=\${this.manifest}
+  .bookReaderConstructor=\${BookReader}
 ></ia-music-photo-viewer>`;
   }
 

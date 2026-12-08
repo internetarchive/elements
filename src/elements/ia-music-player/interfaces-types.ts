@@ -42,8 +42,8 @@ export interface BookReader {
 }
 
 /**
- * BookReader's constructor, as found on `window.BookReader` once its core
- * script has loaded.
+ * BookReader's constructor. The host page imports it and passes it to the
+ * elements that need it.
  */
 export interface BookReaderConstructor {
   new (options: Record<string, unknown>): BookReader;

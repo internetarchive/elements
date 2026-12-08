@@ -38,13 +38,11 @@ function bookreaderDefaultOptions(): object {
  */
 export function loadBookReader(
   linerNotesManifest: BookManifest,
-  BookReaderClass: BookReaderConstructor | undefined = (
-    window as Window & { BookReader?: BookReaderConstructor }
-  ).BookReader,
+  BookReaderClass: BookReaderConstructor | undefined,
 ): BookReader {
   if (!BookReaderClass) {
     throw new Error(
-      'BookReader is not loaded. Load the BookReader core script, or pass its constructor to loadBookReader.',
+      'loadBookReader needs the BookReader class. Pass its constructor in.',
     );
   }
 

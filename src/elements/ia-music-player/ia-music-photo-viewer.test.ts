@@ -1,25 +1,18 @@
 import type { Mock } from 'vitest';
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { html } from 'lit';
 import { fixture } from '@open-wc/testing-helpers';
 import type { IAMusicPhotoViewer } from './ia-music-photo-viewer';
 import './ia-music-photo-viewer';
 import { linerNotesManifestStub } from './test-utils/liner-notes-stub';
-import type { BookReaderConstructor } from './interfaces-types';
 import { BookReaderClass } from './test-utils/bookreader-stub';
 
-const brWindow = window as Window & { BookReader?: BookReaderConstructor };
-
-beforeEach(() => {
-  brWindow.BookReader = BookReaderClass;
-});
 afterEach(async () => {
-  // let any pending BookReader init finish before removing the stub
+  // let any pending BookReader init finish before the test ends
   await new Promise(resolve => {
     setTimeout(resolve, 20);
   });
   vi.restoreAllMocks();
-  brWindow.BookReader = undefined;
 });
 
 describe('`<ia-music-photo-viewer>`', () => {
@@ -29,6 +22,7 @@ describe('`<ia-music-photo-viewer>`', () => {
       await fixture<IAMusicPhotoViewer>(
         html`<ia-music-photo-viewer
           .linerNotesManifest=${linerNotesManifestStub}
+          .bookReaderConstructor=${BookReaderClass}
           .itemIdentifier=${linerNotesManifestStub.metadata.identifier}
           .itemMd=${linerNotesManifestStub.metadata}
           @coverImageLoaded=${(e: CustomEvent) => {
@@ -73,6 +67,7 @@ describe('`<ia-music-photo-viewer>`', () => {
           html`<ia-music-photo-viewer
             .bookreader=${mockBr}
             .linerNotesManifest=${linerNotesManifestStub}
+            .bookReaderConstructor=${BookReaderClass}
             .itemIdentifier=${linerNotesManifestStub.metadata.identifier}
             .itemMd=${linerNotesManifestStub.metadata}
             @fullscreenOpened=${() => yesFullscreenListener()}
@@ -121,6 +116,7 @@ describe('`<ia-music-photo-viewer>`', () => {
       const el = await fixture<IAMusicPhotoViewer>(
         html`<ia-music-photo-viewer
           .linerNotesManifest=${linerNotesManifestStub}
+          .bookReaderConstructor=${BookReaderClass}
           .itemIdentifier=${linerNotesManifestStub.metadata.identifier}
           .itemMd=${linerNotesManifestStub.metadata}
         ></ia-music-photo-viewer>`,
@@ -148,6 +144,7 @@ describe('`<ia-music-photo-viewer>`', () => {
       const el = await fixture<IAMusicPhotoViewer>(
         html`<ia-music-photo-viewer
           .linerNotesManifest=${linerNotesManifestStub}
+          .bookReaderConstructor=${BookReaderClass}
           .itemIdentifier=${linerNotesManifestStub.metadata.identifier}
           .itemMd=${linerNotesManifestStub.metadata}
           @fullscreenClosed=${() => listenerStub()}
@@ -199,6 +196,7 @@ describe('`<ia-music-photo-viewer>`', () => {
       const el = await fixture<IAMusicPhotoViewer>(
         html`<ia-music-photo-viewer
           .linerNotesManifest=${linerNotesManifestStub}
+          .bookReaderConstructor=${BookReaderClass}
           .itemIdentifier=${linerNotesManifestStub.metadata.identifier}
           .itemMd=${linerNotesManifestStub.metadata}
         ></ia-music-photo-viewer>`,
@@ -213,6 +211,7 @@ describe('`<ia-music-photo-viewer>`', () => {
       const el = await fixture<IAMusicPhotoViewer>(
         html`<ia-music-photo-viewer
           .linerNotesManifest=${linerNotesManifestStub}
+          .bookReaderConstructor=${BookReaderClass}
           .itemIdentifier=${'barIdentifier'}
           .itemMd=${linerNotesManifestStub.metadata}
           .baseHost=${'foo.boop'}

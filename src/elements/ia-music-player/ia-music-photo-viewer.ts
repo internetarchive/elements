@@ -39,8 +39,8 @@ export class IAMusicPhotoViewer extends LitElement {
   @property({ type: Object }) bookreader?: BookReader;
 
   /**
-   * BookReader's constructor. Defaults to `window.BookReader`, which has to be
-   * loaded by the host page.
+   * BookReader's constructor. Required to show liner notes: the host page
+   * imports BookReader and passes the class in.
    */
   @property({ attribute: false })
   bookReaderConstructor?: BookReaderConstructor;
