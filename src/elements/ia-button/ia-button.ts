@@ -4,6 +4,7 @@ import {
   TemplateResult,
   CSSResultGroup,
   css,
+  nothing,
   PropertyValues,
   render,
 } from 'lit';
@@ -12,6 +13,17 @@ import { customElement } from '@src/utils/custom-element';
 import themeStyles from '@src/themes/theme-styles';
 
 import '../ia-status-indicator/ia-status-indicator';
+
+/** The properties set on the inner button, and the attribute each one sets */
+const INNER_BUTTON_ARIA = [
+  ['role', 'role'],
+  ['ariaChecked', 'aria-checked'],
+  ['ariaDisabled', 'aria-disabled'],
+  ['ariaHasPopup', 'aria-haspopup'],
+  ['ariaExpanded', 'aria-expanded'],
+  ['ariaBusy', 'aria-busy'],
+  ['ariaCurrent', 'aria-current'],
+] as const;
 
 /**
  * Renders a standardized button built off the ia-button styling and the activity indicator, with the option to show
@@ -22,9 +34,42 @@ import '../ia-status-indicator/ia-status-indicator';
  * i.e. for an <ia-button type="submit" @click=${doSideEffects}></ia-button>,
  * whether the form is submitted via enter or by clicking the button directly, the button will always
  * run doSideEffects() and then submit the form.
+ *
+ * The inner `<button>` takes focus, so that's where its role and ARIA state
+ * belong. Set them with the `role`, `ariaChecked`, `ariaDisabled`,
+ * `ariaHasPopup`, `ariaExpanded`, `ariaBusy` and `ariaCurrent` properties, e.g.
+ * `<ia-button .role=${'menuitemcheckbox'} .ariaChecked=${'false'}>`. These
+ * shadow the native ARIA reflection properties, so nothing lands on the host
+ * and a screen reader hears the role or state once. `null`, `undefined` and
+ * `''` leave an attribute off; anything else, `false` included, is set as a
+ * string.
+ *
+ * `ariaChecked`, `ariaDisabled`, `ariaExpanded`, `ariaBusy` and
+ * `ariaCurrent` also take a boolean attribute, like other Lit booleans:
+ * `<ia-button ?ariaExpanded=${this.open}>`. On sets "true" on the inner
+ * button and off sets nothing. A string property that's set wins over its
+ * boolean attribute. Note:
+ * - A `role` or `aria-*` *attribute* written on `<ia-button>` stays on the
+ *   host, as before, and these properties don't read it back: with
+ *   `<ia-button aria-disabled="true">`, `ariaDisabled` is `null`.
+ * - Set them once `ia-button` is defined. Before that, the native setter
+ *   writes the attribute onto the host instead.
+ *
+ * `description` becomes the inner button's accessible description, e.g.
+ * "List full". It isn't part of the button's name.
+ *
+ * Focus is delegated, so `focus()` on `<ia-button>` focuses the inner button.
+ * With `href`, the wrapping link is the first thing that can take focus, so
+ * it takes it instead; the ARIA properties and description stay on the
+ * button.
  */
 @customElement('ia-button')
 export class IAButton extends LitElement {
+  static shadowRootOptions: ShadowRootInit = {
+    ...LitElement.shadowRootOptions,
+    delegatesFocus: true,
+  };
+
   /* Which version of the button to display */
   @property({ type: String }) mode:
     | 'primary'
@@ -58,21 +103,99 @@ export class IAButton extends LitElement {
   /* Whether to add a target="_blank" to any wrapping link */
   @property({ type: Boolean }) openLinksNewTab: boolean = false;
 
+  /*
+   * Role and ARIA state for the inner button. Property-only (no attribute), so
+   * the host doesn't expose them too. See the class comment.
+   */
+  @property({ attribute: false }) role: string | null = null;
+
+  @property({ attribute: false }) ariaChecked: string | null = null;
+
+  @property({ attribute: false }) ariaDisabled: string | null = null;
+
+  @property({ attribute: false }) ariaHasPopup: string | null = null;
+
+  @property({ attribute: false }) ariaExpanded: string | null = null;
+
+  @property({ attribute: false }) ariaBusy: string | null = null;
+
+  @property({ attribute: false }) ariaCurrent: string | null = null;
+
+  /*
+   * Boolean attributes for the ARIA states, so a template can write
+   * `?ariaExpanded=${this.open}` (HTML lowercases it to `ariaexpanded`).
+   */
+  @property({ type: Boolean, attribute: 'ariachecked' })
+  private ariaCheckedAttr = false;
+
+  @property({ type: Boolean, attribute: 'ariadisabled' })
+  private ariaDisabledAttr = false;
+
+  @property({ type: Boolean, attribute: 'ariaexpanded' })
+  private ariaExpandedAttr = false;
+
+  @property({ type: Boolean, attribute: 'ariabusy' })
+  private ariaBusyAttr = false;
+
+  @property({ type: Boolean, attribute: 'ariacurrent' })
+  private ariaCurrentAttr = false;
+
+  /* The inner button's accessible description, e.g. "List full" */
+  @property({ type: String }) description: string = '';
+
   render(): TemplateResult {
     // No whitespace between the top-level nodes: a text node in the shadow
     // root renders as a space when the host is display:inline.
-    return html`${this.href
-        ? html`<a
-            href=${this.href}
-            target=${this.openLinksNewTab ? '_blank' : '_self'}
-            >${this.buttonTemplate}</a
-          >`
-        : this.buttonTemplate}<slot name="hidden-button"></slot>`;
+    const control = this.href
+      ? html`<a
+          href=${this.href}
+          target=${this.openLinksNewTab ? '_blank' : '_self'}
+          >${this.buttonTemplate}</a
+        >`
+      : this.buttonTemplate;
+    return html`${control}${this.descriptionTemplate}<slot
+        name="hidden-button"
+      ></slot>`;
   }
 
   protected willUpdate(changed: PropertyValues): void {
     if (changed.has('type')) {
       this.setButtonTypeEmulation();
+    }
+  }
+
+  /**
+   * Sets the role and ARIA state on the inner button, following the value
+   * rules in the class comment. They're set here rather than bound in the
+   * template because lit-plugin checks each `aria-*` binding against that
+   * attribute's allowed values, which these string-typed properties can't
+   * satisfy. A subclass that overrides this must call `super.updated()`.
+   */
+  protected updated(changed: PropertyValues): void {
+    super.updated(changed);
+
+    const button = this.shadowRoot?.querySelector('button');
+    if (!button) return;
+
+    const booleanAttrs: Partial<
+      Record<(typeof INNER_BUTTON_ARIA)[number][0], boolean>
+    > = {
+      ariaChecked: this.ariaCheckedAttr,
+      ariaDisabled: this.ariaDisabledAttr,
+      ariaExpanded: this.ariaExpandedAttr,
+      ariaBusy: this.ariaBusyAttr,
+      ariaCurrent: this.ariaCurrentAttr,
+    };
+
+    for (const [prop, attr] of INNER_BUTTON_ARIA) {
+      const value: unknown = this[prop];
+      if (value !== null && value !== undefined && value !== '') {
+        button.setAttribute(attr, String(value));
+      } else if (booleanAttrs[prop]) {
+        button.setAttribute(attr, 'true');
+      } else {
+        button.removeAttribute(attr);
+      }
     }
   }
 
@@ -82,9 +205,20 @@ export class IAButton extends LitElement {
       part="button"
       class=${this.mode}
       ?disabled=${this.disabled || this.loading}
+      aria-describedby=${this.description ? 'description' : nothing}
     >
       ${this.buttonTextTemplate}
     </button>`;
+  }
+
+  /*
+   * The description, in the shadow root because aria-describedby can't point
+   * across it. Outside the button, so it isn't part of the button's name, and
+   * hidden, since aria-describedby still reads a hidden element.
+   */
+  private get descriptionTemplate(): TemplateResult | typeof nothing {
+    if (!this.description) return nothing;
+    return html`<span id="description" hidden>${this.description}</span>`;
   }
 
   /* The text to render within the button */
@@ -129,11 +263,13 @@ export class IAButton extends LitElement {
       e instanceof CustomEvent && e.detail.formActionsInProgress;
     if (formActionsInProgress) return;
 
-    // Request form submission/reset by clicking the hidden native submit/reset button we added earlier
+    // Request form submission/reset by clicking the hidden native submit/reset button we added earlier.
+    // Uses click() because Firefox ESR 115 and 128 don't run a submit input's
+    // activation behavior for a dispatched PointerEvent.
     const hiddenButton = this.querySelector(
       'input.hidden-button',
     ) as HTMLInputElement;
-    hiddenButton.dispatchEvent(new PointerEvent('click'));
+    hiddenButton.click();
   }
 
   /**
