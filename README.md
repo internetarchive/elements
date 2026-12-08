@@ -372,6 +372,13 @@ pnpm run i18n:draft --locale es --from translations.es.json # write translations
 
 A native speaker reviews each draft, fixes the `<target>` if needed, and sets `state="final"` (or deletes the attribute). Don't ship a language to everyone before its drafts have been reviewed.
 
+#### Weblate
+
+Translators work in Weblate (translate.archive.org, project `archiveorg`), not in this repo. The files live in [archiveorg-i18n](https://github.com/internetarchive/archiveorg-i18n) under `elements/<locale>.xlf`.
+
+- **Source strings go out on merge to `main`.** The `i18n-source-sync` workflow runs `pnpm run i18n:sync`, which adds new strings to archiveorg-i18n, updates changed ones and removes deleted ones. It leaves existing translations and Weblate's formatting alone. Run it with `I18N_SYNC_DRY_RUN=1` to see what it would push. It needs the `I18N_REPO_TOKEN` secret.
+- **Translations come back before a release.** Run the `i18n-pull` workflow, or `pnpm run i18n:pull` locally, and review the PR. The pull checks every file first (valid XLIFF, same placeholders as the source, no markup) and keeps the committed file for any locale that fails. It then runs `strings:build`. `pnpm run i18n:pull -- <branch-or-sha> --strict` pulls a specific ref and fails if any locale was skipped.
+
 To add a language, add its code to `targetLocales` in `lit-localize.json`, run `pnpm run strings:extract` to create `xliff/<locale>.xlf`, draft it as above, then run `pnpm run strings:build`.
 
 ## Icons
