@@ -139,20 +139,18 @@ page.
 
 ## List settings
 
-The create-and-edit dialog for a user list, from iaux's `ia-userlist-settings` (1.1.2):
+The create-and-edit dialog for a user list, elements' own `ia-userlist-settings`:
 name, description and a Private switch, then Cancel and Save. It is a standard modal with
-a [form](../patterns/forms.md) inside; nothing about it is special. Live departs in
-three places:
+a [form](../patterns/forms.md) inside; nothing about it is special. Cancel and Save are
+`ia-button`s, secondary and primary, primary last, as [Anatomy](#anatomy) gives. It
+departs in two places:
 
 - **"List name\*"** marks the required field with a bare asterisk. The rarer of
   required or optional is said in words in the label
   ([forms.md](../patterns/forms.md)): every other field is optional here, so "List Name
   (required)".
-- **Fields set `outline: none`.** They take the universal focus ring
-  ([D-19](../DECISIONS.md#d-19)).
-- **Its own button styles.** It ships a near-copy of `ia-styles`' `.ia-button` rather than
-  the system's; Cancel is `ia-button--secondary`, Save `ia-button--primary`, primary last,
-  as [Anatomy](#anatomy) gives.
+- **Fields draw their own focus outline**, 2px inset in the primary button color. They
+  take the universal focus ring ([D-19](../DECISIONS.md#d-19)).
 
 ## Don't
 
