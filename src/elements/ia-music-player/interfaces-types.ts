@@ -40,3 +40,14 @@ export interface BookReader {
     data: [[BRImageInfo] | [BRImageInfo, BRImageInfo]];
   };
 }
+
+/**
+ * BookReader's constructor, as found on `window.BookReader` once its core
+ * script has loaded.
+ */
+export interface BookReaderConstructor {
+  new (options: Record<string, unknown>): BookReader;
+  prototype: {
+    getPageURI: BookReader['getPageURI'];
+  };
+}

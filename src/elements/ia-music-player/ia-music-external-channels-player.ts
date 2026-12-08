@@ -11,6 +11,15 @@ import type { IAMusicSpotifyPlayer } from './ia-music-spotify-player';
 import './ia-music-spotify-player';
 import { channelTypes } from './channels';
 
+/** The page-supplied player API driving the YouTube/Spotify track lists. */
+export interface ExternalPlayerApi {
+  /** Called with the track numbers to list, and a click callback. No args clears the list. */
+  headless: (
+    tracklist?: number[],
+    onTrackSelected?: (trackNum: number) => void,
+  ) => void;
+}
+
 @customElement('ia-music-external-channels-player')
 @localized()
 export class IAMusicExternalChannelsPlayer extends LitElement {
@@ -18,7 +27,7 @@ export class IAMusicExternalChannelsPlayer extends LitElement {
     | channelTypes
     | '' = '';
 
-  @property({ type: Object }) playerApi: any = undefined;
+  @property({ type: Object }) playerApi?: ExternalPlayerApi;
 
   @property({ type: Object }) album?: Album;
 
@@ -114,7 +123,7 @@ export class IAMusicExternalChannelsPlayer extends LitElement {
         );
       }
     } else {
-      (this.playerApi as any)?.headless();
+      this.playerApi?.headless();
     }
   }
 

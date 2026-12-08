@@ -1,6 +1,10 @@
 import { downloadUrl } from '@src/utils/download-url/download-url';
 import type { BookReaderLeafInfo } from './bookreader-interface';
-import type { BookManifest, BookReader } from './interfaces-types';
+import type {
+  BookManifest,
+  BookReader,
+  BookReaderConstructor,
+} from './interfaces-types';
 
 function bookreaderDefaultOptions(): object {
   return {
@@ -32,7 +36,18 @@ function bookreaderDefaultOptions(): object {
 /**
  * Loads BookReader Core optimized for liner notes
  */
-export function loadBookReader(linerNotesManifest: BookManifest): BookReader {
+export function loadBookReader(
+  linerNotesManifest: BookManifest,
+  BookReaderClass: BookReaderConstructor | undefined = (
+    window as Window & { BookReader?: BookReaderConstructor }
+  ).BookReader,
+): BookReader {
+  if (!BookReaderClass) {
+    throw new Error(
+      'BookReader is not loaded. Load the BookReader core script, or pass its constructor to loadBookReader.',
+    );
+  }
+
   // fetch manifest
   // debugger;
 
@@ -43,9 +58,9 @@ export function loadBookReader(linerNotesManifest: BookManifest): BookReader {
     ...brOptions,
   };
 
-  const bookreader = new (window as any).BookReader(fullOptions) as BookReader;
+  const bookreader = new BookReaderClass(fullOptions);
 
-  const originalGetPageURI = (window as any).BookReader.prototype.getPageURI;
+  const originalGetPageURI = BookReaderClass.prototype.getPageURI;
   /**
    * Needed bypass to generate Image URL with scale factor.
    * We must eliminate sooner than later to allow BookReader full image fetching control
@@ -65,8 +80,6 @@ export function loadBookReader(linerNotesManifest: BookManifest): BookReader {
     const sep = uri.indexOf('?') > -1 ? '&' : '?';
     return `${uri}${sep}scale=${brReduce}&rotate=${rotate}`;
   };
-
-  (window as any).br = bookreader as BookReader;
 
   const isRestricted = linerNotesManifest?.data?.isRestricted;
 

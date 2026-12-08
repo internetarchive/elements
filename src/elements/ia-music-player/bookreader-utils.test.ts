@@ -1,5 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { generateBookReaderManifest } from './bookreader-utils';
+import { generateBookReaderManifest, loadBookReader } from './bookreader-utils';
+import type { BookManifest } from './interfaces-types';
+import { BookReaderClass } from './test-utils/bookreader-stub';
+import { linerNotesManifestStub } from './test-utils/liner-notes-stub';
 
 // mock fetch reference https://gist.github.com/lkrych/ad537915c69f09ad597767655d2b9211
 function jsonOk(body: any) {
@@ -71,5 +74,21 @@ describe('`generateBookReaderManifest`', () => {
     expect(manifest.brOptions.data[1][1].uri).to.equal(
       'https://foobar.org/download/bar-item/foo3.jpg',
     );
+  });
+});
+
+describe('`loadBookReader`', () => {
+  it('throws a clear error when BookReader is not loaded', () => {
+    expect(() =>
+      loadBookReader(linerNotesManifestStub as unknown as BookManifest),
+    ).toThrow(/BookReader is not loaded/);
+  });
+
+  it('uses the constructor it is given', () => {
+    const br = loadBookReader(
+      linerNotesManifestStub as unknown as BookManifest,
+      BookReaderClass,
+    );
+    expect(br).toBeInstanceOf(BookReaderClass);
   });
 });

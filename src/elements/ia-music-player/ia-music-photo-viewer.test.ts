@@ -5,11 +5,13 @@ import { fixture } from '@open-wc/testing-helpers';
 import type { IAMusicPhotoViewer } from './ia-music-photo-viewer';
 import './ia-music-photo-viewer';
 import { linerNotesManifestStub } from './test-utils/liner-notes-stub';
-import type { BookReader } from './interfaces-types';
+import type { BookReaderConstructor } from './interfaces-types';
 import { BookReaderClass } from './test-utils/bookreader-stub';
 
+const brWindow = window as Window & { BookReader?: BookReaderConstructor };
+
 beforeEach(() => {
-  (window as any).BookReader = BookReaderClass as unknown as BookReader;
+  brWindow.BookReader = BookReaderClass;
 });
 afterEach(async () => {
   // let any pending BookReader init finish before removing the stub
@@ -17,8 +19,7 @@ afterEach(async () => {
     setTimeout(resolve, 20);
   });
   vi.restoreAllMocks();
-  (window as any).BookReader = undefined;
-  (window as any).br = undefined;
+  brWindow.BookReader = undefined;
 });
 
 describe('`<ia-music-photo-viewer>`', () => {

@@ -1,6 +1,7 @@
+import type { BookReader } from '../interfaces-types';
 import { linerNotesManifestStub } from './liner-notes-stub';
 
-export class BookReaderClass {
+export class BookReaderClass implements BookReader {
   init: () => void;
 
   resize: () => void;
@@ -11,40 +12,13 @@ export class BookReaderClass {
 
   enterFullScreen: () => void;
 
-  jumpToIndex: (index: number) => number;
+  jumpToIndex: (index: number) => void;
 
-  getPageURI: (index: number, reduce: number, rotate: number) => number[];
+  getPageURI: (index: number, reduce: number, rotate: number) => string;
 
   ppi: string;
 
-  options: {
-    bookId: string;
-    bookPath: string;
-    imageFormat: string;
-    server: string;
-    subPrefix: string;
-    zip: string;
-    bookTitle: string;
-    defaults: string;
-    ppi: string;
-    defaultStartLeaf: number;
-    pageProgression: string;
-    vars: {
-      bookId: string;
-      bookPath: string;
-      server: string;
-      subPrefix: string;
-    };
-    plugins: { textSelection: { enabled: boolean } };
-    data: {
-      width: number;
-      height: number;
-      uri: string;
-      leafNum: number;
-      pageType: string;
-      pageSide: string;
-    }[][];
-  };
+  options: BookReader['options'];
 
   constructor() {
     this.init = () => {};
@@ -52,13 +26,13 @@ export class BookReaderClass {
     this.isFullscreen = () => false;
     this.enterFullScreen = () => {};
     this.exitFullScreen = () => {};
-    this.jumpToIndex = (index: number) => index;
-    this.getPageURI = (index: number, reduce: number, rotate: number) => [
-      index,
-      reduce,
-      rotate,
-    ];
+    this.jumpToIndex = () => {};
+    this.getPageURI = (index: number, reduce: number, rotate: number) =>
+      `${index}/${reduce}/${rotate}`;
     this.ppi = '';
-    this.options = linerNotesManifestStub.brOptions;
+    this.options = {
+      data: linerNotesManifestStub.brOptions
+        .data as BookReader['options']['data'],
+    };
   }
 }

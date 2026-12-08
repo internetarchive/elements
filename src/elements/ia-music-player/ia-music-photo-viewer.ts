@@ -11,6 +11,7 @@ import closeCircleIcon from '@src/icons/close-circle';
 import type {
   BookManifest,
   BookReader,
+  BookReaderConstructor,
   BRImageInfo,
   IaItemMetadata,
 } from './interfaces-types';
@@ -36,6 +37,13 @@ export class IAMusicPhotoViewer extends LitElement {
   @property({ type: Object }) linerNotesManifest?: BookManifest;
 
   @property({ type: Object }) bookreader?: BookReader;
+
+  /**
+   * BookReader's constructor. Defaults to `window.BookReader`, which has to be
+   * loaded by the host page.
+   */
+  @property({ attribute: false })
+  bookReaderConstructor?: BookReaderConstructor;
 
   @property({ type: Boolean, reflect: true }) fullscreenActive: boolean = false;
 
@@ -187,7 +195,6 @@ export class IAMusicPhotoViewer extends LitElement {
   handleBrPostInit(e: Event): void {
     // final instance - let's pin
     this.bookreader = (e as CustomEvent)?.detail.props;
-    (window as any).br = this.bookreader;
 
     setTimeout(() => {
       this.bookreader?.jumpToIndex(0);
@@ -230,7 +237,8 @@ export class IAMusicPhotoViewer extends LitElement {
       setTimeout(resolve, awaitMs);
     });
     this.bookreader =
-      this.linerNotesManifest && loadBookReader(this.linerNotesManifest);
+      this.linerNotesManifest &&
+      loadBookReader(this.linerNotesManifest, this.bookReaderConstructor);
     this.bookreader?.init();
   }
 
