@@ -90,6 +90,26 @@ const propInputSettings: PropInputSettings<IAStatusIndicator>[] = [
     radioOptions: [false, true],
   },
   {
+    section: 'Slow, error and retry',
+    label: 'Slow after (ms)',
+    propertyName: 'slowAfter',
+    defaultValue: 0,
+  },
+  {
+    section: 'Slow, error and retry',
+    label: 'Retryable',
+    propertyName: 'retryable',
+    defaultValue: false,
+    inputType: 'radio',
+    radioOptions: [false, true],
+  },
+  {
+    section: 'Slow, error and retry',
+    label: 'Error message',
+    propertyName: 'errorMessage',
+    defaultValue: '',
+  },
+  {
     section: 'Accessible titles',
     label: 'Loading',
     propertyName: 'loadingTitle',
@@ -139,6 +159,8 @@ export class IAStatusIndicatorStory extends LitElement {
   /* Puts the indicator on black, as the theater and bookreader do */
   @state() private darkSurface = false;
 
+  private flowTimer?: ReturnType<typeof setTimeout>;
+
   @query('ia-status-indicator') private demoComponent?: IAStatusIndicator;
 
   render() {
@@ -153,11 +175,15 @@ export class IAStatusIndicatorStory extends LitElement {
         <ia-status-indicator
           slot="demo"
           style=${this.demoStyles}
+          @retryRequested=${this.startFlow}
         ></ia-status-indicator>
 
         <form slot="settings" @submit=${this.preventSubmit}>
           <button type="button" class="reset" @click=${this.reset}>
             Reset props
+          </button>
+          <button type="button" class="reset" @click=${this.startFlow}>
+            Run loading, slow, error with retry
           </button>
         </form>
       </story-template>
@@ -209,6 +235,32 @@ export class IAStatusIndicatorStory extends LitElement {
     demo.mode = 'loading';
     demo.mediatype = undefined;
     demo.hideDots = false;
+    demo.slowAfter = 0;
+    demo.retryable = false;
+    demo.errorMessage = undefined;
+    clearTimeout(this.flowTimer);
+  }
+
+  /*
+   * Plays the full flow: loading, then the slow note after 1.5s, then an
+   * error with a Retry button after 4s. Retry runs the flow again.
+   */
+  private startFlow(): void {
+    const demo = this.demoComponent;
+    if (!demo) return;
+    clearTimeout(this.flowTimer);
+    demo.slowAfter = 1500;
+    demo.retryable = true;
+    demo.errorMessage = 'Could not load this. Please try again.';
+    demo.mode = 'loading';
+    this.flowTimer = setTimeout(() => {
+      demo.mode = 'error';
+    }, 4000);
+  }
+
+  disconnectedCallback(): void {
+    clearTimeout(this.flowTimer);
+    super.disconnectedCallback();
   }
 
   private preventSubmit(e: Event): void {
