@@ -51,28 +51,22 @@ const propInputSettings: PropInputSettings<IAOTPForm>[] = [
   {
     label: 'Validation Status',
     propertyName: 'validationStatus',
-    defaultValue: 'ready',
     inputType: 'radio',
     radioOptions: ['ready', 'loading', 'success', 'error'],
   },
   {
     label: 'New code sending in progress',
     propertyName: 'newCodeSending',
-    defaultValue: false,
     inputType: 'radio',
-    radioOptions: [true, false],
   },
   {
     label: 'Numeric only',
     propertyName: 'numericOnly',
-    defaultValue: true,
     inputType: 'radio',
-    radioOptions: [true, false],
   },
   {
     label: 'Number of passcode characters',
     propertyName: 'numPasscodeChars',
-    defaultValue: 6,
     inputType: 'number',
   },
 ];

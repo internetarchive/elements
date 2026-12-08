@@ -12,46 +12,27 @@ const propInputSettings: PropInputSettings<IAButton>[] = [
   {
     label: 'Mode',
     propertyName: 'mode',
-    defaultValue: 'primary',
     inputType: 'radio',
-    radioOptions: [
-      'primary',
-      'secondary',
-      'danger',
-      'warning',
-      'disabled',
-      'transparent',
-      'custom',
-      'link',
-      'danger-link',
-    ],
   },
   {
     label: 'Disabled',
     propertyName: 'disabled',
-    defaultValue: false,
     inputType: 'radio',
-    radioOptions: [true, false],
   },
   {
     label: 'Loading',
     propertyName: 'loading',
-    defaultValue: false,
     inputType: 'radio',
-    radioOptions: [true, false],
   },
   {
     label: 'Loading text',
     propertyName: 'loadingText',
-    defaultValue: '',
     inputType: 'text',
   },
   {
     label: 'Type',
     propertyName: 'type',
-    defaultValue: 'button',
     inputType: 'radio',
-    radioOptions: ['button', 'submit', 'reset'],
   },
   {
     label: 'Link to attach to button',
@@ -62,9 +43,7 @@ const propInputSettings: PropInputSettings<IAButton>[] = [
   {
     label: 'Open link in new tab',
     propertyName: 'openLinksNewTab',
-    defaultValue: false,
     inputType: 'radio',
-    radioOptions: [true, false],
   },
   {
     label: 'Role',
@@ -118,7 +97,6 @@ const propInputSettings: PropInputSettings<IAButton>[] = [
   {
     label: 'Description',
     propertyName: 'description',
-    defaultValue: '',
     inputType: 'text',
     section: 'Accessibility (set on the inner button)',
   },

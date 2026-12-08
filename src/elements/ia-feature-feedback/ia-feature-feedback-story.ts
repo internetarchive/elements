@@ -59,7 +59,6 @@ const propInputSettings: PropInputSettings<IAFeatureFeedback>[] = [
   {
     label: 'Display mode',
     propertyName: 'displayMode',
-    defaultValue: 'button',
     inputType: 'radio',
     radioOptions: ['button', 'vote-prompt'],
   },

@@ -69,27 +69,22 @@ const propInputSettings: PropInputSettings<IAInfiniteScrollerDemo>[] = [
   {
     label: 'Min buffer margin cells',
     propertyName: 'minBufferMarginCells',
-    defaultValue: 10,
     inputType: 'number',
   },
   {
     label: 'Max buffered cells',
     propertyName: 'maxBufferedCells',
-    defaultValue: 500,
     inputType: 'number',
   },
   {
     label: 'Buffer margin viewport scale',
     propertyName: 'bufferMarginViewportScale',
-    defaultValue: 1,
     inputType: 'number',
   },
   {
     label: 'Scroll optimizations disabled',
     propertyName: 'scrollOptimizationsDisabled',
-    defaultValue: false,
     inputType: 'radio',
-    radioOptions: [true, false],
   },
 ];
 

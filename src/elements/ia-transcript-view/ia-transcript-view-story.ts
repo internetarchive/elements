@@ -107,16 +107,12 @@ const propInputSettings: PropInputSettings<IATranscriptView>[] = [
   {
     label: 'Show context zones',
     propertyName: 'showContextZones',
-    defaultValue: false,
     inputType: 'radio',
-    radioOptions: [true, false],
   },
   {
     label: 'Autoscroll',
     propertyName: 'autoScroll',
-    defaultValue: true,
     inputType: 'radio',
-    radioOptions: [true, false],
   },
 ];
 

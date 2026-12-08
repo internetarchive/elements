@@ -65,7 +65,6 @@ const propInputSettings: PropInputSettings<IAExpandableSearchBar>[] = [
     propertyName: 'showsDisclosure',
     defaultValue: true,
     inputType: 'radio',
-    radioOptions: [true, false],
   },
   {
     label: 'Placeholder',

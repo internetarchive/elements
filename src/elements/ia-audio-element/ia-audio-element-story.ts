@@ -31,7 +31,6 @@ const propInputSettings: PropInputSettings<IAAudioElement>[] = [
     propertyName: 'showControls',
     defaultValue: true,
     inputType: 'radio',
-    radioOptions: [true, false],
   },
 ];
 

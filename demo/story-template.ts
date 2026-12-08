@@ -24,6 +24,7 @@ import testTube from './test-tube.svg';
 
 import './story-components/story-styles-settings';
 import './story-components/story-prop-settings';
+import './story-components/story-api-reference';
 
 /**
  * A template for demoing the use of a custom element.
@@ -184,6 +185,8 @@ export class StoryTemplate extends LitElement {
           ></syntax-highlighter>
         `,
       )}
+      <h3>API</h3>
+      <story-api-reference .elementTag=${this.elementTag}></story-api-reference>
       <div class="two-col">
         <div class="left-col">
           <h3>Settings</h3>
@@ -191,6 +194,7 @@ export class StoryTemplate extends LitElement {
             !!this.propInputData,
             () => html`
               <story-props-settings
+                .elementTag=${this.elementTag}
                 .propInputData=${this.propInputData}
                 @propsApplied=${this.handlePropsApplied}
               ></story-props-settings>

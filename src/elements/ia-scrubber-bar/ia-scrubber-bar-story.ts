@@ -58,7 +58,6 @@ const propInputSettings: PropInputSettings<IAScrubberBar>[] = [
     propertyName: 'expandSectionMarkers',
     defaultValue: true,
     inputType: 'radio',
-    radioOptions: [true, false],
   },
 ];
 

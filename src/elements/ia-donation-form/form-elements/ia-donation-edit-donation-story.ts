@@ -115,23 +115,17 @@ const propInputSettings: PropInputSettings<IADonationEditDonation>[] = [
   {
     label: 'Custom amount',
     propertyName: 'customAmountMode',
-    defaultValue: 'display',
     inputType: 'radio',
-    radioOptions: ['display', 'hide'],
   },
   {
     label: 'Cover fees checkbox',
     propertyName: 'coverFeesCheckboxMode',
-    defaultValue: 'display',
     inputType: 'radio',
-    radioOptions: ['display', 'hide'],
   },
   {
     label: 'Amount headline',
     propertyName: 'amountTitleDisplayMode',
-    defaultValue: 'default',
     inputType: 'radio',
-    radioOptions: ['default', 'slot'],
   },
 ];
 

@@ -71,7 +71,6 @@ const propInputSettings: PropInputSettings<IAWaveformProgress>[] = [
     propertyName: 'interactive',
     defaultValue: true,
     inputType: 'radio',
-    radioOptions: [true, false],
   },
 ];
 

@@ -12,12 +12,19 @@ import { choose } from 'lit/directives/choose.js';
 
 import themeStyles from '@src/themes/theme-styles';
 import { labelToId } from '../story-utils';
+import {
+  manifestEntryForTag,
+  parseDefault,
+  parseOptions,
+} from './story-api-reference';
 
 export type PropInputSettings<T> = {
   label: string;
   propertyName: keyof T;
-  defaultValue: string | boolean | number;
+  /* Read from the Custom Elements Manifest when left out */
+  defaultValue?: string | boolean | number;
   inputType?: 'text' | 'radio' | 'number';
+  /* Read from the Custom Elements Manifest when left out */
   radioOptions?: string[] | boolean[];
   /* Groups consecutive inputs under a shared heading */
   section?: string;
@@ -39,8 +46,27 @@ export type AppliedProps = {
 export class StoryPropsSettings extends LitElement {
   @property({ type: Object }) propInputData?: PropInputData;
 
+  /* The element the settings are for, used to look up its manifest entry */
+  @property({ type: String }) elementTag = '';
+
   @queryAll('.prop-input')
   private propInputs?: NodeListOf<HTMLInputElement>;
+
+  /* Fills in a setting's default and radio options from the manifest */
+  private resolve(setting: PropInputSettings<any>): PropInputSettings<any> {
+    const member = manifestEntryForTag(this.elementTag)?.members?.find(
+      (candidate) => candidate.name === setting.propertyName,
+    );
+    return {
+      ...setting,
+      defaultValue: setting.defaultValue ?? parseDefault(member?.default) ?? '',
+      radioOptions: setting.radioOptions ?? parseOptions(member?.type?.text),
+    };
+  }
+
+  private get resolvedSettings(): PropInputSettings<any>[] {
+    return (this.propInputData?.settings ?? []).map((s) => this.resolve(s));
+  }
 
   render() {
     if (!this.propInputData) return nothing;
@@ -48,8 +74,8 @@ export class StoryPropsSettings extends LitElement {
     return html`
       <div class="settings-options">
         <table>
-          ${this.propInputData.settings.map((input, index) => {
-            const previous = this.propInputData?.settings[index - 1];
+          ${this.resolvedSettings.map((input, index, all) => {
+            const previous = all[index - 1];
             const startsSection =
               !!input.section && input.section !== previous?.section;
             return html`
@@ -155,7 +181,7 @@ export class StoryPropsSettings extends LitElement {
 
       // But leave defaults out of the example — consumers only need to pass
       // what they are actually changing.
-      const setting = this.propInputData?.settings.find(
+      const setting = this.resolvedSettings.find(
         (candidate) => candidate.propertyName === propName,
       );
       if (setting && value === setting.defaultValue) return;

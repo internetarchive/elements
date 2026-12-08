@@ -107,41 +107,34 @@ const propInputSettings: PropInputSettings<IABookActions>[] = [
   {
     label: 'Book title',
     propertyName: 'bookTitle',
-    defaultValue: '',
   },
   {
     label: 'Identifier',
     propertyName: 'identifier',
-    defaultValue: '',
   },
   {
     label: 'Bar type',
     propertyName: 'barType',
     inputType: 'radio',
     radioOptions: ['action', 'title'],
-    defaultValue: 'action',
   },
   {
     label: 'Better World Books URL',
     propertyName: 'bwbPurchaseUrl',
-    defaultValue: '',
   },
   {
     label: 'Return URL',
     propertyName: 'returnUrl',
-    defaultValue: '',
   },
   {
     label: 'Seconds between create_token calls',
     propertyName: 'tokenDelay',
     inputType: 'number',
-    defaultValue: 120,
   },
   {
     label: 'Seconds between loan checks',
     propertyName: 'timerExecutionSeconds',
     inputType: 'number',
-    defaultValue: 30,
   },
 ];
 
