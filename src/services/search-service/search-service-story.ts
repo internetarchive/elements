@@ -166,7 +166,7 @@ export class SearchServiceStory extends LitElement {
               </thead>
               <tbody>
                 ${result.rows.map(
-                  (row) =>
+                  row =>
                     html`<tr>
                       <th scope="row">${row.identifier}</th>
                       <td>${row.title}</td>
@@ -210,7 +210,7 @@ export class SearchServiceStory extends LitElement {
       this.result = {
         call,
         summary: `${returnedCount} of ${totalResults} results`,
-        rows: (results as ItemHit[]).map((hit) => ({
+        rows: (results as ItemHit[]).map(hit => ({
           identifier: hit.identifier ?? '',
           title: hit.title?.value ?? '',
           mediatype: hit.mediatype?.value ?? '',

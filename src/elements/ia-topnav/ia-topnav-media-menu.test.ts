@@ -2,7 +2,7 @@ import { elementUpdated, fixture } from '@open-wc/testing-helpers';
 import { html } from 'lit';
 
 import './ia-topnav-media-menu';
-import { MediaMenu } from './ia-topnav-media-menu';
+import type { MediaMenu } from './ia-topnav-media-menu';
 
 import { describe, expect, test, vi } from 'vitest';
 const component = html`<ia-topnav-media-menu></ia-topnav-media-menu>`;

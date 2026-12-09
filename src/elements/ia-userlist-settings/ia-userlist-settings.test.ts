@@ -87,7 +87,7 @@ describe('ia-userlist-settings', () => {
       html`<ia-userlist-settings></ia-userlist-settings>`,
     );
 
-    const labels = [...el.shadowRoot!.querySelectorAll('label')].map((l) => [
+    const labels = [...el.shadowRoot!.querySelectorAll('label')].map(l => [
       l.htmlFor,
       l.textContent?.trim(),
     ]);
@@ -398,7 +398,7 @@ describe('ia-userlist-settings', () => {
       ></ia-userlist-settings>`,
     );
 
-    await new Promise((resolve) => setTimeout(resolve));
+    await new Promise(resolve => setTimeout(resolve));
     expect(el.shadowRoot?.activeElement).to.be.null;
   });
 
@@ -641,7 +641,7 @@ describe('ia-userlist-settings', () => {
 
   test.each(['200px', '400px', '700px'])(
     'keeps the fields and buttons inside a %s wide form',
-    async (width) => {
+    async width => {
       // Wider than the test viewport, so only the form's own width applies
       const container = await fixture<HTMLDivElement>(
         html`<div style="width: 800px">
@@ -707,7 +707,7 @@ describe('ia-userlist-settings', () => {
         <ia-userlist-settings></ia-userlist-settings>
       </div>`,
     ).then(
-      (div) => div.querySelector<IAUserListSettings>('ia-userlist-settings')!,
+      div => div.querySelector<IAUserListSettings>('ia-userlist-settings')!,
     );
 
     const { name, description } = fields(el);
@@ -726,12 +726,12 @@ describe('ia-userlist-settings', () => {
     );
 
     const focusRules = el
-      .shadowRoot!.adoptedStyleSheets.flatMap((sheet) => [...sheet.cssRules])
+      .shadowRoot!.adoptedStyleSheets.flatMap(sheet => [...sheet.cssRules])
       .filter(
         (rule): rule is CSSStyleRule =>
           rule instanceof CSSStyleRule && rule.selectorText.includes(':focus'),
       );
-    const selectors = focusRules.map((rule) => rule.selectorText).join(', ');
+    const selectors = focusRules.map(rule => rule.selectorText).join(', ');
     expect(selectors).to.include('input[type="text"]:focus');
     expect(selectors).to.include('textarea:focus');
 
@@ -762,7 +762,7 @@ describe('ia-userlist-settings', () => {
       html`<ia-userlist-settings></ia-userlist-settings>`,
     );
 
-    const parts = [...el.shadowRoot!.querySelectorAll('[part]')].map((p) =>
+    const parts = [...el.shadowRoot!.querySelectorAll('[part]')].map(p =>
       p.getAttribute('part'),
     );
     expect(parts).to.deep.equal([

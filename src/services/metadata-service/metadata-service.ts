@@ -1,6 +1,6 @@
 import type { Result } from '../result-type/result-type';
 import { DefaultMetadataBackend } from './backend/default-metadata-backend';
-import { MetadataBackendInterface } from './backend/metadata-backend-interface';
+import type { MetadataBackendInterface } from './backend/metadata-backend-interface';
 import {
   MetadataServiceError,
   MetadataServiceErrorType,

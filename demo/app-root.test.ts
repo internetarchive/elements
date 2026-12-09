@@ -28,9 +28,7 @@ function clearHash() {
 }
 
 function anchorIds(el: AppRoot): string[] {
-  return Array.from(el.querySelectorAll('.ia-anchor')).map(
-    (anchor) => anchor.id,
-  );
+  return Array.from(el.querySelectorAll('.ia-anchor')).map(anchor => anchor.id);
 }
 
 /** The sidebar link the scroll spy currently marks, by href. */
@@ -164,7 +162,7 @@ function pickerEntries(el: AppRoot): HTMLAnchorElement[] {
 
 /** Every element's anchor id, in the order the bar steps through them. */
 function entryIds(el: AppRoot): string[] {
-  return pickerEntries(el).map((link) =>
+  return pickerEntries(el).map(link =>
     (link.getAttribute('href') ?? '').slice(1),
   );
 }
@@ -271,7 +269,7 @@ describe('AppRoot', () => {
       const el = await appRoot();
 
       const headings = Array.from(sidebar(el).querySelectorAll('h2')).map(
-        (h) => h.textContent,
+        h => h.textContent,
       );
       expect(headings).to.deep.equal([
         'Production-Ready',
@@ -437,8 +435,8 @@ describe('AppRoot', () => {
     test('sidebar links address each element by hash', async () => {
       const el = await appRoot();
 
-      const hrefs = Array.from(el.querySelectorAll('#ia-sidebar a')).map(
-        (link) => link.getAttribute('href'),
+      const hrefs = Array.from(el.querySelectorAll('#ia-sidebar a')).map(link =>
+        link.getAttribute('href'),
       );
       expect(hrefs[0]).to.equal('#');
       expect(hrefs).to.include('#elem-ia-button');
@@ -763,7 +761,7 @@ describe('AppRoot', () => {
         'true',
       );
       barButton(el, 'prev').click();
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await new Promise(resolve => setTimeout(resolve, 50));
       expect(window.location.hash, "back didn't stay put").to.equal(
         `#${ids[0]}`,
       );
@@ -780,7 +778,7 @@ describe('AppRoot', () => {
         'false',
       );
       barButton(el, 'next').click();
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await new Promise(resolve => setTimeout(resolve, 50));
       // No wrapping round to the first element.
       expect(window.location.hash, "forward didn't stay put").to.equal(
         `#${last}`,
@@ -877,11 +875,11 @@ describe('AppRoot', () => {
       search.dispatchEvent(new Event('input'));
       await el.updateComplete;
       expect(
-        pickerEntries(el).map((link) => link.textContent?.trim()),
+        pickerEntries(el).map(link => link.textContent?.trim()),
       ).to.deep.equal(['<ia-otp-form>', '<ia-otp-input>']);
       // A group with nothing left in it drops its heading too.
-      const headings = Array.from(el.querySelectorAll('#ia-picker h3')).map(
-        (h) => h.textContent?.trim(),
+      const headings = Array.from(el.querySelectorAll('#ia-picker h3')).map(h =>
+        h.textContent?.trim(),
       );
       expect(headings).to.deep.equal(['Production-Ready']);
 
@@ -1009,7 +1007,7 @@ describe('AppRoot', () => {
               el.querySelectorAll<HTMLElement>('#ia-picker .ia-pick'),
             ),
           ];
-          const sizes = controls.map((control) => ({
+          const sizes = controls.map(control => ({
             height: control.getBoundingClientRect().height,
             font: getComputedStyle(control).fontSize,
           }));

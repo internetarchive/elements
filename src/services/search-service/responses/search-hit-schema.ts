@@ -1,4 +1,4 @@
-import { HitType } from '../models/hit-types/hit';
+import type { HitType } from '../models/hit-types/hit';
 
 /**
  * Schema for individual field types within a hit

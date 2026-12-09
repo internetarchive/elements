@@ -41,7 +41,7 @@ export class FullTextSearchBackend implements SearchBackendInterface {
     const results = await this.service.searchRequested(query);
 
     return results.value.docs.flatMap((doc: FullTextSearchResponseDoc) =>
-      doc.highlight.cc.flatMap((highlight) =>
+      doc.highlight.cc.flatMap(highlight =>
         this.rangesOfResultInTranscript(highlight, doc.text),
       ),
     );
