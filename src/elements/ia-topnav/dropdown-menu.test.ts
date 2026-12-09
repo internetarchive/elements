@@ -55,7 +55,7 @@ describe('<ia-topnav-test-dropdown-menu>', () => {
         ></ia-topnav-test-dropdown-menu>
       `);
       const link = el.shadowRoot?.querySelector('a') as HTMLElement;
-      const label = [...link.childNodes].find((n) =>
+      const label = [...link.childNodes].find(n =>
         n.textContent?.includes('Upload'),
       ) as Text;
       const range = document.createRange();
