@@ -78,6 +78,42 @@ describe('BraintreeManager', () => {
     );
   });
 
+  test('asks the data collector for Kount and PayPal device data', async () => {
+    const collector = new MockDataCollector();
+    const { braintreeManager, paymentClients } = setup();
+    paymentClients.dataCollector.get = async () => collector.module;
+
+    await braintreeManager.startup();
+
+    expect(collector.createOptions).to.deep.include({
+      kount: true,
+      paypal: true,
+    });
+  });
+
+  test('falls back to PayPal-only device data when Kount cannot start', async () => {
+    const collector = new MockDataCollector();
+    const attempts: object[] = [];
+    collector.create = async (options: object) => {
+      attempts.push(options);
+      if ((options as { kount: boolean }).kount) {
+        throw new Error('Kount is not enabled');
+      }
+      return collector.instance;
+    };
+    const { braintreeManager, endpointManager, paymentClients } = setup();
+    paymentClients.dataCollector.get = async () => collector.module;
+
+    await braintreeManager.startup();
+    await braintreeManager.submitDonation(submission);
+
+    expect(attempts).to.have.length(2);
+    expect(attempts[1]).to.deep.include({ kount: false, paypal: true });
+    expect(endpointManager.requestSubmitted?.deviceData).to.equal(
+      MockDataCollector.mockDeviceData,
+    );
+  });
+
   test('does not collect device data if startup is not called', async () => {
     const { braintreeManager, endpointManager } = setup();
 
