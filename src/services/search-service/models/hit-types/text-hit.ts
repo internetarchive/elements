@@ -1,11 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import {
+import type {
   BooleanField,
   DateField,
   MediaTypeField,
-  NumberField,
   StringListField,
 } from '../../../item-metadata/item-metadata';
+import { NumberField } from '../../../item-metadata/item-metadata';
 import { StringField } from '../../../item-metadata/item-metadata';
 import { Memoize } from 'typescript-memoize';
 import { SearchMetadata } from '../search-metadata';

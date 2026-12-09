@@ -129,7 +129,7 @@ describe('CreditCardFlowHandler hosted field events', () => {
   test('emits validityChanged from the combined validity of the three fields', async () => {
     const { flowHandler, client } = await setup();
     const emitted: boolean[] = [];
-    flowHandler.on('validityChanged', (isValid) => emitted.push(isValid));
+    flowHandler.on('validityChanged', isValid => emitted.push(isValid));
 
     client.emitValidityChangedEvent(true);
     client.emitValidityChangedEvent(false);

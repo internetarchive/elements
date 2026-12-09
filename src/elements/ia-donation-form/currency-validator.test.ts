@@ -86,12 +86,12 @@ describe('CurrencyValidator', () => {
     'ArrowRight',
     'ArrowUp',
     'ArrowDown',
-  ])('allows the %s key', async (key) => {
+  ])('allows the %s key', async key => {
     const el = await guardedInput('456');
     expect(press(el, { key }).blocked).to.be.false;
   });
 
-  test.each(['Shift', 'Control'])('disallows the %s key', async (key) => {
+  test.each(['Shift', 'Control'])('disallows the %s key', async key => {
     const el = await guardedInput('456');
     expect(press(el, { key }).blocked).to.be.true;
   });

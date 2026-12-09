@@ -209,7 +209,7 @@ export class IAReviewsStory extends LitElement {
                 Submit the review form to see events here.
               </p>`
             : html`<ol class="log">
-                ${this.log.map((entry) => html`<li><code>${entry}</code></li>`)}
+                ${this.log.map(entry => html`<li><code>${entry}</code></li>`)}
               </ol>`}
         </div>
 

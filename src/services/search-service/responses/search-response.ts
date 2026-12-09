@@ -1,11 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { SearchResponseHeader } from './search-response-header';
-import {
-  SearchResponseDetailsInterface,
-  SearchResponseDetails,
-} from './search-response-details';
+import type { SearchResponseHeader } from './search-response-header';
+import type { SearchResponseDetailsInterface } from './search-response-details';
+import { SearchResponseDetails } from './search-response-details';
 import { SearchRequest } from './search-request';
-import { SearchResponseSessionContext } from './search-response-session-context';
+import type { SearchResponseSessionContext } from './search-response-session-context';
 
 /**
  * The top-level response model when retrieving a response from the page production service endpoint.

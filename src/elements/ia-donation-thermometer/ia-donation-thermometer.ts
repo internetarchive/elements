@@ -127,7 +127,7 @@ export class IADonationThermometer extends LitElement {
 
   connectedCallback(): void {
     super.connectedCallback();
-    this.resizeObserver = new ResizeObserver((entries) =>
+    this.resizeObserver = new ResizeObserver(entries =>
       this.handleResize(entries),
     );
     // On a re-connect the fill already exists; on first connect it doesn't

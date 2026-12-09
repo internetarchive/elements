@@ -64,7 +64,7 @@ describe('validateCatalog', () => {
     const quoted = '<x id="0" equiv-text="&quot; onclick=&quot;alert(1)"/>';
     for (const holder of [evil, quoted]) {
       const result = check(unit('zzz', 'Hi', `Hola ${holder}`));
-      expect(result.ok && result.dropped?.map((d) => d.id)).toEqual(['zzz']);
+      expect(result.ok && result.dropped?.map(d => d.id)).toEqual(['zzz']);
     }
   });
 
@@ -83,7 +83,7 @@ describe('validateCatalog', () => {
       ok: true,
     });
     const parsed = parseXliff(stripped);
-    expect(parsed.ok && parsed.units.map((u) => u.id)).toEqual(['a', 'b']);
+    expect(parsed.ok && parsed.units.map(u => u.id)).toEqual(['a', 'b']);
   });
 
   test('accepts translations that keep placeholders and markup', () => {
@@ -189,7 +189,7 @@ describe('validateCatalog', () => {
   test('drops a unit whose placeholder code gains a call', () => {
     const changed = '<x id="0" equiv-text="${alert(1)}"/>';
     const result = check(unit('b', `${X} Views`, `${changed} Vistas`));
-    expect(result.ok && result.dropped?.map((d) => d.id)).toEqual(['b']);
+    expect(result.ok && result.dropped?.map(d => d.id)).toEqual(['b']);
   });
 
   test('rejects a stray "<"', () => {
@@ -265,7 +265,7 @@ describe('placeholder swaps and parser guards', () => {
     const result = run(
       catalog(unit('s', 'x', `Visitar ${changed}sitio de ${b}`)),
     );
-    expect(result.ok && result.dropped?.map((d) => d.id)).toEqual(['s']);
+    expect(result.ok && result.dropped?.map(d => d.id)).toEqual(['s']);
   });
 
   test('fails the locale when a changed-code unit also changes markup', () => {

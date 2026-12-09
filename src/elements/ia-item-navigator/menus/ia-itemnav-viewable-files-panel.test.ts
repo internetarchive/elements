@@ -2,7 +2,7 @@ import { fixture } from '@open-wc/testing-helpers';
 import { html } from 'lit';
 import { describe, expect, test } from 'vitest';
 
-import { IAItemNavViewableFilesPanel } from './ia-itemnav-viewable-files-panel';
+import type { IAItemNavViewableFilesPanel } from './ia-itemnav-viewable-files-panel';
 import './ia-itemnav-viewable-files-panel';
 import type { ViewableFileInfo } from './models';
 

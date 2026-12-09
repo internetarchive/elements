@@ -78,7 +78,7 @@ class StoryBackend {
     url: string,
     options?: ApiFetchOptions,
   ): Promise<T> {
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await new Promise(resolve => setTimeout(resolve, 500));
     if (this.failSaves && options?.method && options.method !== 'GET') {
       return {
         success: false,
@@ -146,7 +146,7 @@ export class IAUserListSettingsStory extends LitElement {
           ${this.log.length === 0
             ? html`<p class="empty">Save or cancel to see events here.</p>`
             : html`<ol class="log">
-                ${this.log.map((entry) => html`<li><code>${entry}</code></li>`)}
+                ${this.log.map(entry => html`<li><code>${entry}</code></li>`)}
               </ol>`}
         </div>
 

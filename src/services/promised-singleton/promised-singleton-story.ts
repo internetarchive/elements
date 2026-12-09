@@ -70,7 +70,7 @@ export class PromisedSingletonStory extends LitElement {
             ${this.result
               ? html`<code class="call">${this.result.call}</code>
                   <ul class="lines">
-                    ${this.result.lines.map((line) => html`<li>${line}</li>`)}
+                    ${this.result.lines.map(line => html`<li>${line}</li>`)}
                   </ul>`
               : nothing}
           </div>
@@ -94,7 +94,7 @@ export class PromisedSingletonStory extends LitElement {
         this.generatorRuns += 1;
         this.runCount += 1;
         const run = this.runCount;
-        await new Promise((resolve) => setTimeout(resolve, 500));
+        await new Promise(resolve => setTimeout(resolve, 500));
         if (this.fail) throw new Error(`generator run ${run} failed`);
         return `result of run ${run}`;
       },
@@ -113,7 +113,7 @@ export class PromisedSingletonStory extends LitElement {
     const outcomes = await Promise.all(
       Array.from({ length: count }, () =>
         this.singleton.get().then(
-          (value) => `resolved: ${value}`,
+          value => `resolved: ${value}`,
           (error: Error) => `rejected: ${error.message}`,
         ),
       ),
