@@ -1,6 +1,6 @@
 {
   "name": "@internetarchive/elements",
-  "version": "1.10.0",
+  "version": "1.13.0",
   "description": "A web component library from the Internet Archive.",
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -36,7 +36,9 @@
     "strings:build": "wireit",
     "strings:translate": "node scripts/translate-xliff.mts",
     "i18n:draft": "pnpm run strings:extract && pnpm run strings:translate",
-    "i18n:status": "node scripts/i18n-status.mts"
+    "i18n:status": "node scripts/i18n-status.mts",
+    "i18n:sync": "node scripts/sync-source-strings.mts",
+    "i18n:pull": "node scripts/pull-translations.mts"
   },
   "dependencies": {
     "@internetarchive/analytics-manager": "^0.1.5",
@@ -81,6 +83,7 @@
     "@vitest/browser": "^4.0.8",
     "@vitest/browser-playwright": "^4.0.8",
     "@vitest/coverage-v8": "^4.0.8",
+    "@xmldom/xmldom": "^0.9.12",
     "axe-core": "^4.10.2",
     "eslint": "^9.39.1",
     "eslint-config-prettier": "^10.1.8",
@@ -130,6 +133,7 @@
     "!dist/**/*.test*",
     "!dist/**/*-story*",
     "!dist/demo",
+    "!dist/scripts",
     "!dist/src/internal",
     "!dist/*.tsbuildinfo"
   ],

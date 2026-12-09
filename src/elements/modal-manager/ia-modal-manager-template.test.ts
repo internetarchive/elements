@@ -126,6 +126,37 @@ describe('Modal Manager Template', () => {
     expect(leftNavButton).to.exist;
   });
 
+  test('sizes the close button from the tokens by default', async () => {
+    const el = await fixture<IAModalManagerTemplate>(html`
+      <ia-modal-manager-template></ia-modal-manager-template>
+    `);
+
+    // --ia-size-icon-md and --ia-space-2
+    const style = getComputedStyle(
+      el.shadowRoot!.querySelector('.close-button')!,
+    );
+    expect(style.width).to.equal('20px');
+    expect(style.height).to.equal('20px');
+    expect(style.top).to.equal('10px');
+    expect(style.right).to.equal('10px');
+  });
+
+  test('takes the close button size and offset from CSS variables', async () => {
+    const el = await fixture<IAModalManagerTemplate>(html`
+      <ia-modal-manager-template
+        style="--modalCloseButtonSize: 20px; --modalCloseButtonOffset: 12px"
+      ></ia-modal-manager-template>
+    `);
+
+    const style = getComputedStyle(
+      el.shadowRoot!.querySelector('.close-button')!,
+    );
+    expect(style.width).to.equal('20px');
+    expect(style.height).to.equal('20px');
+    expect(style.top).to.equal('12px');
+    expect(style.right).to.equal('12px');
+  });
+
   test('hides the close button when showCloseButton is false', async () => {
     const config = new ModalConfig();
     config.showCloseButton = false;

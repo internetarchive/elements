@@ -17,6 +17,17 @@ import '../ia-status-indicator/ia-status-indicator';
 
 let warnedTransparent = false;
 
+/** The properties set on the rendered button or link, and the attribute each one sets */
+const CONTROL_ARIA = [
+  ['role', 'role'],
+  ['ariaChecked', 'aria-checked'],
+  ['ariaDisabled', 'aria-disabled'],
+  ['ariaHasPopup', 'aria-haspopup'],
+  ['ariaExpanded', 'aria-expanded'],
+  ['ariaBusy', 'aria-busy'],
+  ['ariaCurrent', 'aria-current'],
+] as const;
+
 /**
  * Renders a standardized button built off the ia-button styling and the activity indicator, with the option to show
  * a loading indicator instead of the text or to customize the text, and the ability to pass in any
@@ -30,9 +41,44 @@ let warnedTransparent = false;
  * i.e. for an <ia-button type="submit" @click=${doSideEffects}></ia-button>,
  * whether the form is submitted via enter or by clicking the button directly, the button will always
  * run doSideEffects() and then submit the form.
+ *
+ * The rendered `<button>`, or the `<a>` with `href`, takes focus, so that's
+ * where its role and ARIA state belong. Set them with the `role`,
+ * `ariaChecked`, `ariaDisabled`, `ariaHasPopup`, `ariaExpanded`, `ariaBusy`
+ * and `ariaCurrent` properties, e.g.
+ * `<ia-button .role=${'menuitemcheckbox'} .ariaChecked=${'false'}>`. These
+ * shadow the native ARIA reflection properties, so nothing lands on the host
+ * and a screen reader hears the role or state once. `null`, `undefined` and
+ * `''` leave an attribute off; anything else, `false` included, is set as a
+ * string. On a link, prefer the ones that suit a link, such as
+ * `ariaCurrent`: a role like `menuitemcheckbox` replaces its link role.
+ *
+ * `ariaChecked`, `ariaDisabled`, `ariaExpanded`, `ariaBusy` and
+ * `ariaCurrent` also take a boolean attribute, like other Lit booleans:
+ * `<ia-button ?ariaExpanded=${this.open}>`. On sets "true" and off sets
+ * nothing. A string property that's set wins over its boolean attribute.
+ * `disabled` and `loading` win over both: they always set `aria-disabled`
+ * (and `loading` `aria-busy`) to "true". `ariaDisabled` on its own only sets
+ * the attribute; it doesn't stop clicks the way `disabled` does. Note:
+ * - A `role` or `aria-*` *attribute* written on `<ia-button>` stays on the
+ *   host, and these properties don't read it back: with
+ *   `<ia-button aria-disabled="true">`, `ariaDisabled` is `null`.
+ * - Set them once `ia-button` is defined. Before that, the native setter
+ *   writes the attribute onto the host instead.
+ *
+ * `description` becomes the button's or link's accessible description, e.g.
+ * "List full". It isn't part of the name.
+ *
+ * Focus is delegated, so `focus()` on `<ia-button>` focuses the button or
+ * link.
  */
 @customElement('ia-button')
 export class IAButton extends LitElement {
+  static shadowRootOptions: ShadowRootInit = {
+    ...LitElement.shadowRootOptions,
+    delegatesFocus: true,
+  };
+
   /**
    * Which version of the button to display. `'transparent'` is deprecated:
    * use `'ghost'`. It still renders as `'ghost'`, and logs a console warning
@@ -75,12 +121,51 @@ export class IAButton extends LitElement {
   /* Whether a link opens in a new tab */
   @property({ type: Boolean }) openLinksNewTab: boolean = false;
 
+  /*
+   * Role and ARIA state for the rendered button or link. Property-only (no
+   * attribute), so the host doesn't expose them too. See the class comment.
+   */
+  @property({ attribute: false }) role: string | null = null;
+
+  @property({ attribute: false }) ariaChecked: string | null = null;
+
+  @property({ attribute: false }) ariaDisabled: string | null = null;
+
+  @property({ attribute: false }) ariaHasPopup: string | null = null;
+
+  @property({ attribute: false }) ariaExpanded: string | null = null;
+
+  @property({ attribute: false }) ariaBusy: string | null = null;
+
+  @property({ attribute: false }) ariaCurrent: string | null = null;
+
+  /*
+   * Boolean attributes for the ARIA states, so a template can write
+   * `?ariaExpanded=${this.open}` (HTML lowercases it to `ariaexpanded`).
+   */
+  @property({ type: Boolean, attribute: 'ariachecked' })
+  private ariaCheckedAttr = false;
+
+  @property({ type: Boolean, attribute: 'ariadisabled' })
+  private ariaDisabledAttr = false;
+
+  @property({ type: Boolean, attribute: 'ariaexpanded' })
+  private ariaExpandedAttr = false;
+
+  @property({ type: Boolean, attribute: 'ariabusy' })
+  private ariaBusyAttr = false;
+
+  @property({ type: Boolean, attribute: 'ariacurrent' })
+  private ariaCurrentAttr = false;
+
+  /* The button's or link's accessible description, e.g. "List full" */
+  @property({ type: String }) description: string = '';
+
   render(): TemplateResult {
     // No whitespace between the top-level nodes: a text node in the shadow
     // root renders as a space when the host is display:inline.
-    return html`${this.href ? this.linkTemplate : this.buttonTemplate}<slot
-        name="hidden-button"
-      ></slot>`;
+    return html`${this.href ? this.linkTemplate : this.buttonTemplate}${this
+        .descriptionTemplate}<slot name="hidden-button"></slot>`;
   }
 
   protected willUpdate(changed: PropertyValues): void {
@@ -102,6 +187,49 @@ export class IAButton extends LitElement {
       'input.hidden-button',
     );
     if (hiddenButton) hiddenButton.disabled = this.inactive;
+  }
+
+  /**
+   * Sets the role and ARIA state on the rendered button or link, following
+   * the value rules in the class comment. They're set here rather than bound
+   * in the template because lit-plugin checks each `aria-*` binding against
+   * that attribute's allowed values, which these string-typed properties
+   * can't satisfy. A subclass that overrides this must call
+   * `super.updated()`.
+   */
+  protected updated(changed: PropertyValues): void {
+    super.updated(changed);
+
+    const control = this.shadowRoot?.querySelector('[part="button"]');
+    if (!control) return;
+
+    const booleanAttrs: Partial<
+      Record<(typeof CONTROL_ARIA)[number][0], boolean>
+    > = {
+      ariaChecked: this.ariaCheckedAttr,
+      ariaDisabled: this.ariaDisabledAttr,
+      ariaExpanded: this.ariaExpandedAttr,
+      ariaBusy: this.ariaBusyAttr,
+      ariaCurrent: this.ariaCurrentAttr,
+    };
+    // The component's own state, which no consumer value can turn off
+    const forced: Partial<Record<(typeof CONTROL_ARIA)[number][0], boolean>> = {
+      ariaDisabled: this.inactive,
+      ariaBusy: this.loading,
+    };
+
+    for (const [prop, attr] of CONTROL_ARIA) {
+      const value: unknown = this[prop];
+      if (forced[prop]) {
+        control.setAttribute(attr, 'true');
+      } else if (value !== null && value !== undefined && value !== '') {
+        control.setAttribute(attr, String(value));
+      } else if (booleanAttrs[prop]) {
+        control.setAttribute(attr, 'true');
+      } else {
+        control.removeAttribute(attr);
+      }
+    }
   }
 
   /* Whether the button ignores activation: disabled, or busy loading */
@@ -128,8 +256,7 @@ export class IAButton extends LitElement {
     return html`<button
       part="button"
       class=${this.classes}
-      aria-disabled=${this.inactive ? 'true' : nothing}
-      aria-busy=${this.loading ? 'true' : nothing}
+      aria-describedby=${this.description ? 'description' : nothing}
       @click=${this.handleInactiveClick}
     >
       ${this.contentTemplate}
@@ -144,11 +271,20 @@ export class IAButton extends LitElement {
       href=${this.href ?? ''}
       target=${this.openLinksNewTab ? '_blank' : '_self'}
       rel=${ifDefined(this.openLinksNewTab ? 'noopener' : undefined)}
-      aria-disabled=${this.inactive ? 'true' : nothing}
-      aria-busy=${this.loading ? 'true' : nothing}
+      aria-describedby=${this.description ? 'description' : nothing}
       @click=${this.handleInactiveClick}
       >${this.contentTemplate}</a
     >`;
+  }
+
+  /*
+   * The description, in the shadow root because aria-describedby can't point
+   * across it. Outside the button or link, so it isn't part of the name, and
+   * hidden, since aria-describedby still reads a hidden element.
+   */
+  private get descriptionTemplate(): TemplateResult | typeof nothing {
+    if (!this.description) return nothing;
+    return html`<span id="description" hidden>${this.description}</span>`;
   }
 
   /*
@@ -209,11 +345,13 @@ export class IAButton extends LitElement {
       e instanceof CustomEvent && e.detail.formActionsInProgress;
     if (formActionsInProgress) return;
 
-    // Request form submission/reset by clicking the hidden native submit/reset button we added earlier
+    // Request form submission/reset by clicking the hidden native submit/reset button we added earlier.
+    // Uses click() because Firefox ESR 115 and 128 don't run a submit input's
+    // activation behavior for a dispatched PointerEvent.
     const hiddenButton = this.querySelector(
       'input.hidden-button',
     ) as HTMLInputElement;
-    hiddenButton.dispatchEvent(new PointerEvent('click'));
+    hiddenButton.click();
   }
 
   /**
@@ -482,7 +620,7 @@ export class IAButton extends LitElement {
 
         /* :focus, not :focus-visible, so a clicked custom button keeps its
            active colors, as hosts that style it that way expect. */
-        .custom:not([aria-disabled='true']):is(
+        .custom:not(.is-disabled, .is-loading):is(
             :hover,
             :focus,
             :active,
@@ -582,8 +720,10 @@ export class IAButton extends LitElement {
           opacity: 0.5;
         }
 
-        /* Last, so no hover or press shows on a button that won't act. */
-        .button[aria-disabled='true'] {
+        /* Last, so no hover or press shows on a button that won't act.
+           Keyed on its own state, not aria-disabled, which a consumer can
+           also set on a button that still acts. */
+        .button:is(.is-disabled, .is-loading) {
           cursor: not-allowed;
           filter: none;
           transform: none;

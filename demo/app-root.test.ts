@@ -268,8 +268,9 @@ describe('AppRoot', () => {
     });
 
     test('keeps the page at the top when a story focuses its element on load', async () => {
-      // ia-otp-input focuses its first box as it renders, which would scroll
-      // the page down to it before the reader has done anything.
+      // ia-otp-input focuses its first box as it renders, and
+      // ia-userlist-settings its name field a task after, either of which
+      // would scroll the page down to it before the reader has done anything.
       const removeCss = applyDemoCss();
       try {
         const el = await appRoot();
@@ -281,7 +282,17 @@ describe('AppRoot', () => {
               ?.shadowRoot?.querySelector('input'),
           '<ia-otp-input> never rendered',
         );
-        // The focus scroll's scroll event comes a frame later.
+        await waitUntil(
+          () =>
+            el
+              .querySelector('ia-userlist-settings-story')
+              ?.shadowRoot?.querySelector('ia-userlist-settings')
+              ?.shadowRoot?.querySelector('#name'),
+          '<ia-userlist-settings> never rendered',
+        );
+        // Its focus waits a task, and the focus scroll's scroll event comes a
+        // frame after that.
+        await new Promise((r) => setTimeout(r));
         await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
 
         expect(window.scrollY).to.equal(0);
