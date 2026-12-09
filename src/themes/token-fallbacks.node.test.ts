@@ -46,19 +46,19 @@ function resolve(path: string, depth = 0): string {
 
 const fullHex = (hex: string) => {
   const h = hex.slice(1).toLowerCase();
-  return `#${h.length === 3 ? [...h].map((c) => c + c).join('') : h}`;
+  return `#${h.length === 3 ? [...h].map(c => c + c).join('') : h}`;
 };
 
 const sourceFiles = (readdirSync(srcDir, { recursive: true }) as string[])
   .filter(
-    (f) =>
+    f =>
       f.endsWith('.ts') &&
       !/\.test\.ts$|-story\.ts$/.test(f) &&
       f !== join('themes', 'tokens.ts'),
   )
-  .map((f) => join(srcDir, f));
+  .map(f => join(srcDir, f));
 
-const fallbacks = sourceFiles.flatMap((file) =>
+const fallbacks = sourceFiles.flatMap(file =>
   [
     ...readFileSync(file, 'utf8').matchAll(
       /var\(\s*(--ia-[a-z0-9-]+)\s*,\s*(#[0-9a-fA-F]{3,8})\s*\)/g,

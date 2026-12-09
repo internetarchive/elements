@@ -48,7 +48,7 @@ describe('IADonationForm', () => {
       html`<ia-donation-form></ia-donation-form>`,
     );
     const rule = el
-      .shadowRoot!.adoptedStyleSheets.flatMap((sheet) => [...sheet.cssRules])
+      .shadowRoot!.adoptedStyleSheets.flatMap(sheet => [...sheet.cssRules])
       .find(
         (r): r is CSSStyleRule =>
           r instanceof CSSStyleRule &&
