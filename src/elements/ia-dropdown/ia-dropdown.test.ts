@@ -92,7 +92,7 @@ describe('IADropdown', () => {
 
   test.each(['center', 'right'])(
     'aligns a plain-text option by --dropdownTextAlign: %s',
-    async (align) => {
+    async align => {
       // The longer option widens the menu, so the short one has room to move.
       const options: OptionInterface[] = [
         { id: 'text', label: 'Texts' },
