@@ -1,5 +1,5 @@
 import type * as braintree from 'braintree-web';
-import type { PromisedSingleton } from '@internetarchive/promised-singleton';
+import type { PromisedSingletonInterface } from '@src/services/promised-singleton/promised-singleton';
 import type { Unsubscribe } from 'nanoevents';
 
 import type { BillingInfo, CustomerInfo } from '../models/donor-contact-info';
@@ -35,7 +35,7 @@ export interface BraintreeManagerInterface {
   paymentProviders: PaymentProvidersInterface;
 
   /** The Braintree client instance, used to create the provider clients. */
-  instance: PromisedSingleton<braintree.Client>;
+  instance: PromisedSingletonInterface<braintree.Client>;
 
   /** Set the referrer for later submission */
   setReferrer(referrer: string): void;

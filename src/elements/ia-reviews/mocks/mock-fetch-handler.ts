@@ -1,8 +1,8 @@
 import type {
   ApiFetchOptions,
-  FetchHandlerInterface,
   FetchOptions,
-} from '@internetarchive/fetch-handler';
+} from '@src/services/fetch-handler/fetch-options';
+import type { FetchHandlerInterface } from '@src/services/fetch-handler/fetch-handler-interface';
 
 /** A fetch() call the service made */
 export type RecordedFetch = {
