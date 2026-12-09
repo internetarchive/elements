@@ -195,7 +195,7 @@ export default class ActionsHandler extends LitElement {
         this.setBrowseTimeSession();
         this.handleReadItNow();
       },
-      error: (data) => {
+      error: data => {
         this.dispatchActionError(action, data);
       },
     });
@@ -208,7 +208,7 @@ export default class ActionsHandler extends LitElement {
       action,
       identifier: this.identifier,
       fetchHandler: this.fetchHandler,
-      success: async (data) => {
+      success: async data => {
         // Anything thrown in here is an unhandled rejection that dispatches
         // NOTHING, and IABookActions only clears loanRenewInProgress when
         // one of these two events arrives, so a throw here would latch it on
@@ -293,7 +293,7 @@ export default class ActionsHandler extends LitElement {
           });
         }
       },
-      error: (data) => {
+      error: data => {
         this.dispatchActionError(action, data);
       },
     });
@@ -318,7 +318,7 @@ export default class ActionsHandler extends LitElement {
 
         if (type === 'returnNow') URLHelper.goToUrl(this.returnUrl, true);
       },
-      error: (data) => {
+      error: data => {
         this.dispatchActionError(action, data);
       },
     });
@@ -335,7 +335,7 @@ export default class ActionsHandler extends LitElement {
       success: () => {
         this.handleReadItNow();
       },
-      error: (data) => {
+      error: data => {
         this.dispatchActionError(action, data);
       },
     });
@@ -352,7 +352,7 @@ export default class ActionsHandler extends LitElement {
       success: () => {
         URLHelper.goToUrl(URLHelper.getRedirectUrl(), true);
       },
-      error: (data) => {
+      error: data => {
         this.dispatchActionError(action, data);
       },
     });
@@ -369,7 +369,7 @@ export default class ActionsHandler extends LitElement {
       success: () => {
         URLHelper.goToUrl(URLHelper.getRedirectUrl(), true);
       },
-      error: (data) => {
+      error: data => {
         this.dispatchActionError(action, data);
       },
     });

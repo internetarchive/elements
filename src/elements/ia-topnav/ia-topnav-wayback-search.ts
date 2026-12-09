@@ -1,4 +1,5 @@
-import { css, CSSResultGroup } from 'lit';
+import type { CSSResultGroup } from 'lit';
+import { css } from 'lit';
 import { customElement } from '@src/utils/custom-element';
 
 import { IAWaybackSearchForm } from '@src/elements/ia-wayback-search-form/ia-wayback-search-form';

@@ -88,7 +88,7 @@ async function uncaughtErrorsDuring(action: () => void): Promise<string[]> {
   window.addEventListener('error', onError);
   try {
     action();
-    await new Promise((resolve) => {
+    await new Promise(resolve => {
       setTimeout(resolve);
     });
   } finally {
@@ -868,7 +868,7 @@ describe('IA Radio Player', () => {
       const resolvers: (() => void)[] = [];
       const staggered: SearchHandlerInterface = {
         async search(term: string) {
-          await new Promise<void>((resolve) => {
+          await new Promise<void>(resolve => {
             resolvers.push(resolve);
           });
           return term === 'slow' ? SLOW : RESULTS;
@@ -898,7 +898,7 @@ describe('IA Radio Player', () => {
       await elementUpdated(el);
 
       expect(
-        el.searchResultsTranscript?.entries.map((entry) => entry.rawText),
+        el.searchResultsTranscript?.entries.map(entry => entry.rawText),
       ).to.not.include('stale');
       expect(el.searchTerm).to.equal('quick');
     });

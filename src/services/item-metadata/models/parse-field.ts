@@ -1,4 +1,4 @@
-import { FieldParserRawValue } from '../../field-parsers/field-parsers';
+import type { FieldParserRawValue } from '../../field-parsers/field-parsers';
 import { mapField } from './map-field';
 
 /**
@@ -16,5 +16,5 @@ export function parseField<T>(
   parse: (value: FieldParserRawValue) => T | undefined,
   ...keys: string[]
 ): T | undefined {
-  return mapField(raw, (value) => parse(value as FieldParserRawValue), ...keys);
+  return mapField(raw, value => parse(value as FieldParserRawValue), ...keys);
 }

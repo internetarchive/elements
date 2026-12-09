@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { html } from 'lit';
 
 import { HostingEnvironment } from './braintree/hosting-environment';
+import type { MockHostedFieldsClient } from './braintree/test-helpers/mock-clients.test-helpers';
 import {
   MockGrecaptcha,
   MockGrecaptchaMode,
-  MockHostedFieldsClient,
 } from './braintree/test-helpers/mock-clients.test-helpers';
 import {
   MockEndpointManager,
@@ -224,9 +224,9 @@ describe('IADonationFormController', () => {
     await elementUpdated(controller);
 
     const flowEvents = analytics.events.filter(
-      (e) => e.category === 'DonationFlow',
+      e => e.category === 'DonationFlow',
     );
-    expect(flowEvents.map((e) => [e.action, e.label])).to.deep.equal([
+    expect(flowEvents.map(e => [e.action, e.label])).to.deep.equal([
       ['referrer', 'https://archive.org/details/foo'],
       ['origin', 'DonateBanner-Test-Variant'],
     ]);

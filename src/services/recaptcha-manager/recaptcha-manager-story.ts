@@ -51,7 +51,7 @@ export class RecaptchaManagerStory extends LitElement {
             reCAPTCHA answers with
             <select @change=${this.pickMode}>
               ${(['success', 'expired', 'error'] as MockGrecaptchaMode[]).map(
-                (mode) =>
+                mode =>
                   html`<option value=${mode} ?selected=${mode === this.mode}>
                     ${mode}
                   </option>`,
@@ -76,7 +76,7 @@ export class RecaptchaManagerStory extends LitElement {
               ? html`<code class="call">${this.result.call}</code>
                   <code class="output">${this.result.output}</code>
                   <ul class="details">
-                    ${this.result.details.map((line) => html`<li>${line}</li>`)}
+                    ${this.result.details.map(line => html`<li>${line}</li>`)}
                   </ul>`
               : nothing}
           </div>

@@ -1,10 +1,10 @@
+import type { TemplateResult } from 'lit';
 import {
   css,
   html,
   LitElement,
   nothing,
   type PropertyValues,
-  TemplateResult,
   type CSSResultGroup,
 } from 'lit';
 import { property, query } from 'lit/decorators.js';
@@ -14,7 +14,7 @@ import collapseSidebar from '@src/icons/collapse-sidebar';
 import { iconBox, iconBoxStyles } from '@src/utils/icon-box';
 import './ia-itemnav-menu-button';
 import type { IAItemNavMenuButton } from './ia-itemnav-menu-button';
-import { MenuProviderInterface } from './interfaces/menu-interfaces';
+import type { MenuProviderInterface } from './interfaces/menu-interfaces';
 
 const sliderEvents = {
   closeDrawer: 'menuSliderClosed',
@@ -78,7 +78,7 @@ export class IAItemNavMenuSlider extends LitElement {
       this.menuList?.querySelectorAll<IAItemNavMenuButton>(
         'ia-itemnav-menu-button',
       ) ?? [];
-    return [...buttons].find((button) => button.buttonId === menuId);
+    return [...buttons].find(button => button.buttonId === menuId);
   }
 
   /**
@@ -127,7 +127,7 @@ export class IAItemNavMenuSlider extends LitElement {
   }
 
   get selectedMenuDetails(): MenuProviderInterface | undefined {
-    return this.menus.find((menu) => menu.id === this.selectedMenu);
+    return this.menus.find(menu => menu.id === this.selectedMenu);
   }
 
   /* render */
@@ -138,7 +138,7 @@ export class IAItemNavMenuSlider extends LitElement {
 
   get menuItems(): TemplateResult[] {
     return this.menus.map(
-      (menu) => html`
+      menu => html`
         <li>
           <ia-itemnav-menu-button
             .icon=${menu.icon}

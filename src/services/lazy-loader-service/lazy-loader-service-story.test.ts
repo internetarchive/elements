@@ -33,7 +33,7 @@ async function load(options: {
   return {
     outcome: root.querySelector('.output')?.textContent ?? '',
     events: Array.from(root.querySelectorAll('.events li')).map(
-      (li) => li.textContent,
+      li => li.textContent,
     ),
     tags: root.querySelector('.tags')?.textContent ?? '',
   };
