@@ -213,7 +213,7 @@ export function convertWebArchivesToSearchHits(
       hit_type: 'web_archive',
       fields: {
         url: entry.url,
-        capture_dates: entry.captures.map((date) =>
+        capture_dates: entry.captures.map(date =>
           fixWebCaptureDateFormatting(date),
         ),
         __href__: href,

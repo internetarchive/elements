@@ -77,7 +77,7 @@ export class UserService implements UserServiceInterface {
 
     // if another fetch is in progress, chain this request to it
     if (this.fetchPromise) {
-      this.fetchPromise = this.fetchPromise.then((response) => {
+      this.fetchPromise = this.fetchPromise.then(response => {
         return response;
       });
       return this.fetchPromise;

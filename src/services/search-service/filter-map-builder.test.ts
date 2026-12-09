@@ -185,27 +185,25 @@ describe('filter map builder', () => {
       );
     });
 
-    ['constructor', 'prototype', 'toString', 'hasOwnProperty'].forEach(
-      (key) => {
-        it(`treats "${key}" as an ordinary field and value`, () => {
-          const builder = new FilterMapBuilder();
-          builder.addFilter(key, 'polluted', FilterConstraint.INCLUDE);
-          builder.addFilter('foo', key, FilterConstraint.EXCLUDE);
+    ['constructor', 'prototype', 'toString', 'hasOwnProperty'].forEach(key => {
+      it(`treats "${key}" as an ordinary field and value`, () => {
+        const builder = new FilterMapBuilder();
+        builder.addFilter(key, 'polluted', FilterConstraint.INCLUDE);
+        builder.addFilter('foo', key, FilterConstraint.EXCLUDE);
 
-          expect(builder.build()).to.deep.equal({
-            [key]: { polluted: 'inc' },
-            foo: { [key]: 'exc' },
-          });
-          expect(({} as Record<string, unknown>).polluted).to.be.undefined;
-          expect((Object as unknown as Record<string, unknown>).polluted).to.be
-            .undefined;
-          expect(
-            (Object.prototype.toString as unknown as Record<string, unknown>)
-              .polluted,
-          ).to.be.undefined;
+        expect(builder.build()).to.deep.equal({
+          [key]: { polluted: 'inc' },
+          foo: { [key]: 'exc' },
         });
-      },
-    );
+        expect(({} as Record<string, unknown>).polluted).to.be.undefined;
+        expect((Object as unknown as Record<string, unknown>).polluted).to.be
+          .undefined;
+        expect(
+          (Object.prototype.toString as unknown as Record<string, unknown>)
+            .polluted,
+        ).to.be.undefined;
+      });
+    });
 
     it('ignores "__proto__" keys in maps given to setFilterMap and mergeFilterMap', () => {
       const unsafeMap = JSON.parse(

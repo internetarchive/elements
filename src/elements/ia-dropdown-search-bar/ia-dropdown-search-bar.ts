@@ -163,7 +163,7 @@ export class IADropdownSearchBar extends LitElement {
    * The display label for the currently selected category.
    */
   private get selectedCategoryLabel(): string | TemplateResult {
-    const match = this.categories.find((c) => c.id === this.resolvedCategory);
+    const match = this.categories.find(c => c.id === this.resolvedCategory);
     return match?.label ?? this.resolvedCategory;
   }
 

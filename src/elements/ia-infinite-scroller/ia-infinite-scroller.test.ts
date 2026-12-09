@@ -17,14 +17,14 @@ afterEach(() => {
  * Asynchronously pause execution for a given number of milliseconds.
  */
 function promisedSleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 /**
  * Wait for one animation frame + a microtask
  */
 function waitForFrame(): Promise<void> {
-  return new Promise((resolve) => requestAnimationFrame(() => resolve()));
+  return new Promise(resolve => requestAnimationFrame(() => resolve()));
 }
 
 /**
@@ -667,7 +667,7 @@ describe('Infinite Scroller Virtualization', () => {
       cells.length,
       'precondition: virtualized buffer should render multiple cells',
     ).to.be.greaterThan(1);
-    const indices = cells.map((c) => Number(c.dataset.cellIndex));
+    const indices = cells.map(c => Number(c.dataset.cellIndex));
     // Indices should be sorted and contiguous
     for (let i = 1; i < indices.length; i += 1) {
       expect(indices[i]).to.equal(indices[i - 1] + 1);
@@ -852,7 +852,7 @@ describe('Scroll layout and placeholder edge cases', () => {
 
     const cells = el.shadowRoot?.querySelectorAll('.cell-container');
     expect(cells?.length).to.be.greaterThan(0);
-    cells?.forEach((cell) => {
+    cells?.forEach(cell => {
       const placeholder = cell.querySelector('.placeholder');
       expect(placeholder).to.exist;
       expect(placeholder!.textContent).to.equal('loading');
@@ -874,7 +874,7 @@ describe('Scroll layout and placeholder edge cases', () => {
     await el.bufferStabilized;
 
     let cells = el.shadowRoot?.querySelectorAll('.cell-container');
-    cells?.forEach((cell) => {
+    cells?.forEach(cell => {
       expect(cell.querySelector('.ph')).to.exist;
     });
 
@@ -884,7 +884,7 @@ describe('Scroll layout and placeholder edge cases', () => {
     // All cells should still have placeholder content
     cells = el.shadowRoot?.querySelectorAll('.cell-container');
     expect(cells?.length).to.be.greaterThan(0);
-    cells?.forEach((cell) => {
+    cells?.forEach(cell => {
       expect(cell.querySelector('.ph')).to.exist;
     });
   });

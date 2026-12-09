@@ -91,6 +91,31 @@ export class IAStatusIndicator extends LitElement {
   /* Renders a bare ring, with no dots in the middle. Ignored when a center icon is present. */
   @property({ type: Boolean }) hideDots = false;
 
+  /**
+   * How long, in milliseconds, the indicator may stay in `loading` before it
+   * shows a "taking longer than usual" note and fires `loadingSlow`. 0 turns
+   * the note off.
+   */
+  @property({ type: Number, attribute: 'slow-after' }) slowAfter = 0;
+
+  /* Overrides the default text of the slow note. Defaults to "Taking longer than usual...". */
+  @property({ type: String, attribute: 'slow-message' }) slowMessage?: string;
+
+  /* Shows a Retry button in `error` mode. The button fires `retryRequested`; the element doesn't change mode itself. */
+  @property({ type: Boolean }) retryable = false;
+
+  /* Overrides the label of the Retry button. Defaults to "Retry". */
+  @property({ type: String, attribute: 'retry-label' }) retryLabel?: string;
+
+  /* Optional visible text shown under the icon in `error` mode */
+  @property({ type: String, attribute: 'error-message' }) errorMessage?: string;
+
+  /**
+   * Reflects whether the slow note is showing, for styling. Set by the
+   * element itself.
+   */
+  @property({ type: Boolean, reflect: true }) slow = false;
+
   /* Whether a consumer has slotted their own center icon */
   @state() private hasSlottedIcon = false;
 
@@ -103,16 +128,95 @@ export class IAStatusIndicator extends LitElement {
   /* One per outgoing mode, clearing it once its own fade is over */
   private _fadeTimers = new Map<LoadingStatus, ReturnType<typeof setTimeout>>();
 
+  /* Counts down to the slow note while loading */
+  private _slowTimer?: ReturnType<typeof setTimeout>;
+
   render(): TemplateResult {
     // Every mode has its own layer element that never moves, whatever order
     // the changes come in. Moving an element cancels the transition it's in
     // the middle of, so a layer partway through a fade would snap to its end
     // value. A layer only has content while it's on screen.
     return html`
-      <div class="layers ${this._canAnimate ? 'animate' : ''}">
-        ${LAYER_ORDER.map((mode) => this.layerTemplate(mode))}
+      <div
+        class="layers ${this._canAnimate ? 'animate' : ''}"
+        aria-busy=${this.usesStates && this.mode === 'loading'
+          ? 'true'
+          : nothing}
+      >
+        ${LAYER_ORDER.map(mode => this.layerTemplate(mode))}
+      </div>
+      ${this.messagesTemplate}
+    `;
+  }
+
+  /**
+   * The text and Retry button under the indicator. Only rendered when one of
+   * the opt-in props is in use, so existing usages keep their shadow tree.
+   * The polite live region stays in the DOM from the start so that the notes
+   * added to it are announced.
+   */
+  private get messagesTemplate(): TemplateResult | typeof nothing {
+    if (!this.usesStates) return nothing;
+
+    const isSlow = this.mode === 'loading' && this.slow;
+    const isError = this.mode === 'error';
+
+    return html`
+      <div class="messages">
+        <div class="announcer" role="status" aria-live="polite">
+          ${isSlow
+            ? html`<p class="message slow-message">
+                ${this.slowMessage ?? msg('Taking longer than usual...')}
+              </p>`
+            : nothing}
+          ${isError && this.errorMessage
+            ? html`<p class="message error-message">${this.errorMessage}</p>`
+            : nothing}
+        </div>
+        ${isError && this.retryable
+          ? html`<button
+              type="button"
+              class="retry-button"
+              @click=${this.handleRetryClick}
+            >
+              ${this.retryLabel ?? msg('Retry')}
+            </button>`
+          : nothing}
       </div>
     `;
+  }
+
+  /** Whether any of the opt-in slow, error or retry props is in use */
+  private get usesStates(): boolean {
+    return this.slowAfter > 0 || !!this.errorMessage || this.retryable;
+  }
+
+  private handleRetryClick(): void {
+    this.dispatchEvent(
+      new CustomEvent('retryRequested', { bubbles: true, composed: true }),
+    );
+  }
+
+  /**
+   * Starts (or restarts) the slow countdown when the element is loading and
+   * has a `slowAfter`; otherwise clears it and hides the note.
+   */
+  private syncSlowTimer(): void {
+    clearTimeout(this._slowTimer);
+    this._slowTimer = undefined;
+    this.slow = false;
+
+    if (this.mode !== 'loading' || !(this.slowAfter > 0) || !this.isConnected) {
+      return;
+    }
+
+    this._slowTimer = setTimeout(() => {
+      this._slowTimer = undefined;
+      this.slow = true;
+      this.dispatchEvent(
+        new CustomEvent('loadingSlow', { bubbles: true, composed: true }),
+      );
+    }, this.slowAfter);
   }
 
   /**
@@ -149,7 +253,22 @@ export class IAStatusIndicator extends LitElement {
     }
   }
 
+  connectedCallback(): void {
+    super.connectedCallback();
+    // The first connect is handled by willUpdate, once the props are set.
+    if (this.hasUpdated) this.syncSlowTimer();
+  }
+
   willUpdate(changedProps: PropertyValues): void {
+    // A slowAfter change while the note is showing leaves it alone, so
+    // loadingSlow still fires once per loading entry.
+    if (
+      changedProps.has('mode') ||
+      (changedProps.has('slowAfter') && !this.slow)
+    ) {
+      this.syncSlowTimer();
+    }
+
     if (!changedProps.has('mode')) return;
     // Hold on to the mode we're leaving so both can be on screen together for
     // the length of the fade.
@@ -191,8 +310,11 @@ export class IAStatusIndicator extends LitElement {
   }
 
   disconnectedCallback(): void {
-    this._fadeTimers.forEach((timer) => clearTimeout(timer));
+    this._fadeTimers.forEach(timer => clearTimeout(timer));
     this._fadeTimers.clear();
+    clearTimeout(this._slowTimer);
+    this._slowTimer = undefined;
+    this.slow = false;
     // Nothing reschedules these timers, so leaving the modes set would strand
     // the outgoing layers on reconnect.
     this._outgoingModes = new Set();
@@ -413,6 +535,67 @@ export class IAStatusIndicator extends LitElement {
         @media (prefers-reduced-motion: reduce) {
           .animate .layer {
             transition: none;
+          }
+        }
+
+        /*
+         * Centered under the indicator without adding to the host's width: the
+         * zero-width column lets its children overflow evenly on both sides.
+         */
+        .messages {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          width: 0;
+          margin-inline: auto;
+        }
+
+        .messages > *,
+        .announcer > .message {
+          width: max-content;
+          max-width: min(18rem, 90vw);
+          box-sizing: border-box;
+        }
+
+        .message {
+          margin: 0.5rem 0 0;
+          font-size: 0.875rem;
+          line-height: 1.3;
+          text-align: center;
+          color: var(--primary-text-color);
+          animation: message-in 0.25s ease-out;
+        }
+
+        .retry-button {
+          width: auto;
+          margin-top: 0.5rem;
+          padding: 0.35rem 0.9rem;
+          font: inherit;
+          font-size: 0.875rem;
+          color: var(--primary-text-color);
+          background: transparent;
+          border: 1px solid currentColor;
+          border-radius: 0.25rem;
+          cursor: pointer;
+        }
+
+        .retry-button:focus-visible {
+          outline: 2px solid var(--primary-text-color);
+          outline-offset: 2px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .message {
+            animation: none;
+          }
+        }
+
+        @keyframes message-in {
+          from {
+            opacity: 0;
+          }
+          to {
+            opacity: 1;
           }
         }
 

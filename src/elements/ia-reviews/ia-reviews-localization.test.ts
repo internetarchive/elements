@@ -154,8 +154,8 @@ describe('ia-reviews localization', () => {
     await setLocale('es');
     await el.updateComplete;
 
-    const submitted = new Promise<Review>((resolve) =>
-      el.addEventListener('reviewUpdated', (e) =>
+    const submitted = new Promise<Review>(resolve =>
+      el.addEventListener('reviewUpdated', e =>
         resolve((e as CustomEvent<Review>).detail),
       ),
     );

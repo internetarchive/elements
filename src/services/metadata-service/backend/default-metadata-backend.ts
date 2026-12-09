@@ -56,9 +56,7 @@ export class DefaultMetadataBackend implements MetadataBackendInterface {
     // they are refused. Every other part is encoded, so none can add a query
     // string or more path.
     const keyParts = keypath ? keypath.split('/') : [];
-    if (
-      [identifier, ...keyParts].some((part) => part === '.' || part === '..')
-    ) {
+    if ([identifier, ...keyParts].some(part => part === '.' || part === '..')) {
       return {
         error: new MetadataServiceError(
           MetadataServiceErrorType.itemNotFound,
@@ -66,9 +64,7 @@ export class DefaultMetadataBackend implements MetadataBackendInterface {
         ),
       };
     }
-    const path = keyParts
-      .map((part) => `/${encodeURIComponent(part)}`)
-      .join('');
+    const path = keyParts.map(part => `/${encodeURIComponent(part)}`).join('');
     const url = `https://${this.baseUrl}/metadata/${encodeURIComponent(
       identifier,
     )}${path}`;

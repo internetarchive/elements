@@ -259,13 +259,13 @@ describe('DonationFlowModalManager', () => {
   test('logs and reports the donation once when the upsell is accepted', async () => {
     const { manager, braintreeManager, analytics } = await setup();
     let yesSelected: ((amount: number) => void) | undefined;
-    manager.showUpsellModal = async (options) => {
+    manager.showUpsellModal = async options => {
       yesSelected = options.yesSelected;
     };
     let successCalls = 0;
     const donationSuccessful =
       braintreeManager.donationSuccessful.bind(braintreeManager);
-    braintreeManager.donationSuccessful = (options) => {
+    braintreeManager.donationSuccessful = options => {
       successCalls += 1;
       donationSuccessful(options);
     };
@@ -280,7 +280,7 @@ describe('DonationFlowModalManager', () => {
     expect(yesSelected).to.exist;
 
     yesSelected?.(8);
-    await new Promise((resolve) => {
+    await new Promise(resolve => {
       setTimeout(resolve, 0);
     });
 

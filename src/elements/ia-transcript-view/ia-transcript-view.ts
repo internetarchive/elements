@@ -94,7 +94,7 @@ export class IATranscriptView extends LitElement {
 
           <div class="col">
             ${this.autoScrollButtonTemplate}
-            ${this.transcriptEntries.map((entry) =>
+            ${this.transcriptEntries.map(entry =>
               this.transcriptEntryTemplate(entry),
             )}
           </div>
@@ -155,7 +155,7 @@ export class IATranscriptView extends LitElement {
     entry: TranscriptEntryConfig,
   ): TemplateResult {
     const isActive = this.currentEntries.some(
-      (currentEntry) => currentEntry.id === entry.id,
+      currentEntry => currentEntry.id === entry.id,
     );
 
     return html`
@@ -240,8 +240,7 @@ export class IATranscriptView extends LitElement {
     if (entries.length === 0) return;
 
     const activeEntries = entries.filter(
-      (entry) =>
-        this.currentTime >= entry.start && this.currentTime <= entry.end,
+      entry => this.currentTime >= entry.start && this.currentTime <= entry.end,
     );
 
     if (IATranscriptView.entryArraysMatch(activeEntries, this.currentEntries)) {
@@ -258,8 +257,8 @@ export class IATranscriptView extends LitElement {
   ): boolean {
     if (a.length !== b.length) return false;
 
-    const aIds = a.map((entry) => entry.id).sort((x, y) => x - y);
-    const bIds = b.map((entry) => entry.id).sort((x, y) => x - y);
+    const aIds = a.map(entry => entry.id).sort((x, y) => x - y);
+    const bIds = b.map(entry => entry.id).sort((x, y) => x - y);
 
     return aIds.every((id, index) => bIds[index] === id);
   }

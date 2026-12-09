@@ -135,7 +135,7 @@ describe('IAItemNavMenuButton', () => {
     el.addEventListener('menuTypeSelected', listener);
     // Stop the real anchor navigation from reloading the test page; we only
     // care that the component itself didn't hijack the click.
-    el.addEventListener('click', (e) => e.preventDefault());
+    el.addEventListener('click', e => e.preventDefault());
 
     (el.shadowRoot?.querySelector('a.menu-item') as HTMLAnchorElement).click();
 

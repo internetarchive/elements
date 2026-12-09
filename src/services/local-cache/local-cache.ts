@@ -178,7 +178,7 @@ export class LocalCache implements LocalCacheInterface {
       // avoid creating the legacy database just to find it empty
       if (indexedDB.databases) {
         const databases = await indexedDB.databases();
-        if (!databases.some((db) => db.name === LEGACY_DB_NAME)) return;
+        if (!databases.some(db => db.name === LEGACY_DB_NAME)) return;
       }
       await deleteExpiredEntries(
         createStore(LEGACY_DB_NAME, LEGACY_STORE_NAME),
@@ -223,7 +223,7 @@ function deleteExpiredEntries(store: UseStore, scope: KeyScope): Promise<void> {
   const now = new Date();
   return store(
     'readwrite',
-    (objectStore) =>
+    objectStore =>
       new Promise<void>((resolve, reject) => {
         const { transaction } = objectStore;
         transaction.oncomplete = () => resolve();

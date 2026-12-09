@@ -85,14 +85,14 @@ describe('ia-icon-gallery-story', () => {
     const el = await makeGallery();
     const target = galleryIcons[0].name;
     const query = target.slice(0, Math.min(3, target.length)).toUpperCase();
-    const expected = galleryIcons.filter((i) =>
+    const expected = galleryIcons.filter(i =>
       i.name.includes(query.toLowerCase()),
     );
 
     await type(el, '#search', query);
 
-    expect(cards(el).map((c) => c.dataset.name)).toEqual(
-      expected.map((i) => i.name),
+    expect(cards(el).map(c => c.dataset.name)).toEqual(
+      expected.map(i => i.name),
     );
     expect(countText(el)).toBe(
       `${expected.length} of ${galleryIcons.length} icons`,

@@ -60,7 +60,7 @@ export class ChecksumParser implements FieldParserInterface<Checksum[]> {
 
     const checksums = rawValue
       .split('\n')
-      .map((line) => line.trim())
+      .map(line => line.trim())
       .filter(Boolean)
       .map(parseLine)
       .filter((entry): entry is Checksum => entry !== undefined);

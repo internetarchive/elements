@@ -69,6 +69,7 @@ export default [
       ],
 
       'elements/no-hand-built-download-url': 'error',
+      'elements/no-window-globals': 'error',
 
       'no-restricted-imports': [
         'error',
@@ -100,6 +101,20 @@ export default [
       '@typescript-eslint/no-unused-expressions': 'off',
       'elements/no-hand-built-download-url': 'off',
     },
+  },
+  {
+    // Code ported in before the rule existed. Most of it talks to a third-party
+    // global (Sentry, braintree, paypal, grecaptcha, archive_analytics). Each
+    // entry comes off this list as its window access moves behind an adapter
+    // module or a passed-in dependency. New code isn't added here.
+    files: [
+      'src/elements/ia-book-actions/**/*.ts',
+      'src/elements/ia-donation-form/**/*.ts',
+      'src/services/recaptcha-manager/*.ts',
+      'src/services/lazy-loader-service/lazy-loader-service.test.ts',
+      'src/services/local-cache/local-cache.test.ts',
+    ],
+    rules: { 'elements/no-window-globals': 'off' },
   },
   {
     // The helper is the one place that spells out /download/.
