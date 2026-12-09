@@ -241,10 +241,9 @@ export class IAUserListSettings extends LitElement {
         :host {
           --secondary-cta-border--: var(--secondary-cta-border);
           --color-danger--: var(--color-danger);
-          --primary-cta-fill--: var(--primary-cta-fill);
           --ia-userlist-settings-width--: var(
             --ia-userlist-settings-width,
-            400px
+            calc(400 * var(--ia-unit, 1px))
           );
 
           width: var(--ia-userlist-settings-width--);
@@ -252,28 +251,28 @@ export class IAUserListSettings extends LitElement {
           box-sizing: border-box;
           display: block;
           container-type: inline-size;
-          padding: 15px 0 0 0;
+          padding: var(--ia-space-3--) 0 0 0;
           position: relative;
-          font-size: 14px;
+          font-size: var(--ia-font-size-md--);
         }
 
         .field {
-          margin-bottom: 10px;
+          margin-bottom: var(--ia-space-2--);
           display: flex;
           align-items: center;
         }
 
         label {
-          flex: 0 0 90px;
+          flex: 0 0 calc(90 * var(--ia-unit, 1px));
           text-align: left;
-          margin-right: 10px;
-          font-weight: 700;
+          margin-right: var(--ia-space-2--);
+          font-weight: var(--ia-font-weight-bold--);
         }
 
         input[type='text'],
         textarea {
-          line-height: 20px;
-          padding: 5px;
+          line-height: var(--ia-font-line-height-normal--);
+          padding: var(--ia-space-1--);
           /* Fill the row beside the label, at any form width */
           flex: 1 1 auto;
           min-width: 0;
@@ -281,19 +280,18 @@ export class IAUserListSettings extends LitElement {
           font-family: inherit;
           font-size: inherit;
           resize: none;
-          border-style: solid;
-          border-radius: 4px;
-          border-width: 1px;
-          border-color: var(--secondary-cta-border--);
+          border: var(--ia-size-border-width--) solid
+            var(--secondary-cta-border--);
+          border-radius: var(--ia-radius-default--);
         }
 
-        /* Inside the border, so the form's edges can't cut it off */
+        /* The shared focus ring, inside the border so the form's edges
+           can't cut it off */
         input[type='text']:focus,
         textarea:focus {
-          outline-width: 2px;
-          outline-style: solid;
-          outline-color: var(--primary-cta-fill--);
-          outline-offset: -2px;
+          outline: var(--ia-size-focus-ring--) solid
+            var(--ia-color-border-focus--);
+          outline-offset: calc(-1 * var(--ia-size-focus-ring--));
         }
 
         input[type='checkbox'] {
@@ -312,17 +310,18 @@ export class IAUserListSettings extends LitElement {
 
         .footer {
           flex-wrap: wrap;
-          gap: 10px;
-          margin: 10px 0 0 0;
-          /* Line up with the fields, past the label column */
-          padding-left: 100px;
+          gap: var(--ia-space-2--);
+          margin: var(--ia-space-2--) 0 0 0;
+          /* Line up with the fields, past the label column and its margin */
+          padding-left: calc(100 * var(--ia-unit, 1px));
         }
 
-        /* Too narrow for a label column: labels go above their fields */
+        /* Too narrow for a label column: labels go above their fields. A
+           literal, since a container query can't read a custom property. */
         @container (max-width: 320px) {
           .field:not(.footer) {
             flex-wrap: wrap;
-            gap: 5px;
+            gap: var(--ia-space-1--);
           }
 
           label {

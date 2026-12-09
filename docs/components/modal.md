@@ -42,7 +42,7 @@ overrides them per modal in `app-root.ts`:
 | `--modalTitleFontSize` | 1.8rem, line-height 4rem | the same (here `--ia-font-size-xl`, off-scale 1.8rem moved up) |
 | body | `#fbfbfd`, text `#333`, `0 1rem` padding | the same (here `--ia-space-4`) |
 | `--modalBackdropColor` | `rgba(10, 10, 10, 0.9)` | not overridden (here 50% black and a 3px blur; offshoot is to follow) |
-| close button | a 2rem white disc, top and end 1.2rem | the same |
+| close button | a 2rem white disc, top and end 1.2rem | the same (elements' `--modalCloseButtonSize` and `--modalCloseButtonOffset` set them, defaulting to `--ia-size-icon-md` and `--ia-space-2`) |
 | `showHeaderLogo` | the black round IA logo over the band | off, except unlinking an account |
 
 ## Behavior
@@ -142,15 +142,12 @@ page.
 The create-and-edit dialog for a user list, elements' own `ia-userlist-settings`:
 name, description and a Private switch, then Cancel and Save. It is a standard modal with
 a [form](../patterns/forms.md) inside; nothing about it is special. Cancel and Save are
-`ia-button`s, secondary and primary, primary last, as [Anatomy](#anatomy) gives. It
-departs in two places:
-
-- **"List name\*"** marks the required field with a bare asterisk. The rarer of
-  required or optional is said in words in the label
-  ([forms.md](../patterns/forms.md)): every other field is optional here, so "List Name
-  (required)".
-- **Fields draw their own focus outline**, 2px inset in the primary button color. They
-  take the universal focus ring ([D-19](../DECISIONS.md#d-19)).
+`ia-button`s, secondary and primary, primary last, as [Anatomy](#anatomy) gives, and
+its fields take the universal focus ring ([D-19](../DECISIONS.md#d-19)), inset. It
+departs in one place: **"List name\*"** marks the required field with a bare asterisk.
+The rarer of required or optional is said in words in the label
+([forms.md](../patterns/forms.md)): every other field is optional here, so "List Name
+(required)".
 
 ## Don't
 
