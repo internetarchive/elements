@@ -553,6 +553,7 @@ export class IAStatusIndicator extends LitElement {
         .messages > *,
         .announcer > .message {
           width: max-content;
+          /* A measure for a short note, which no size token covers */
           max-width: min(calc(288 * var(--ia-unit, 1px)), 90vw);
           box-sizing: border-box;
         }
