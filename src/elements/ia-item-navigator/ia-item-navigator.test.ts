@@ -188,7 +188,7 @@ describe('IAItemNavigator', () => {
       );
 
       const busy = el.shadowRoot!.querySelectorAll('[aria-busy]');
-      expect([...busy].map((n) => n.id)).to.deep.equal(['reader']);
+      expect([...busy].map(n => n.id)).to.deep.equal(['reader']);
       expect(loadingArea(el)!.closest('[aria-busy]')).to.equal(null);
       expect(
         el.shadowRoot!.querySelector('nav')!.closest('[aria-busy]'),
@@ -360,7 +360,7 @@ describe('IAItemNavigator', () => {
       const slot = loadingArea(el)?.querySelector(
         'slot[name="loading"]',
       ) as HTMLSlotElement;
-      expect(slot.assignedElements().map((n) => n.id)).to.deep.equal([
+      expect(slot.assignedElements().map(n => n.id)).to.deep.equal([
         'custom-loading',
       ]);
       // Fallback content stays in the shadow tree but isn't rendered once
@@ -390,7 +390,7 @@ describe('IAItemNavigator', () => {
         'ia-status-indicator',
       )!;
       // The icon slot reports its content on slotchange, a task later.
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise(resolve => setTimeout(resolve, 0));
       await indicator.updateComplete;
 
       const slot = loadingArea(el)?.querySelector(
@@ -548,7 +548,7 @@ describe('IAItemNavigator', () => {
       const el = await fixture<IAItemNavigator>(
         html`<ia-item-navigator></ia-item-navigator>`,
       );
-      el.menuContents = menus.map((id) => provider(id));
+      el.menuContents = menus.map(id => provider(id));
       await el.updateComplete;
       return el;
     };

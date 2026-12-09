@@ -1,6 +1,7 @@
 import { LazyLoaderService } from '../lazy-loader-service/lazy-loader-service';
 import type { LazyLoaderServiceInterface } from '../lazy-loader-service/lazy-loader-service-interface';
-import { RecaptchaWidget, RecaptchaWidgetInterface } from './recaptcha-widget';
+import type { RecaptchaWidgetInterface } from './recaptcha-widget';
+import { RecaptchaWidget } from './recaptcha-widget';
 
 export interface RecaptchaManagerInterface {
   /**

@@ -1,6 +1,6 @@
 import { msg } from '@lit/localize';
 import { downloadUrl } from '@src/utils/download-url/download-url';
-import { IATopNavConfig, IATopNavMenuConfig } from '../models';
+import type { IATopNavConfig, IATopNavMenuConfig } from '../models';
 import { formatUrl } from '../lib/helpers';
 
 export const defaultTopNavConfig: IATopNavConfig = {

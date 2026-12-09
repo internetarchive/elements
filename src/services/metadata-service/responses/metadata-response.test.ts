@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 
-import { runningTask, Task } from '../../item-metadata/item-metadata';
+import type { Task } from '../../item-metadata/item-metadata';
+import { runningTask } from '../../item-metadata/item-metadata';
 import { MetadataResponse } from './metadata-response';
 
 describe('MetadataResponse', () => {

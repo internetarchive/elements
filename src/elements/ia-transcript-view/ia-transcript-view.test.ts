@@ -19,7 +19,7 @@ function sampleConfig(): TranscriptConfig {
 
 /** Waits out the scroll animation, which runs for a second. */
 function settleScroll(ms = 1200): Promise<void> {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(resolve, ms);
   });
 }
@@ -229,7 +229,7 @@ describe('IA Transcript View', () => {
 
     expect(el.autoScroll).to.be.false;
 
-    await new Promise((resolve) => {
+    await new Promise(resolve => {
       setTimeout(resolve, 80);
     });
 
@@ -294,7 +294,7 @@ describe('IA Transcript View', () => {
       ></ia-transcript-view>`,
     );
 
-    const active = entriesIn(el).filter((entry) => entry.isActive);
+    const active = entriesIn(el).filter(entry => entry.isActive);
     expect(active.length).to.equal(2);
     expect(active[0].entry?.rawText).to.equal('baz');
     expect(active[1].entry?.rawText).to.equal('blop');
@@ -516,7 +516,7 @@ describe('formatDuration', () => {
     [Number.POSITIVE_INFINITY],
     ['foo' as unknown as number],
     [undefined as unknown as number],
-  ])('returns an empty string for %s', (value) => {
+  ])('returns an empty string for %s', value => {
     expect(formatDuration(value)).to.equal('');
   });
 });

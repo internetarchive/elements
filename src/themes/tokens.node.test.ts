@@ -17,12 +17,12 @@ const tokens = JSON.parse(
 
 function toRgb(hex: string): number[] {
   const h = hex.replace('#', '');
-  const full = h.length === 3 ? [...h].map((c) => c + c).join('') : h;
-  return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
+  const full = h.length === 3 ? [...h].map(c => c + c).join('') : h;
+  return [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16));
 }
 
 function luminance(rgb: number[]): number {
-  const [r, g, b] = rgb.map((v) => {
+  const [r, g, b] = rgb.map(v => {
     v /= 255;
     return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
   });
@@ -50,9 +50,9 @@ function resolve(path: string, depth = 0): string {
 
 const TEXT = 4.5;
 const UI = 3;
-const SURFACES = ['page', 'raised', 'sunken'].map((s) => `color.surface.${s}`);
+const SURFACES = ['page', 'raised', 'sunken'].map(s => `color.surface.${s}`);
 const DARK = ['chrome', 'inverse', 'chrome-secondary', 'theater'].map(
-  (s) => `color.surface.${s}`,
+  s => `color.surface.${s}`,
 );
 
 type Pair = { fg: string; bg: string; min: number; why: string };

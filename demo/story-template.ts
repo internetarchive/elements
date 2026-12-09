@@ -335,7 +335,7 @@ export class StoryTemplate extends LitElement {
     if (typeof stringifiedProps !== 'string' || !appliedProps) return;
 
     this.stringifiedProps = stringifiedProps;
-    appliedProps.forEach((prop) => {
+    appliedProps.forEach(prop => {
       this.slottedDemoComponent[prop.propName] = prop.value;
     });
   }

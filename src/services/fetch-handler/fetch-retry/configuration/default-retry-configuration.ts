@@ -11,10 +11,38 @@ export class DefaultRetryConfiguration implements RetryConfiguring {
 
   private readonly maxRetries: Readonly<number> = 2;
 
+  private readonly retryNetworkErrors: Readonly<boolean> = false;
+
+  private readonly jitter: Readonly<number> = 0;
+
+  private readonly random: () => number = Math.random;
+
   constructor(options?: {
     maxRetries?: number;
     transientStatusCodes?: Set<number>;
+    /**
+     * Also retry a request that never got a response: a network failure
+     * (`TypeError` from `fetch`) or a timeout (`TimeoutError`). A request the
+     * caller aborted is never retried. Off by default.
+     */
+    retryNetworkErrors?: boolean;
+    /**
+     * Randomly shorten each backoff delay by up to this fraction (0 to 1), so
+     * callers that failed together don't all retry together. 0.5 turns a 1000ms
+     * delay into 500ms to 1000ms. A `Retry-After` delay is left as the server
+     * sent it. Off (0) by default.
+     */
+    jitter?: number;
+    /** Source of randomness for `jitter`, from 0 up to but not including 1. */
+    random?: () => number;
   }) {
+    if (options?.retryNetworkErrors !== undefined) {
+      this.retryNetworkErrors = options.retryNetworkErrors;
+    }
+    if (options?.jitter !== undefined) {
+      this.jitter = Math.min(Math.max(options.jitter, 0), 1);
+    }
+    if (options?.random !== undefined) this.random = options.random;
     if (options?.maxRetries !== undefined) {
       this.maxRetries = options.maxRetries;
     }
@@ -33,9 +61,15 @@ export class DefaultRetryConfiguration implements RetryConfiguring {
     522, // Cloudflare Origin Server Connection Timed Out
   ]);
 
-  shouldRetry(response: Response | null, retryNumber: number): boolean {
-    if (response === null) return false;
+  shouldRetry(
+    response: Response | null,
+    retryNumber: number,
+    error?: unknown,
+  ): boolean {
     if (retryNumber > this.maxRetries) return false;
+    if (response === null) {
+      return this.retryNetworkErrors && isRetryableNetworkError(error);
+    }
     const isTransient = this.transientStatusCodes.has(response.status);
     return isTransient;
   }
@@ -54,6 +88,18 @@ export class DefaultRetryConfiguration implements RetryConfiguring {
     }
 
     // Exponential backoff up to 10 seconds
-    return Math.min(500 * 2 ** retryNumber, 10000);
+    const delay = Math.min(500 * 2 ** retryNumber, 10000);
+    return this.jitter ? delay * (1 - this.jitter * this.random()) : delay;
   }
 }
+
+/**
+ * A failure to get any response: `fetch` rejects with a `TypeError`, or a
+ * timeout aborts the attempt. A caller's own abort (`AbortError`) isn't one.
+ * With no error to look at, the failure counts as a network error.
+ */
+const isRetryableNetworkError = (error: unknown): boolean => {
+  if (error === undefined) return true;
+  if (error instanceof TypeError) return true;
+  return error instanceof Error && error.name === 'TimeoutError';
+};
