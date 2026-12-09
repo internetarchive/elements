@@ -99,7 +99,6 @@ export const templates = {
   s82fc0d7c4b5d5189: str`${0} résultats de recherche`,
   s872b27cf7155f325: `Avancer de dix secondes`,
   s8744f82be5bc754f: `Section suivante`,
-  s87bae2710b2492c3: `Contact`,
   s8bf765946a155e41: `Votre paiement sera traité de manière sécurisée`,
   s905d744ee89b8d4a: `Don reçu`,
   s92a0d19a28995530: `Réussite`,
