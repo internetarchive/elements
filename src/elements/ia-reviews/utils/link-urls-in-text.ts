@@ -35,7 +35,7 @@ export default function linkUrlsInText(text: string): string {
   // Add live links
   const textWithLiveLinks = textWithExistingLinksPreserved.replace(
     URL_REGEXP,
-    (match) => {
+    match => {
       const url = match.match(/^(https|http)/) ? match : `https://${match}`;
       // The attribute value is escaped as well as the pattern being quote-free,
       // so the href stays a single attribute whatever the match contains.

@@ -100,7 +100,7 @@ export class SampleListsBackend {
       return this.notFound(INVALID_USER);
     }
     const list = listId
-      ? this.lists.find((l) => String(l.id) === listId)
+      ? this.lists.find(l => String(l.id) === listId)
       : undefined;
     if (listId && !list) return this.notFound(LIST_NOT_FOUND);
 
@@ -123,7 +123,7 @@ export class SampleListsBackend {
       case 'DELETE':
         if (!list) return this.notFound(LIST_NOT_FOUND);
         if (memberId) return this.removeMembers(list, [memberId]);
-        this.lists = this.lists.filter((l) => l !== list);
+        this.lists = this.lists.filter(l => l !== list);
         // The backend answers with the lists that are left, not `true`.
         return this.ok(this.lists);
       default:
@@ -133,8 +133,8 @@ export class SampleListsBackend {
 
   /** Every list, flagged with whether it holds the item, and as which member. */
   private listsContaining(identifier: string) {
-    return this.lists.map((list) => {
-      const member = list.members.find((m) => m.identifier === identifier);
+    return this.lists.map(list => {
+      const member = list.members.find(m => m.identifier === identifier);
       return member
         ? { ...list, item_is_member: true, member_id: member.member_id }
         : { ...list, item_is_member: false };
@@ -160,8 +160,8 @@ export class SampleListsBackend {
   private edit(list: SampleList, body: Record<string, unknown>) {
     const changes = Object.fromEntries(
       (['list_name', 'description', 'is_private'] as const)
-        .filter((field) => body[field] !== undefined && body[field] !== null)
-        .map((field) => [field, body[field]]),
+        .filter(field => body[field] !== undefined && body[field] !== null)
+        .map(field => [field, body[field]]),
     );
     // Like the backend, answer with the list as it was plus the changes: the
     // stored `date_updated` moves on, but the one in the answer doesn't.
@@ -187,7 +187,7 @@ export class SampleListsBackend {
       ...(options.search_term
         ? { search_term: String(options.search_term) }
         : {}),
-      member_id: Math.max(0, ...list.members.map((m) => m.member_id)) + 1,
+      member_id: Math.max(0, ...list.members.map(m => m.member_id)) + 1,
       date_added: timestamp(),
     };
     list.members.push(member);
@@ -197,9 +197,9 @@ export class SampleListsBackend {
   /** Removes all of the given members, or none if any of them is missing. */
   private removeMembers(list: SampleList, ids: (string | number)[]) {
     const remove = new Set(ids.map(String));
-    const found = list.members.filter((m) => remove.has(String(m.member_id)));
+    const found = list.members.filter(m => remove.has(String(m.member_id)));
     if (found.length < remove.size) return this.notFound(LIST_MEMBER_NOT_FOUND);
-    list.members = list.members.filter((m) => !found.includes(m));
+    list.members = list.members.filter(m => !found.includes(m));
     return this.ok(list);
   }
 

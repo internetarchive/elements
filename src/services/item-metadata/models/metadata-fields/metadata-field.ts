@@ -101,7 +101,7 @@ export class MetadataField<
       : [this.rawValue];
 
     const values: Type[] = [];
-    rawValues.forEach((value) => {
+    rawValues.forEach(value => {
       const parsed = this.parser.parseValue(value);
       if (Array.isArray(parsed)) {
         values.push(...parsed);

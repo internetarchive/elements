@@ -2,7 +2,8 @@ import type {
   FieldParserInterface,
   FieldParserRawValue,
 } from '../../../../field-parsers/field-parsers';
-import { MetadataField, MetadataRawValue } from '../metadata-field';
+import type { MetadataRawValue } from '../metadata-field';
+import { MetadataField } from '../metadata-field';
 
 /**
  * A parsed display aspect ratio, e.g. `"16:9"` becomes

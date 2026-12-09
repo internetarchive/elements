@@ -2,7 +2,7 @@ import { fixture, fixtureCleanup } from '@open-wc/testing-helpers';
 import { html } from 'lit';
 
 import './ia-topnav';
-import { IATopNav } from './ia-topnav';
+import type { IATopNav } from './ia-topnav';
 import './ia-topnav-wayback-search';
 
 import { afterEach, describe, expect, test } from 'vitest';

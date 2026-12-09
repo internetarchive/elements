@@ -1,4 +1,4 @@
-import { MetadataRawValue } from './metadata-fields/metadata-field';
+import type { MetadataRawValue } from './metadata-fields/metadata-field';
 
 /**
  * Returns `make(value)` for the first of `keys` whose raw value is present in

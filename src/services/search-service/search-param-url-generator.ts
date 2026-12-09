@@ -1,4 +1,4 @@
-import {
+import type {
   AggregateSearchParams,
   FilterMap,
   SearchParams,
@@ -37,7 +37,7 @@ export class SearchParamURLGenerator {
     }
 
     if (aggregateSearchParams.advancedParams) {
-      const params = aggregateSearchParams.advancedParams.map((param) => {
+      const params = aggregateSearchParams.advancedParams.map(param => {
         return {
           terms: param,
         };
@@ -76,9 +76,7 @@ export class SearchParamURLGenerator {
     }
 
     if (searchParams.pageElements && searchParams.pageElements.length > 0) {
-      const quotedPageElements = searchParams.pageElements.map(
-        (el) => `"${el}"`,
-      );
+      const quotedPageElements = searchParams.pageElements.map(el => `"${el}"`);
       const pageElementParam = `[${quotedPageElements.join(',')}]`;
       params.append('page_elements', pageElementParam);
     }
@@ -104,7 +102,7 @@ export class SearchParamURLGenerator {
     }
 
     if (searchParams.sort && searchParams.sort.length > 0) {
-      const sortStrings = searchParams.sort.map((sort) =>
+      const sortStrings = searchParams.sort.map(sort =>
         this.sortParamsAsString(sort),
       );
       params.append('sort', sortStrings.join(','));

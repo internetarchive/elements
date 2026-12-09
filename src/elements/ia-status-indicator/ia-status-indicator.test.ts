@@ -1,5 +1,6 @@
 import { fixture } from '@open-wc/testing-helpers';
-import { describe, expect, test } from 'vitest';
+import axe from 'axe-core';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { html } from 'lit';
 
 import type { MediaTypeIcon, IAStatusIndicator } from './ia-status-indicator';
@@ -7,7 +8,7 @@ import './ia-status-indicator';
 
 /** slotchange lands after the initial render, so give it a turn of the loop */
 async function settle(el: IAStatusIndicator): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise(resolve => setTimeout(resolve, 0));
   await el.updateComplete;
 }
 
@@ -138,7 +139,7 @@ describe('IA Status Indicator', () => {
     expect(getComputedStyle(ring).animationName).to.equal('rotate');
   });
 
-  ALL_MEDIATYPES.forEach((mediatype) => {
+  ALL_MEDIATYPES.forEach(mediatype => {
     test(`renders a glyph for the ${mediatype} mediatype`, async () => {
       const el = await fixture<IAStatusIndicator>(
         html`<ia-status-indicator
@@ -424,7 +425,7 @@ describe('IA Status Indicator', () => {
     });
   });
 
-  (['ready', 'loading', 'success', 'error'] as const).forEach((mode) => {
+  (['ready', 'loading', 'success', 'error'] as const).forEach(mode => {
     test(`keeps a square footprint in ${mode} mode`, async () => {
       const el = await fixture<IAStatusIndicator>(
         html`<ia-status-indicator
@@ -445,8 +446,8 @@ describe('IA Status Indicator', () => {
     /** The layers drawing something. The rest sit empty until they're needed. */
     const layers = (el: IAStatusIndicator) =>
       Array.from(el.shadowRoot?.querySelectorAll('.layer') ?? [])
-        .filter((l) => l.childElementCount > 0)
-        .map((l) => ({
+        .filter(l => l.childElementCount > 0)
+        .map(l => ({
           outgoing: l.classList.contains('outgoing'),
           opacity: Number(getComputedStyle(l).opacity),
         }));
@@ -457,7 +458,7 @@ describe('IA Status Indicator', () => {
       );
       await settle(el);
       // the element is allowed to animate only after its first render
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      await new Promise(resolve => setTimeout(resolve, 300));
       return el;
     }
 
@@ -476,7 +477,7 @@ describe('IA Status Indicator', () => {
 
       el.mode = 'success';
       await el.updateComplete;
-      await new Promise((resolve) => setTimeout(resolve, MID_FADE_MS));
+      await new Promise(resolve => setTimeout(resolve, MID_FADE_MS));
 
       const [outgoing, incoming] = layers(el);
       expect(outgoing.outgoing, 'the old mode is still on screen').to.be.true;
@@ -494,7 +495,7 @@ describe('IA Status Indicator', () => {
 
       el.mode = 'success';
       await el.updateComplete;
-      await new Promise((resolve) => setTimeout(resolve, 400));
+      await new Promise(resolve => setTimeout(resolve, 400));
 
       expect(layers(el)).to.eql([{ outgoing: false, opacity: 1 }]);
       expect(
@@ -527,13 +528,13 @@ describe('IA Status Indicator', () => {
 
       el.mode = 'success';
       await el.updateComplete;
-      await new Promise((resolve) => setTimeout(resolve, MID_FADE_MS));
+      await new Promise(resolve => setTimeout(resolve, MID_FADE_MS));
       el.mode = 'loading';
       await el.updateComplete;
 
       // going back mid-fade turns both fades around from where they got to,
       // rather than snapping them to their end values
-      const opacities = layers(el).map((l) => l.opacity);
+      const opacities = layers(el).map(l => l.opacity);
       expect(
         Math.max(...opacities),
         'a layer is still part way through its fade',
@@ -562,14 +563,14 @@ describe('IA Status Indicator', () => {
 
       el.mode = 'success';
       await el.updateComplete;
-      await new Promise((resolve) => setTimeout(resolve, MID_FADE_MS));
+      await new Promise(resolve => setTimeout(resolve, MID_FADE_MS));
       const successLayer = el.shadowRoot?.querySelector('.success-indicator')
         ?.parentElement as HTMLElement;
       const before = Number(getComputedStyle(successLayer).opacity);
 
       el.mode = 'error';
       await el.updateComplete;
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await new Promise(resolve => requestAnimationFrame(resolve));
 
       // the half faded in layer fades back out from where it got to, rather
       // than snapping to nothing
@@ -588,10 +589,273 @@ describe('IA Status Indicator', () => {
       await el.updateComplete;
       el.mode = 'error';
       await el.updateComplete;
-      await new Promise((resolve) => setTimeout(resolve, 400));
+      await new Promise(resolve => setTimeout(resolve, 400));
 
       expect(layers(el)).to.eql([{ outgoing: false, opacity: 1 }]);
       expect(el.shadowRoot?.querySelector('.error-icon')).to.exist;
     });
+  });
+});
+
+describe('IA Status Indicator states', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const noteText = (el: IAStatusIndicator) =>
+    el.shadowRoot?.querySelector('.slow-message')?.textContent?.trim();
+
+  test('shows the slow note once slowAfter elapses', async () => {
+    vi.useFakeTimers();
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator slow-after="1000"></ia-status-indicator>`,
+    );
+    expect(noteText(el)).to.be.undefined;
+    expect(el.slow).to.be.false;
+
+    vi.advanceTimersByTime(999);
+    await el.updateComplete;
+    expect(noteText(el)).to.be.undefined;
+
+    vi.advanceTimersByTime(1);
+    await el.updateComplete;
+    expect(noteText(el)).to.equal('Taking longer than usual...');
+    expect(el.slow).to.be.true;
+    expect(el.hasAttribute('slow')).to.be.true;
+  });
+
+  test('slowMessage overrides the default note', async () => {
+    vi.useFakeTimers();
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator
+        slow-after="100"
+        slow-message="Hang tight"
+      ></ia-status-indicator>`,
+    );
+    vi.advanceTimersByTime(100);
+    await el.updateComplete;
+    expect(noteText(el)).to.equal('Hang tight');
+  });
+
+  test('leaving loading clears the note and the timer', async () => {
+    vi.useFakeTimers();
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator slow-after="1000"></ia-status-indicator>`,
+    );
+    const onSlow = vi.fn();
+    el.addEventListener('loadingSlow', onSlow);
+
+    vi.advanceTimersByTime(900);
+    el.mode = 'success';
+    await el.updateComplete;
+    vi.advanceTimersByTime(5000);
+    await el.updateComplete;
+    expect(onSlow).not.toHaveBeenCalled();
+    expect(el.slow).to.be.false;
+
+    // Re-entering loading starts a fresh countdown
+    el.mode = 'loading';
+    await el.updateComplete;
+    vi.advanceTimersByTime(999);
+    await el.updateComplete;
+    expect(el.slow).to.be.false;
+    vi.advanceTimersByTime(1);
+    await el.updateComplete;
+    expect(el.slow).to.be.true;
+    expect(onSlow).toHaveBeenCalledTimes(1);
+
+    el.mode = 'error';
+    await el.updateComplete;
+    expect(el.slow).to.be.false;
+    expect(noteText(el)).to.be.undefined;
+  });
+
+  test('loadingSlow fires once, bubbling and composed', async () => {
+    vi.useFakeTimers();
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator slow-after="500"></ia-status-indicator>`,
+    );
+    const onSlow = vi.fn();
+    document.body.addEventListener('loadingSlow', onSlow);
+    vi.advanceTimersByTime(5000);
+    await el.updateComplete;
+    document.body.removeEventListener('loadingSlow', onSlow);
+    expect(onSlow).toHaveBeenCalledTimes(1);
+    expect(onSlow.mock.calls[0][0].composed).to.be.true;
+  });
+
+  test('stops the timer when disconnected', async () => {
+    vi.useFakeTimers();
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator slow-after="500"></ia-status-indicator>`,
+    );
+    const onSlow = vi.fn();
+    el.addEventListener('loadingSlow', onSlow);
+    el.remove();
+    vi.advanceTimersByTime(5000);
+    expect(onSlow).not.toHaveBeenCalled();
+  });
+
+  test('no slow note when slowAfter is unset', async () => {
+    vi.useFakeTimers();
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator></ia-status-indicator>`,
+    );
+    vi.advanceTimersByTime(60_000);
+    await el.updateComplete;
+    expect(el.slow).to.be.false;
+  });
+
+  test('Retry button only shows when retryable and in error', async () => {
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator mode="error"></ia-status-indicator>`,
+    );
+    const button = () => el.shadowRoot?.querySelector('button');
+    expect(button()).to.not.exist;
+
+    el.retryable = true;
+    await el.updateComplete;
+    expect(button()).to.exist;
+    expect(button()?.textContent?.trim()).to.equal('Retry');
+
+    el.retryLabel = 'Try again';
+    await el.updateComplete;
+    expect(button()?.textContent?.trim()).to.equal('Try again');
+
+    el.mode = 'loading';
+    await el.updateComplete;
+    expect(button()).to.not.exist;
+  });
+
+  test('shows the error message when set', async () => {
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator
+        mode="error"
+        error-message="Could not load"
+      ></ia-status-indicator>`,
+    );
+    expect(
+      el.shadowRoot?.querySelector('.error-message')?.textContent?.trim(),
+    ).to.equal('Could not load');
+  });
+
+  test('clicking Retry fires retryRequested and leaves the mode alone', async () => {
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator mode="error" retryable></ia-status-indicator>`,
+    );
+    const onRetry = vi.fn();
+    document.body.addEventListener('retryRequested', onRetry);
+    el.shadowRoot?.querySelector('button')?.click();
+    document.body.removeEventListener('retryRequested', onRetry);
+
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(onRetry.mock.calls[0][0].composed).to.be.true;
+    expect(el.mode).to.equal('error');
+  });
+
+  test('aria-busy follows loading mode, on the layers and not the host', async () => {
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator></ia-status-indicator>`,
+    );
+    const layers = () => el.shadowRoot!.querySelector('.layers')!;
+    expect(layers().hasAttribute('aria-busy')).to.be.false;
+
+    el.slowAfter = 1000;
+    await el.updateComplete;
+    expect(layers().getAttribute('aria-busy')).to.equal('true');
+    expect(el.hasAttribute('aria-busy')).to.be.false;
+
+    el.mode = 'success';
+    await el.updateComplete;
+    expect(layers().hasAttribute('aria-busy')).to.be.false;
+
+    el.mode = 'loading';
+    await el.updateComplete;
+    expect(layers().getAttribute('aria-busy')).to.equal('true');
+  });
+
+  test('aria-busy is set when retryable or errorMessage opt in', async () => {
+    for (const attrs of [{ retryable: true }, { errorMessage: 'Oops' }]) {
+      const el = await fixture<IAStatusIndicator>(
+        html`<ia-status-indicator
+          .retryable=${attrs.retryable ?? false}
+          .errorMessage=${attrs.errorMessage}
+        ></ia-status-indicator>`,
+      );
+      expect(
+        el.shadowRoot!.querySelector('.layers')!.getAttribute('aria-busy'),
+      ).to.equal('true');
+    }
+  });
+
+  test('changing slowAfter while the note shows keeps it and fires once', async () => {
+    vi.useFakeTimers();
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator slow-after="100"></ia-status-indicator>`,
+    );
+    const onSlow = vi.fn();
+    el.addEventListener('loadingSlow', onSlow);
+    vi.advanceTimersByTime(100);
+    await el.updateComplete;
+    expect(el.slow).to.be.true;
+
+    el.slowAfter = 200;
+    await el.updateComplete;
+    vi.advanceTimersByTime(1000);
+    await el.updateComplete;
+    expect(el.slow).to.be.true;
+    expect(onSlow).toHaveBeenCalledTimes(1);
+  });
+
+  test('the announcer is not inside an aria-busy element', async () => {
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator slow-after="100"></ia-status-indicator>`,
+    );
+    const announcer = el.shadowRoot!.querySelector('.announcer')!;
+    expect(announcer.closest('[aria-busy]')).to.equal(null);
+    expect(el.closest('[aria-busy]')).to.equal(null);
+  });
+
+  test('defaults render no message block', async () => {
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator mode="error"></ia-status-indicator>`,
+    );
+    expect(el.shadowRoot?.querySelector('.messages')).to.not.exist;
+    expect(el.slowAfter).to.equal(0);
+    expect(el.retryable).to.be.false;
+    expect(el.slow).to.be.false;
+    expect(el.hasAttribute('slow')).to.be.false;
+  });
+
+  test('the message block does not widen the host', async () => {
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator
+        mode="error"
+        retryable
+        error-message="Something went wrong while loading this very long thing"
+        style="--ia-theme-icon-width: 48px"
+      ></ia-status-indicator>`,
+    );
+    expect(el.getBoundingClientRect().width).to.equal(48);
+  });
+
+  test('has no axe violations in the slow and error states', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const el = await fixture<IAStatusIndicator>(
+      html`<ia-status-indicator
+        slow-after="100"
+        retryable
+        error-message="Could not load"
+      ></ia-status-indicator>`,
+    );
+    vi.advanceTimersByTime(100);
+    await el.updateComplete;
+    // axe schedules its own timers
+    vi.useRealTimers();
+    expect((await axe.run(el)).violations).to.deep.equal([]);
+
+    el.mode = 'error';
+    await el.updateComplete;
+    expect((await axe.run(el)).violations).to.deep.equal([]);
   });
 });

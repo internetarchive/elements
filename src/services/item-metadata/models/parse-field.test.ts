@@ -3,25 +3,25 @@ import { parseField } from './parse-field';
 
 describe('parseField', () => {
   it('parses the value of a present key', () => {
-    expect(parseField({ a: '5' }, (v) => Number(v), 'a')).to.equal(5);
+    expect(parseField({ a: '5' }, v => Number(v), 'a')).to.equal(5);
   });
 
   it('returns undefined when the key is absent', () => {
-    expect(parseField({ a: '5' }, (v) => Number(v), 'missing')).to.be.undefined;
-    expect(parseField({}, (v) => Number(v), 'a')).to.be.undefined;
+    expect(parseField({ a: '5' }, v => Number(v), 'missing')).to.be.undefined;
+    expect(parseField({}, v => Number(v), 'a')).to.be.undefined;
   });
 
   it('treats falsy-but-present values as present', () => {
-    expect(parseField({ a: 0 }, (v) => v, 'a')).to.equal(0);
-    expect(parseField({ a: '' }, (v) => v, 'a')).to.equal('');
-    expect(parseField({ a: false }, (v) => v, 'a')).to.equal(false);
+    expect(parseField({ a: 0 }, v => v, 'a')).to.equal(0);
+    expect(parseField({ a: '' }, v => v, 'a')).to.equal('');
+    expect(parseField({ a: false }, v => v, 'a')).to.equal(false);
   });
 
   it('skips null/undefined keys without calling parse', () => {
     let calls = 0;
     const result = parseField(
       { a: null, b: undefined },
-      (v) => {
+      v => {
         calls += 1;
         return v;
       },
@@ -33,11 +33,11 @@ describe('parseField', () => {
   });
 
   it('falls back to a later key when earlier keys are absent', () => {
-    expect(parseField({ b: '7' }, (v) => Number(v), 'a', 'b')).to.equal(7);
+    expect(parseField({ b: '7' }, v => Number(v), 'a', 'b')).to.equal(7);
   });
 
   it('uses the first present key when several are set', () => {
-    expect(parseField({ a: '1', b: '2' }, (v) => Number(v), 'a', 'b')).to.equal(
+    expect(parseField({ a: '1', b: '2' }, v => Number(v), 'a', 'b')).to.equal(
       1,
     );
   });

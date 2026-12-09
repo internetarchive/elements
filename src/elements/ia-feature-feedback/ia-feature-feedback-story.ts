@@ -108,7 +108,7 @@ export class IAFeatureFeedbackStory extends LitElement {
     inner: FeatureFeedbackServiceInterface,
   ): FeatureFeedbackServiceInterface {
     return {
-      submitFeedback: async (options) => {
+      submitFeedback: async options => {
         const result = await inner.submitFeedback(options);
         this.record(
           `Feedback: ${options.vote} on ${options.featureIdentifier}` +
@@ -117,7 +117,7 @@ export class IAFeatureFeedbackStory extends LitElement {
         );
         return result;
       },
-      submitSurvey: async (options) => {
+      submitSurvey: async options => {
         const result = await inner.submitSurvey(options);
         this.record(
           `Survey ${options.surveyIdentifier}: ${options.responses.length} responses` +
@@ -196,7 +196,7 @@ export class IAFeatureFeedbackStory extends LitElement {
           <p class="log-title">Submissions</p>
           <ul class="log">
             ${this.submissionLog.length
-              ? this.submissionLog.map((entry) => html`<li>${entry}</li>`)
+              ? this.submissionLog.map(entry => html`<li>${entry}</li>`)
               : html`<li>None yet.</li>`}
           </ul>
         </div>

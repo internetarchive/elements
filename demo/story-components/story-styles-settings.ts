@@ -150,7 +150,7 @@ export class StoryStylesSettings extends LitElement {
     if (!palette) return;
 
     this.appliedPaletteName = palette.name;
-    this.styleInputs?.forEach((input) => {
+    this.styleInputs?.forEach(input => {
       const value = palette.values[input.dataset.variable ?? ''];
       if (value) input.value = value;
     });
@@ -168,7 +168,7 @@ export class StoryStylesSettings extends LitElement {
 
     const candidates =
       palettes.length > 1
-        ? palettes.filter((p) => p.name !== this.appliedPaletteName)
+        ? palettes.filter(p => p.name !== this.appliedPaletteName)
         : palettes;
     return candidates[Math.floor(Math.random() * candidates.length)];
   }
@@ -180,10 +180,10 @@ export class StoryStylesSettings extends LitElement {
   private resetStyles(): void {
     this.appliedPaletteName = undefined;
     const defaults = new Map(
-      (this.styleInputData?.settings ?? []).map((s) => [s.cssVariable, s]),
+      (this.styleInputData?.settings ?? []).map(s => [s.cssVariable, s]),
     );
     this.rangeReadouts = {};
-    this.styleInputs?.forEach((input) => {
+    this.styleInputs?.forEach(input => {
       const setting = defaults.get(input.dataset.variable ?? '');
       if (!setting) return;
       input.value = String(setting.defaultValue);
@@ -282,7 +282,7 @@ export class StoryStylesSettings extends LitElement {
     return html`
       <div class="style-presets">
         ${presets.map(
-          (preset) => html`
+          preset => html`
             <button
               type="button"
               class="style-preset"
@@ -324,7 +324,7 @@ export class StoryStylesSettings extends LitElement {
   private applyStyles(): void {
     const appliedStyles: string[] = [];
 
-    this.styleInputs?.forEach((input) => {
+    this.styleInputs?.forEach(input => {
       if (!input.dataset.variable || !input.value) return;
       const unit = input.dataset.unit ?? '';
       appliedStyles.push(`${input.dataset.variable}: ${input.value}${unit};`);

@@ -1,12 +1,5 @@
-import {
-  html,
-  css,
-  LitElement,
-  nothing,
-  TemplateResult,
-  PropertyValues,
-  CSSResultGroup,
-} from 'lit';
+import type { TemplateResult, PropertyValues, CSSResultGroup } from 'lit';
+import { html, css, LitElement, nothing } from 'lit';
 import { property, query, queryAssignedElements } from 'lit/decorators.js';
 import { when } from 'lit/directives/when.js';
 import { localized, msg, str } from '@lit/localize';
@@ -138,7 +131,7 @@ export class IADropdown extends LitElement {
 
   async firstUpdated(): Promise<void> {
     // Wait for the next tick to ensure that the dropdown is in the DOM
-    await new Promise((resolve) => {
+    await new Promise(resolve => {
       setTimeout(resolve, 0);
     });
 
@@ -318,7 +311,7 @@ export class IADropdown extends LitElement {
 
     // Otherwise, exclude the selected option
     return this.options.filter(
-      (option) => this.selectedOption !== (option as OptionInterface).id,
+      option => this.selectedOption !== (option as OptionInterface).id,
     );
   }
 
@@ -407,7 +400,7 @@ export class IADropdown extends LitElement {
     if (this.isCustomList) {
       return html`<slot name="list"></slot>`;
     }
-    return html`${this.availableOptions.map((o) => this.renderOption(o))}`;
+    return html`${this.availableOptions.map(o => this.renderOption(o))}`;
   }
 
   /**

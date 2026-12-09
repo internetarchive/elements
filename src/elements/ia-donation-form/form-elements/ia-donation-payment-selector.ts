@@ -190,36 +190,36 @@ export class IADonationPaymentSelector extends LitElement {
 
     providers.venmoHandler
       .get()
-      .then(async (handler) => {
+      .then(async handler => {
         if (!handler) return false;
         return handler.isBrowserSupported();
       })
-      .then((supported) => {
+      .then(supported => {
         this.venmoMode = mode(supported);
       })
-      .catch((reason) => {
+      .catch(reason => {
         console.error('venmo unavailable', reason);
         this.venmoMode = PaymentButtonMode.Unavailable;
       });
 
     providers.applePayHandler
       .get()
-      .then((handler) => handler.isAvailable())
-      .then((supported) => {
+      .then(handler => handler.isAvailable())
+      .then(supported => {
         this.applePayMode = mode(supported);
       })
-      .catch((reason) => {
+      .catch(reason => {
         console.error('apple pay unavailable', reason);
         this.applePayMode = PaymentButtonMode.Unavailable;
       });
 
     providers.googlePayHandler
       .get()
-      .then((handler) => handler.isBrowserSupported())
-      .then((supported) => {
+      .then(handler => handler.isBrowserSupported())
+      .then(supported => {
         this.googlePayMode = mode(supported);
       })
-      .catch((reason) => {
+      .catch(reason => {
         console.error('google pay unavailable', reason);
         this.googlePayMode = PaymentButtonMode.Unavailable;
       });

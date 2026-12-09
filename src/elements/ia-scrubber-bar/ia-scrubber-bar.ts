@@ -108,7 +108,7 @@ export class IAScrubberBar extends LitElement {
 
         <div class="marker-container">
           ${this.sectionMarkerPercentages.map(
-            (markerPercent) => html`
+            markerPercent => html`
               <ia-section-marker
                 data-location=${markerPercent}
                 style="left: ${markerPercent}%"
@@ -159,8 +159,8 @@ export class IAScrubberBar extends LitElement {
     const sorted = this.sortedMarkers;
 
     return {
-      lower: sorted.filter((percent) => percent <= this.currentValue).pop(),
-      upper: sorted.find((percent) => percent > this.currentValue),
+      lower: sorted.filter(percent => percent <= this.currentValue).pop(),
+      upper: sorted.find(percent => percent > this.currentValue),
     };
   }
 
