@@ -10,7 +10,6 @@ import { UserListService } from './userlist-service';
 import type { UserListOptions } from './models';
 import { FetchHandler } from '../fetch-handler/fetch-handler';
 import type { ApiFetchOptions } from '../fetch-handler/fetch-options';
-import { SearchService } from '../search-service/search-service';
 import { ItemHit } from '../search-service/models/hit-types/item-hit';
 import type { SearchServiceInterface } from '../search-service/search-service-interface';
 import type { UserServiceInterface } from '../user-service/user-service';
@@ -64,12 +63,10 @@ const TEXT_FIELDS: Record<TextField, { label: string; placeholder: string }> = {
 
 const USAGE = `import { UserListService } from '@internetarchive/elements/services/userlist-service/userlist-service';
 import { FetchHandler } from '@internetarchive/elements/services/fetch-handler/fetch-handler';
-import { SearchService } from '@internetarchive/elements/services/search-service/search-service';
 import { UserService } from '@internetarchive/elements/services/user-service/user-service';
 
 const service = new UserListService({
   fetchHandler: new FetchHandler(),
-  searchService: SearchService.default,
   userService: new UserService(),
 });
 
@@ -89,8 +86,8 @@ const withoutImports = (source: string) =>
 const SERVICE_CLASS = `export declare class UserListService implements UserListServiceInterface {
   constructor(options: {
     fetchHandler: { fetchApiResponse<T>(url: string, options?: ApiFetchOptions): Promise<T> };
-    searchService: SearchServiceInterface;
     userService: UserServiceInterface;
+    searchService?: SearchServiceInterface; // defaults to elements' SearchService.default
     baseUrl?: string; // defaults to https://archive.org
   });
 }`;
@@ -200,15 +197,14 @@ export class UserListServiceStory extends LitElement {
 
   private service = new UserListService({
     fetchHandler: this.backend,
-    searchService: sampleSearchService,
     userService: sampleUserService,
+    searchService: sampleSearchService,
   });
 
   private liveFetchHandler = new LiveFetchHandler();
 
   private liveService = new UserListService({
     fetchHandler: this.liveFetchHandler,
-    searchService: SearchService.default,
     userService: signedOutUserService,
     baseUrl: `${window.location.origin}/__archive__`,
   });
@@ -369,8 +365,8 @@ export class UserListServiceStory extends LitElement {
     this.backend = new SampleListsBackend();
     this.service = new UserListService({
       fetchHandler: this.backend,
-      searchService: sampleSearchService,
       userService: sampleUserService,
+      searchService: sampleSearchService,
     });
     this.result = undefined;
   }

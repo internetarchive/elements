@@ -6,7 +6,6 @@ import type { StyleInputSettings } from '@demo/story-components/story-styles-set
 import type { IAModalManager } from '@src/elements/modal-manager/modal-manager';
 import { ModalConfig } from '@src/elements/modal-manager/modal-config';
 import type { ApiFetchOptions } from '@src/services/fetch-handler/fetch-options';
-import type { SearchServiceInterface } from '@src/services/search-service/search-service-interface';
 import type { UserServiceInterface } from '@src/services/user-service/user-service';
 import type { UserList } from '@src/services/userlist-service/models';
 import { UserListService } from '@src/services/userlist-service/userlist-service';
@@ -110,10 +109,9 @@ export class IAUserListSettingsStory extends LitElement {
 
   private backend = new StoryBackend();
 
-  /** The real service, on the sample backend. Saving never uses search or the user service. */
+  /** The real service, on the sample backend. Saving never uses the user service. */
   private service = new UserListService({
     fetchHandler: this.backend,
-    searchService: {} as SearchServiceInterface,
     userService: {} as UserServiceInterface,
   });
 
