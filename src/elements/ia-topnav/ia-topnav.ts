@@ -1,11 +1,5 @@
-import {
-  CSSResultGroup,
-  LitElement,
-  PropertyValues,
-  css,
-  html,
-  nothing,
-} from 'lit';
+import type { CSSResultGroup, PropertyValues } from 'lit';
+import { LitElement, css, html, nothing } from 'lit';
 import { property, query, state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import { LOCALE_STATUS_EVENT } from '@lit/localize';
@@ -14,12 +8,12 @@ import { buildTopNavMenus, defaultTopNavConfig } from './data/menus';
 import './ia-topnav-desktop-subnav';
 import './dropdown-menu';
 import './ia-topnav-media-slider';
-import {
+import type {
   IATopNavConfig,
   IATopNavMenuConfig,
   IATopNavSecondIdentitySlotMode,
-  TOPNAV_MOBILE_BREAKPOINT,
 } from './models';
+import { TOPNAV_MOBILE_BREAKPOINT } from './models';
 import './ia-topnav-primary-nav';
 import type { PrimaryNav } from './ia-topnav-primary-nav';
 import './ia-topnav-signed-out-dropdown';

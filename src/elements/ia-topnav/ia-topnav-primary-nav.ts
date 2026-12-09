@@ -1,4 +1,5 @@
-import { CSSResultGroup, PropertyValues, css, html, nothing } from 'lit';
+import type { CSSResultGroup, PropertyValues } from 'lit';
+import { css, html, nothing } from 'lit';
 import TrackedElement from './tracked-element';
 import donateUnpaddedIcon from '@src/icons/topnav-donate-unpadded';
 import iaLogoIcon from '@src/icons/topnav-ia-logo';
@@ -13,11 +14,8 @@ import '@src/elements/ia-sr-only-text/ia-sr-only-text';
 import { formatUrl } from './lib/helpers';
 import { property, query, state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
-import {
-  IATopNavConfig,
-  IATopNavSecondIdentitySlotMode,
-  TOPNAV_MOBILE_BREAKPOINT,
-} from './models';
+import type { IATopNavConfig, IATopNavSecondIdentitySlotMode } from './models';
+import { TOPNAV_MOBILE_BREAKPOINT } from './models';
 import { defaultTopNavConfig } from './data/menus';
 import themeStyles from '@src/themes/theme-styles';
 import { localized, msg, str } from '@lit/localize';
@@ -87,7 +85,7 @@ export class PrimaryNav extends TrackedElement {
             ?.querySelector('ia-topnav-media-menu')
             ?.shadowRoot?.querySelectorAll('ia-topnav-media-button') ?? [],
         );
-        const lastMediaButton = mediaButtons.filter((element) => {
+        const lastMediaButton = mediaButtons.filter(element => {
           return element.shadowRoot
             ?.querySelector('a')
             ?.classList.contains('images');

@@ -16,7 +16,7 @@ export function stubLoanFetch() {
     const action =
       init?.body instanceof FormData ? init.body.get('action') : null;
     if (action === 'renew_loan') {
-      await new Promise((resolve) => {
+      await new Promise(resolve => {
         setTimeout(resolve, 5000);
       });
     }
@@ -46,7 +46,7 @@ export const OFFLINE_LOADER_ICON =
 const realSetTimeout = window.setTimeout.bind(window);
 
 export function settle(ms = 50): Promise<void> {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     realSetTimeout(resolve, ms);
   });
 }

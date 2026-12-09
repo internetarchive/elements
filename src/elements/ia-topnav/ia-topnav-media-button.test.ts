@@ -2,7 +2,7 @@ import { fixture, oneEvent } from '@open-wc/testing-helpers';
 import { html } from 'lit';
 
 import './ia-topnav-media-button';
-import { MediaButton } from './ia-topnav-media-button';
+import type { MediaButton } from './ia-topnav-media-button';
 
 import { describe, expect, test } from 'vitest';
 describe('<ia-topnav-media-button>', () => {

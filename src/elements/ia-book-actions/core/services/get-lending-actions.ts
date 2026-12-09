@@ -264,7 +264,7 @@ export class GetLendingActions {
 
     const printDisability = this.actionsConfig.printDisabilityConfig();
 
-    const actions = [borrow, waitlist, printDisability].filter((action) => {
+    const actions = [borrow, waitlist, printDisability].filter(action => {
       return action !== null;
     });
 
@@ -383,7 +383,7 @@ export class GetLendingActions {
       borrow = this.actionsConfig.borrowBookConfig(disableBorrow);
     }
 
-    const actions = [borrow, waitlist, printDisability].filter((action) => {
+    const actions = [borrow, waitlist, printDisability].filter(action => {
       return action !== null;
     });
 

@@ -2,7 +2,7 @@ import { fixture } from '@open-wc/testing-helpers';
 import { describe, expect, test } from 'vitest';
 import { html, render } from 'lit';
 
-import { IAButton } from './ia-button';
+import type { IAButton } from './ia-button';
 import './ia-button';
 
 describe('IA button', () => {
@@ -107,7 +107,7 @@ describe('IA button', () => {
     await el.updateComplete;
 
     let submits = 0;
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', e => {
       e.preventDefault();
       submits += 1;
     });
@@ -414,7 +414,7 @@ describe('IA button', () => {
     // host is display:inline, so there must be none.
     const textNodes = (el: IAButton) =>
       Array.from(el.shadowRoot!.childNodes).filter(
-        (node) => node.nodeType === Node.TEXT_NODE,
+        node => node.nodeType === Node.TEXT_NODE,
       );
 
     test('has none for a plain button', async () => {

@@ -1,10 +1,5 @@
-import {
-  css,
-  html,
-  LitElement,
-  TemplateResult,
-  type CSSResultGroup,
-} from 'lit';
+import type { TemplateResult } from 'lit';
+import { css, html, LitElement, type CSSResultGroup } from 'lit';
 import { property } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import { ifDefined } from 'lit/directives/if-defined.js';

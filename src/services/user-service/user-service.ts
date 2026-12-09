@@ -1,6 +1,6 @@
 import { getCookie } from 'typescript-cookie';
 import type { Result } from '../result-type/result-type';
-import { UserResponse, UserServiceResponse } from './models/response';
+import type { UserResponse, UserServiceResponse } from './models/response';
 import { User } from './models/user';
 import type { UserInterface } from './models/user';
 import { UserServiceError, UserServiceErrorType } from './user-service-error';
@@ -77,7 +77,7 @@ export class UserService implements UserServiceInterface {
 
     // if another fetch is in progress, chain this request to it
     if (this.fetchPromise) {
-      this.fetchPromise = this.fetchPromise.then((response) => {
+      this.fetchPromise = this.fetchPromise.then(response => {
         return response;
       });
       return this.fetchPromise;

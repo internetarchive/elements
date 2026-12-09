@@ -41,7 +41,7 @@ describe('KeyboardNavigation', () => {
     const container = await menuFixture();
     const nav = new KeyboardNavigation(container, 'texts');
 
-    expect(nav.focusableElements.map((el) => el.id)).to.deep.equal([
+    expect(nav.focusableElements.map(el => el.id)).to.deep.equal([
       'one',
       'two',
       'three',
@@ -108,7 +108,7 @@ describe('KeyboardNavigation', () => {
     const nav = new KeyboardNavigation(container, 'texts');
     container.addEventListener('keydown', nav.handleKeyDown);
     const handoff = vi.fn();
-    container.addEventListener('focusToOtherMenuItem', (e) =>
+    container.addEventListener('focusToOtherMenuItem', e =>
       handoff((e as CustomEvent).detail),
     );
 
@@ -126,7 +126,7 @@ describe('KeyboardNavigation', () => {
     const nav = new KeyboardNavigation(container, 'texts');
     container.addEventListener('keydown', nav.handleKeyDown);
     const handoff = vi.fn();
-    container.addEventListener('focusToOtherMenuItem', (e) =>
+    container.addEventListener('focusToOtherMenuItem', e =>
       handoff((e as CustomEvent).detail),
     );
 
@@ -160,7 +160,7 @@ describe('KeyboardNavigation', () => {
       slider?.parentElement as HTMLElement,
       'web',
     );
-    const ids = nav.focusableElements.map((el) => el.id).filter(Boolean);
+    const ids = nav.focusableElements.map(el => el.id).filter(Boolean);
 
     // The wayback search input comes first, the save page input last.
     expect(ids[0]).to.equal('url');
