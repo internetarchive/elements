@@ -333,20 +333,20 @@ export class IARadioPlayer extends LitElement {
   }
 
   private get quickSearches(): QuickSearchEntry[] {
-    return (this.config?.quickSearches ?? []).map((displayText) => ({
+    return (this.config?.quickSearches ?? []).map(displayText => ({
       displayText,
     }));
   }
 
   private get musicEntries(): TranscriptEntryConfig[] {
-    return this.transcriptEntries.filter((entry) => entry.isMusic);
+    return this.transcriptEntries.filter(entry => entry.isMusic);
   }
 
   /** The music stretches, as percentages, for marking on the waveform. */
   private get zonesOfSilence(): ZoneOfSilence[] {
     if (this.duration === 0) return [];
 
-    return this.musicEntries.map((entry) => ({
+    return this.musicEntries.map(entry => ({
       startPercent: (entry.start / this.duration) * 100,
       endPercent: (entry.end / this.duration) * 100,
     }));
@@ -354,7 +354,7 @@ export class IARadioPlayer extends LitElement {
 
   /** The music stretches in seconds, for skipping past them. */
   private get musicZones(): MusicZone[] {
-    return this.musicEntries.map((entry) => ({
+    return this.musicEntries.map(entry => ({
       start: entry.start,
       end: entry.end,
     }));
@@ -369,7 +369,7 @@ export class IARadioPlayer extends LitElement {
   private get sectionMarkerPercentages(): number[] {
     const percentages = [0];
 
-    this.zonesOfSilence.forEach((zone) => {
+    this.zonesOfSilence.forEach(zone => {
       percentages.push(zone.startPercent, zone.endPercent);
     });
     percentages.push(100);
@@ -467,7 +467,7 @@ export class IARadioPlayer extends LitElement {
 
   private handleNextSectionButton(): void {
     const ahead = this.sectionMarkerPercentages.filter(
-      (percent) => percent > this.percentComplete + SECTION_SEEK_NUDGE,
+      percent => percent > this.percentComplete + SECTION_SEEK_NUDGE,
     );
     this.seekToSectionBoundary(ahead, Math.min, SECTION_SEEK_NUDGE);
 
@@ -476,7 +476,7 @@ export class IARadioPlayer extends LitElement {
 
   private handlePrevSectionButton(): void {
     const behind = this.sectionMarkerPercentages.filter(
-      (percent) => percent < this.percentComplete - SECTION_SEEK_NUDGE,
+      percent => percent < this.percentComplete - SECTION_SEEK_NUDGE,
     );
     this.seekToSectionBoundary(behind, Math.max, -SECTION_SEEK_NUDGE);
 
@@ -673,7 +673,7 @@ export class IARadioPlayer extends LitElement {
   /** Jumps past a music stretch if playback has wandered into one. */
   private skipMusicZone(): void {
     const activeZone = this.musicZones.find(
-      (zone) => this.currentTime > zone.start && this.currentTime < zone.end,
+      zone => this.currentTime > zone.start && this.currentTime < zone.end,
     );
     if (!activeZone) return;
 

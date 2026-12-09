@@ -1,7 +1,5 @@
-import {
-  FetchRetrier,
-  FetchRetrierInterface,
-} from './fetch-retry/fetch-retrier';
+import type { FetchRetrierInterface } from './fetch-retry/fetch-retrier';
+import { FetchRetrier } from './fetch-retry/fetch-retrier';
 import { legacyArgsAsFetchOptions } from './fetch-retry/legacy-args';
 import type { FetchHandlerInterface } from './fetch-handler-interface';
 import type {
@@ -25,6 +23,19 @@ export type FetchHandlerConstructorOptions = {
    * allow-lists that header yet.
    */
   getCsrfToken?: () => Promise<string>;
+  /**
+   * Abort each attempt that takes longer than this many milliseconds, for
+   * every request that doesn't set its own `timeout`. Unset by default, which
+   * leaves a hung request waiting for as long as the browser lets it.
+   */
+  requestTimeout?: number;
+  /**
+   * Share one in-flight `GET` per URL: a second caller asking for a URL that
+   * is already being fetched (retries included) waits for that request
+   * instead of starting its own, and gets its own copy of the response.
+   * Per-request `shareInFlight` overrides this. Off by default.
+   */
+  shareInFlightGets?: boolean;
 };
 
 const METHODS_REQUIRING_CSRF_TOKEN = new Set([
@@ -49,6 +60,12 @@ export class FetchHandler implements FetchHandlerInterface {
 
   private getCsrfToken?: () => Promise<string>;
 
+  private requestTimeout?: number;
+
+  private shareInFlightGets = false;
+
+  private inFlightGets = new Map<string, Promise<Response>>();
+
   constructor(options?: FetchHandlerConstructorOptions) {
     if (options?.apiBaseUrl) {
       this.apiBaseUrl = options.apiBaseUrl;
@@ -62,6 +79,10 @@ export class FetchHandler implements FetchHandlerInterface {
       this.searchParams = window.location.search;
     }
     if (options?.getCsrfToken) this.getCsrfToken = options.getCsrfToken;
+    if (options?.requestTimeout !== undefined) {
+      this.requestTimeout = options.requestTimeout;
+    }
+    if (options?.shareInFlightGets) this.shareInFlightGets = true;
   }
 
   /** @inheritdoc */
@@ -75,8 +96,12 @@ export class FetchHandler implements FetchHandlerInterface {
       const urlString = typeof request === 'string' ? request : request.url;
       finalRequest = this.addSearchParams(urlString, { reCache: '1' });
     }
-    const finalOptions = await this.withCsrfToken(finalRequest, options);
-    return this.fetchRetrier.fetchRetry(finalRequest, finalOptions);
+    const csrfOptions = await this.withCsrfToken(finalRequest, options);
+    const finalOptions = this.withDefaultTimeout(csrfOptions);
+    if (!this.shouldShare(finalRequest, finalOptions)) {
+      return this.fetchRetrier.fetchRetry(finalRequest, finalOptions);
+    }
+    return this.fetchShared(finalRequest as string, finalOptions);
   }
 
   /** @inheritdoc */
@@ -102,6 +127,10 @@ export class FetchHandler implements FetchHandlerInterface {
       requestInit: requestInit,
       retryConfig: options?.retryConfig,
       includeCsrfToken: options?.includeCsrfToken,
+      ...(options?.timeout !== undefined && { timeout: options.timeout }),
+      ...(options?.shareInFlight !== undefined && {
+        shareInFlight: options.shareInFlight,
+      }),
     });
     const json = await response.json();
     return json as T;
@@ -122,6 +151,78 @@ export class FetchHandler implements FetchHandlerInterface {
     options?: ApiFetchOptions,
   ): Promise<T> {
     return this.fetchApiPathResponse(path, options);
+  }
+
+  /**
+   * Apply the handler's default `requestTimeout` to a request that doesn't
+   * set its own. Options come back untouched when no default is configured.
+   */
+  private withDefaultTimeout(
+    options?: RequestInit | FetchOptions,
+  ): RequestInit | FetchOptions | undefined {
+    if (this.requestTimeout === undefined) return options;
+    const fetchOptions = legacyArgsAsFetchOptions(options) ?? {};
+    if (fetchOptions.timeout !== undefined) return options;
+    return { ...fetchOptions, timeout: this.requestTimeout };
+  }
+
+  /**
+   * Whether this request joins the in-flight `GET` for its URL. Only a `GET`
+   * for a URL string qualifies. A request with its own `AbortSignal` is left
+   * alone, since aborting it would abort everyone sharing it, and so is one
+   * with its own `retryConfig`, since the first caller's would apply to all.
+   */
+  private shouldShare(
+    request: RequestInfo,
+    options?: RequestInit | FetchOptions,
+  ): boolean {
+    const fetchOptions = legacyArgsAsFetchOptions(options);
+    if (!(fetchOptions?.shareInFlight ?? this.shareInFlightGets)) return false;
+    if (typeof request !== 'string' || fetchOptions?.retryConfig) return false;
+    const requestInit = fetchOptions?.requestInit;
+    if (requestInit?.signal) return false;
+    return (requestInit?.method ?? 'GET').toUpperCase() === 'GET';
+  }
+
+  /**
+   * Run the request, or wait on the identical one already running. Every
+   * caller reads its own clone, so one reading the body doesn't use it up for
+   * the rest. The request is forgotten once it settles.
+   */
+  private async fetchShared(
+    request: string,
+    options?: RequestInit | FetchOptions,
+  ): Promise<Response> {
+    const key = this.inFlightKey(request, options);
+    let inFlight = this.inFlightGets.get(key);
+    if (!inFlight) {
+      const started = this.fetchRetrier.fetchRetry(request, options);
+      const forget = () => {
+        if (this.inFlightGets.get(key) === started) {
+          this.inFlightGets.delete(key);
+        }
+      };
+      started.then(forget, forget);
+      this.inFlightGets.set(key, started);
+      inFlight = started;
+    }
+    return (await inFlight).clone();
+  }
+
+  /** Two requests share only if URL, credentials, headers and timeout match. */
+  private inFlightKey(request: string, options?: RequestInit | FetchOptions) {
+    const fetchOptions = legacyArgsAsFetchOptions(options);
+    const requestInit = fetchOptions?.requestInit;
+    const headers: string[] = [];
+    new Headers(requestInit?.headers).forEach((value, name) =>
+      headers.push(`${name}:${value}`),
+    );
+    return JSON.stringify([
+      request,
+      requestInit?.credentials,
+      headers.sort(),
+      fetchOptions?.timeout,
+    ]);
   }
 
   /**

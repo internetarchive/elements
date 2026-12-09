@@ -2,7 +2,7 @@ import { fixture } from '@open-wc/testing-helpers';
 import { html } from 'lit';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import { IAItemNavSharePanel } from './ia-itemnav-share-panel';
+import type { IAItemNavSharePanel } from './ia-itemnav-share-panel';
 import './ia-itemnav-share-panel';
 
 /** Reaches the private copy handler for the edge-case paths. */
@@ -24,7 +24,7 @@ describe('IAItemNavSharePanel', () => {
 
     const links = el.shadowRoot?.querySelectorAll('a.share-option');
     expect(links).to.have.lengthOf(5);
-    const names = [...(links ?? [])].map((a) => a.textContent?.trim());
+    const names = [...(links ?? [])].map(a => a.textContent?.trim());
     expect(names).to.deep.equal([
       'Twitter',
       'Facebook',
@@ -44,7 +44,7 @@ describe('IAItemNavSharePanel', () => {
     );
     await el.updateComplete;
 
-    const twitter = el.sharingOptions.find((o) => o.name === 'Twitter');
+    const twitter = el.sharingOptions.find(o => o.name === 'Twitter');
     expect(twitter?.url).to.contain(
       encodeURIComponent('https://example.org/details/my-item/vol1'),
     );
@@ -91,7 +91,7 @@ describe('IAItemNavSharePanel', () => {
 
     code.click();
     // copy handler is async (Clipboard API, then note toggle)
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise(resolve => setTimeout(resolve, 0));
 
     expect(note.classList.contains('visible')).to.equal(true);
   });
@@ -168,7 +168,7 @@ describe('IAItemNavSharePanel', () => {
       );
       expect(rows).to.have.lengthOf(6);
       const markup = new Set<string>();
-      rows?.forEach((row) => {
+      rows?.forEach(row => {
         const glyph = row.querySelector('.ia-icon > svg') as SVGElement;
         expect(glyph, row.textContent?.trim()).to.exist;
         expect(glyph.getAttribute('aria-hidden')).to.equal('true');
@@ -192,7 +192,7 @@ describe('IAItemNavSharePanel', () => {
         '.share-option > .ia-icon',
       ) as NodeListOf<HTMLElement>;
       expect(boxes).to.have.lengthOf(6);
-      boxes.forEach((box) => {
+      boxes.forEach(box => {
         const style = getComputedStyle(box);
         expect(style.borderTopWidth).to.equal('1px');
         for (const side of ['Top', 'Right', 'Bottom', 'Left'] as const) {
@@ -236,8 +236,8 @@ describe('IAItemNavSharePanel', () => {
 
       const names = [
         ...(el.shadowRoot?.querySelectorAll('a.share-option') ?? []),
-      ].map((a) => a.textContent?.trim());
-      expect(names.every((name) => !!name)).to.equal(true);
+      ].map(a => a.textContent?.trim());
+      expect(names.every(name => !!name)).to.equal(true);
     });
   });
 });

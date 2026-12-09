@@ -69,7 +69,7 @@ export class IAWaveformProgress extends LitElement {
   private get zonesOfSilenceTemplate(): TemplateResult {
     return html`
       ${this.zonesOfSilence.map(
-        (zone) => html`
+        zone => html`
           <div
             class="zone-of-silence"
             style="left: ${zone.startPercent}%; width: ${zone.endPercent -

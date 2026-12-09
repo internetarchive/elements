@@ -1,5 +1,6 @@
-import { UserResponse } from './response';
-import { UserImageInfo, UserImageInfoInterface } from './user-image-info';
+import type { UserResponse } from './response';
+import type { UserImageInfoInterface } from './user-image-info';
+import { UserImageInfo } from './user-image-info';
 
 export interface UserInterface {
   /**

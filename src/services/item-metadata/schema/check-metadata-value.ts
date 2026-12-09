@@ -73,7 +73,7 @@ const recommendedDatePatterns = [
  */
 export function isRecommendedDateFormat(value: string): boolean {
   const trimmed = value.trim();
-  return recommendedDatePatterns.some((pattern) => pattern.test(trimmed));
+  return recommendedDatePatterns.some(pattern => pattern.test(trimmed));
 }
 
 /** Format checks by value type; types without one accept any text */
@@ -83,7 +83,7 @@ const typeChecks: Partial<
     [RegExp | ((value: string) => boolean), MetadataValueProblem]
   >
 > = {
-  'plain-text': [(value) => !/<[a-z/!]/i.test(value), 'not-plain-text'],
+  'plain-text': [value => !/<[a-z/!]/i.test(value), 'not-plain-text'],
   datetime: [/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}:\d{2})?$/, 'invalid-datetime'],
   timestamp: [/^\d{14}$/, 'invalid-timestamp'],
   year: [/^\d{4}$/, 'invalid-year'],
@@ -125,7 +125,7 @@ export function checkMetadataValue(
   const schema = fieldSchema(key);
 
   if (schema.values?.closed) {
-    const allowed = schema.values.options.map((option) => option.toLowerCase());
+    const allowed = schema.values.options.map(option => option.toLowerCase());
     if (!allowed.includes(trimmed.toLowerCase())) return 'not-an-allowed-value';
   }
 

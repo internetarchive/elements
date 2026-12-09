@@ -15,7 +15,7 @@ describe('formatUrl', () => {
 
   test.each(['https://web.archive.org/', 'http://example.com/a'])(
     'passes %s through untouched',
-    (url) => {
+    url => {
       expect(formatUrl(url, 'https://archive.org')).to.equal(url);
     },
   );

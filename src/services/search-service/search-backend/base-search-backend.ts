@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { SearchBackendInterface } from './search-backend-interface';
+import type { SearchBackendInterface } from './search-backend-interface';
 import type { SearchParams } from '../search-params';
 import type { Result } from '../../result-type/result-type';
 import {

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockInstance } from 'vitest';
 import { FetchRetrier } from './fetch-retrier';
 import { MockAnalyticsHandler } from '../test-helpers/mock-analytics-handler.test-helper';
+import { DefaultRetryConfiguration } from './configuration/default-retry-configuration';
 import { MockRetryConfig } from '../test-helpers/mock-retry-config.test-helper';
 
 describe('FetchRetrier', () => {
@@ -73,8 +74,7 @@ describe('FetchRetrier', () => {
 
     expect(res.status).to.equal(200);
     expect(fetchStub.mock.calls.length).to.equal(2);
-    expect(analytics.events.some((e) => e.action === 'retryingFetch')).to.be
-      .true;
+    expect(analytics.events.some(e => e.action === 'retryingFetch')).to.be.true;
   });
 
   it('retries on 500 and logs retry/failure events', async () => {
@@ -95,9 +95,8 @@ describe('FetchRetrier', () => {
 
     expect(res.status).to.equal(500);
     expect(fetchStub.mock.calls.length).to.equal(3);
-    expect(analytics.events.some((e) => e.action === 'retryingFetch')).to.be
-      .true;
-    expect(analytics.events.some((e) => e.action === 'fetchFailed')).to.be.true;
+    expect(analytics.events.some(e => e.action === 'retryingFetch')).to.be.true;
+    expect(analytics.events.some(e => e.action === 'fetchFailed')).to.be.true;
   });
 
   it('retries on fetch error and eventually succeeds', async () => {
@@ -113,8 +112,7 @@ describe('FetchRetrier', () => {
 
     expect(res.status).to.equal(200);
     expect(fetchStub.mock.calls.length).to.equal(2);
-    expect(analytics.events.some((e) => e.action === 'retryingFetch')).to.be
-      .true;
+    expect(analytics.events.some(e => e.action === 'retryingFetch')).to.be.true;
   });
 
   it('throws and logs when retries are exhausted due to network error', async () => {
@@ -133,7 +131,7 @@ describe('FetchRetrier', () => {
     }
 
     expect(fetchStub.mock.calls.length).to.equal(3);
-    expect(analytics.events.some((e) => e.action === 'fetchFailed')).to.be.true;
+    expect(analytics.events.some(e => e.action === 'fetchFailed')).to.be.true;
   });
 
   it('detects content blocker error and does not retry', async () => {
@@ -154,7 +152,7 @@ describe('FetchRetrier', () => {
     expect(fetchStub.mock.calls.length).to.equal(1);
     expect(
       analytics.events.some(
-        (e) => e.action === 'contentBlockerDetectedNotRetrying',
+        e => e.action === 'contentBlockerDetectedNotRetrying',
       ),
     ).to.be.true;
   });
@@ -193,7 +191,7 @@ describe('FetchRetrier', () => {
     const res = await retrier.fetchRetry('https://foo.org/no-retry-500');
     expect(res.status).to.equal(500);
     expect(fetchStub.mock.calls.length).to.equal(1);
-    expect(analytics.events.some((e) => e.action === 'fetchFailed')).to.be.true;
+    expect(analytics.events.some(e => e.action === 'fetchFailed')).to.be.true;
   });
 
   it('does not retry on error when configuration disables retries', async () => {
@@ -218,6 +216,134 @@ describe('FetchRetrier', () => {
     }
 
     expect(fetchStub.mock.calls.length).to.equal(1);
-    expect(analytics.events.some((e) => e.action === 'fetchFailed')).to.be.true;
+    expect(analytics.events.some(e => e.action === 'fetchFailed')).to.be.true;
+  });
+
+  describe('timeout', () => {
+    it('passes the init through untouched without a timeout', async () => {
+      fetchStub.mockResolvedValue(new Response('ok'));
+      const requestInit = { method: 'GET' };
+      await new FetchRetrier().fetchRetry('https://foo.org/a', { requestInit });
+      expect(fetchStub.mock.calls[0][1]).to.equal(requestInit);
+    });
+
+    it('aborts an attempt that hangs and rejects with a TimeoutError', async () => {
+      fetchStub.mockImplementation(
+        (_url, init) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () =>
+              reject(init.signal?.reason),
+            );
+          }),
+      );
+      const retrier = new FetchRetrier({ analyticsHandler: analytics });
+      let error: unknown;
+      try {
+        await retrier.fetchRetry('https://foo.org/hang', { timeout: 20 });
+      } catch (e) {
+        error = e;
+      }
+      expect((error as Error).name).to.equal('TimeoutError');
+      expect(fetchStub.mock.calls.length).to.equal(1);
+    });
+
+    it('gives each retry a fresh timeout', async () => {
+      const signals: (AbortSignal | null | undefined)[] = [];
+      fetchStub.mockImplementation(async (_url, init) => {
+        signals.push(init?.signal);
+        throw new TypeError('Failed to fetch');
+      });
+      const retrier = new FetchRetrier({
+        retryConfig: new DefaultRetryConfiguration({
+          maxRetries: 1,
+          retryNetworkErrors: true,
+        }),
+      });
+      vi.useFakeTimers();
+      const result = retrier
+        .fetchRetry('https://foo.org/a', { timeout: 1000 })
+        .catch(e => e);
+      await vi.runAllTimersAsync();
+      await result;
+      vi.useRealTimers();
+      expect(signals.length).to.be.greaterThan(1);
+      expect(new Set(signals).size).to.equal(signals.length);
+    });
+
+    it('still honors a signal the caller passed', async () => {
+      const controller = new AbortController();
+      fetchStub.mockImplementation(
+        (_url, init) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () =>
+              reject(init.signal?.reason),
+            );
+          }),
+      );
+      const retrier = new FetchRetrier({
+        retryConfig: new DefaultRetryConfiguration({
+          retryNetworkErrors: true,
+        }),
+      });
+      const result = retrier
+        .fetchRetry('https://foo.org/a', {
+          timeout: 60000,
+          requestInit: { signal: controller.signal },
+        })
+        .catch(e => e);
+      controller.abort();
+      const error = await result;
+      expect((error as Error).name).to.equal('AbortError');
+      expect(fetchStub.mock.calls.length).to.equal(1);
+    });
+  });
+
+  describe('retrying network errors', () => {
+    it('hands the error to the retry configuration', async () => {
+      const error = new TypeError('Failed to fetch');
+      fetchStub.mockRejectedValue(error);
+      const shouldRetry = vi.fn().mockReturnValue(false);
+      const retrier = new FetchRetrier({
+        retryConfig: { shouldRetry, retryDelay: () => 0 },
+      });
+      await retrier.fetchRetry('https://foo.org/a').catch(() => {});
+      expect(shouldRetry).toHaveBeenCalledWith(null, 0, error);
+    });
+
+    it('retries a TypeError with the default config once opted in', async () => {
+      fetchStub.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+      fetchStub.mockResolvedValueOnce(new Response('ok'));
+      const retrier = new FetchRetrier({
+        retryConfig: new DefaultRetryConfiguration({
+          retryNetworkErrors: true,
+        }),
+      });
+      vi.useFakeTimers();
+      const result = retrier.fetchRetry('https://foo.org/a');
+      await vi.runAllTimersAsync();
+      const res = await result;
+      vi.useRealTimers();
+      expect(res.status).to.equal(200);
+      expect(fetchStub.mock.calls.length).to.equal(2);
+    });
+
+    it('does not retry a TypeError with the default config', async () => {
+      fetchStub.mockRejectedValue(new TypeError('Failed to fetch'));
+      await new FetchRetrier().fetchRetry('https://foo.org/a').catch(() => {});
+      expect(fetchStub.mock.calls.length).to.equal(1);
+    });
+
+    it('does not retry once the caller has aborted', async () => {
+      const controller = new AbortController();
+      controller.abort();
+      fetchStub.mockRejectedValue(new TypeError('x'));
+      const retrier = new FetchRetrier({ retryConfig: new MockRetryConfig() });
+      await retrier
+        .fetchRetry('https://foo.org/a', {
+          requestInit: { signal: controller.signal },
+        })
+        .catch(() => {});
+      expect(fetchStub.mock.calls.length).to.equal(1);
+    });
   });
 });
