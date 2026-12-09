@@ -290,8 +290,8 @@ describe('AppRoot', () => {
         );
         // Its focus waits a task, and the focus scroll's scroll event comes a
         // frame after that.
-        await new Promise((r) => setTimeout(r));
-        await new Promise((r) => requestAnimationFrame(() => setTimeout(r)));
+        await new Promise(r => setTimeout(r));
+        await new Promise(r => requestAnimationFrame(() => setTimeout(r)));
 
         expect(window.scrollY).to.equal(0);
         expect(
@@ -413,7 +413,7 @@ describe('AppRoot', () => {
       expect(anchorIds(el)).to.deep.equal(['elem-ia-button']);
 
       window.location.hash = '#ia-content';
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await new Promise(resolve => setTimeout(resolve, 50));
       await el.updateComplete;
       expect(anchorIds(el)).to.deep.equal(['elem-ia-button']);
     });
