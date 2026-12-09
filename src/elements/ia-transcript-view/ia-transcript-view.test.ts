@@ -391,8 +391,8 @@ describe('IA Transcript View', () => {
         'ia-transcript-entry[issearchresult]',
       ),
     );
-    const current = results.find((r) => r.hasAttribute('isselected'))!;
-    const other = results.find((r) => !r.hasAttribute('isselected'))!;
+    const current = results.find(r => r.hasAttribute('isselected'))!;
+    const other = results.find(r => !r.hasAttribute('isselected'))!;
 
     expect(getComputedStyle(current, '::after').borderTopWidth).to.equal('3px');
     expect(getComputedStyle(other, '::after').borderTopWidth).to.equal('2px');
