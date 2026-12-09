@@ -83,13 +83,13 @@ const styleInputSettings: StyleInputSettings[] = [
   {
     label: 'Close button size',
     cssVariable: '--modalCloseButtonSize',
-    defaultValue: '2rem',
+    defaultValue: '20px',
     inputType: 'text',
   },
   {
     label: 'Close button distance from the corner',
     cssVariable: '--modalCloseButtonOffset',
-    defaultValue: '1.2rem',
+    defaultValue: '10px',
     inputType: 'text',
   },
   {

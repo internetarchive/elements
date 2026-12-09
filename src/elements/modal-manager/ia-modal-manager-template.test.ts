@@ -144,15 +144,15 @@ describe('Modal Manager Template', () => {
   test('takes the close button size and offset from CSS variables', async () => {
     const el = await fixture<IAModalManagerTemplate>(html`
       <ia-modal-manager-template
-        style="--modalCloseButtonSize: 20px; --modalCloseButtonOffset: 12px"
+        style="--modalCloseButtonSize: 32px; --modalCloseButtonOffset: 12px"
       ></ia-modal-manager-template>
     `);
 
     const style = getComputedStyle(
       el.shadowRoot!.querySelector('.close-button')!,
     );
-    expect(style.width).to.equal('20px');
-    expect(style.height).to.equal('20px');
+    expect(style.width).to.equal('32px');
+    expect(style.height).to.equal('32px');
     expect(style.top).to.equal('12px');
     expect(style.right).to.equal('12px');
   });
