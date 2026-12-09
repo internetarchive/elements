@@ -26,6 +26,21 @@ import {
 
 const topnavUnitRegistered = registerTopnavUnit();
 
+/**
+ * The Internet Archive top navigation bar.
+ *
+ * @summary Internet Archive site navigation bar.
+ *
+ * @fires analyticsClick - A nav item was clicked. `detail` is the analytics payload. Bubbles and is composed.
+ * @fires analyticsSubmit - A nav form was submitted. `detail` is the analytics payload. Bubbles and is composed.
+ *
+ * @slot search - Replaces the search form.
+ * @slot language-picker - Language picker shown in the nav.
+ * @slot opt-sec-logo - Optional secondary logo.
+ * @slot opt-sec-logo-mobile - Optional secondary logo for mobile.
+ *
+ * @cssprop --topnavFontSize - Base font size the nav scales from. Defaults to `medium`.
+ */
 @customElement('ia-topnav')
 export class IATopNav extends LitElement {
   @property({ type: Boolean }) localLinks = false;

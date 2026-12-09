@@ -35,6 +35,31 @@ const SCROLL_DURATION_SECONDS = 1;
  *
  * It keeps itself scrolled to whatever is being spoken, steps aside when the
  * listener scrolls by hand, and picks the job back up once they've stopped.
+ *
+ * @summary Scrolling transcript that follows playback.
+ *
+ * @fires transcriptEntrySelected - An entry was clicked. `detail.entry` is the entry.
+ * @fires currentEntriesUpdated - The entries marked as current changed.
+ * @fires autoScrollChanged - Auto scroll turned on or off. `detail.autoScroll` is the new value.
+ *
+ * @cssprop --ia-theme-transcript-active-text-color - Text color of the active entry.
+ * @cssprop --ia-theme-transcript-normal-text-color - Text color of entries.
+ * @cssprop --ia-theme-transcript-hover-text-color - Text color of an entry on hover.
+ * @cssprop --ia-theme-transcript-music-normal-text-color - Text color of music entries.
+ * @cssprop --ia-theme-transcript-music-active-text-color - Text color of the active music entry.
+ * @cssprop --ia-theme-transcript-music-hover-text-color - Text color of a music entry on hover.
+ * @cssprop --ia-theme-transcript-search-result-active-border-color - Border color of the selected search result.
+ * @cssprop --ia-theme-transcript-search-result-inactive-border-color - Border color of the other search results.
+ * @cssprop --ia-theme-transcript-height - Height of the transcript.
+ * @cssprop --ia-theme-transcript-time-color - Color of the entry times.
+ * @cssprop --ia-theme-transcript-time-column-width - Width of the time column.
+ * @cssprop --ia-theme-transcript-time-font-size - Font size of the entry times.
+ * @cssprop --ia-theme-transcript-time-line-height - Line height of the entry times.
+ * @cssprop --ia-theme-transcript-time-display - CSS display of the entry times.
+ * @cssprop --ia-theme-transcript-auto-scroll-button-color - Text color of the auto scroll button.
+ * @cssprop --ia-theme-transcript-auto-scroll-button-background - Background color of the auto scroll button.
+ * @cssprop --ia-theme-transcript-auto-scroll-button-width - Width of the auto scroll button.
+ * @cssprop --ia-theme-transcript-auto-scroll-button-font-size - Font size of the auto scroll button.
  */
 @customElement('ia-transcript-view')
 @localized()

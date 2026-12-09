@@ -47,6 +47,28 @@ jobs:
     - name: Typecheck
       run: pnpm run typecheck
 
+  # The manifest is committed, so it has to match what the analyzer produces
+  # from the current source.
+  manifest:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v6
+    - uses: pnpm/action-setup@v4
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 24
+        cache: pnpm
+
+    - name: Install dependencies
+      run: pnpm install --frozen-lockfile
+
+    - name: Regenerate the manifest
+      run: pnpm run analyze
+
+    - name: Fail if custom-elements.json is stale
+      run: git diff --exit-code custom-elements.json
+
   build:
     runs-on: ubuntu-latest
 

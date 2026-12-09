@@ -23,6 +23,21 @@ const Events = {
 
 /**
  * Form for entering OTP codes, including success/loading/error states and a request new code button
+ *
+ * @summary One-time code form with status feedback and a new code button.
+ *
+ * @fires newCodeRequested - The user asked for a new code. Bubbles and is composed.
+ * @fires codeSubmitted - The code was entered. `detail` is the code. Bubbles up from `ia-otp-input`.
+ *
+ * @csspart status-indicator - The status indicator.
+ * @csspart new-code-message - The message offering a new code.
+ * @csspart new-code-button - The button that requests a new code.
+ *
+ * @cssprop --font-size-standard - Font size of messages.
+ * @cssprop --font-size-lg - Size of the code input and status indicator.
+ * @cssprop --color-success - Success color.
+ * @cssprop --color-danger - Error color.
+ * @cssprop --link-color - Color of the new code button.
  */
 @customElement('ia-otp-form')
 @localized()

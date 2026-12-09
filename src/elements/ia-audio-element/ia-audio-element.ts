@@ -24,6 +24,15 @@ const Events = {
  * re-dispatches the events consumers care about from the host.
  *
  * The element renders nothing visible unless `showControls` is set.
+ *
+ * @summary Declarative wrapper around the native audio element.
+ *
+ * @fires timeupdate - The playback position changed. `detail.currentTime` is in seconds.
+ * @fires durationchange - The duration changed. `detail.duration` is in seconds.
+ * @fires playbackStarted - Playback started.
+ * @fires playbackPaused - Playback paused.
+ * @fires canplay - Enough data loaded to start playing.
+ * @fires error - Loading or playback failed. `detail.error` is the media error.
  */
 @customElement('ia-audio-element')
 export class IAAudioElement extends LitElement {

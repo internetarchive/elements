@@ -37,7 +37,9 @@
     "i18n:draft": "pnpm run strings:extract && pnpm run strings:translate",
     "i18n:status": "node scripts/i18n-status.mts",
     "i18n:sync": "node scripts/sync-source-strings.mts",
-    "i18n:pull": "node scripts/pull-translations.mts"
+    "i18n:pull": "node scripts/pull-translations.mts",
+    "analyze": "wireit",
+    "analyze:watch": "wireit"
   },
   "dependencies": {
     "@internetarchive/analytics-manager": "^0.1.5",
@@ -71,6 +73,7 @@
     "typescript-memoize": "^1.1.1"
   },
   "devDependencies": {
+    "@custom-elements-manifest/analyzer": "^0.11.0",
     "@eslint/eslintrc": "^3.3.5",
     "@eslint/js": "^9.39.1",
     "@internetarchive/local-cache": "1.0.0",
@@ -125,6 +128,7 @@
   ],
   "files": [
     "README.md",
+    "custom-elements.json",
     "dist",
     "eslint",
     "!eslint/**/*.test*",
@@ -140,7 +144,8 @@
       "command": "tsc --build --pretty && tsc-alias && rsync -zarvm --prune-empty-dirs --include \"*/\" --include \"*.svg\" --exclude=\"*\" src dist",
       "dependencies": [
         "circular",
-        "icons"
+        "icons",
+        "analyze"
       ],
       "files": [
         "src/**/*.ts",
@@ -239,6 +244,21 @@
       "output": [
         "src/icons/**"
       ]
+    },
+    "analyze": {
+      "command": "cem analyze --config custom-elements-manifest.config.mjs",
+      "files": [
+        "src/elements/**/*.ts",
+        "src/labs/**/*.ts",
+        "custom-elements-manifest.config.mjs"
+      ],
+      "output": [
+        "custom-elements.json"
+      ]
+    },
+    "analyze:watch": {
+      "command": "cem analyze --config custom-elements-manifest.config.mjs --watch"
     }
-  }
+  },
+  "customElements": "custom-elements.json"
 }
