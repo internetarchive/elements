@@ -8,20 +8,20 @@ import { str } from '@lit/localize';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 export const templates = {
-  h1b6c0f4149e6b703: html`Pour faire un don de 10 000 $ ou plus, veuillez
-    contacter notre service de philanthropie à l'adresse
+  h1b6c0f4149e6b703: html`Pour faire un don de 10 000 $ ou plus, veuillez
+    contacter notre service de philanthropie à l’adresse
     <a href="mailto:donations@archive.org">donations@archive.org</a> `,
   h33a6ec5964686e4c: html`<p>
     Vous êtes sur le point de faire un don <b>${0}</b> de <b>${1} ${2}</b> à
-    l'Internet Archive.
+    l’Internet Archive.
   </p> `,
   h88dff80333b0962c: html`<p>
     Vous êtes sur le point de commencer à faire des dons <b>mensuels</b> de
-    <b>${0} ${1}</b> à l'Internet Archive. (Votre première contribution
+    <b>${0} ${1}</b> à l’Internet Archive. (Votre première contribution
     récurrente aura lieu le mois prochain.)
   </p> `,
-  h8c1c54b7ac1ca52b: html`Pour faire un don de 10 000 $ ou plus, veuillez
-    contacter notre service de philanthropie à l'adresse
+  h8c1c54b7ac1ca52b: html`Pour faire un don de 10 000 $ ou plus, veuillez
+    contacter notre service de philanthropie à l’adresse
     <a href="mailto:donations@archive.org">donations@archive.org</a> `,
   s012c5cc405931f66: `Se connecter et emprunter`,
   s034029ce33a61b25: `Erreur lors de la configuration du don`,
@@ -47,16 +47,16 @@ export const templates = {
   s21f68e65dbf5b5a4: `Traitement en cours...`,
   s23f5e19870334f0d: `Payer avec Apple Pay`,
   s2468b69d10791c82: `Ville`,
-  s27ca7d4da1a0def3: str`Total : ${0}`,
+  s27ca7d4da1a0def3: str`Total : ${0}`,
   s28c608536b2744cf: `catégorie de recherche`,
   s290adadea9c2979c: `Impossible de charger cette image.`,
   s2ceb11be2290bb1b: `Annuler`,
-  s2ef68d75fe033dd0: `Autre : \$`,
+  s2ef68d75fe033dd0: `Autre : \$`,
   s33c70c33d00ddccd: `Modifier ce montant`,
   s342e7501fb2c77b6: `Montant personnalisé en dollars`,
   s370e44cc8c6c311b: `Afficher ou masquer les options`,
   s374cfbe25c1f1d77: `Veuillez saisir vos coordonnées.`,
-  s381d9645b95c884a: str`Total : ${0}/mois`,
+  s381d9645b95c884a: str`Total : ${0}/mois`,
   s3d634633eebc2fd8: `Veuillez sélectionner un vote.`,
   s410d71a46d13cc16: `Accès administrateur`,
   s45306040485b177b: `Vote négatif`,
@@ -79,13 +79,13 @@ export const templates = {
   s5ea489a0498fdc5d: `Code postal`,
   s5f343a43e7ea9f91: `Erreur`,
   s5f4586bc1e2740e6: `Effacer la recherche`,
-  s6090e7072ddb0872: `Veuillez sélectionner un montant (minimum 1 \$)`,
+  s6090e7072ddb0872: `Veuillez sélectionner un montant (minimum 1 \$)`,
   s66df49b292a11e4e: `Choisissez un mode de paiement`,
   s699a20db8d8f8202: `Veuillez saisir un montant valide.`,
   s6aa79ab2e0656795: str`Vitesse de lecture, actuellement ${0}`,
   s6c3fcbcd9ddba028: `Numéro de carte`,
   s6e8059179423bfa0: `Nom`,
-  s73b125aabf2a94c7: `Des questions ?`,
+  s73b125aabf2a94c7: `Des questions ?`,
   s7505401da0a6d6f7: `Aucune option correspondante`,
   s7655667379814b36: `Rechercher dans les archives. Filtres et recherche avancée disponibles ci-dessous.`,
   s78fa9c8370847255: `Résultat de recherche suivant`,
@@ -103,8 +103,8 @@ export const templates = {
   s905d744ee89b8d4a: `Don reçu`,
   s92a0d19a28995530: `Réussite`,
   s986e9457d8b6a74b: `Êtes-vous toujours là ?`,
-  s98ce2bd73b910e5b: `Merci !`,
-  s9b24633aab387054: `Merci pour votre don !`,
+  s98ce2bd73b910e5b: `Merci !`,
+  s9b24633aab387054: `Merci pour votre don !`,
   s9b304ef58dd8be08: `Payer avec Google Pay`,
   s9cf7402fe920f7d1: `Pays`,
   s9d0e8f5c7db6fe95: `État / Province`,
@@ -131,7 +131,7 @@ export const templates = {
   sbb588bb505779122: `Commentaires`,
   sbfbc77dc3543556f: `Section précédente`,
   sc13705f8a93d185e: `Recherche dans la transcription`,
-  sc51197ca5353dfb5: `Le montant minimum du don est de 1 \$.`,
+  sc51197ca5353dfb5: `Le montant minimum du don est de 1 \$.`,
   sc78e631879dc2f68: `Confirmer le don mensuel`,
   scd105819b5a10243: `Lecture`,
   sd197802fd037edfc: `Une fois`,
@@ -156,8 +156,8 @@ export const templates = {
   seb6e0a8569e9575c: `Veuillez saisir les coordonnées manquantes ou non valides ci-dessous`,
   sef8fe7093f5298c7: `Cette fonctionnalité vous est-elle utile ?`,
   sf14e9ba96f59f306: str`Don mensuel de ${0}`,
-  sf3e47ad58cd9b595: `Le soutien mensuel nous aide à planifier l'avenir de façon fiable.`,
-  sf69331efcae8e012: str`J'ajoute généreusement ${0} pour couvrir les frais.`,
+  sf3e47ad58cd9b595: `Le soutien mensuel nous aide à planifier l’avenir de façon fiable.`,
+  sf69331efcae8e012: str`J’ajoute généreusement ${0} pour couvrir les frais.`,
   sf968a1b8e11a61db: `Saisissez au moins deux caractères`,
   sfb976f2d07677d66: `Un problème est survenu lors du chargement des informations de votre don. Veuillez réessayer.`,
   sfc1e95d30bec94d6: `Erreur de prêt`,
