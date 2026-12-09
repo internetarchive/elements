@@ -8,6 +8,7 @@ import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 
 import { HASH_PREFIX, tagFromHash } from './element-hash';
 import {
+  type DemoLocale,
   getLocale,
   localeFromUrl,
   setLocale,
@@ -98,7 +99,7 @@ export class AppRoot extends LitElement {
   /** Sidebar highlight in the all-elements view, driven by scroll position. */
   @state() private _activeTag?: string;
 
-  /** The demo's own locale, so the EN/ES control can show which is active. */
+  /** The demo's own locale, so the EN/ES/FR control can show which is active. */
   @state() private _locale = getLocale();
 
   /** Whether the viewport calls for the phone layout. */
@@ -150,8 +151,8 @@ export class AppRoot extends LitElement {
     // the first element rather than on all of them. The hash is written back
     // so the URL names what's showing and can be passed on as it is.
     if (narrowQuery.matches && !window.location.hash) this._focusFirstEntry();
-    // A `?lang=es` deep link gives a reviewer a one-click way to see elements
-    // in Spanish, so it wins over whatever locale the page started in.
+    // A `?lang=es` or `?lang=fr` deep link gives a reviewer a one-click way to
+    // see elements in Spanish or French, so it wins over whatever locale the page started in.
     const urlLocale = localeFromUrl();
     if (urlLocale !== this._locale) {
       this._setLocale(urlLocale).catch(e =>
@@ -171,7 +172,7 @@ export class AppRoot extends LitElement {
   }
 
   /** Switches the demo's language, reflecting it in the URL and the page. */
-  private _setLocale = async (locale: 'en' | 'es') => {
+  private _setLocale = async (locale: DemoLocale) => {
     await setLocale(locale);
     this._locale = locale;
     document.documentElement.lang = locale;
@@ -455,13 +456,14 @@ export class AppRoot extends LitElement {
   }
 
   /**
-   * Demo-only EN/ES toggle so a reviewer can see elements in Spanish from a
+   * Demo-only EN/ES/FR toggle so a reviewer can see elements in Spanish or
+   * French from a
    * PR preview, without digging through dev tools. It's the one place in
    * this repo that owns a locale switch; everything under src/ just renders
    * whatever locale this picks.
    */
   private _renderLocaleSwitch(): TemplateResult {
-    const localeButton = (locale: 'en' | 'es', label: string) => html`
+    const localeButton = (locale: DemoLocale, label: string) => html`
       <button
         type="button"
         id="ia-locale-${locale}"
@@ -481,6 +483,7 @@ export class AppRoot extends LitElement {
     return html`
       <div id="ia-locale-switch" role="group" aria-label="Demo language">
         ${localeButton('en', 'EN')} ${localeButton('es', 'ES')}
+        ${localeButton('fr', 'FR')}
       </div>
     `;
   }

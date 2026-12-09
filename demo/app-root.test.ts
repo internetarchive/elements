@@ -8,7 +8,11 @@ import demoCss from './index.css?raw';
 import type { AppRoot } from './app-root';
 import { NARROW_VIEWPORT } from './app-root';
 import './app-root';
-import { setLocale, writeLocaleToUrl } from './demo-localization';
+import {
+  type DemoLocale,
+  setLocale,
+  writeLocaleToUrl,
+} from './demo-localization';
 import type { IAPlaybackControls } from '@src/elements/ia-playback-controls/ia-playback-controls';
 
 /**
@@ -446,7 +450,7 @@ describe('AppRoot', () => {
   describe('locale switch', () => {
     afterEach(async () => {
       // The configured locale and the URL param both outlive the fixture, so
-      // a test that switches to Spanish would otherwise leak into whatever
+      // a test that switches to another locale would otherwise leak into whatever
       // runs next in this file.
       await setLocale('en');
       writeLocaleToUrl('en');
@@ -499,6 +503,60 @@ describe('AppRoot', () => {
       );
     });
 
+    test('the FR button switches a loaded element to French live', async () => {
+      setHash('#elem-ia-playback-controls');
+      const el = await appRoot();
+      await waitUntil(
+        () => backButtonLabel(el) != null,
+        'the playback controls never rendered their back button',
+      );
+
+      const frButton = el.querySelector('#ia-locale-fr') as HTMLButtonElement;
+      frButton.click();
+
+      await waitUntil(
+        () => backButtonLabel(el) === 'Reculer de dix secondes',
+        'the playback controls never switched to French',
+      );
+      expect(frButton.getAttribute('aria-pressed')).to.equal('true');
+      const esButton = el.querySelector('#ia-locale-es') as HTMLButtonElement;
+      expect(esButton.getAttribute('aria-pressed')).to.equal('false');
+    });
+
+    test('switching from Spanish to French loads the French strings', async () => {
+      setHash('#elem-ia-playback-controls');
+      const el = await appRoot();
+      await waitUntil(
+        () => backButtonLabel(el) != null,
+        'the playback controls never rendered their back button',
+      );
+
+      (el.querySelector('#ia-locale-es') as HTMLButtonElement).click();
+      await waitUntil(
+        () => backButtonLabel(el) === 'Retroceder diez segundos',
+        'the playback controls never switched to Spanish',
+      );
+      (el.querySelector('#ia-locale-fr') as HTMLButtonElement).click();
+      await waitUntil(
+        () => backButtonLabel(el) === 'Reculer de dix secondes',
+        'the playback controls never moved from Spanish to French',
+      );
+    });
+
+    test('a ?lang=fr deep link starts the demo in French', async () => {
+      window.history.replaceState(
+        null,
+        '',
+        '?lang=fr#elem-ia-playback-controls',
+      );
+      const el = await appRoot();
+
+      await waitUntil(
+        () => backButtonLabel(el) === 'Reculer de dix secondes',
+        'the deep link never put the playback controls in French',
+      );
+    });
+
     test('a quick EN click after ES wins, even if the Spanish load resolves later', async () => {
       setHash('#elem-ia-playback-controls');
       const el = await appRoot();
@@ -512,7 +570,7 @@ describe('AppRoot', () => {
       // English is already loaded, so the ES call is still the one in
       // flight when the EN call starts.
       const setLocaleOnEl = (
-        el as unknown as { _setLocale(locale: 'en' | 'es'): Promise<void> }
+        el as unknown as { _setLocale(locale: DemoLocale): Promise<void> }
       )._setLocale.bind(el);
       const first = setLocaleOnEl('es');
       const second = setLocaleOnEl('en');
