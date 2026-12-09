@@ -38,7 +38,7 @@ interface StoryEntry {
 type LoadState = 'loading' | 'loaded' | 'error';
 
 const storyEntries: StoryEntry[] = Object.keys(storyLoaders)
-  .map((path) => {
+  .map(path => {
     const parts = path.split('/');
     const filename = parts[parts.length - 1]; // e.g. "ia-button-story.ts"
     const tag = filename.replace(/-story\.ts$/, '');
@@ -53,9 +53,9 @@ const storyEntries: StoryEntry[] = Object.keys(storyLoaders)
   })
   .sort((a, b) => a.tag.localeCompare(b.tag));
 
-const productionEntries = storyEntries.filter((e) => !e.labs && !e.service);
-const labsEntries = storyEntries.filter((e) => e.labs);
-const serviceEntries = storyEntries.filter((e) => e.service);
+const productionEntries = storyEntries.filter(e => !e.labs && !e.service);
+const labsEntries = storyEntries.filter(e => e.labs);
+const serviceEntries = storyEntries.filter(e => e.service);
 // Document order in the all-elements view, which the scroll spy relies on.
 const ALL_ENTRIES = [...productionEntries, ...labsEntries, ...serviceEntries];
 // How much of the top of the viewport an anchor has to reach to be the one
@@ -70,7 +70,7 @@ const ACTIVE_BAND_PERCENT = 30;
  */
 function entryFromHash(hash: string): StoryEntry | undefined {
   const tag = tagFromHash(hash);
-  return storyEntries.find((e) => e.tag === tag);
+  return storyEntries.find(e => e.tag === tag);
 }
 
 /**
@@ -154,7 +154,7 @@ export class AppRoot extends LitElement {
     // in Spanish, so it wins over whatever locale the page started in.
     const urlLocale = localeFromUrl();
     if (urlLocale !== this._locale) {
-      this._setLocale(urlLocale).catch((e) =>
+      this._setLocale(urlLocale).catch(e =>
         console.warn('Failed to apply the deep-linked demo locale:', e),
       );
     }
@@ -309,7 +309,7 @@ export class AppRoot extends LitElement {
 
   willUpdate() {
     const needed = this._focused ? [this._focused] : ALL_ENTRIES;
-    needed.forEach((entry) => this._loadStory(entry));
+    needed.forEach(entry => this._loadStory(entry));
   }
 
   updated() {
@@ -470,7 +470,7 @@ export class AppRoot extends LitElement {
           : ''}"
         aria-pressed="${this._locale === locale}"
         @click=${() =>
-          this._setLocale(locale).catch((e) =>
+          this._setLocale(locale).catch(e =>
             console.warn('Failed to switch the demo locale:', e),
           )}
       >
@@ -582,7 +582,7 @@ export class AppRoot extends LitElement {
       entries.length
         ? html`
             <h3>${heading}</h3>
-            ${entries.map((entry) => this._renderEntryLink(entry, 'ia-pick'))}
+            ${entries.map(entry => this._renderEntryLink(entry, 'ia-pick'))}
           `
         : nothing;
 
@@ -650,11 +650,11 @@ export class AppRoot extends LitElement {
   private _renderAll(): TemplateResult {
     return html`
       <h2>Production-Ready Elements</h2>
-      ${productionEntries.map((e) => this._renderStory(e))}
+      ${productionEntries.map(e => this._renderStory(e))}
       <h2>Labs Elements</h2>
-      ${labsEntries.map((e) => this._renderStory(e))}
+      ${labsEntries.map(e => this._renderStory(e))}
       <h2>Services</h2>
-      ${serviceEntries.map((e) => this._renderStory(e))}
+      ${serviceEntries.map(e => this._renderStory(e))}
     `;
   }
 

@@ -23,7 +23,7 @@ import "@internetarchive/elements/ia-button/ia-button";
 Services (code with no UI, like a metadata fetcher or a parser) import the same way, from `services/`:
 
 ```typescript
-import { FoobarService } from "@internetarchive/elements/services/foobar-service/foobar-service";
+import { FoobarService } from '@internetarchive/elements/services/foobar-service/foobar-service';
 ```
 
 ## Build Dependencies
@@ -59,7 +59,7 @@ Update config:
 import rollupImage from '@rollup/plugin-image';
 import { rollupAdapter } from '@web/dev-server-rollup';
 
-export default ({
+export default {
   mimeTypes: {
     '**/*.scss': 'js',
     '**/*.css': 'js',
@@ -67,7 +67,7 @@ export default ({
     '**/*.json': 'js',
   },
   plugins: [rollupAdapter(rollupImage())],
-})
+};
 ```
 
 ### Jest
@@ -138,7 +138,9 @@ pnpm run dev
 ## Adding a Component
 
 ### Structure
+
 Each component has its own directory in `src/elements` (or `src/labs` if it's still in development). Code with no UI goes in `src/services` instead, see [Adding a Service](#adding-a-service). The basic structure looks like this, though components can have additional files and directories if needed. Take a look at other elements to see what they each contain.
+
 ```
 src
 - elements
@@ -147,12 +149,15 @@ src
     - ia-foobar.test.ts // the element's tests
     - ia-foobar-story.ts // an element that demos your element
 ```
+
 Consumers import each element by its own subpath (`@internetarchive/elements/ia-button/ia-button`). There's no package root export, so there's no barrel file to update.
 
 ### Naming
+
 Custom elements all share one global registry, and that registry is shared with every other script on the host page. Give each element a name specific enough that nothing else would plausibly want it.
 
 If a component is built from several elements, prefix its parts with the component's own name rather than naming them generically, and keep the file name matching the tag:
+
 ```
 src
 - elements
@@ -160,7 +165,9 @@ src
     - ia-foobar.ts // ia-foobar
     - ia-foobar-list-item.ts // ia-foobar-list-item, not ia-list-item
 ```
+
 Declare each element in `HTMLElementTagNameMap` so `querySelector` is typed and a mistyped tag in a template is caught at build time:
+
 ```ts
 declare global {
   interface HTMLElementTagNameMap {
@@ -170,6 +177,7 @@ declare global {
 ```
 
 ### Story
+
 To demo your component, we have a component catalog that you can add your demo to. Create a component in your component directory. Name it `COMPONENT-NAME-story.ts`, ie `ia-button-story.ts`.
 
 We have a story template you can use for consistency. [More info on `story-template`](#story-template). The easiest way to use this is to copy an existing story and modify it for your needs.
@@ -182,7 +190,8 @@ The story template is a component you can use in your story to demo your compone
 
 It has a few main configurations:
 
-*Properties*
+_Properties_
+
 - `elementTag` (_string_) your component's name, ie `ia-button`
 - `labs` (_boolean_) if your component is in `labs` to update links
 - `importPath` (_string_) the element's path under `@internetarchive/elements/`, for an element that lives inside another component's directory, ie `ia-donation-form/form-elements/ia-donation-section`. Defaults to `<tag>/<tag>`
@@ -193,10 +202,12 @@ It has a few main configurations:
 you can instead slot in custom property settings by using `slot="settings"`, adding a button to apply the
 properties, and passing in a `customExampleUsage` (see `ia-snow-story.ts` for a sample implementation).
 
-*Slots*
+_Slots_
+
 - `demo` put your component demo in here
 
 Here's an example:
+
 ```typescript
 import '@demo/story-template';
 
@@ -223,10 +234,10 @@ const propInputSettings: PropInputSettings[] = [
 ...
 render() {
   return html`
-    <story-template 
-      elementTag="ia-button" 
-      elementClassName="IAButton" 
-      .styleInputData=${{settings: this.styleInputSettings}} 
+    <story-template
+      elementTag="ia-button"
+      elementClassName="IAButton"
+      .styleInputData=${{settings: this.styleInputSettings}}
       .propInputData=${{settings: this.propInputSettings}}
     >
       <div slot="demo">
@@ -242,6 +253,7 @@ render() {
 ### Styling
 
 For styling, our components use a series of rational CSS variable fallbacks to ensure:
+
 1. All components render out of the box with reasonable defaults for colors, sizing, etc.
 2. Customizable styles can be adjusted by the consumer by setting a CSS variable at the component or global level
 3. The available variables are easy to find in the component file and visible in the story
@@ -264,6 +276,7 @@ Length tokens are px at the browser's default font size. Each group of lengths i
 #### Setting up styles
 
 1. In the component's CSS, include the elements-wide `themeStyles` defaults
+
 ```
 import themeStyles from '@src/themes/theme-styles';
 ...
@@ -272,8 +285,10 @@ static get styles(): CSSResultGroup {
       themeStyles,
       css`
 ```
+
 2. Check the theme styles to see if an existing theme variable exists you can use as a default, i.e. for an error message color you could use `--color-danger` if no variable exists but the style you want seems fairly reusable, see [Creating a new theme style](#creating-a-new-theme-style) below. If the variable is _not_ reusable, see [Non-reusable styles](#non-reusable-styles) below.
 3. In the component, create a private CSS variable in the top-level `:host` section to make your chosen variable obvious to consumers, and then use this private variable wherever you need the value
+
 ```
 css`
   :host {
@@ -283,7 +298,9 @@ css`
    .error-msg {
       color: var(--color-danger--);
 ```
+
 4. In the component's story, add the variable you chose in its full `ia-theme-` form, with its default fallback value, to the story `styleInputData`
+
 ```
 const styleInputSettings: StyleInputSettings[] = [
   {
@@ -295,20 +312,27 @@ const styleInputSettings: StyleInputSettings[] = [
 ```
 
 #### Creating a new theme style
+
 While working on a component, you may realize that a customizable style you need doesn't already have an associated variable in `theme-styles.ts`. If this happens, you can follow the following steps to add one:
+
 1. Select a rational default value for the style, and add it to the defaults section at the top of the file:
+
 ```
 --default-font-size-xs: 0.625rem /* 10px with 16px root font size */
 ```
+
 2. Name the variable and add it to the adjustable styles list with the following structure:
+
 ```
 --font-size-xs: var(--ia-theme-font-size-xs, var(--default-font-size-xs));
 ```
+
 3. Use the variable as needed in your component and its story, following the steps in the [Setting up styles](#setting-up-styles) section
 
 #### Non-reusable styles
 
 If you have a variable that you want to make customizable but you're sure is only applicable for this component and wouldn't be of use elsewhere, you can add it as a private variable to `:host`, setting an explicit fallback within the component and prefixing it with the component to avoid variable overlap.
+
 ```
 --my-component-max-height--: var(--my-component-max-height, 250px);
 ```
@@ -316,6 +340,7 @@ If you have a variable that you want to make customizable but you're sure is onl
 #### Other styles
 
 For any styles that you won't be exposing to consumers via the story, you can proceed as usual, but we recommend adding a named `part` to areas of the component, such as nested elements, you imagine someone may want to further style directly.
+
 ```
 <div class="indicator">
   <ia-status-indicator
@@ -451,10 +476,15 @@ import elements from '@internetarchive/elements/eslint-plugin';
 export default [
   {
     plugins: { elements },
-    rules: { 'elements/no-hand-built-download-url': 'error' },
+    rules: {
+      'elements/no-hand-built-download-url': 'error',
+      'elements/no-window-globals': 'error',
+    },
   },
 ];
 ```
+
+`no-window-globals` flags code that reaches into `window` (or `globalThis` / `self`) for dependencies or shared state: reading or writing a property that isn't a standard browser API, casting `window` to anything but `Window` or `typeof globalThis`, and adding to the `Window` interface or declaring a `var` in a `declare global` block. Pass the dependency in as a property or argument, or import it. A third-party script that only exposes a global goes in one adapter module with an `eslint-disable` comment saying why. The allowed names are generated from TypeScript's DOM lib (`node scripts/generate-window-members.mjs`).
 
 ## Component Inventory
 
@@ -467,100 +497,101 @@ have built thus far for their respective teams.
 
 ### Button
 
-- __ads-button__ - 3 varieties, a few CSS params, and borderless styles. [@jeffwklein][jeffwklein]
+- **ads-button** - 3 varieties, a few CSS params, and borderless styles. [@jeffwklein][jeffwklein]
   [(link)](https://github.com/internetarchive/ads-common/blob/d1dbdd0b137b54b871f1ed41a54e4256af2abaee/packages/ads-button/src/ads-button.ts)
-- __ia-button__ - Many CSS-based style variations, plus loading and disabled state support, including optional custom loading message. Point: [@rebecca-shoptaw][rebecca-shoptaw]. [(link)](https://git.archive.org/www/offshoot/-/blob/main/src/widgets/ia-button.ts)
+- **ia-button** - Many CSS-based style variations, plus loading and disabled state support, including optional custom loading message. Point: [@rebecca-shoptaw][rebecca-shoptaw]. [(link)](https://git.archive.org/www/offshoot/-/blob/main/src/widgets/ia-button.ts)
 
 ### Table
 
-- __ads-table__ - Sortable columns, arrow key navigation, and
+- **ads-table** - Sortable columns, arrow key navigation, and
   multiselect support. [@jeffwklein][jeffwklein]
   [(link)](https://github.com/internetarchive/ads-common/blob/d1dbdd0b137b54b871f1ed41a54e4256af2abaee/packages/ads-table/src/ads-table.ts)
 
 ### Modal
 
-- __modal-element (vault)__ - Latest modal for ADS, globally in use on Vault site. (ignore ads-modal) [@jeffwklein][jeffwklein]
+- **modal-element (vault)** - Latest modal for ADS, globally in use on Vault site. (ignore ads-modal) [@jeffwklein][jeffwklein]
   [(link)](https://git.archive.org/dps/vault-site/-/blob/fe99de1d53c62f426b1d6b70cc100321d651a9aa/frontend/src/modals/generic-modal.ts#L58)
-- __iaux-modal-manager__ - Finicky but powerful modal manager with a number of config options. Point: likely [@latonv][latonv]. [(link)](https://github.com/internetarchive/iaux-modal-manager)
+- **iaux-modal-manager** - Finicky but powerful modal manager with a number of config options. Point: likely [@latonv][latonv]. [(link)](https://github.com/internetarchive/iaux-modal-manager)
 
 ### Tree
 
-- __ads-tree (vault)__ - Basic tree component, CSS animation arrow rotation on folder expansion,
+- **ads-tree (vault)** - Basic tree component, CSS animation arrow rotation on folder expansion,
   powers Vault file explorer, has material-UI icon dependency. [@jeffwklein][jeffwklein]
   [(link)](https://git.archive.org/dps/vault-site/-/blob/fe99de1d53c62f426b1d6b70cc100321d651a9aa/frontend/src/web-components/ads-tree.ts)
 
 ### Card
 
-- __ads-card (vault)__ - Very basic card component, in use in Vault a couple places. [@jeffwklein][jeffwklein]
+- **ads-card (vault)** - Very basic card component, in use in Vault a couple places. [@jeffwklein][jeffwklein]
   [(link)](https://git.archive.org/dps/vault-site/-/blob/fe99de1d53c62f426b1d6b70cc100321d651a9aa/frontend/src/web-components/ads-card.ts)
-- __ia-image-card__ - Simple component to display an image as a card, with an optional overlay color, hover-title, and on-click link. Used by various custom collections such as [Democracy's Library](https://archive.org/details/democracys-library). Point: [@rebecca-shoptaw][rebecca-shoptaw]. [(link)](https://git.archive.org/www/offshoot/-/blob/main/src/widgets/ia-image-card.ts)
+- **ia-image-card** - Simple component to display an image as a card, with an optional overlay color, hover-title, and on-click link. Used by various custom collections such as [Democracy's Library](https://archive.org/details/democracys-library). Point: [@rebecca-shoptaw][rebecca-shoptaw]. [(link)](https://git.archive.org/www/offshoot/-/blob/main/src/widgets/ia-image-card.ts)
 
 ### Toggle Switch
 
-- __ads-toggle-switch (vault)__ - Nice toggle switch with CSS animation moving toggle back and forth. [@jeffwklein][jeffwklein]
+- **ads-toggle-switch (vault)** - Nice toggle switch with CSS animation moving toggle back and forth. [@jeffwklein][jeffwklein]
   [(link)](https://git.archive.org/dps/vault-site/-/blob/fe99de1d53c62f426b1d6b70cc100321d651a9aa/frontend/src/web-components/ads-toggle-switch.ts)
-- __toggle-switch (UX team)__ - Toggle switch with screen-reader support and a lot of CSS customization options. Point: [@latonv][latonv] & [@nsharma123][nsharma123]. [(link)](https://git.archive.org/www/offshoot/-/blob/main/src/widgets/toggle-switch.ts)
-- __ia-password-toggle__ - Intended for password inputs but definitely extensible, renders an eye open/closed icon that switches the type of any input passed in from `text` to `password` and back. Point: [@rebecca-shoptaw][rebecca-shoptaw]. [(link)](https://git.archive.org/www/offshoot/-/blob/main/src/widgets/ia-password-toggle.ts)
+- **toggle-switch (UX team)** - Toggle switch with screen-reader support and a lot of CSS customization options. Point: [@latonv][latonv] & [@nsharma123][nsharma123]. [(link)](https://git.archive.org/www/offshoot/-/blob/main/src/widgets/toggle-switch.ts)
+- **ia-password-toggle** - Intended for password inputs but definitely extensible, renders an eye open/closed icon that switches the type of any input passed in from `text` to `password` and back. Point: [@rebecca-shoptaw][rebecca-shoptaw]. [(link)](https://git.archive.org/www/offshoot/-/blob/main/src/widgets/ia-password-toggle.ts)
 
 ### Icons
 
 - Vault ([@jeffwklein][jeffwklein]) uses [material-web](https://github.com/material-components/material-web)'s `md-icon` font-based icon system. This project is
   unfor tunately in maintenance mode, but it nevertheless works well for Lit 3.
-- __ia-icon__ - Icon designed to remove need for CSS-filtering, inherits current color by default and can inherit custom color via `color: ` or CSS variable. Point: [@rebecca-shoptaw][rebecca-shoptaw]. [(link)](https://git.archive.org/www/offshoot/-/blob/main/src/widgets/ia-icon.ts)
-- __iaux-icons__ - Icon monorepo that also exports an `ia-icon`. Hopefully the `ia-icon` above can be folded into this one either by adding both to the library or using a library-hosted component within the icons repo. Point: [@iisa][iisa] & [@jbuckner][jbuckner]? [(link)](https://github.com/internetarchive/iaux-icons)
-- __ia-icons__ - Another icon repo, this one with separate widgets for individual icons, i.e. `ia-icon-video`. Hopefully all three icon implementations here can be somehow standardized/combined in the new world. Point: [@traceypooh][traceypooh]. [(link)](https://github.com/internetarchive/ia-icons)
+- **ia-icon** - Icon designed to remove need for CSS-filtering, inherits current color by default and can inherit custom color via `color: ` or CSS variable. Point: [@rebecca-shoptaw][rebecca-shoptaw]. [(link)](https://git.archive.org/www/offshoot/-/blob/main/src/widgets/ia-icon.ts)
+- **iaux-icons** - Icon monorepo that also exports an `ia-icon`. Hopefully the `ia-icon` above can be folded into this one either by adding both to the library or using a library-hosted component within the icons repo. Point: [@iisa][iisa] & [@jbuckner][jbuckner]? [(link)](https://github.com/internetarchive/iaux-icons)
+- **ia-icons** - Another icon repo, this one with separate widgets for individual icons, i.e. `ia-icon-video`. Hopefully all three icon implementations here can be somehow standardized/combined in the new world. Point: [@traceypooh][traceypooh]. [(link)](https://github.com/internetarchive/ia-icons)
 
 ### Library (non-rendering)
 
-- __ads-library__ - Includes: Helpful `fetch()` abstraction, data formatters, event abstractions,
+- **ads-library** - Includes: Helpful `fetch()` abstraction, data formatters, event abstractions,
   a place for common code dependencies within the broader component library. [@jeffwklein][jeffwklein]
   [(link)](https://github.com/internetarchive/ads-common/tree/d1dbdd0b137b54b871f1ed41a54e4256af2abaee/packages/ads-library/src)
 
 ### Carousel
 
-- __basic-carousel (UX team)__ - Transforms any slotted content into a fully functioning carousel, including nav button showing/hiding, pagination-style-snapping, and custom arrow BG colors. Point: [@rebecca-shoptaw][rebecca-shoptaw]. [(link)](https://git.archive.org/www/offshoot/-/blob/main/src/widgets/basic-carousel.ts)
+- **basic-carousel (UX team)** - Transforms any slotted content into a fully functioning carousel, including nav button showing/hiding, pagination-style-snapping, and custom arrow BG colors. Point: [@rebecca-shoptaw][rebecca-shoptaw]. [(link)](https://git.archive.org/www/offshoot/-/blob/main/src/widgets/basic-carousel.ts)
 
 ### Divider
 
-- __ia-text-divider__ - Lightweight component to handle styling/rendering for the big ---OR--- divider used on i.e. the account settings page, can use custom text instead of `OR` if desired. Point: [@rebecca-shoptaw][rebecca-shoptaw]. [(link)](https://git.archive.org/www/offshoot/-/blob/main/src/widgets/ia-text-divider.ts?ref_type=heads)
+- **ia-text-divider** - Lightweight component to handle styling/rendering for the big ---OR--- divider used on i.e. the account settings page, can use custom text instead of `OR` if desired. Point: [@rebecca-shoptaw][rebecca-shoptaw]. [(link)](https://git.archive.org/www/offshoot/-/blob/main/src/widgets/ia-text-divider.ts?ref_type=heads)
 
 ### Banner
 
-- __alert-banner (UX team)__ - Straightforward banner component with 3 urgency levels and an optional close button. Point: [@jbuckner][jbuckner]. [(link)](https://git.archive.org/www/offshoot/-/commits/main/src/widgets/alert-banner.ts)
+- **alert-banner (UX team)** - Straightforward banner component with 3 urgency levels and an optional close button. Point: [@jbuckner][jbuckner]. [(link)](https://git.archive.org/www/offshoot/-/commits/main/src/widgets/alert-banner.ts)
 
 ### Input
 
-- __ia-otp-input (UX team)__ - Complex little component to handle rendering a 6-box OTP input. Autofocuses first input, hops between inputs, supports pasting, autocomplete, a custom number of boxes and a custom allowed-characters regex (defaults to numeric-only). Used i.e. in the `Email me a code` modal on the [account settings](https://archive.org/account/settings) page. Point: [@rebecca-shoptaw][rebecca-shoptaw]. [(link)](https://git.archive.org/www/offshoot/-/blob/main/src/widgets/otp/ia-otp-input.ts)
-- __ia-clearable-text-input__ - Text input with a clear button and substantial a11y support. Point: [@latonv][latonv]. [(link)](https://github.com/internetarchive/iaux-clearable-text-input/blob/main/src/ia-clearable-text-input.ts)
+- **ia-otp-input (UX team)** - Complex little component to handle rendering a 6-box OTP input. Autofocuses first input, hops between inputs, supports pasting, autocomplete, a custom number of boxes and a custom allowed-characters regex (defaults to numeric-only). Used i.e. in the `Email me a code` modal on the [account settings](https://archive.org/account/settings) page. Point: [@rebecca-shoptaw][rebecca-shoptaw]. [(link)](https://git.archive.org/www/offshoot/-/blob/main/src/widgets/otp/ia-otp-input.ts)
+- **ia-clearable-text-input** - Text input with a clear button and substantial a11y support. Point: [@latonv][latonv]. [(link)](https://github.com/internetarchive/iaux-clearable-text-input/blob/main/src/ia-clearable-text-input.ts)
 
 ### Menu
 
-- __ia-dropdown__ - Supports various customized dropdown menu use cases. Point: [@latonv][latonv]. [(link)](https://github.com/internetarchive/iaux-dropdown)
+- **ia-dropdown** - Supports various customized dropdown menu use cases. Point: [@latonv][latonv]. [(link)](https://github.com/internetarchive/iaux-dropdown)
 
 ### Infinite Scroller
 
-- __infinite-scroller (UX team)__ - Supports virtualized buffered scrolling of large lists. Point: [@latonv][latonv]. [(link)](https://github.com/internetarchive/iaux-infinite-scroller)
+- **infinite-scroller (UX team)** - Supports virtualized buffered scrolling of large lists. Point: [@latonv][latonv]. [(link)](https://github.com/internetarchive/iaux-infinite-scroller)
 
 ### Histogram
 
-- __collection-histogram (UX team)__ - Histogram component, only used on collection pages at the moment, but the component is fairly general already. Point: [@latonv][latonv]. [(link)](https://git.archive.org/www/offshoot/-/blob/main/src/scenes/collection-page/components/histograms/collection-histogram.ts)
-- __histogram-date-range (UX team)__ - Date range component for histogram, which we might explore consolidating with the above. Point: [@latonv][latonv]. [(link)](https://github.com/internetarchive/iaux-histogram-date-range)
+- **collection-histogram (UX team)** - Histogram component, only used on collection pages at the moment, but the component is fairly general already. Point: [@latonv][latonv]. [(link)](https://git.archive.org/www/offshoot/-/blob/main/src/scenes/collection-page/components/histograms/collection-histogram.ts)
+- **histogram-date-range (UX team)** - Date range component for histogram, which we might explore consolidating with the above. Point: [@latonv][latonv]. [(link)](https://github.com/internetarchive/iaux-histogram-date-range)
 
 ### Activity Indicator
 
-- __ia-activity-indicator__ - SVG-based circular activity indicator with two mode options, used in `ia-button` and throughout site. Point: [@jbuckner][jbuckner]. [(link)](https://github.com/internetarchive/iaux/blob/master/packages/ia-activity-indicator/src/ia-activity-indicator.ts)
-- __circular-activity-indicator (UX team)__ - Variation on the IA activity indicator with CSS variable customization. Point: [@jbuckner][jbuckner]. [(link)](https://git.archive.org/www/offshoot/-/blob/main/src/widgets/activity-indicators/circular-activity-indicator.ts)
-- __horizontal-activity-indicator (UX team)__ - Horizontal page-wide activity indicator, relies on the `sharedResizeObserver` which we'd need to convert and generalize as well. Point: [@jbuckner][jbuckner]. [(link)](https://git.archive.org/www/offshoot/-/blob/main/src/widgets/activity-indicators/horizontal-activity-indicator.ts)
+- **ia-activity-indicator** - SVG-based circular activity indicator with two mode options, used in `ia-button` and throughout site. Point: [@jbuckner][jbuckner]. [(link)](https://github.com/internetarchive/iaux/blob/master/packages/ia-activity-indicator/src/ia-activity-indicator.ts)
+- **circular-activity-indicator (UX team)** - Variation on the IA activity indicator with CSS variable customization. Point: [@jbuckner][jbuckner]. [(link)](https://git.archive.org/www/offshoot/-/blob/main/src/widgets/activity-indicators/circular-activity-indicator.ts)
+- **horizontal-activity-indicator (UX team)** - Horizontal page-wide activity indicator, relies on the `sharedResizeObserver` which we'd need to convert and generalize as well. Point: [@jbuckner][jbuckner]. [(link)](https://git.archive.org/www/offshoot/-/blob/main/src/widgets/activity-indicators/horizontal-activity-indicator.ts)
 
 ### Responsiveness Helpers
 
-- __SharedResizeObserver__ - Could be made into a more declarative component similar to [what Shoelace has done](https://shoelace.style/components/resize-observer). I.e., the component itself manages attaching/detaching the shared observer instance from its slotted children as part of its lifecycle, so that we don't have to repeat that logic all over our other components. Used by horizontal activity indicator and carousel. Point: [@latonv][latonv]. [(link)](https://github.com/internetarchive/iaux-shared-resize-observer)
+- **SharedResizeObserver** - Could be made into a more declarative component similar to [what Shoelace has done](https://shoelace.style/components/resize-observer). I.e., the component itself manages attaching/detaching the shared observer instance from its slotted children as part of its lifecycle, so that we don't have to repeat that logic all over our other components. Used by horizontal activity indicator and carousel. Point: [@latonv][latonv]. [(link)](https://github.com/internetarchive/iaux-shared-resize-observer)
 
 ### Accessibility Helpers
 
-- __ia-sronly__ - Importable CSS class to quickly style screen-reader-only text. Point: [@nsharma123][nsharma123]. [(link)](https://github.com/internetarchive/iaux/blob/master/packages/ia-styles/src/ia-sronly.ts)
+- **ia-sronly** - Importable CSS class to quickly style screen-reader-only text. Point: [@nsharma123][nsharma123]. [(link)](https://github.com/internetarchive/iaux/blob/master/packages/ia-styles/src/ia-sronly.ts)
 
 <!-- URLs for GitHub @s, in alphabetical order -->
+
 [iisa]: https://github.com/iisa
 [jbuckner]: https://github.com/jbuckner
 [jeffwklein]: https://github.com/jeffwklein

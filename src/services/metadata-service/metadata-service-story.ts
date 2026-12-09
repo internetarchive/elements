@@ -142,9 +142,7 @@ export class MetadataServiceStory extends LitElement {
                   ${this.result.error
                     ? html`<code class="error">${this.result.error}</code>`
                     : html`<ul class="lines">
-                        ${this.result.lines.map(
-                          (line) => html`<li>${line}</li>`,
-                        )}
+                        ${this.result.lines.map(line => html`<li>${line}</li>`)}
                       </ul>`}`
               : nothing}
           </div>
@@ -205,7 +203,7 @@ export class MetadataServiceStory extends LitElement {
                   `first files: ${
                     (item.files ?? [])
                       .slice(0, 3)
-                      .map((file) => file.name)
+                      .map(file => file.name)
                       .join(', ') || '—'
                   }`,
                 ],

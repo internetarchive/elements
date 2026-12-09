@@ -25,7 +25,7 @@ export class Review {
   @Memoize() get reviewdate(): Date | undefined {
     return parseField(
       this.rawValue,
-      (v) => DateParser.shared.parseValue(v),
+      v => DateParser.shared.parseValue(v),
       'reviewdate',
     );
   }
@@ -33,7 +33,7 @@ export class Review {
   @Memoize() get createdate(): Date | undefined {
     return parseField(
       this.rawValue,
-      (v) => DateParser.shared.parseValue(v),
+      v => DateParser.shared.parseValue(v),
       'createdate',
     );
   }
@@ -41,7 +41,7 @@ export class Review {
   @Memoize() get stars(): number | undefined {
     return parseField(
       this.rawValue,
-      (v) => NumberParser.shared.parseValue(v),
+      v => NumberParser.shared.parseValue(v),
       'stars',
     );
   }

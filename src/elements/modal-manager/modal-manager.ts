@@ -1,11 +1,5 @@
-import {
-  LitElement,
-  html,
-  css,
-  CSSResult,
-  TemplateResult,
-  PropertyValues,
-} from 'lit';
+import type { CSSResult, TemplateResult, PropertyValues } from 'lit';
+import { LitElement, html, css } from 'lit';
 import { property, query } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 
@@ -82,7 +76,7 @@ export class IAModalManager
 
   async firstUpdated(): Promise<void> {
     // Give the browser a chance to paint
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise(r => setTimeout(r, 0));
 
     if (this.closeOnBackdropClick) {
       this.addEventListener('keydown', (e: KeyboardEvent) => {

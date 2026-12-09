@@ -51,8 +51,8 @@ async function bundle(source: string): Promise<string> {
   });
   const outputs = Array.isArray(result) ? result : [result];
   return outputs
-    .flatMap((output) => ('output' in output ? output.output : []))
-    .map((chunk) => ('code' in chunk ? chunk.code : ''))
+    .flatMap(output => ('output' in output ? output.output : []))
+    .map(chunk => ('code' in chunk ? chunk.code : ''))
     .join('\n');
 }
 
@@ -99,8 +99,8 @@ describe('icon exports', () => {
     });
     const outputs = Array.isArray(result) ? result : [result];
     const bundled = outputs
-      .flatMap((output) => ('output' in output ? output.output : []))
-      .flatMap((chunk) =>
+      .flatMap(output => ('output' in output ? output.output : []))
+      .flatMap(chunk =>
         'modules' in chunk
           ? Object.entries(chunk.modules)
               .filter(([, module]) => module.renderedLength > 0)
@@ -113,15 +113,15 @@ describe('icon exports', () => {
     const elements = readdirSync(join(repoRoot, 'src/elements'), {
       withFileTypes: true,
     })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name)
-      .filter((name) =>
+      .filter(entry => entry.isDirectory())
+      .map(entry => entry.name)
+      .filter(name =>
         existsSync(join(repoRoot, 'src/elements', name, `${name}.ts`)),
       );
     expect(elements.length).toBeGreaterThan(0);
     const dropped = elements.filter(
-      (name) =>
-        !bundled.some((id) => id.endsWith(`/src/elements/${name}/${name}.ts`)),
+      name =>
+        !bundled.some(id => id.endsWith(`/src/elements/${name}/${name}.ts`)),
     );
     expect(dropped).toEqual([]);
   }, 60_000);

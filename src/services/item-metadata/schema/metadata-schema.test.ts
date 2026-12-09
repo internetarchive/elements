@@ -69,13 +69,13 @@ describe('isUserEditableField', () => {
     'noindex',
     'firstfiledate',
     'custom_field',
-  ])('%s is user-editable', (key) => {
+  ])('%s is user-editable', key => {
     expect(isUserEditableField(key)).toBe(true);
   });
 
   it.each(['collection', 'identifier', 'addeddate', 'uploader', 'ocr_x'])(
     '%s is not',
-    (key) => {
+    key => {
       expect(isUserEditableField(key)).toBe(false);
     },
   );

@@ -34,7 +34,7 @@ export class PromisedSingleton<T> {
 
     // if another promise is in line, chain it
     if (this.previousPromise) {
-      this.previousPromise = this.previousPromise.then((response) => {
+      this.previousPromise = this.previousPromise.then(response => {
         return response;
       });
       return this.previousPromise;

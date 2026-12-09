@@ -8,8 +8,8 @@ import { html } from 'lit';
 
 import './ia-topnav';
 import { IATopNav } from './ia-topnav';
-import { SignedOutDropdown } from './ia-topnav-signed-out-dropdown';
-import UserMenu from './ia-topnav-user-menu';
+import type { SignedOutDropdown } from './ia-topnav-signed-out-dropdown';
+import type UserMenu from './ia-topnav-user-menu';
 import { defaultTopNavConfig } from './data/menus';
 
 import { afterEach, describe, expect, test, vi } from 'vitest';
@@ -205,7 +205,7 @@ describe('<ia-topnav>', () => {
         'ia-topnav-media-slider',
         'ia-topnav-desktop-subnav',
       ];
-      componentSelectors.forEach((selector) => {
+      componentSelectors.forEach(selector => {
         const component = el.shadowRoot?.querySelector(selector) as unknown as {
           baseHost: string;
         };
@@ -267,7 +267,7 @@ describe('<ia-topnav>', () => {
       ) as UserMenu;
 
       expect(render).toHaveBeenCalledOnce();
-      const urls = userMenu.menuItems.flat().map((link) => link.url);
+      const urls = userMenu.menuItems.flat().map(link => link.url);
       expect(urls).to.include('https://archive.org/details/@brewster');
     });
 
@@ -281,7 +281,7 @@ describe('<ia-topnav>', () => {
         'ia-topnav-user-menu',
       ) as UserMenu;
 
-      const urls = userMenu.menuItems.flat().map((link) => link.url);
+      const urls = userMenu.menuItems.flat().map(link => link.url);
       expect(urls).to.include('https://archive.org/details/@goody');
     });
   });
@@ -307,7 +307,7 @@ describe('<ia-topnav>', () => {
         'ia-topnav-desktop-subnav',
         'ia-topnav-user-menu',
       ];
-      componentSelectors.forEach((selector) => {
+      componentSelectors.forEach(selector => {
         const component = el.shadowRoot?.querySelector(selector) as unknown as {
           baseHost: string;
         };
@@ -337,7 +337,7 @@ describe('<ia-topnav>', () => {
       ) as UserMenu;
       const mobile = userMenu.menuItems
         .flat()
-        .find((item) => item.class === 'mobile-upload')?.url;
+        .find(item => item.class === 'mobile-upload')?.url;
       return { desktop, mobile };
     };
 
@@ -542,7 +542,7 @@ describe('<ia-topnav>', () => {
       expect(sections.length).to.equal(3);
 
       const uploaderSection = sections[2];
-      expect(uploaderSection.map((link) => link.title)).to.deep.equal([
+      expect(uploaderSection.map(link => link.title)).to.deep.equal([
         'uploader:',
         'up+loader@example.com',
         'user admin',
@@ -564,7 +564,7 @@ describe('<ia-topnav>', () => {
       expect(sections.length).to.equal(3);
 
       const biblioSection = sections[2];
-      expect(biblioSection.map((link) => link.title)).to.deep.equal([
+      expect(biblioSection.map(link => link.title)).to.deep.equal([
         'biblio',
         'bookview',
         'jp2 zip',
@@ -600,7 +600,7 @@ describe('<ia-topnav>', () => {
       const listItems = Array.from(
         userMenu.shadowRoot?.querySelectorAll('li') ?? [],
       );
-      const text = listItems.map((li) => li.textContent?.trim());
+      const text = listItems.map(li => li.textContent?.trim());
       expect(text).to.include('uploader:');
       expect(text).to.include('up+loader@example.com');
       expect(text).to.include('user privs');

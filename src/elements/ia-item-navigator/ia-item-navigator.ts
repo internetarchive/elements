@@ -1,11 +1,5 @@
-import {
-  css,
-  html,
-  LitElement,
-  TemplateResult,
-  nothing,
-  type CSSResultGroup,
-} from 'lit';
+import type { TemplateResult } from 'lit';
+import { css, html, LitElement, nothing, type CSSResultGroup } from 'lit';
 import { property, state, query } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import { classMap } from 'lit/directives/class-map.js';
@@ -19,7 +13,7 @@ import '@src/elements/ia-status-indicator/ia-status-indicator';
 import type { MediaTypeIcon } from '@src/elements/ia-status-indicator/ia-status-indicator';
 import type { IAItemNavMenuSlider } from './ia-itemnav-menu-slider';
 
-import {
+import type {
   ToggleSideMenuOpenEvent,
   ToggleSidePanelOpenEvent,
   SetSideMenuContentsEvent,
@@ -27,7 +21,7 @@ import {
   LoadingStateUpdatedEvent,
   ManageFullscreenEvent,
 } from './interfaces/event-interfaces';
-import {
+import type {
   MenuProviderInterface,
   MenuShortcutInterface,
   MenuId,

@@ -112,7 +112,7 @@ const sampleSearchService = {
       success: {
         response: {
           results: identifiers.map(
-            (identifier) =>
+            identifier =>
               new ItemHit({
                 hit_type: 'item',
                 fields: {
@@ -241,7 +241,7 @@ export class UserListServiceStory extends LitElement {
             Method
             <select name="method" @change=${this.pickMethod}>
               ${methods.map(
-                (method) =>
+                method =>
                   html`<option
                     value=${method}
                     ?selected=${this.method === method}
@@ -251,7 +251,7 @@ export class UserListServiceStory extends LitElement {
               )}
             </select>
           </label>
-          ${fields.map((field) => {
+          ${fields.map(field => {
             if (field === 'isPrivate') {
               return html`<label class="check">
                 <input
@@ -399,7 +399,7 @@ export class UserListServiceStory extends LitElement {
     };
     const memberIds = this.value('memberIds')
       .split(',')
-      .map((id) => id.trim())
+      .map(id => id.trim())
       .filter(Boolean);
 
     const live = this.source === 'live';
@@ -446,7 +446,7 @@ export class UserListServiceStory extends LitElement {
       ],
     };
     const [args, invoke] = calls[this.method];
-    const call = `${this.method}(${args.map((a) => JSON.stringify(a)).join(', ')})`;
+    const call = `${this.method}(${args.map(a => JSON.stringify(a)).join(', ')})`;
 
     recorder.last = undefined;
     this.result = undefined;
