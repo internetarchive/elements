@@ -2,7 +2,7 @@ import { fixture } from '@open-wc/testing-helpers';
 import { html } from 'lit';
 import { describe, expect, test, vi } from 'vitest';
 
-import { IAItemNavMenuSlider } from './ia-itemnav-menu-slider';
+import type { IAItemNavMenuSlider } from './ia-itemnav-menu-slider';
 import './ia-itemnav-menu-slider';
 import type { MenuProviderInterface } from './interfaces/menu-interfaces';
 

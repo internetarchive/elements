@@ -1,8 +1,8 @@
 import { css, html, LitElement, type CSSResultGroup } from 'lit';
 import { state, query } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
-import { StyleInputSettings } from '@demo/story-components/story-styles-settings';
-import {
+import type { StyleInputSettings } from '@demo/story-components/story-styles-settings';
+import type {
   IAComboBoxBehavior,
   IAComboBoxFilterOption,
   IAComboBoxFilterPreset,
@@ -66,7 +66,7 @@ const COLOR_OPTIONS: IAComboBoxOption[] = [
 ];
 
 const COLOR_OPTIONS_WITH_SWATCHES: IAComboBoxOption[] = COLOR_OPTIONS.map(
-  (opt) => ({
+  opt => ({
     ...opt,
     content: html` <span style="display: flex; align-items: center">
       <span style="flex: 1">${opt.text}</span>
@@ -75,12 +75,12 @@ const COLOR_OPTIONS_WITH_SWATCHES: IAComboBoxOption[] = COLOR_OPTIONS.map(
   }),
 );
 
-const COUNTRY_OPTIONS: IAComboBoxOption[] = countries.map((c) => ({
+const COUNTRY_OPTIONS: IAComboBoxOption[] = countries.map(c => ({
   id: c.name,
   text: c.name,
 }));
 
-const COUNTRY_OPTIONS_WITH_CODES: IAComboBoxOption[] = countries.map((c) => ({
+const COUNTRY_OPTIONS_WITH_CODES: IAComboBoxOption[] = countries.map(c => ({
   id: c.name,
   text: c.name,
   // To demonstrate custom option content

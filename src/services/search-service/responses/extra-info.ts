@@ -1,11 +1,9 @@
 import { Memoize } from 'typescript-memoize';
-import {
-  Metadata,
-  SpeechMusicASREntry,
-} from '../../item-metadata/item-metadata';
+import type { SpeechMusicASREntry } from '../../item-metadata/item-metadata';
+import { Metadata } from '../../item-metadata/item-metadata';
 import { SearchReview } from './page-elements';
 import type { UserDetails } from './user-details';
-import { Byte } from '../../field-parsers/field-parsers';
+import type { Byte } from '../../field-parsers/field-parsers';
 
 /**
  * Extra info about the target item that is returned for

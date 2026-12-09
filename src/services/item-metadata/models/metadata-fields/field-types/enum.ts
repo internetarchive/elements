@@ -2,7 +2,8 @@ import type {
   FieldParserInterface,
   FieldParserRawValue,
 } from '../../../../field-parsers/field-parsers';
-import { MetadataField, MetadataRawValue } from '../metadata-field';
+import type { MetadataRawValue } from '../metadata-field';
+import { MetadataField } from '../metadata-field';
 
 /**
  * Parses a raw value against a fixed set of allowed string literals.

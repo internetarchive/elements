@@ -2,16 +2,8 @@ import '@src/elements/ia-status-indicator/ia-status-indicator';
 import dayjs from 'dayjs/esm';
 import customParseFormat from 'dayjs/esm/plugin/customParseFormat';
 import fixFirstCenturyYears from './plugins/fix-first-century-years';
-import {
-  css,
-  html,
-  LitElement,
-  nothing,
-  PropertyValues,
-  svg,
-  SVGTemplateResult,
-  TemplateResult,
-} from 'lit';
+import type { PropertyValues, SVGTemplateResult, TemplateResult } from 'lit';
+import { css, html, LitElement, nothing, svg } from 'lit';
 import { property, state, query } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { classMap } from 'lit/directives/class-map.js';
@@ -877,7 +869,7 @@ export class IAHistogramDateRange extends LitElement {
     const barWidth = xScale - 1;
     let x = this.sliderWidth; // start at the left edge of the histogram
 
-    return this._histData.map((data) => {
+    return this._histData.map(data => {
       const { minSelectedDate, maxSelectedDate } = this;
       const barHeight = data.height;
 

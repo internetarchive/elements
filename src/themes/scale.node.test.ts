@@ -39,7 +39,7 @@ function lengths(node: Node, path: string[] = [], scale?: boolean) {
 }
 
 const all = lengths(tokens);
-const scaling = new Set(all.filter((t) => t.scale).map((t) => t.path));
+const scaling = new Set(all.filter(t => t.scale).map(t => t.path));
 
 describe('length tokens', () => {
   it.each(all)('$path has a scale flag and is px', ({ value, scale }) => {
@@ -49,7 +49,7 @@ describe('length tokens', () => {
 
   it('scale exactly the groups that hold or space text', () => {
     const groups = [
-      ...new Set([...scaling].map((p) => p.split('.').slice(0, -1).join('.'))),
+      ...new Set([...scaling].map(p => p.split('.').slice(0, -1).join('.'))),
     ].sort();
     expect(groups).toEqual([
       'container',
@@ -73,7 +73,7 @@ describe('length tokens', () => {
     ]) {
       expect(scaling.has(path), path).toBe(false);
       expect(
-        all.some((t) => t.path === path),
+        all.some(t => t.path === path),
         path,
       ).toBe(true);
     }

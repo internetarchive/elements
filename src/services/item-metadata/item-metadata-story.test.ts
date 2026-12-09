@@ -28,7 +28,7 @@ async function parse(options: { sample?: boolean; identifier?: string } = {}) {
   });
   await el.updateComplete;
   const rows = Object.fromEntries(
-    Array.from(root.querySelectorAll('tbody tr')).map((row) => [
+    Array.from(root.querySelectorAll('tbody tr')).map(row => [
       row.querySelector('th')!.textContent,
       {
         type: row.querySelectorAll('td')[0].textContent,

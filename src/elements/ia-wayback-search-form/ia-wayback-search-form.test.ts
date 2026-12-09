@@ -142,7 +142,7 @@ describe('IAWaybackSearchForm', () => {
 
     el.shadowRoot
       ?.querySelector<HTMLAnchorElement>('p a')
-      ?.addEventListener('click', (e) => e.preventDefault());
+      ?.addEventListener('click', e => e.preventDefault());
     el.shadowRoot?.querySelector<HTMLAnchorElement>('p a')?.click();
 
     expect(clicked).toHaveBeenCalledOnce();

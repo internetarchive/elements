@@ -1,10 +1,10 @@
+import type { TemplateResult } from 'lit';
 import {
   css,
   html,
   LitElement,
   nothing,
   type PropertyValues,
-  TemplateResult,
   type CSSResultGroup,
 } from 'lit';
 import { property } from 'lit/decorators.js';
@@ -102,7 +102,7 @@ export class IAItemNavViewableFilesPanel extends LitElement {
   get fileListTemplate(): TemplateResult {
     const filesDisplay = repeat(
       this.fileList,
-      (file) => file?.file_prefix,
+      file => file?.file_prefix,
       this.fileLi.bind(this),
     );
     return html`

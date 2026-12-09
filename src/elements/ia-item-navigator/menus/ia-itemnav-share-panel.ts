@@ -1,12 +1,5 @@
-import {
-  css,
-  html,
-  LitElement,
-  nothing,
-  PropertyValues,
-  TemplateResult,
-  type CSSResultGroup,
-} from 'lit';
+import type { PropertyValues, TemplateResult } from 'lit';
+import { css, html, LitElement, nothing, type CSSResultGroup } from 'lit';
 import { property } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import themeStyles from '@src/themes/theme-styles';
@@ -182,7 +175,7 @@ export class IAItemNavSharePanel extends LitElement {
       ${this.header}
       <div>
         ${this.sharingOptions.map(
-          (option) =>
+          option =>
             html`<a class="share-option" href=${option.url} target="_blank">
               ${option.icon} ${option.name}
             </a>`,

@@ -1,21 +1,12 @@
-import {
-  CSSResultGroup,
-  PropertyValues,
-  TemplateResult,
-  css,
-  html,
-  nothing,
-} from 'lit';
+import type { CSSResultGroup, PropertyValues, TemplateResult } from 'lit';
+import { css, html, nothing } from 'lit';
 import { property } from 'lit/decorators.js';
 
 import uploadUnpaddedIcon from '@src/icons/topnav-upload-unpadded';
 import { defaultTopNavConfig } from './data/menus';
 import { formatUrl, makeBooleanString } from './lib/helpers';
-import {
-  IATopNavConfig,
-  IATopNavLink,
-  TOPNAV_MOBILE_BREAKPOINT,
-} from './models';
+import type { IATopNavConfig, IATopNavLink } from './models';
+import { TOPNAV_MOBILE_BREAKPOINT } from './models';
 import TrackedElement from './tracked-element';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import KeyboardNavigation from './lib/keyboard-navigation';
@@ -92,7 +83,7 @@ export default class DropdownMenu extends TrackedElement {
 
   private dropdownSection(submenu: IATopNavLink[]): TemplateResult[] {
     return submenu.map(
-      (item) => html`
+      item => html`
         <li>
           ${item.url
             ? this.dropdownLink(item)

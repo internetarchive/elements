@@ -1,12 +1,5 @@
-import {
-  html,
-  css,
-  LitElement,
-  nothing,
-  CSSResultGroup,
-  PropertyValues,
-  TemplateResult,
-} from 'lit';
+import type { CSSResultGroup, PropertyValues, TemplateResult } from 'lit';
+import { html, css, LitElement, nothing } from 'lit';
 import {
   property,
   state,
@@ -25,13 +18,12 @@ import type { RecaptchaManagerInterface } from '@src/services/recaptcha-manager/
 import type { RecaptchaWidgetInterface } from '@src/services/recaptcha-manager/recaptcha-widget';
 
 import type { FeatureFeedbackServiceInterface } from './feature-feedback-service';
+import type { SurveyError, SurveySubmissionState } from './models';
 import {
   canBeDisabled,
   canBeNumbered,
   canBeValidated,
   hasSurveyResponse,
-  SurveyError,
-  SurveySubmissionState,
 } from './models';
 import { timedPromise } from './utils/timed-promise';
 
@@ -246,7 +238,7 @@ export class IAFeatureFeedbackSurvey
    * data property to `true` if they were already disabled.
    */
   private disableSlottedChildren(): void {
-    this.assignedElements.filter(canBeDisabled).forEach((elmt) => {
+    this.assignedElements.filter(canBeDisabled).forEach(elmt => {
       elmt.dataset.originallyDisabled = elmt.disabled ? 'true' : 'false';
       elmt.disabled = true;
     });
@@ -258,7 +250,7 @@ export class IAFeatureFeedbackSurvey
    * and will subsequently remove it from the dataset if found.
    */
   private restoreSlottedChildrenDisabledStates(): void {
-    this.assignedElements.filter(canBeDisabled).forEach((elmt) => {
+    this.assignedElements.filter(canBeDisabled).forEach(elmt => {
       const { originallyDisabled } = elmt.dataset;
       if (originallyDisabled === undefined) return;
 
@@ -636,7 +628,7 @@ export class IAFeatureFeedbackSurvey
   private applyQuestionNumbers(): void {
     if (!this.showQuestionNumbers) {
       // Remove any previously-added question numbers
-      this.assignedElements.forEach((elmt) => {
+      this.assignedElements.forEach(elmt => {
         elmt.querySelector('[slot=question-number]')?.remove();
       });
       return;
@@ -644,8 +636,8 @@ export class IAFeatureFeedbackSurvey
 
     let questionNumber = 1;
     this.assignedElements
-      .filter((elmt) => canBeNumbered(elmt) && elmt.numbered)
-      .forEach((elmt) => {
+      .filter(elmt => canBeNumbered(elmt) && elmt.numbered)
+      .forEach(elmt => {
         let numberingElmt = elmt.querySelector('[slot=question-number]');
 
         if (!numberingElmt) {
@@ -694,8 +686,8 @@ export class IAFeatureFeedbackSurvey
   private validate(): boolean {
     return this.assignedElements
       .filter(canBeValidated)
-      .map((elmt) => elmt.validate())
-      .every((v) => v);
+      .map(elmt => elmt.validate())
+      .every(v => v);
   }
 
   /**
@@ -751,7 +743,7 @@ export class IAFeatureFeedbackSurvey
           surveyIdentifier,
           responses: this.assignedElements
             .filter(hasSurveyResponse)
-            .map((elmt) => elmt.response),
+            .map(elmt => elmt.response),
           recaptchaToken: token,
         }),
         submitTimeout,

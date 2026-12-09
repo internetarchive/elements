@@ -98,7 +98,7 @@ export class PaymentClients implements PaymentClientsInterface {
 
   recaptchaLibrary = new PromisedSingleton<ReCaptchaV2.ReCaptcha>({
     generator: () =>
-      new Promise((resolve) => {
+      new Promise(resolve => {
         // The recaptcha library isn't usable the moment its script has loaded,
         // so, as Google recommends, a callback is hung on `window` before the
         // load starts and removed once it fires.

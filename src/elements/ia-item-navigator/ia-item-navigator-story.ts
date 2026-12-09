@@ -223,7 +223,7 @@ export class IAItemNavigatorStory extends LitElement {
 
   private get selectedFile(): DemoFile {
     return (
-      DEMO_FILES.find((f) => f.file_subprefix === this.selectedSubPrefix) ??
+      DEMO_FILES.find(f => f.file_subprefix === this.selectedSubPrefix) ??
       DEMO_FILES[0]
     );
   }
@@ -248,7 +248,7 @@ export class IAItemNavigatorStory extends LitElement {
     if (!link) return;
     e.preventDefault();
     const href = link.getAttribute('href');
-    const file = DEMO_FILES.find((f) => `//archive.org${f.url_path}` === href);
+    const file = DEMO_FILES.find(f => `//archive.org${f.url_path}` === href);
     if (file) this.selectedSubPrefix = file.file_subprefix;
   }
 

@@ -1173,7 +1173,7 @@ describe('IA Combo Box', () => {
         '#caret-button .caret-icon',
       ) as NodeListOf<HTMLElement>;
       expect(carets).to.have.lengthOf(2);
-      carets.forEach((caret) => {
+      carets.forEach(caret => {
         expect(caret.getAttribute('part')).to.equal('icon caret-icon');
         expect(caret.getAttribute('aria-hidden')).to.equal('true');
         expect(caret.querySelector('svg')).to.exist;
