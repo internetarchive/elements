@@ -186,7 +186,7 @@ describe('IADonationContactForm', () => {
       );
 
       expect(inputs.length).to.be.greaterThan(0);
-      inputs.forEach((input) => expect(input.placeholder).to.equal(''));
+      inputs.forEach(input => expect(input.placeholder).to.equal(''));
     });
   });
 

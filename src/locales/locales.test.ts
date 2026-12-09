@@ -20,7 +20,7 @@ import { TranscriptEntryConfig } from '@src/elements/ia-transcript-view/models';
 const { setLocale } = configureLocalization({
   sourceLocale: 'en',
   targetLocales: ['es', 'fr'],
-  loadLocale: (locale) => import(`./${locale}.ts`),
+  loadLocale: locale => import(`./${locale}.ts`),
 });
 
 /** Units in the XLIFF with a non-blank target. */

@@ -111,7 +111,7 @@ export class IAExpandableSearchBarStory extends LitElement {
                 suggestion.
               </p>`
             : html`<ol class="log">
-                ${this.log.map((entry) => html`<li><code>${entry}</code></li>`)}
+                ${this.log.map(entry => html`<li><code>${entry}</code></li>`)}
               </ol>`}
         </div>
 

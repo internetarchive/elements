@@ -2,7 +2,8 @@ import type {
   FieldParserInterface,
   FieldParserRawValue,
 } from '../../../../field-parsers/field-parsers';
-import { MetadataField, MetadataRawValue } from '../metadata-field';
+import type { MetadataRawValue } from '../metadata-field';
+import { MetadataField } from '../metadata-field';
 
 /** One file and its md5 digest, from a checksum listing. */
 export type Checksum = {
@@ -59,7 +60,7 @@ export class ChecksumParser implements FieldParserInterface<Checksum[]> {
 
     const checksums = rawValue
       .split('\n')
-      .map((line) => line.trim())
+      .map(line => line.trim())
       .filter(Boolean)
       .map(parseLine)
       .filter((entry): entry is Checksum => entry !== undefined);

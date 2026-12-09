@@ -1,6 +1,6 @@
 {
   "name": "@internetarchive/elements",
-  "version": "1.13.0",
+  "version": "1.15.0",
   "description": "A web component library from the Internet Archive.",
   "license": "AGPL-3.0-only",
   "type": "module",
@@ -61,6 +61,7 @@
     "currency.js": "^2.0.4",
     "dayjs": "^1.11.23",
     "dompurify": "^3.2.5",
+    "idb-keyval": "^6.3.0",
     "lit": "^2.8.0 || ^3.3.2",
     "magic-snowflakes": "^7.0.2",
     "nanoevents": "^9.1.0",

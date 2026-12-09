@@ -1,9 +1,6 @@
-import {
-  Byte,
-  ByteParser,
-  NumberParser,
-} from '../../field-parsers/field-parsers';
-import { UserImageInfoResponse } from './response';
+import type { Byte } from '../../field-parsers/field-parsers';
+import { ByteParser, NumberParser } from '../../field-parsers/field-parsers';
+import type { UserImageInfoResponse } from './response';
 
 export interface UserImageInfoInterface {
   /**

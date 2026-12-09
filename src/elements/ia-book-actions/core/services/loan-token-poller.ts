@@ -149,7 +149,7 @@ export class LoanTokenPoller {
       identifier: this.identifier,
       action,
       fetchHandler: this.fetchHandler,
-      error: (data) => this.handleTokenError(data, isInitial),
+      error: data => this.handleTokenError(data, isInitial),
       success: () => {
         log.debug('create_token succeeded', {
           identifier: this.identifier,

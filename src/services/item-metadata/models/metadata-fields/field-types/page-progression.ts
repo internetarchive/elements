@@ -1,4 +1,4 @@
-import { MetadataRawValue } from '../metadata-field';
+import type { MetadataRawValue } from '../metadata-field';
 import { EnumField, EnumParser } from './enum';
 
 /** Allowed values for the `page_progression` item metadata field. */
