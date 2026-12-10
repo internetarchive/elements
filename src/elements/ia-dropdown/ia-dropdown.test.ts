@@ -34,15 +34,17 @@ describe('IADropdown', () => {
     const el = await fixture<IADropdown>(
       html`<ia-dropdown .options=${options} open></ia-dropdown>`,
     );
-    const [text, markup] = Array.from(
-      el.shadowRoot!.querySelectorAll<HTMLElement>(
-        '#dropdown-main li > * > :first-child',
-      ),
-    );
-    expect(text?.textContent?.trim()).to.equal('Books & Documents');
-    // The whole 20px inset comes from the label's padding alone.
+    const text = el.shadowRoot!.querySelector<HTMLElement>(
+      '#dropdown-main li > .text-option',
+    )!;
+    const markup = el.shadowRoot!.querySelector<HTMLElement>(
+      '#dropdown-main li > * > :first-child',
+    )!;
+    // The label is the option's own text, with no element wrapped around it.
+    expect(text.textContent?.trim()).to.equal('Books & Documents');
+    expect(text.children.length).to.equal(0);
+    // The whole 20px inset comes from that one padding.
     expect(getComputedStyle(text).paddingLeft).to.equal('20px');
-    expect(getComputedStyle(text.parentElement!).paddingLeft).to.equal('0px');
     expect(getComputedStyle(text).fontSize).to.equal('14px');
     expect(getComputedStyle(text).paddingLeft).to.equal(
       getComputedStyle(markup).paddingLeft,
@@ -59,7 +61,7 @@ describe('IADropdown', () => {
       ></ia-dropdown>`,
     );
     const label = el.shadowRoot!.querySelector<HTMLElement>(
-      '#dropdown-main li > * > :first-child',
+      '#dropdown-main li > .text-option',
     )!;
     const option = label.parentElement!;
     expect(
@@ -79,7 +81,7 @@ describe('IADropdown', () => {
       ></ia-dropdown>`,
     );
     const label = el.shadowRoot!.querySelector<HTMLElement>(
-      '#dropdown-main li > * > :first-child',
+      '#dropdown-main li > .text-option',
     )!;
     const option = label.parentElement!;
     expect(
@@ -105,7 +107,7 @@ describe('IADropdown', () => {
           style="--dropdownTextAlign: ${align}"
         ></ia-dropdown>`,
       );
-      const span = el.shadowRoot!.querySelector<HTMLElement>('.option-text')!;
+      const span = el.shadowRoot!.querySelector<HTMLElement>('.text-option')!;
       const range = document.createRange();
       range.selectNodeContents(span);
       const text = range.getBoundingClientRect();

@@ -333,13 +333,14 @@ export default class DropdownMenu extends TrackedElement {
           }
         }
 
-        /* Every row is at least 44px tall to a finger. */
+        /* Every row is at least 44px tall to a finger, whatever the
+           topnav's own scale. */
         @media (pointer: coarse) {
           a {
             display: flex;
             align-items: center;
             box-sizing: border-box;
-            min-height: calc(44 * var(--topnavUnit--));
+            min-height: var(--ia-size-target-min--);
           }
         }
       `,

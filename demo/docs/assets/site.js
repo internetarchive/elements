@@ -118,7 +118,12 @@ export function mountChrome(current) {
     // A page that hasn't been scrolled is at its top, even when it is short
     // enough (or not yet built out enough) to count as at its foot.
     if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
-      const linked = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      let linked = null;
+      try {
+        linked = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      } catch {
+        // A malformed hash (a stray %) names no section.
+      }
       if (linked && links.has(linked.id) && onScreen(linked)) current = linked;
       else if (scrollY > 0) current = sections.filter(onScreen).pop() ?? current;
     }
@@ -150,7 +155,11 @@ export function mountChrome(current) {
   addEventListener('resize', tail);
   // A link straight to a late section jumped before the padding existed.
   addEventListener('load', () => {
-    if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+    try {
+      if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+    } catch {
+      // A malformed hash (a stray %) names no section.
+    }
   });
 
   // A page's sticky toolbar (specs, icons) sits under the header, so anchors
