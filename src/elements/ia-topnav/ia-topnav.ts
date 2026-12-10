@@ -20,9 +20,12 @@ import './ia-topnav-signed-out-dropdown';
 import './ia-topnav-user-menu';
 import themeStyles from '@src/themes/theme-styles';
 import topnavFocusStyles from './focus-styles';
-import { registerTopnavUnit } from './lib/register-topnav-unit';
+import {
+  registerTopnavUnit,
+  resolveTopnavUnit,
+} from './lib/register-topnav-unit';
 
-registerTopnavUnit();
+const topnavUnitRegistered = registerTopnavUnit();
 
 @customElement('ia-topnav')
 export class IATopNav extends LitElement {
@@ -109,6 +112,11 @@ export class IATopNav extends LitElement {
     window.addEventListener(LOCALE_STATUS_EVENT, this.boundHandleLocaleStatus);
     document.addEventListener('keydown', this.boundHandleKeydown);
     document.addEventListener('click', this.boundHandleClick);
+    // Only matters on a browser without CSS.registerProperty. Reads the
+    // font-size this connect resolved to, so a later change to
+    // --topnavFontSize on an already-connected instance won't move it again.
+    // That's an accepted limitation on those older browsers.
+    if (!topnavUnitRegistered) resolveTopnavUnit(this);
   }
 
   disconnectedCallback() {

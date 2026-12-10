@@ -5,7 +5,11 @@ import './ia-topnav';
 import type { IATopNav } from './ia-topnav';
 import './ia-topnav-wayback-search';
 
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import {
+  applyTopnavUnitFallback,
+  resolveTopnavUnit,
+} from './lib/register-topnav-unit';
 
 /**
  * A media button's label and the primary nav bar, drilled down through the
@@ -139,5 +143,44 @@ describe('<ia-topnav> font-size scale unit', () => {
     expect(inputStyle.height).to.equal('60px');
     expect(inputStyle.borderRadius).to.equal('40px');
     expect(inputStyle.padding).to.equal('10px 20px 10px 60px');
+  });
+});
+
+describe('resolveTopnavUnit', () => {
+  test("sets --topnavUnit-- from the host's own rendered font-size", () => {
+    const host = document.createElement('div');
+    host.style.fontSize = '32px';
+    document.body.append(host);
+
+    try {
+      resolveTopnavUnit(host);
+      expect(
+        getComputedStyle(host).getPropertyValue('--topnavUnit--').trim(),
+      ).to.equal('2px');
+    } finally {
+      host.remove();
+    }
+  });
+});
+
+describe('applyTopnavUnitFallback', () => {
+  test('still sets the unit, and warns once that it is deprecated', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const host = document.createElement('div');
+    host.style.fontSize = '32px';
+    document.body.append(host);
+
+    try {
+      applyTopnavUnitFallback(host);
+      applyTopnavUnitFallback(host);
+      expect(
+        getComputedStyle(host).getPropertyValue('--topnavUnit--').trim(),
+      ).to.equal('2px');
+      expect(warn).toHaveBeenCalledOnce();
+      expect(warn.mock.calls[0][0]).to.contain('deprecated');
+    } finally {
+      host.remove();
+      warn.mockRestore();
+    }
   });
 });

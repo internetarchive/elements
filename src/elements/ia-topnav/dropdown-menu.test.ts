@@ -44,6 +44,24 @@ describe('<ia-topnav-test-dropdown-menu>', () => {
     expect(style.boxShadow).to.equal('rgb(44, 44, 44) 0px 0px 0px 4px inset');
   });
 
+  test("keeps a row's touch minimum at the fixed target size", async () => {
+    const el = await fixture<DropdownMenu>(component);
+    const coarse = (el.shadowRoot?.adoptedStyleSheets ?? [])
+      .flatMap(sheet => [...sheet.cssRules])
+      .find(
+        (rule): rule is CSSMediaRule =>
+          rule instanceof CSSMediaRule &&
+          rule.conditionText === '(pointer: coarse)',
+      );
+    const row = [...(coarse?.cssRules ?? [])].find(
+      (rule): rule is CSSStyleRule =>
+        rule instanceof CSSStyleRule && rule.selectorText === 'a',
+    );
+    expect(row?.style.getPropertyValue('min-height')).to.equal(
+      'var(--ia-size-target-min--)',
+    );
+  });
+
   test('puts a callout after its label in the wide menu', async () => {
     await page.viewport(1200, 800);
     try {
