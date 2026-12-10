@@ -1,5 +1,6 @@
 import { fixture } from '@open-wc/testing-helpers';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { html, render } from 'lit';
 
 import type { IAButton } from './ia-button';
@@ -14,7 +15,7 @@ describe('IA button', () => {
     expect(button?.disabled).to.equal(false);
   });
 
-  test('renders a link around the button if href provided', async () => {
+  test('renders a link styled as a button if href provided', async () => {
     const el = await fixture<IAButton>(
       html`<ia-button href="https://archive.org/foo">Go</ia-button>`,
     );
@@ -22,6 +23,9 @@ describe('IA button', () => {
     const link = el.shadowRoot?.querySelector('a');
     expect(link).to.exist;
     expect(link?.href).to.equal('https://archive.org/foo');
+    expect(link?.getAttribute('part')).to.equal('button');
+    // One focus stop: no button nested inside the link.
+    expect(el.shadowRoot?.querySelector('button')).to.not.exist;
   });
 
   test('includes a target="_blank" if requested', async () => {
@@ -34,6 +38,7 @@ describe('IA button', () => {
     const link = el.shadowRoot?.querySelector('a');
     expect(link).to.exist;
     expect(link?.target).to.equal('_blank');
+    expect(link?.rel).to.equal('noopener');
   });
 
   test('uses target="_self" for links by default', async () => {
@@ -64,11 +69,39 @@ describe('IA button', () => {
     );
 
     const button = el.shadowRoot?.querySelector('button');
-    expect(button?.disabled).to.equal(true);
+    expect(button?.getAttribute('aria-busy')).to.equal('true');
+    expect(button?.getAttribute('aria-disabled')).to.equal('true');
     expect(button?.innerText).to.equal('');
 
     const loadingIndicator = button?.querySelector('.loading-indicator');
     expect(loadingIndicator).to.exist;
+  });
+
+  test('lets full-width slotted content fill a full-width button', async () => {
+    const el = await fixture<IAButton>(html`
+      <div style="width: 200px">
+        <ia-button
+          style="display: block; --ia-theme-button-width: 100%; --ia-theme-button-padding: 0; --ia-theme-button-border-width: 0"
+        >
+          <div style="width: 100%">Short</div>
+        </ia-button>
+      </div>
+    `);
+    const content = el.querySelector('ia-button > div')!;
+    expect(content.getBoundingClientRect().width).to.equal(200);
+  });
+
+  test('keeps its width while loading', async () => {
+    const el = await fixture<IAButton>(
+      html`<ia-button>Save Changes</ia-button>`,
+    );
+    const button = el.shadowRoot?.querySelector('button') as HTMLElement;
+    const before = button.getBoundingClientRect().width;
+
+    el.loading = true;
+    await el.updateComplete;
+
+    expect(button.getBoundingClientRect().width).to.equal(before);
   });
 
   test('shows text next to the loading indicator if requested', async () => {
@@ -79,7 +112,7 @@ describe('IA button', () => {
     `);
 
     const button = el.shadowRoot?.querySelector('button');
-    expect(button?.disabled).to.equal(true);
+    expect(button?.getAttribute('aria-disabled')).to.equal('true');
     expect(button?.innerText).to.equal('Loading...');
 
     const loadingIndicator = button?.querySelector('.loading-indicator');
@@ -147,13 +180,223 @@ describe('IA button', () => {
     expect(hiddenInput).not.to.exist;
   });
 
-  test('disables the button if requested', async () => {
+  test('disables the button if requested, keeping it in the tab order', async () => {
     const el = await fixture<IAButton>(
       html`<ia-button ?disabled=${true}>Submit</ia-button>`,
     );
 
     const button = el.shadowRoot?.querySelector('button');
-    expect(button?.disabled).to.equal(true);
+    expect(button?.getAttribute('aria-disabled')).to.equal('true');
+    // aria-disabled rather than disabled, so a keyboard user can still reach
+    // it and find out why it won't act (D-32).
+    expect(button?.disabled).to.equal(false);
+  });
+
+  test('keeps the clicks of a disabled button from its listeners', async () => {
+    const onClick = vi.fn();
+    const el = await fixture<IAButton>(
+      html`<ia-button ?disabled=${true} @click=${onClick}>Submit</ia-button>`,
+    );
+
+    el.shadowRoot?.querySelector('button')?.click();
+    expect(onClick).not.toHaveBeenCalled();
+
+    el.disabled = false;
+    await el.updateComplete;
+    el.shadowRoot?.querySelector('button')?.click();
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  test('does not submit its form while disabled or loading', async () => {
+    const onSubmit = vi.fn((e: Event) => e.preventDefault());
+    const form = await fixture<HTMLFormElement>(html`
+      <form @submit=${onSubmit}>
+        <ia-button type="submit" ?disabled=${true}>Submit</ia-button>
+      </form>
+    `);
+    const el = form.querySelector('ia-button') as IAButton;
+    await el.updateComplete;
+
+    el.shadowRoot?.querySelector('button')?.click();
+    el.disabled = false;
+    el.loading = true;
+    await el.updateComplete;
+    el.shadowRoot?.querySelector('button')?.click();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    el.loading = false;
+    await el.updateComplete;
+    el.shadowRoot?.querySelector('button')?.click();
+    expect(onSubmit).toHaveBeenCalledOnce();
+  });
+
+  test('does not submit its form on Enter or el.click() while inactive', async () => {
+    const onSubmit = vi.fn((e: Event) => e.preventDefault());
+    const form = await fixture<HTMLFormElement>(html`
+      <form @submit=${onSubmit}>
+        <input name="q" />
+        <ia-button type="submit" ?loading=${true}>Submit</ia-button>
+      </form>
+    `);
+    const el = form.querySelector('ia-button') as IAButton;
+    await el.updateComplete;
+
+    // Enter in a field submits through the form's default button.
+    form.querySelector('input')?.focus();
+    await userEvent.keyboard('{Enter}');
+    el.click();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    el.loading = false;
+    await el.updateComplete;
+    await userEvent.keyboard('{Enter}');
+    expect(onSubmit).toHaveBeenCalledOnce();
+    el.click();
+    expect(onSubmit).toHaveBeenCalledTimes(2);
+  });
+
+  test('keeps a disabled ghost button flat', async () => {
+    const el = await fixture<IAButton>(
+      html`<ia-button mode="ghost" ?disabled=${true}>Submit</ia-button>`,
+    );
+    const style = getComputedStyle(
+      el.shadowRoot?.querySelector('button') as HTMLElement,
+    );
+    expect(style.backgroundColor).to.equal('rgba(0, 0, 0, 0)');
+  });
+
+  test('takes the disabled colors when disabled', async () => {
+    const el = await fixture<IAButton>(
+      html`<ia-button ?disabled=${true}>Submit</ia-button>`,
+    );
+    const style = getComputedStyle(
+      el.shadowRoot?.querySelector('button') as HTMLElement,
+    );
+    expect(style.backgroundColor).to.equal('rgb(102, 102, 102)');
+    expect(style.color).to.equal('rgb(255, 255, 255)');
+    expect(style.opacity).to.equal('1');
+  });
+
+  test("keeps a custom button's own colors when disabled, dimmed", async () => {
+    const el = await fixture<IAButton>(
+      html`<ia-button
+        mode="custom"
+        ?disabled=${true}
+        style="--ia-button-custom-fill: rgb(1, 2, 3); --ia-button-custom-text-color: rgb(4, 5, 6)"
+        >Save</ia-button
+      >`,
+    );
+    const style = getComputedStyle(
+      el.shadowRoot?.querySelector('button') as HTMLElement,
+    );
+    expect(style.backgroundColor).to.equal('rgb(1, 2, 3)');
+    expect(style.color).to.equal('rgb(4, 5, 6)');
+    expect(style.opacity).to.equal('0.5');
+  });
+
+  test("shows a custom button's active colors while it has focus, however it got it", async () => {
+    const el = await fixture<IAButton>(
+      html`<ia-button
+        mode="custom"
+        style="--ia-button-custom-fill: rgb(1, 2, 3); --ia-button-custom-active-fill: rgb(7, 8, 9)"
+        >Save</ia-button
+      >`,
+    );
+    const button = el.shadowRoot?.querySelector('button') as HTMLElement;
+    // A mouse click focuses it without :focus-visible; moving away ends :hover.
+    await userEvent.click(button);
+    await userEvent.unhover(button);
+    expect(button.matches(':focus')).to.equal(true);
+    expect(getComputedStyle(button).backgroundColor).to.equal('rgb(7, 8, 9)');
+  });
+
+  test("carries the part's text decoration into the label", async () => {
+    const wrapper = await fixture<HTMLDivElement>(
+      html`<div>
+        <style>
+          .inline::part(button) {
+            display: inline;
+            text-decoration: underline;
+          }
+        </style>
+        <ia-button class="inline" mode="link">write a review</ia-button>
+      </div>`,
+    );
+    const el = wrapper.querySelector('ia-button') as IAButton;
+    await el.updateComplete;
+    const label = el.shadowRoot?.querySelector('.label') as HTMLElement;
+    expect(getComputedStyle(label).textDecorationLine).to.equal('underline');
+  });
+
+  test('shows the progress cursor while loading', async () => {
+    const el = await fixture<IAButton>(
+      html`<ia-button ?loading=${true}>Submit</ia-button>`,
+    );
+    const style = getComputedStyle(
+      el.shadowRoot?.querySelector('button') as HTMLElement,
+    );
+    expect(style.cursor).to.equal('progress');
+  });
+
+  test.each([
+    ['sm', 30],
+    ['md', 36],
+    ['lg', 44],
+  ] as const)('is %s: %ipx tall', async (size, height) => {
+    const el = await fixture<IAButton>(
+      html`<ia-button .size=${size}>Go</ia-button>`,
+    );
+    const button = el.shadowRoot?.querySelector('button') as HTMLElement;
+    expect(button.getBoundingClientRect().height).to.equal(height);
+  });
+
+  test('draws the donate mode in the donate colors', async () => {
+    const el = await fixture<IAButton>(
+      html`<ia-button mode="donate">Donate</ia-button>`,
+    );
+    const style = getComputedStyle(
+      el.shadowRoot?.querySelector('button') as HTMLElement,
+    );
+    expect(style.backgroundColor).to.equal('rgb(32, 112, 90)');
+    expect(style.color).to.equal('rgb(255, 255, 255)');
+  });
+
+  test('treats transparent as the old name for ghost, with one warning', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = await fixture<IAButton>(
+      html`<ia-button mode="transparent">Share</ia-button>
+        <ia-button mode="transparent">Copy</ia-button>`,
+    );
+    const button = el.shadowRoot?.querySelector('button');
+    expect(button?.classList.contains('ghost')).to.be.true;
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).to.contain('mode="ghost"');
+    warn.mockRestore();
+  });
+
+  test('keeps its label whole in a flex row too narrow for it', async () => {
+    const row = await fixture<HTMLDivElement>(
+      html`<div style="display: flex; width: 1px">
+        <ia-button>Cancel</ia-button>
+      </div>`,
+    );
+    const el = row.querySelector('ia-button') as IAButton;
+    await el.updateComplete;
+
+    const label = el.shadowRoot!.querySelector('button')!;
+    // One line: the label breaks only at spaces, and has none.
+    expect(label.getBoundingClientRect().height).to.be.below(
+      2 * parseFloat(getComputedStyle(label).fontSize) + 2 * 16,
+    );
+    expect(el.getBoundingClientRect().width).to.be.above(30);
+  });
+
+  test('keeps the link mode at the default button height', async () => {
+    const el = await fixture<IAButton>(
+      html`<ia-button mode="link">Display Reviews</ia-button>`,
+    );
+    const button = el.shadowRoot?.querySelector('button') as HTMLElement;
+    expect(button.getBoundingClientRect().height).to.equal(36);
   });
 
   describe('role and ARIA state', () => {
@@ -168,7 +411,7 @@ describe('IA button', () => {
     ] as const;
 
     test.each(forwarded)(
-      'sets %s on the inner button and not the host',
+      'sets %s on the button and not the host',
       async (prop, attr, value) => {
         const el = await fixture<IAButton>(html`<ia-button>Go</ia-button>`);
         el[prop] = value;
@@ -180,7 +423,7 @@ describe('IA button', () => {
       },
     );
 
-    test('leaves them all off the inner button when unset', async () => {
+    test('leaves them all off the button when unset', async () => {
       const el = await fixture<IAButton>(html`<ia-button>Go</ia-button>`);
 
       const button = el.shadowRoot?.querySelector('button');
@@ -190,7 +433,7 @@ describe('IA button', () => {
       expect(button?.hasAttribute('aria-describedby')).to.equal(false);
     });
 
-    test('removes one from the inner button when cleared', async () => {
+    test('removes one from the button when cleared', async () => {
       const el = await fixture<IAButton>(
         html`<ia-button .ariaDisabled=${'true'}>Go</ia-button>`,
       );
@@ -227,13 +470,15 @@ describe('IA button', () => {
       expect(button?.hasAttribute('aria-disabled')).to.equal(false);
     });
 
-    test('sets them on the button inside a link too', async () => {
+    test('sets them on the link when there is an href', async () => {
       const el = await fixture<IAButton>(
-        html`<ia-button href="/foo" .role=${'menuitem'}>Go</ia-button>`,
+        html`<ia-button href="/foo" .ariaCurrent=${'page'}>Go</ia-button>`,
       );
 
-      const button = el.shadowRoot?.querySelector('a button');
-      expect(button?.getAttribute('role')).to.equal('menuitem');
+      const link = el.shadowRoot?.querySelector('a');
+      expect(link?.getAttribute('aria-current')).to.equal('page');
+      expect(el.shadowRoot?.querySelector('button')).not.to.exist;
+      expect(el.hasAttribute('aria-current')).to.equal(false);
     });
 
     test('keeps them when an href change re-renders the button', async () => {
@@ -243,7 +488,7 @@ describe('IA button', () => {
 
       el.href = '/foo';
       await el.updateComplete;
-      const linked = el.shadowRoot?.querySelector('a button');
+      const linked = el.shadowRoot?.querySelector('a');
       expect(linked?.getAttribute('aria-current')).to.equal('true');
 
       el.href = undefined;
@@ -251,6 +496,118 @@ describe('IA button', () => {
       const unlinked = el.shadowRoot?.querySelector('button');
       expect(unlinked?.getAttribute('aria-current')).to.equal('true');
     });
+  });
+
+  describe('disabled and loading with ARIA state', () => {
+    test('disabled sets aria-disabled even when ariaDisabled is "false"', async () => {
+      const el = await fixture<IAButton>(
+        html`<ia-button ?disabled=${true} .ariaDisabled=${'false'}
+          >Go</ia-button
+        >`,
+      );
+
+      const button = el.shadowRoot?.querySelector('button');
+      expect(button?.getAttribute('aria-disabled')).to.equal('true');
+
+      el.disabled = false;
+      await el.updateComplete;
+      expect(button?.getAttribute('aria-disabled')).to.equal('false');
+    });
+
+    test('loading sets aria-busy and aria-disabled, and clears them after', async () => {
+      const el = await fixture<IAButton>(
+        html`<ia-button ?loading=${true}>Go</ia-button>`,
+      );
+
+      const button = el.shadowRoot?.querySelector('button');
+      expect(button?.getAttribute('aria-busy')).to.equal('true');
+      expect(button?.getAttribute('aria-disabled')).to.equal('true');
+
+      el.loading = false;
+      await el.updateComplete;
+      expect(button?.hasAttribute('aria-busy')).to.equal(false);
+      expect(button?.hasAttribute('aria-disabled')).to.equal(false);
+    });
+
+    test('a disabled link has aria-disabled on the link', async () => {
+      const el = await fixture<IAButton>(
+        html`<ia-button href="/foo" ?disabled=${true}>Go</ia-button>`,
+      );
+
+      const link = el.shadowRoot?.querySelector('a');
+      expect(link?.getAttribute('aria-disabled')).to.equal('true');
+    });
+
+    test('a disabled link has no href but stays a focusable link', async () => {
+      const el = await fixture<IAButton>(
+        html`<ia-button href="/foo" ?disabled=${true}>Go</ia-button>`,
+      );
+
+      const link = el.shadowRoot?.querySelector('a');
+      expect(link?.hasAttribute('href')).to.equal(false);
+      expect(link?.getAttribute('role')).to.equal('link');
+      expect(link?.getAttribute('tabindex')).to.equal('0');
+      el.focus();
+      expect(el.shadowRoot?.activeElement).to.equal(link);
+    });
+
+    test('a loading link has no href either', async () => {
+      const el = await fixture<IAButton>(
+        html`<ia-button href="/foo" ?loading=${true}>Go</ia-button>`,
+      );
+
+      expect(el.shadowRoot?.querySelector('a')?.hasAttribute('href')).to.equal(
+        false,
+      );
+    });
+
+    test('a re-enabled link gets its href back', async () => {
+      const el = await fixture<IAButton>(
+        html`<ia-button href="/foo" ?disabled=${true}>Go</ia-button>`,
+      );
+      el.disabled = false;
+      await el.updateComplete;
+
+      const link = el.shadowRoot?.querySelector('a');
+      expect(link?.getAttribute('href')).to.equal('/foo');
+      expect(link?.hasAttribute('role')).to.equal(false);
+      expect(link?.hasAttribute('tabindex')).to.equal(false);
+    });
+
+    test("a disabled link keeps the consumer's role", async () => {
+      const el = await fixture<IAButton>(
+        html`<ia-button href="/foo" ?disabled=${true} .role=${'menuitem'}
+          >Go</ia-button
+        >`,
+      );
+
+      expect(el.shadowRoot?.querySelector('a')?.getAttribute('role')).to.equal(
+        'menuitem',
+      );
+    });
+
+    test('ariaDisabled alone sets the attribute but lets clicks through', async () => {
+      const onClick = vi.fn();
+      const el = await fixture<IAButton>(
+        html`<ia-button .ariaDisabled=${'true'} @click=${onClick}
+          >Go</ia-button
+        >`,
+      );
+
+      const button = el.shadowRoot?.querySelector('button');
+      expect(button?.getAttribute('aria-disabled')).to.equal('true');
+      button?.click();
+      expect(onClick).toHaveBeenCalledOnce();
+    });
+  });
+
+  test('ariaDisabled alone keeps the enabled look', async () => {
+    const el = await fixture<IAButton>(
+      html`<ia-button .ariaDisabled=${'true'}>Go</ia-button>`,
+    );
+
+    const button = el.shadowRoot!.querySelector('button')!;
+    expect(getComputedStyle(button).cursor).to.equal('pointer');
   });
 
   describe('boolean ARIA attributes', () => {
@@ -265,7 +622,7 @@ describe('IA button', () => {
     describe.each(booleans)('%s', (prop, attr) => {
       const hostAttr = prop.toLowerCase();
 
-      test('on sets "true" on the inner button', async () => {
+      test('on sets "true" on the button', async () => {
         const el = await fixture<IAButton>(html`<ia-button>Go</ia-button>`);
         el.toggleAttribute(hostAttr, true);
         await el.updateComplete;
@@ -345,7 +702,7 @@ describe('IA button', () => {
   });
 
   describe('description', () => {
-    test('describes the inner button', async () => {
+    test('describes the button', async () => {
       const el = await fixture<IAButton>(
         html`<ia-button description="List full">My list</ia-button>`,
       );
@@ -357,6 +714,20 @@ describe('IA button', () => {
       const description = el.shadowRoot?.getElementById(describedBy!);
       expect(description?.textContent).to.equal('List full');
       expect(description?.hidden).to.equal(true);
+    });
+
+    test('describes the link when there is an href', async () => {
+      const el = await fixture<IAButton>(
+        html`<ia-button href="/foo" description="List full"
+          >My list</ia-button
+        >`,
+      );
+
+      const link = el.shadowRoot?.querySelector('a');
+      const describedBy = link?.getAttribute('aria-describedby');
+      expect(el.shadowRoot?.getElementById(describedBy!)?.textContent).to.equal(
+        'List full',
+      );
     });
 
     test('is not part of the button, so not of its name', async () => {
@@ -387,7 +758,7 @@ describe('IA button', () => {
   });
 
   describe('focus', () => {
-    test('focus() on the host focuses the inner button', async () => {
+    test('focus() on the host focuses the button', async () => {
       const el = await fixture<IAButton>(html`<ia-button>Go</ia-button>`);
 
       el.focus();

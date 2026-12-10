@@ -1,13 +1,16 @@
 import type { TemplateResult, CSSResultGroup, PropertyValues } from 'lit';
 import { html, LitElement, css, nothing, render } from 'lit';
 import { property } from 'lit/decorators.js';
+import { ifDefined } from 'lit/directives/if-defined.js';
 import { customElement } from '@src/utils/custom-element';
 import themeStyles from '@src/themes/theme-styles';
 
 import '../ia-status-indicator/ia-status-indicator';
 
-/** The properties set on the inner button, and the attribute each one sets */
-const INNER_BUTTON_ARIA = [
+let warnedTransparent = false;
+
+/** The properties set on the rendered button or link, and the attribute each one sets */
+const CONTROL_ARIA = [
   ['role', 'role'],
   ['ariaChecked', 'aria-checked'],
   ['ariaDisabled', 'aria-disabled'],
@@ -20,40 +23,46 @@ const INNER_BUTTON_ARIA = [
 /**
  * Renders a standardized button built off the ia-button styling and the activity indicator, with the option to show
  * a loading indicator instead of the text or to customize the text, and the ability to pass in any
- * function to run on click.
+ * function to run on click. Follows the button spec in docs/components/button.md.
+ *
+ * A disabled or loading button stays in the tab order (`aria-disabled`)
+ * and swallows its own clicks, so neither a listener on the element nor a
+ * form submission sees them. With `href`, it renders a link styled as a button.
  *
  * Designed to behave exactly like a native type="submit" or type="reset" button if either type is supplied,
  * i.e. for an <ia-button type="submit" @click=${doSideEffects}></ia-button>,
  * whether the form is submitted via enter or by clicking the button directly, the button will always
  * run doSideEffects() and then submit the form.
  *
- * The inner `<button>` takes focus, so that's where its role and ARIA state
- * belong. Set them with the `role`, `ariaChecked`, `ariaDisabled`,
- * `ariaHasPopup`, `ariaExpanded`, `ariaBusy` and `ariaCurrent` properties, e.g.
+ * The rendered `<button>`, or the `<a>` with `href`, takes focus, so that's
+ * where its role and ARIA state belong. Set them with the `role`,
+ * `ariaChecked`, `ariaDisabled`, `ariaHasPopup`, `ariaExpanded`, `ariaBusy`
+ * and `ariaCurrent` properties, e.g.
  * `<ia-button .role=${'menuitemcheckbox'} .ariaChecked=${'false'}>`. These
  * shadow the native ARIA reflection properties, so nothing lands on the host
  * and a screen reader hears the role or state once. `null`, `undefined` and
  * `''` leave an attribute off; anything else, `false` included, is set as a
- * string.
+ * string. On a link, prefer the ones that suit a link, such as
+ * `ariaCurrent`: a role like `menuitemcheckbox` replaces its link role.
  *
  * `ariaChecked`, `ariaDisabled`, `ariaExpanded`, `ariaBusy` and
  * `ariaCurrent` also take a boolean attribute, like other Lit booleans:
- * `<ia-button ?ariaExpanded=${this.open}>`. On sets "true" on the inner
- * button and off sets nothing. A string property that's set wins over its
- * boolean attribute. Note:
+ * `<ia-button ?ariaExpanded=${this.open}>`. On sets "true" and off sets
+ * nothing. A string property that's set wins over its boolean attribute.
+ * `disabled` and `loading` win over both: they always set `aria-disabled`
+ * (and `loading` `aria-busy`) to "true". `ariaDisabled` on its own only sets
+ * the attribute; it doesn't stop clicks the way `disabled` does. Note:
  * - A `role` or `aria-*` *attribute* written on `<ia-button>` stays on the
- *   host, as before, and these properties don't read it back: with
+ *   host, and these properties don't read it back: with
  *   `<ia-button aria-disabled="true">`, `ariaDisabled` is `null`.
  * - Set them once `ia-button` is defined. Before that, the native setter
  *   writes the attribute onto the host instead.
  *
- * `description` becomes the inner button's accessible description, e.g.
- * "List full". It isn't part of the button's name.
+ * `description` becomes the button's or link's accessible description, e.g.
+ * "List full". It isn't part of the name.
  *
- * Focus is delegated, so `focus()` on `<ia-button>` focuses the inner button.
- * With `href`, the wrapping link is the first thing that can take focus, so
- * it takes it instead; the ARIA properties and description stay on the
- * button.
+ * Focus is delegated, so `focus()` on `<ia-button>` focuses the button or
+ * link.
  */
 @customElement('ia-button')
 export class IAButton extends LitElement {
@@ -62,17 +71,26 @@ export class IAButton extends LitElement {
     delegatesFocus: true,
   };
 
-  /* Which version of the button to display */
+  /**
+   * Which version of the button to display. `'transparent'` is deprecated:
+   * use `'ghost'`. It still renders as `'ghost'`, and logs a console warning
+   * once per page.
+   */
   @property({ type: String }) mode:
     | 'primary'
     | 'secondary'
     | 'danger'
     | 'warning'
+    | 'donate'
     | 'disabled'
+    | 'ghost'
     | 'transparent'
     | 'custom'
     | 'link'
     | 'danger-link' = 'primary';
+
+  /* The button's size: 30px, 36px (the default) or 44px tall */
+  @property({ type: String }) size: 'sm' | 'md' | 'lg' = 'md';
 
   /* Whether to show a loading indicator instead of the button */
   @property({ type: Boolean }) loading: boolean = false;
@@ -89,15 +107,15 @@ export class IAButton extends LitElement {
     | 'submit'
     | 'reset' = 'button';
 
-  /* An optional href to wrap around the button */
+  /* An optional href, which makes the button a link */
   @property({ type: String }) href?: string;
 
-  /* Whether to add a target="_blank" to any wrapping link */
+  /* Whether a link opens in a new tab */
   @property({ type: Boolean }) openLinksNewTab: boolean = false;
 
   /*
-   * Role and ARIA state for the inner button. Property-only (no attribute), so
-   * the host doesn't expose them too. See the class comment.
+   * Role and ARIA state for the rendered button or link. Property-only (no
+   * attribute), so the host doesn't expose them too. See the class comment.
    */
   @property({ attribute: false }) role: string | null = null;
 
@@ -132,45 +150,53 @@ export class IAButton extends LitElement {
   @property({ type: Boolean, attribute: 'ariacurrent' })
   private ariaCurrentAttr = false;
 
-  /* The inner button's accessible description, e.g. "List full" */
+  /* The button's or link's accessible description, e.g. "List full" */
   @property({ type: String }) description: string = '';
 
   render(): TemplateResult {
     // No whitespace between the top-level nodes: a text node in the shadow
     // root renders as a space when the host is display:inline.
-    const control = this.href
-      ? html`<a
-          href=${this.href}
-          target=${this.openLinksNewTab ? '_blank' : '_self'}
-          >${this.buttonTemplate}</a
-        >`
-      : this.buttonTemplate;
-    return html`${control}${this.descriptionTemplate}<slot
-        name="hidden-button"
-      ></slot>`;
+    return html`${this.href ? this.linkTemplate : this.buttonTemplate}${this
+        .descriptionTemplate}<slot name="hidden-button"></slot>`;
   }
 
   protected willUpdate(changed: PropertyValues): void {
+    if (
+      changed.has('mode') &&
+      this.mode === 'transparent' &&
+      !warnedTransparent
+    ) {
+      warnedTransparent = true;
+      console.warn(
+        'ia-button: mode="transparent" is deprecated; use mode="ghost".',
+      );
+    }
     if (changed.has('type')) {
       this.setButtonTypeEmulation();
     }
+    // Disabled too, so pressing Enter in the form can't submit through it
+    const hiddenButton = this.querySelector<HTMLInputElement>(
+      'input.hidden-button',
+    );
+    if (hiddenButton) hiddenButton.disabled = this.inactive;
   }
 
   /**
-   * Sets the role and ARIA state on the inner button, following the value
-   * rules in the class comment. They're set here rather than bound in the
-   * template because lit-plugin checks each `aria-*` binding against that
-   * attribute's allowed values, which these string-typed properties can't
-   * satisfy. A subclass that overrides this must call `super.updated()`.
+   * Sets the role and ARIA state on the rendered button or link, following
+   * the value rules in the class comment. They're set here rather than bound
+   * in the template because lit-plugin checks each `aria-*` binding against
+   * that attribute's allowed values, which these string-typed properties
+   * can't satisfy. A subclass that overrides this must call
+   * `super.updated()`.
    */
   protected updated(changed: PropertyValues): void {
     super.updated(changed);
 
-    const button = this.shadowRoot?.querySelector('button');
-    if (!button) return;
+    const control = this.shadowRoot?.querySelector('[part="button"]');
+    if (!control) return;
 
     const booleanAttrs: Partial<
-      Record<(typeof INNER_BUTTON_ARIA)[number][0], boolean>
+      Record<(typeof CONTROL_ARIA)[number][0], boolean>
     > = {
       ariaChecked: this.ariaCheckedAttr,
       ariaDisabled: this.ariaDisabledAttr,
@@ -178,34 +204,83 @@ export class IAButton extends LitElement {
       ariaBusy: this.ariaBusyAttr,
       ariaCurrent: this.ariaCurrentAttr,
     };
+    // The component's own state, which no consumer value can turn off
+    const forced: Partial<Record<(typeof CONTROL_ARIA)[number][0], boolean>> = {
+      ariaDisabled: this.inactive,
+      ariaBusy: this.loading,
+    };
 
-    for (const [prop, attr] of INNER_BUTTON_ARIA) {
+    for (const [prop, attr] of CONTROL_ARIA) {
       const value: unknown = this[prop];
-      if (value !== null && value !== undefined && value !== '') {
-        button.setAttribute(attr, String(value));
+      if (forced[prop]) {
+        control.setAttribute(attr, 'true');
+      } else if (value !== null && value !== undefined && value !== '') {
+        control.setAttribute(attr, String(value));
       } else if (booleanAttrs[prop]) {
-        button.setAttribute(attr, 'true');
+        control.setAttribute(attr, 'true');
       } else {
-        button.removeAttribute(attr);
+        control.removeAttribute(attr);
       }
     }
+    if (this.href && this.inactive && !control.hasAttribute('role')) {
+      control.setAttribute('role', 'link');
+    }
+  }
+
+  /* Whether the button ignores activation: disabled, or busy loading */
+  private get inactive(): boolean {
+    return this.disabled || this.loading;
+  }
+
+  /* The classes the styles key off: mode, size and state */
+  private get classes(): string {
+    const mode = this.mode === 'transparent' ? 'ghost' : this.mode;
+    return [
+      'button',
+      mode,
+      `size-${this.size}`,
+      this.disabled ? 'is-disabled' : '',
+      this.loading ? 'is-loading' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
   }
 
   /* The native button to render */
   private get buttonTemplate(): TemplateResult {
     return html`<button
       part="button"
-      class=${this.mode}
-      ?disabled=${this.disabled || this.loading}
+      class=${this.classes}
       aria-describedby=${this.description ? 'description' : nothing}
+      @click=${this.handleInactiveClick}
     >
-      ${this.buttonTextTemplate}
+      ${this.contentTemplate}
     </button>`;
   }
 
   /*
+   * A link styled as a button, for an href. While disabled or loading it has
+   * no href, so no click, middle click or "Open in new tab" can follow it.
+   * tabindex keeps it in the tab order, and updated() gives it the link role
+   * the missing href takes away.
+   */
+  private get linkTemplate(): TemplateResult {
+    return html`<a
+      part="button"
+      class=${this.classes}
+      href=${this.inactive ? nothing : (this.href ?? '')}
+      tabindex=${this.inactive ? '0' : nothing}
+      target=${this.openLinksNewTab ? '_blank' : '_self'}
+      rel=${ifDefined(this.openLinksNewTab ? 'noopener' : undefined)}
+      aria-describedby=${this.description ? 'description' : nothing}
+      @click=${this.handleInactiveClick}
+      >${this.contentTemplate}</a
+    >`;
+  }
+
+  /*
    * The description, in the shadow root because aria-describedby can't point
-   * across it. Outside the button, so it isn't part of the button's name, and
+   * across it. Outside the button or link, so it isn't part of the name, and
    * hidden, since aria-describedby still reads a hidden element.
    */
   private get descriptionTemplate(): TemplateResult | typeof nothing {
@@ -213,20 +288,36 @@ export class IAButton extends LitElement {
     return html`<span id="description" hidden>${this.description}</span>`;
   }
 
-  /* The text to render within the button */
-  private get buttonTextTemplate(): TemplateResult {
-    return this.loading ? this.loadingStateTemplate : html`<slot></slot>`;
+  /*
+   * The label, and over it while loading, the indicator. The label stays in
+   * place but hidden, so the button keeps its width.
+   */
+  private get contentTemplate(): TemplateResult {
+    return html`
+      <span class="label"><slot></slot></span>
+      ${this.loading ? this.loadingStateTemplate : nothing}
+    `;
   }
 
   /* Content to render while button is loading */
   private get loadingStateTemplate(): TemplateResult {
     return html`
-      <span class="loading-indicator" alt="Loading indicator">
-        <ia-status-indicator mode="loading"></ia-status-indicator> ${this
-          .loadingText}
+      <span class="loading-indicator">
+        <ia-status-indicator mode="loading"></ia-status-indicator>
+        ${this.loadingText}
       </span>
     `;
   }
+
+  /**
+   * A disabled or loading button stays focusable, so it gets clicks. Stopped
+   * here, they never reach a listener on the element or the form.
+   */
+  private handleInactiveClick = (e: Event): void => {
+    if (!this.inactive) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
 
   /** Sets up or removes button type emulation as needed */
   private setButtonTypeEmulation(): void {
@@ -248,7 +339,7 @@ export class IAButton extends LitElement {
    * and if actions not already in progress
    */
   private handleComponentClick(e: Event): void {
-    if (this.type === 'button') return;
+    if (this.type === 'button' || this.inactive) return;
 
     // No need to submit/reset the form if it's already submitting/resetting
     const formActionsInProgress =
@@ -334,6 +425,10 @@ export class IAButton extends LitElement {
           --warning-cta-fill--: var(--warning-cta-fill);
           --warning-cta-border--: var(--warning-cta-border);
 
+          --donate-cta-text-color--: var(--donate-cta-text-color);
+          --donate-cta-fill--: var(--donate-cta-fill);
+          --donate-cta-border--: var(--donate-cta-border);
+
           --disabled-cta-text-color--: var(--disabled-cta-text-color);
           --disabled-cta-fill--: var(--disabled-cta-fill);
           --disabled-cta-border--: var(--disabled-cta-border);
@@ -349,9 +444,11 @@ export class IAButton extends LitElement {
           --base-font-family--: var(--base-font-family);
           --font-size-standard--: var(--font-size-standard);
 
+          /* Hover snaps; only the press moves. */
           --ia-button-transition--: var(
             --ia-button-transition,
-            all 0.1s ease 0s
+            transform var(--ia-motion-duration-instant--)
+              var(--ia-motion-easing-standard--)
           );
 
           --ia-button-custom-text-color--: var(
@@ -382,140 +479,261 @@ export class IAButton extends LitElement {
           display: inline-block; /* keeps host sized to button */
         }
 
-        button {
-          font-family: var(--base-font-family--);
-          font-size: var(--font-size-standard--);
-          height: var(--button-height--);
-          min-height: var(--button-height--);
-          width: var(--button-width--);
-          padding: var(--button-padding--);
-          border-width: var(--button-border-width--);
-          border-radius: var(--button-border-radius--);
-          transition: var(--ia-button-transition--);
+        .button {
+          --_height: var(--button-height--);
+          /* A host's own height fits a layout it controls, so it stands on a
+             touch screen too; the token heights get the 44px floor. */
+          --_touch-min: var(
+            --ia-theme-button-height,
+            var(--ia-size-target-min--)
+          );
+          --_padding: var(--button-padding--);
+          --_font-size: var(--font-size-standard--);
+          --_press: var(--ia-motion-press-scale-default--);
 
-          outline-color: currentColor;
-          cursor: pointer;
-          line-height: normal;
-          border-style: solid;
-          white-space: nowrap;
-          appearance: auto;
+          /* The label and the loading indicator share one cell, so the
+             button is as wide as the wider of the two. */
+          display: inline-grid;
+          grid-template-areas: 'stack';
+          place-items: center;
           box-sizing: border-box;
-          display: flex;
+          width: var(--button-width--);
+          max-width: 100%;
+          /* A minimum, not a height: a label longer than its container wraps
+             inside the button instead of overflowing it. */
+          min-height: var(--_height);
+          margin: 0;
+          padding: var(--_padding);
+          border: var(--button-border-width--) solid transparent;
+          border-radius: var(--button-border-radius--);
+          background: none;
+          color: inherit;
+
+          font-family: var(--base-font-family--);
+          font-size: var(--_font-size);
+          font-weight: var(--ia-font-weight-regular--);
+          line-height: var(--ia-font-line-height-tight--);
+          text-align: center;
+          text-decoration: none;
+          /* break-word, not anywhere: anywhere also shrinks the host's
+             min-content width, so a host in a tight flex row would break
+             its label letter by letter. */
+          overflow-wrap: break-word;
+          text-wrap: balance;
+
+          cursor: pointer;
+          user-select: none;
+          -webkit-user-select: none;
+          transition: var(--ia-button-transition--);
+        }
+
+        .size-sm {
+          --_height: var(--ia-size-control-sm--);
+          --_touch-min: var(--ia-size-target-min--);
+          --_padding: 0 var(--ia-space-4--);
+        }
+
+        .size-lg {
+          --_height: var(--ia-size-control-lg--);
+          --_touch-min: var(--ia-size-target-min--);
+          --_padding: 0 var(--ia-space-6--);
+          --_font-size: var(--ia-font-size-lg--);
+        }
+
+        /* Every token size is at least 44px tall to a finger. */
+        @media (pointer: coarse) {
+          .button {
+            min-height: max(var(--_height), var(--_touch-min));
+          }
+        }
+
+        .label,
+        .loading-indicator {
+          grid-area: stack;
+          display: inline-flex;
           align-items: center;
           justify-content: center;
-          vertical-align: middle;
-          outline-offset: -4px;
-          user-select: none;
-          text-decoration: none;
-          -webkit-user-select: none;
-          -moz-user-select: none;
-          -ms-user-select: none;
-          -o-user-select: none;
+          gap: var(--ia-space-1--);
+          /* A link's hover underline doesn't reach into an inline-flex box
+             when a host makes the part inline, as ia-reviews' message does. */
+          text-decoration: inherit;
         }
 
-        a {
-          text-decoration: none;
+        /* Full width, so slotted content with width: 100% fills the button.
+           The label's own content stays centered. */
+        .label {
+          justify-self: stretch;
         }
 
-        button:disabled,
-        button.disabled {
-          cursor: not-allowed;
-          color: var(--disabled-cta-text-color--);
-          background-color: var(--disabled-cta-fill--);
-          border: 1px solid var(--disabled-cta-border--);
-          opacity: 0.5;
+        .is-loading .label {
+          visibility: hidden;
         }
 
-        button:enabled:hover {
-          opacity: 0.9;
+        .button:focus-visible {
+          outline: var(--ia-size-focus-ring--) solid
+            var(--ia-color-border-focus--);
+          outline-offset: var(--ia-size-focus-ring-offset--);
         }
 
-        button:focus-visible {
-          opacity: 0.8;
-          outline-style: double;
-        }
-
-        button:active {
-          opacity: 0.7;
-        }
-
-        button.primary {
+        .primary {
           color: var(--primary-cta-text-color--);
           background-color: var(--primary-cta-fill--);
           border-color: var(--primary-cta-border--);
         }
 
-        button.secondary {
+        /* Light, so it never outweighs the primary; the shadow is what
+           sets it apart from ghost, which sits flat. */
+        .secondary {
           color: var(--secondary-cta-text-color--);
           background-color: var(--secondary-cta-fill--);
           border-color: var(--secondary-cta-border--);
+          box-shadow: var(--ia-shadow-raised--);
         }
 
-        button.danger {
+        .danger {
           color: var(--danger-cta-text-color--);
           background-color: var(--danger-cta-fill--);
           border-color: var(--danger-cta-border--);
         }
 
-        button.warning {
+        .warning {
           color: var(--warning-cta-text-color--);
           background-color: var(--warning-cta-fill--);
           border-color: var(--warning-cta-border--);
         }
 
-        button.transparent {
-          color: inherit;
-          border-width: 0;
-          background-color: transparent;
-          border-color: transparent;
+        .donate {
+          color: var(--donate-cta-text-color--);
+          background-color: var(--donate-cta-fill--);
+          border-color: var(--donate-cta-border--);
         }
 
-        button.custom {
+        /* No boundary: the label or icon identifies it. */
+        .ghost {
+          border-width: 0;
+        }
+
+        .custom {
           color: var(--ia-button-custom-text-color--);
           background-color: var(--ia-button-custom-fill--);
           border-color: var(--ia-button-custom-border--);
         }
 
-        button.custom:enabled:is(:hover, :focus, :active, .active) {
+        /* :focus, not :focus-visible, so a clicked custom button keeps its
+           active colors, as hosts that style it that way expect. */
+        .custom:not(.is-disabled, .is-loading):is(
+            :hover,
+            :focus,
+            :active,
+            .active
+          ) {
           color: var(--ia-button-custom-active-text-color--);
           background-color: var(--ia-button-custom-active-fill--);
           border-color: var(--ia-button-custom-active-border--);
         }
 
-        :host(.fit-content) button {
-          padding: 0;
-          height: fit-content;
+        /* Link mode keeps the default button height, so it lines up with
+           the buttons beside it and --ia-theme-button-height still sets it. */
+        .link,
+        .danger-link {
+          --_padding: 0;
+          border-width: 0;
         }
 
-        button.link:enabled:hover,
-        button.danger-link:enabled:hover {
-          text-decoration: underline;
-        }
-
-        button.link,
-        button.danger-link {
-          margin: 0;
-          border: 0;
-          appearance: none;
-          background: none;
-          text-decoration: none;
-          cursor: pointer;
-          padding: 0;
-        }
-
-        button.link {
+        .link {
           color: var(--link-color--);
         }
 
-        button.danger-link {
+        .danger-link {
           color: var(--color-danger--);
         }
 
-        .loading-indicator {
-          display: flex;
-          flex-direction: row;
-          gap: 0.8rem;
-          align-items: center;
+        :host(.fit-content) .button {
+          padding: 0;
+          min-height: fit-content;
+        }
+
+        /* Hover darkens a filled button a step and lays the overlay on a light
+           one, instantly. */
+        .primary:hover,
+        .danger:hover,
+        .donate:hover {
+          filter: brightness(0.88);
+        }
+
+        .warning:hover {
+          filter: brightness(0.94);
+        }
+
+        .secondary:hover,
+        .ghost:hover {
+          background-image: linear-gradient(
+            var(--ia-color-hover-overlay--),
+            var(--ia-color-hover-overlay--)
+          );
+        }
+
+        .link:hover,
+        .danger-link:hover {
+          text-decoration: underline;
+        }
+
+        /* Press: darker again, and a squeeze sized so the edge travels about
+           1.5px. Links don't move. */
+        .button:active {
+          filter: brightness(0.8);
+          transform: scale(var(--_press));
+        }
+
+        .link:active,
+        .danger-link:active,
+        .custom:active {
+          filter: none;
+          transform: none;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .button:active {
+            transform: none;
+          }
+        }
+
+        /* Disabled takes the disabled colors; the label stays legible. The
+           disabled mode is the same look on a button that still works. */
+        .is-disabled,
+        .disabled {
+          color: var(--disabled-cta-text-color--);
+          background-color: var(--disabled-cta-fill--);
+          border-color: var(--disabled-cta-border--);
+          box-shadow: none;
+        }
+
+        .is-disabled:is(.link, .danger-link, .ghost) {
+          color: var(--ia-color-text-disabled--);
+          background: none;
+        }
+
+        /* Custom mode keeps the host's own colors when disabled, dimmed. */
+        .is-disabled.custom {
+          color: var(--ia-button-custom-text-color--);
+          background-color: var(--ia-button-custom-fill--);
+          border-color: var(--ia-button-custom-border--);
+          opacity: 0.5;
+        }
+
+        /* Last, so no hover or press shows on a button that won't act.
+           Keyed on its own state, not aria-disabled, which a consumer can
+           also set on a button that still acts. */
+        .button:is(.is-disabled, .is-loading) {
+          cursor: not-allowed;
+          filter: none;
+          transform: none;
+          background-image: none;
+          text-decoration: none;
+        }
+
+        .button.is-loading {
+          cursor: progress;
         }
 
         ia-status-indicator {
