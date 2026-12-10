@@ -543,7 +543,7 @@ changes after it are explained in their own PRs.
 
 **The conflict.** Layers are assigned locally, so conflicts get resolved by incrementing — which is how you end up at 101.
 
-**The decision.** Page chrome: raised 10, sticky 100, dropdown 200, header 300, overlay 400, modal 500, toast 600, tooltip 700. Layers inside a component use isolation and --ia-z-index-local-1 to -5 (D-50). Nothing in product code sets a raw z-index.
+**The decision.** Page chrome: raised 10, sticky 100, dropdown 200, header 300, overlay 400, modal 500, toast 600, tooltip 700. Layers inside a component use isolation and --ia-z-index-local-1 to -5 (D-50). The goal is that nothing in product code sets a raw z-index; components still do, as D-50 notes.
 
 **Why.** Gaps of 100 leave room to slot a layer in without renumbering. Naming the layers also forces the question of which layer something belongs to, which is usually the real bug.
 
@@ -649,7 +649,7 @@ changes after it are explained in their own PRs.
 
 **Why.** Isolation keeps a component's layers inside it, so its ordinals can't collide with anything outside. The explicit way to create a stacking context is isolation, not z-index 0.
 
-**Blast radius.** Mechanical. One raw value in ia.css.
+**Blast radius.** Mechanical, but wider than the docs: ia-dropdown, the search bars, the donation form and others still set raw z-index values.
 
 *See:* [`foundations/layout.md#layering`](foundations/layout.md#layering)
 
