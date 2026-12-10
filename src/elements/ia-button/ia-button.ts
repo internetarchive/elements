@@ -222,6 +222,9 @@ export class IAButton extends LitElement {
         control.removeAttribute(attr);
       }
     }
+    if (this.href && this.inactive && !control.hasAttribute('role')) {
+      control.setAttribute('role', 'link');
+    }
   }
 
   /* Whether the button ignores activation: disabled, or busy loading */
@@ -255,12 +258,18 @@ export class IAButton extends LitElement {
     </button>`;
   }
 
-  /* A link styled as a button, for an href */
+  /*
+   * A link styled as a button, for an href. While disabled or loading it has
+   * no href, so no click, middle click or "Open in new tab" can follow it.
+   * tabindex keeps it in the tab order, and updated() gives it the link role
+   * the missing href takes away.
+   */
   private get linkTemplate(): TemplateResult {
     return html`<a
       part="button"
       class=${this.classes}
-      href=${this.href ?? ''}
+      href=${this.inactive ? nothing : (this.href ?? '')}
+      tabindex=${this.inactive ? '0' : nothing}
       target=${this.openLinksNewTab ? '_blank' : '_self'}
       rel=${ifDefined(this.openLinksNewTab ? 'noopener' : undefined)}
       aria-describedby=${this.description ? 'description' : nothing}
