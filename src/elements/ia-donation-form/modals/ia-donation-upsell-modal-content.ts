@@ -8,7 +8,7 @@ import {
 } from 'lit';
 import { property, query } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
-import { msg } from '@lit/localize';
+import { localized, msg } from '@lit/localize';
 
 import themeStyles from '@src/themes/theme-styles';
 import { CurrencyValidator } from '../currency-validator';
@@ -29,6 +29,7 @@ export type UpsellModalCTAMode =
  * the donation came through PayPal).
  */
 @customElement('ia-donation-upsell-modal-content')
+@localized()
 export class IADonationUpsellModalContent extends LitElement {
   @property({ type: String }) yesButtonMode: UpsellModalCTAMode =
     UpsellModalCTAMode.YesButton;
