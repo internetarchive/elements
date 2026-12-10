@@ -720,7 +720,7 @@ describe('ia-userlist-settings', () => {
     }
   });
 
-  test('draws the focus ring inside the text fields', async () => {
+  test('draws the shared focus ring inside the text fields', async () => {
     const el = await fixture<IAUserListSettings>(
       html`<ia-userlist-settings></ia-userlist-settings>`,
     );
@@ -735,12 +735,18 @@ describe('ia-userlist-settings', () => {
     expect(selectors).to.include('input[type="text"]:focus');
     expect(selectors).to.include('textarea:focus');
 
+    // Read as written, since a var() shorthand has no longhands until it's
+    // applied to a focused element
+    const written = (style: CSSStyleDeclaration, prop: string) =>
+      style.getPropertyValue(prop).replace(/\s+/g, ' ');
     for (const { style } of focusRules) {
-      const width = parseFloat(style.outlineWidth);
-      expect(style.outlineStyle).to.equal('solid');
-      expect(width).to.be.greaterThan(0);
-      // A negative offset at least the outline's width keeps it inside
-      expect(parseFloat(style.outlineOffset)).to.be.at.most(-width);
+      expect(written(style, 'outline')).to.equal(
+        'var(--ia-size-focus-ring--) solid var(--ia-theme-primary-cta-fill, var(--ia-color-border-focus--))',
+      );
+      // Inset by its own width, so the form's edges can't cut it off
+      expect(written(style, 'outline-offset')).to.equal(
+        'calc(-1 * var(--ia-size-focus-ring--))',
+      );
     }
   });
 
