@@ -360,7 +360,7 @@ export class IABookActionsStory extends LitElement {
 
   private navigationGuard?: (event: Event) => void;
 
-  /** Until when the element may redirect: a borrow waits 6s, then posts. */
+  /** Until when the element may redirect: a borrow posts, then waits 6s. */
   private guardArmedUntil = 0;
 
   /** A link outside the bar the reader just clicked, which may load. */
