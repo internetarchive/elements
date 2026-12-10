@@ -143,8 +143,8 @@ The create-and-edit dialog for a user list, elements' own `ia-userlist-settings`
 name, description and a Private switch, then Cancel and Save. It is a standard modal with
 a [form](../patterns/forms.md) inside; nothing about it is special. Cancel and Save are
 `ia-button`s, secondary and primary, primary last, as [Anatomy](#anatomy) gives, and
-its fields take the universal focus ring ([D-19](../DECISIONS.md#d-19)), inset. It
-departs in one place: **"List name\*"** marks the required field with a bare asterisk.
+its fields take the universal focus ring ([D-19](../DECISIONS.md#d-19)), inset, in
+the page's `--ia-theme-primary-cta-fill` where a page themes it. It departs in one place: **"List name\*"** marks the required field with a bare asterisk.
 The rarer of required or optional is said in words in the label
 ([forms.md](../patterns/forms.md)): every other field is optional here, so "List Name
 (required)".

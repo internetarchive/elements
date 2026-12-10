@@ -1553,7 +1553,8 @@ export class IAInfiniteScroller
   //
 
   static get styles(): CSSResultGroup {
-    const sentinelHeightCss = css`var(--infiniteScrollerSentinelDistanceFromEnd, calc(2000 * var(--ia-unit, 1px)))`;
+    // A prefetch distance, not a design size, so it stays in rem
+    const sentinelHeightCss = css`var(--infiniteScrollerSentinelDistanceFromEnd, 200rem)`;
     const rowGapSizeCss = css`var(--infiniteScrollerRowGap, var(--ia-space-3--))`;
     const colGapSizeCss = css`var(--infiniteScrollerColGap, var(--ia-space-3--))`;
     const cellMinWidth = css`var(--infiniteScrollerCellMinWidth, calc(160 * var(--ia-unit, 1px)))`;

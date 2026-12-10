@@ -741,7 +741,7 @@ describe('ia-userlist-settings', () => {
       style.getPropertyValue(prop).replace(/\s+/g, ' ');
     for (const { style } of focusRules) {
       expect(written(style, 'outline')).to.equal(
-        'var(--ia-size-focus-ring--) solid var(--ia-color-border-focus--)',
+        'var(--ia-size-focus-ring--) solid var(--ia-theme-primary-cta-fill, var(--ia-color-border-focus--))',
       );
       // Inset by its own width, so the form's edges can't cut it off
       expect(written(style, 'outline-offset')).to.equal(

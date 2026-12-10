@@ -279,11 +279,12 @@ export class IAUserListSettings extends LitElement {
         }
 
         /* The shared focus ring, inside the border so the form's edges
-           can't cut it off */
+           can't cut it off. A page that themes the primary fill keeps it as
+           the ring color. */
         input[type='text']:focus,
         textarea:focus {
           outline: var(--ia-size-focus-ring--) solid
-            var(--ia-color-border-focus--);
+            var(--ia-theme-primary-cta-fill, var(--ia-color-border-focus--));
           outline-offset: calc(-1 * var(--ia-size-focus-ring--));
         }
 
