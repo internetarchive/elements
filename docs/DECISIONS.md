@@ -641,7 +641,7 @@ changes after it are explained in their own PRs.
 
 > **Supersedes part of** [D-16 · Named z-index scale in steps of 100](#d-16): the base 0 layer is gone, and a component orders its own layers with isolation and local ordinals.
 
-**What's live.** The tile's info button sets a raw z-index: 1.
+**What's live.** Components set raw z-index values: the tile's info button sets 1, and ia-dropdown, the search bars, ia-topnav and the donation form set their own.
 
 **The conflict.** D-16's bands are for page chrome, but a component that layers its own parts has nowhere to go, so it writes a raw number. A shadow root is not a stacking context, so that number competes with the whole page. D-16 also names `base: 0`, which orders nothing: z-index 0 paints the same as auto.
 
