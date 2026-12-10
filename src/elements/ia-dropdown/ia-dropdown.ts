@@ -259,13 +259,10 @@ export class IADropdown extends LitElement {
     const { url = undefined, id } = availableOption;
     let component;
     const selected = this.selectedOption === id ? 'selected' : '';
-    // The option's padding sits on its first element, so a plain-text label
-    // gets an element of its own; otherwise it would run flush to the edge.
-    const isText = typeof availableOption.label === 'string';
-    const label = isText
-      ? html`<span class="option-text">${availableOption.label}</span>`
-      : availableOption.label;
-    const optionClass = isText ? 'text-option' : nothing;
+    const { label } = availableOption;
+    // The option's padding sits on its first element. A plain-text label has
+    // none, so the button or link carries the padding itself (.text-option).
+    const optionClass = typeof label === 'string' ? 'text-option' : nothing;
 
     if (url) {
       component = html`<a
@@ -841,21 +838,16 @@ export class IADropdown extends LitElement {
           text-align: ${dropdownTextAlign};
         }
 
-        /* A plain-text option's inset is its text's alone. A host's
-           --dropdownItemButtonPadding sets it, as it did when the text had
-           no element of its own; otherwise the option padding applies. */
+        /* A plain-text option has no element of its own, so its button or
+           link takes the padding: a host's --dropdownItemButtonPadding, or
+           else the option padding. A grid, not the flex box the rule above
+           makes a first child, so --dropdownTextAlign places the text while
+           it stays centered vertically. */
         #dropdown-main li > .text-option {
-          padding: 0;
-        }
-
-        /* A grid, not the flex box the rule above makes it: its one item
-           stretches across the row, so the option's text-align
-           (--dropdownTextAlign) places the text, while it stays centered
-           vertically. */
-        #dropdown-main li > * > .option-text {
           display: grid;
           justify-content: stretch;
           align-items: center;
+          box-sizing: border-box;
           padding: var(
             --dropdownItemButtonPadding,
             var(--dropdownItemPaddingTop, 5px)
