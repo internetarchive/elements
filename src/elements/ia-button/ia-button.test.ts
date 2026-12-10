@@ -538,6 +538,54 @@ describe('IA button', () => {
       expect(link?.getAttribute('aria-disabled')).to.equal('true');
     });
 
+    test('a disabled link has no href but stays a focusable link', async () => {
+      const el = await fixture<IAButton>(
+        html`<ia-button href="/foo" ?disabled=${true}>Go</ia-button>`,
+      );
+
+      const link = el.shadowRoot?.querySelector('a');
+      expect(link?.hasAttribute('href')).to.equal(false);
+      expect(link?.getAttribute('role')).to.equal('link');
+      expect(link?.getAttribute('tabindex')).to.equal('0');
+      el.focus();
+      expect(el.shadowRoot?.activeElement).to.equal(link);
+    });
+
+    test('a loading link has no href either', async () => {
+      const el = await fixture<IAButton>(
+        html`<ia-button href="/foo" ?loading=${true}>Go</ia-button>`,
+      );
+
+      expect(el.shadowRoot?.querySelector('a')?.hasAttribute('href')).to.equal(
+        false,
+      );
+    });
+
+    test('a re-enabled link gets its href back', async () => {
+      const el = await fixture<IAButton>(
+        html`<ia-button href="/foo" ?disabled=${true}>Go</ia-button>`,
+      );
+      el.disabled = false;
+      await el.updateComplete;
+
+      const link = el.shadowRoot?.querySelector('a');
+      expect(link?.getAttribute('href')).to.equal('/foo');
+      expect(link?.hasAttribute('role')).to.equal(false);
+      expect(link?.hasAttribute('tabindex')).to.equal(false);
+    });
+
+    test("a disabled link keeps the consumer's role", async () => {
+      const el = await fixture<IAButton>(
+        html`<ia-button href="/foo" ?disabled=${true} .role=${'menuitem'}
+          >Go</ia-button
+        >`,
+      );
+
+      expect(el.shadowRoot?.querySelector('a')?.getAttribute('role')).to.equal(
+        'menuitem',
+      );
+    });
+
     test('ariaDisabled alone sets the attribute but lets clicks through', async () => {
       const onClick = vi.fn();
       const el = await fixture<IAButton>(

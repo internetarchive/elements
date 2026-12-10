@@ -221,7 +221,7 @@ and loading.
 | Disabled | `disabled`: the `--ia-color-action-disabled-*` colors and `aria-disabled`, so it stays in the tab order (D-32). Its clicks stop inside the element, so neither a listener on it nor its form sees them |
 | Loading | `loading`: the indicator over the label, which stays in place hidden so the width holds; `aria-busy` and `aria-disabled`. `loadingText` sits beside the indicator |
 | With `href` | one `<a>`, styled as the button |
-| Role and ARIA | `role`, `ariaChecked`, `ariaDisabled`, `ariaHasPopup`, `ariaExpanded`, `ariaBusy`, `ariaCurrent` and `description` go on the element that takes focus: the `<button>`, or the `<a>` with `href`. On a link, keep to ones that suit a link, such as `ariaCurrent`. `disabled` and `loading` always win: a consumer's `"false"` can't clear their `aria-disabled` or `aria-busy` |
+| Role and ARIA | `role`, `ariaChecked`, `ariaDisabled`, `ariaHasPopup`, `ariaExpanded`, `ariaBusy`, `ariaCurrent` and `description` go on the element that takes focus: the `<button>`, or the `<a>` with `href`. On a link, keep to ones that suit a link, such as `ariaCurrent`. `disabled` and `loading` always win: a consumer's `"false"` can't clear their `aria-disabled` or `aria-busy`. A disabled or loading link drops its `href`, so nothing can open it, and keeps `role="link"` and `tabindex="0"` |
 | `mode="disabled"` | the disabled look on a button that still works, kept for existing callers |
 
 Where it still differs:
