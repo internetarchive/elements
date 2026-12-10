@@ -10,7 +10,7 @@ import {
 import { property, query, state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import { iconBoxStyles } from '@src/utils/icon-box';
-import { msg } from '@lit/localize';
+import { localized, msg } from '@lit/localize';
 
 import themeStyles from '@src/themes/theme-styles';
 import type { BraintreeManagerInterface } from './braintree/braintree-manager-interface';
@@ -50,6 +50,7 @@ import './form-elements/ia-donation-total-amount';
  * renders and emits events.
  */
 @customElement('ia-donation-form')
+@localized()
 export class IADonationForm extends LitElement {
   @property({ type: Object }) braintreeManager?: BraintreeManagerInterface;
 
