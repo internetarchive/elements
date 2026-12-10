@@ -4,7 +4,6 @@ import { keyed } from 'lit/directives/keyed.js';
 import { customElement } from '@src/utils/custom-element';
 
 import '@demo/story-template';
-import { tagFromHash } from '@demo/element-hash';
 import type { PropInputSettings } from '@demo/story-components/story-prop-settings';
 import type { StyleInputSettings } from '@demo/story-components/story-styles-settings';
 
@@ -282,8 +281,6 @@ const TOKEN_ERROR = 'loan token not found. please try again later.';
 /** How long a renew or return takes, so the loading state can be seen. */
 const SLOW_ACTION_MS = 1500;
 
-const ARCHIVE_ROOT_FONT_SIZE = '10px';
-
 const MAX_LOG_ENTRIES = 100;
 
 type LogKind = 'request' | 'analytics' | 'sentry' | 'navigation' | 'event';
@@ -297,6 +294,7 @@ interface LogEntry {
 /** The part of the Navigation API the story uses to stop page loads. */
 interface NavigateEventLike extends Event {
   destination: { url: string; sameDocument: boolean };
+  navigationType: string;
 }
 
 /**
@@ -309,8 +307,13 @@ interface NavigateEventLike extends Event {
  * - `window.archive_analytics` and `window.Sentry` are replaced with versions
  *   that write to the log, and put back afterward.
  * - The loader image is a data URI.
- * - Same-origin page loads (link clicks, reloads, the redirects after a
- *   borrow or return) are cancelled and logged. Links inside the bar and its
+ * - Same-origin page loads the element starts (the redirects after a
+ *   borrow or return) are cancelled and logged. The element only redirects
+ *   after a click in the bar or a lending request, so the guard is armed for
+ *   a while after either, and a click on a link outside the bar always goes
+ *   ahead, as does back and forward. The guard doesn't read the event's
+ *   userInitiated, which Safari reports backward (false for a link click,
+ *   true for a script's location change). Links inside the bar and its
  *   modals are cancelled on click. Redirects come from the element's own
  *   `location` changes, which only the Navigation API can cancel, so a
  *   browser without it will load the page when a borrow completes.
@@ -332,9 +335,6 @@ export class IABookActionsStory extends LitElement {
 
   @state() private failRequests = false;
 
-  @state() private archiveFontSize =
-    tagFromHash(window.location.hash) === 'ia-book-actions';
-
   @state() private entries: LogEntry[] = [];
 
   /**
@@ -352,8 +352,6 @@ export class IABookActionsStory extends LitElement {
 
   @state() private loanConfig: LoanRenewTimeConfig = LOAN_LENGTHS['2m'];
 
-  private rootFontSizeBefore?: string;
-
   private previousAnalytics?: Window['archive_analytics'];
 
   private previousSentry?: Window['Sentry'];
@@ -361,6 +359,16 @@ export class IABookActionsStory extends LitElement {
   private modalManager?: HTMLElement;
 
   private navigationGuard?: (event: Event) => void;
+
+  /** Until when the element may redirect: a borrow posts, then waits 6s. */
+  private guardArmedUntil = 0;
+
+  /** A link outside the bar the reader just clicked, which may load. */
+  private followedLink?: { href: string; at: number };
+
+  private armNavigationGuard(): void {
+    this.guardArmedUntil = performance.now() + 15_000;
+  }
 
   private readonly linkGuard = (event: MouseEvent): void => {
     const path = event.composedPath();
@@ -370,12 +378,20 @@ export class IABookActionsStory extends LitElement {
         (target instanceof HTMLElement &&
           target.localName === 'ia-book-actions'),
     );
-    if (!inBar) return;
-
     const link = path.find(
       (target): target is HTMLAnchorElement =>
         target instanceof HTMLAnchorElement && target.href !== '',
     );
+
+    if (!inBar) {
+      if (!link) return;
+      // Safari fires the navigate event for this click a task or more
+      // later, so it's matched by time rather than cleared right away.
+      this.followedLink = { href: link.href, at: performance.now() };
+      return;
+    }
+
+    this.armNavigationGuard();
     if (!link) return;
 
     event.preventDefault();
@@ -396,17 +412,6 @@ export class IABookActionsStory extends LitElement {
     this.removeModalManager();
     this.removeGlobalStubs();
     this.removeLoanCookies();
-    this.restoreRootFontSize();
-  }
-
-  updated(): void {
-    const root = document.documentElement.style;
-    if (this.archiveFontSize && this.rootFontSizeBefore === undefined) {
-      this.rootFontSizeBefore = root.fontSize;
-      root.fontSize = ARCHIVE_ROOT_FONT_SIZE;
-    } else if (!this.archiveFontSize) {
-      this.restoreRootFontSize();
-    }
   }
 
   private log(kind: LogKind, text: string): void {
@@ -429,6 +434,7 @@ export class IABookActionsStory extends LitElement {
       const action = body instanceof FormData ? String(body.get('action')) : '';
       const identifier = body instanceof FormData ? body.get('identifier') : '';
       const url = typeof request === 'string' ? request : request.url;
+      this.armNavigationGuard();
       this.log(
         'request',
         `POST ${url} action=${action} identifier=${identifier}`,
@@ -531,9 +537,23 @@ export class IABookActionsStory extends LitElement {
     if (!navigation) return;
 
     this.navigationGuard = (event: Event) => {
-      const { destination } = event as NavigateEventLike;
-      if (destination.sameDocument || !event.cancelable) return;
+      const { destination, navigationType } = event as NavigateEventLike;
+      if (
+        destination.sameDocument ||
+        !event.cancelable ||
+        navigationType === 'traverse'
+      ) {
+        return;
+      }
       if (new URL(destination.url).origin !== window.location.origin) return;
+      const followed = this.followedLink;
+      if (
+        followed?.href === destination.url &&
+        performance.now() - followed.at < 1000
+      ) {
+        return;
+      }
+      if (performance.now() > this.guardArmedUntil) return;
 
       event.preventDefault();
       this.log('navigation', `Page load to ${destination.url} cancelled`);
@@ -559,12 +579,6 @@ export class IABookActionsStory extends LitElement {
         document.cookie = `${encodeURIComponent(name)}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
       }
     });
-  }
-
-  private restoreRootFontSize(): void {
-    if (this.rootFontSizeBefore === undefined) return;
-    document.documentElement.style.fontSize = this.rootFontSizeBefore;
-    this.rootFontSizeBefore = undefined;
   }
 
   /** Rebuilds the lending status and loan timing from the controls. */
@@ -717,25 +731,6 @@ export class IABookActionsStory extends LitElement {
               </ul>`}
         </div>
 
-        <div slot="settings">
-          <table>
-            <tr>
-              <td><label>archive.org font size</label></td>
-              <td>
-                <input
-                  type="checkbox"
-                  .checked=${this.archiveFontSize}
-                  @change=${(event: Event) => {
-                    this.archiveFontSize = (
-                      event.target as HTMLInputElement
-                    ).checked;
-                  }}
-                />
-              </td>
-            </tr>
-          </table>
-        </div>
-
         <div slot="usage-notes">
           <p>
             Put a <code>modal-manager</code> on the page. The bar finds it by
@@ -748,10 +743,7 @@ export class IABookActionsStory extends LitElement {
             the automatic renewal and the auto-return in under two minutes. Fail
             lending requests makes borrow, return, renew and waitlist calls
             fail. create_token still succeeds, since it repeats for as long as a
-            loan is active. archive.org font size, under the settings, sets the
-            page's root font size to 10px, which the bar is built for. It
-            applies to the whole demo page, so it's on by default only when this
-            element is the one being viewed.
+            loan is active.
           </p>
           <p>
             Pass a <code>fetchHandler</code> to the bar to control how it

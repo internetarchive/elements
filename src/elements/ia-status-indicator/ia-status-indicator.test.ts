@@ -833,7 +833,7 @@ describe('IA Status Indicator states', () => {
         mode="error"
         retryable
         error-message="Something went wrong while loading this very long thing"
-        style="--ia-theme-icon-width: 3rem"
+        style="--ia-theme-icon-width: 48px"
       ></ia-status-indicator>`,
     );
     expect(el.getBoundingClientRect().width).to.equal(48);
