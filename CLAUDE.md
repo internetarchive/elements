@@ -150,8 +150,8 @@ by hand after this.
 ### Republishing the design-system artifact
 
 After a release that changes `tokens/`, `docs/` or a component, republish the
-[design-system artifact](https://claude.ai/artifact/QH1DfJLQ5oA9KQtbnkiL8j). It's
-the org default for Claude's decks and designs, so a stale copy spreads.
+org's design-system artifact (ask the web team for its link). It's the org
+default for Claude's decks and designs, so a stale copy spreads.
 
 `pnpm run design-system` builds its files into `temp/design-system-artifact/`,
 with the version and commit in their README and headers.

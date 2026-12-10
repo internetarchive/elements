@@ -1,6 +1,5 @@
 /**
- * Builds the files of the org's design-system artifact
- * (https://claude.ai/artifact/QH1DfJLQ5oA9KQtbnkiL8j) from this repository.
+ * Builds the files of the org's design-system artifact from this repository.
  * See README.md beside this file for how to publish them.
  *
  *   node scripts/design-system-artifact/build.mts [--out <dir>] [--source "<label>"]

@@ -1,8 +1,8 @@
 # The design-system artifact
 
-Builds the files of the org's
-[design-system artifact](https://claude.ai/artifact/QH1DfJLQ5oA9KQtbnkiL8j), the
-Internet Archive design system that Claude's decks and designs use by default.
+Builds the files of the org's design-system artifact (ask the web team for its
+link), the Internet Archive design system that Claude's decks and designs use
+by default.
 It holds the tokens, the guidelines in `docs/`, and React components over the
 elements in `src/`, each with a live preview.
 
