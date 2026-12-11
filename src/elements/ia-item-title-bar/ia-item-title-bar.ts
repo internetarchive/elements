@@ -4,7 +4,7 @@ import { property, state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 
 import themeStyles from '@src/themes/theme-styles';
-import { archiveLogo } from '../ia-book-actions/assets/data/archive-logo';
+import iaLogo from '@src/icons/ia-logo';
 
 /**
  * Where the host has put the bar, which decides what it may take from the
@@ -76,30 +76,6 @@ export class IAItemTitleBar extends LitElement {
   }
 
   /**
-   * Takes the shared logo's own labelling off it.
-   *
-   * `archiveLogo` ships with a `title` and a `desc` so it can stand on its
-   * own elsewhere. Inside this link it is decoration: the link already says
-   * where it goes, and an SVG `title` beats an ancestor's, so leaving it
-   * there shows "Internet Archive logo" on hover instead of the destination
-   * and gives a screen reader a second name for one link. The ids it carries
-   * are fixed, so dropping them also stops two bars on a page colliding.
-   */
-  private stripLogoLabelling(): void {
-    const svg = this.renderRoot.querySelector('svg');
-    if (!svg || svg.getAttribute('aria-hidden') === 'true') return;
-    svg.setAttribute('aria-hidden', 'true');
-    svg.setAttribute('focusable', 'false');
-    svg.removeAttribute('aria-labelledby');
-    svg.querySelector('title')?.remove();
-    svg.querySelector('desc')?.remove();
-  }
-
-  updated(): void {
-    this.stripLogoLabelling();
-  }
-
-  /**
    * The item's name as plain text, read back out of the slot.
    *
    * The name is content, so it arrives as slotted markup rather than as a
@@ -108,15 +84,37 @@ export class IAItemTitleBar extends LitElement {
    */
   @state() private itemTitle = '';
 
-  private onTitleSlotChange(e: Event): void {
-    const assigned = (e.target as HTMLSlotElement).assignedNodes({
-      flatten: true,
+  /**
+   * Watches the light DOM for the title changing.
+   *
+   * `slotchange` is not enough. It fires when the assigned nodes change, and
+   * a host that binds the title — `<ia-item-title-bar>${title}</…>`, the
+   * ordinary shape — has lit-html write the new text into the same text node
+   * it already made. The assignment never changes, so nothing fires, and the
+   * link would go on naming the item before this one while the bar visibly
+   * named the new one. That is also what WCAG calls label-in-name: the
+   * accessible name has to contain the visible text.
+   */
+  private titleObserver?: MutationObserver;
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    this.titleObserver ??= new MutationObserver(() => this.readItemTitle());
+    this.titleObserver.observe(this, {
+      childList: true,
+      subtree: true,
+      characterData: true,
     });
-    this.itemTitle = assigned
-      .map(node => node.textContent ?? '')
-      .join(' ')
-      .replace(/\s+/g, ' ')
-      .trim();
+    this.readItemTitle();
+  }
+
+  disconnectedCallback(): void {
+    this.titleObserver?.disconnect();
+    super.disconnectedCallback();
+  }
+
+  private readItemTitle(): void {
+    this.itemTitle = (this.textContent ?? '').replace(/\s+/g, ' ').trim();
   }
 
   /** Where the link goes, said in full, for the tooltip and the screen reader. */
@@ -129,9 +127,7 @@ export class IAItemTitleBar extends LitElement {
 
   /** The item's name, wherever this placement puts it. */
   private get titleTemplate() {
-    return html`<span class="title" part="title"
-      ><slot @slotchange=${this.onTitleSlotChange}></slot
-    ></span>`;
+    return html`<span class="title" part="title"><slot></slot></span>`;
   }
 
   private get linkTemplate() {
@@ -145,7 +141,7 @@ export class IAItemTitleBar extends LitElement {
         aria-label=${this.linkLabel}
         title=${this.linkLabel}
       >
-        ${archiveLogo} ${this.placement === 'above' ? this.titleTemplate : null}
+        ${iaLogo} ${this.placement === 'above' ? this.titleTemplate : null}
       </a>
     `;
   }
@@ -196,12 +192,16 @@ export class IAItemTitleBar extends LitElement {
         }
 
         /*
-         * Block, so the SVG stops being inline. Left inline it builds a line
-         * box, and the leftover descender space lands under the mark and
-         * pushes it against the top of the strip.
+         * The icon is 1em square and follows currentColor, so each placement
+         * sets the size it wants rather than inheriting whatever the text
+         * happens to be. Block, so it stops being inline: a line box around
+         * it parks the leftover descender space under the mark and sits it
+         * against the top of the strip.
          */
         .item-link svg {
           display: block;
+          width: 26px;
+          height: 26px;
         }
 
         .item-link:hover {

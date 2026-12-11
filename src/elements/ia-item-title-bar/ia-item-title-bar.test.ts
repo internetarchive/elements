@@ -93,13 +93,32 @@ describe('IA item title bar', () => {
     );
   });
 
-  test('follows the title when the host changes it', async () => {
+  test('follows the title when the host swaps the node', async () => {
     const el = await fixture<IAItemTitleBar>(
       html`<ia-item-title-bar identifier="goody">First</ia-item-title-bar>`,
     );
     await el.updateComplete;
 
     el.textContent = 'Second';
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    await el.updateComplete;
+
+    expect(linkOf(el)?.getAttribute('aria-label')).to.equal(
+      'Go to Second on the Internet Archive',
+    );
+  });
+
+  test('follows the title when the host rewrites the same text node', async () => {
+    const el = await fixture<IAItemTitleBar>(
+      html`<ia-item-title-bar identifier="goody">First</ia-item-title-bar>`,
+    );
+    await el.updateComplete;
+
+    // This is what a bound title does. lit-html keeps the text node it
+    // already made and writes to its data, so the slot assignment never
+    // changes and `slotchange` never fires -- the case a test that replaces
+    // the node cannot reach.
+    (el.firstChild as Text).data = 'Second';
     await new Promise(resolve => requestAnimationFrame(resolve));
     await el.updateComplete;
 
@@ -118,6 +137,27 @@ describe('IA item title bar', () => {
     expect(svg?.getAttribute('aria-hidden')).to.equal('true');
     expect(svg?.getAttribute('focusable')).to.equal('false');
     expect(svg?.hasAttribute('aria-labelledby')).to.be.false;
+  });
+
+  test('keeps the logo stripped when the placement rebuilds it', async () => {
+    const el = await fixture<IAItemTitleBar>(
+      html`<ia-item-title-bar identifier="goody">Goody</ia-item-title-bar>`,
+    );
+    await el.updateComplete;
+    const first = el.shadowRoot?.querySelector('svg');
+
+    el.placement = 'over';
+    await el.updateComplete;
+    const second = el.shadowRoot?.querySelector('svg');
+
+    // Switching placement renders a different tree, so Lit builds a fresh
+    // SVG carrying the shared asset's title and desc again. Stripping once
+    // and remembering that would pass every other test here and still show
+    // "Internet Archive logo" the moment a host changed placement.
+    expect(second).to.not.equal(first);
+    expect(second?.querySelector('title')).to.not.exist;
+    expect(second?.querySelector('desc')).to.not.exist;
+    expect(second?.getAttribute('aria-hidden')).to.equal('true');
   });
 
   test('shows no tooltip of its own on the logo', async () => {
@@ -190,9 +230,12 @@ describe('IA item title bar placed above the player', () => {
 
   test('keeps its strip when a flex host would rather squash it', async () => {
     const host = await fixture<HTMLDivElement>(
-      html`<div style="display: flex; flex-direction: column; height: 60px">
+      // The spacer asks for more than the box has, so the flex shrink step
+      // actually runs. With a zero-basis spacer there is free space to hand
+      // out instead, and the bar keeps its height either way.
+      html`<div style="display: flex; flex-direction: column; height: 40px">
         <ia-item-title-bar identifier="goody">Goody</ia-item-title-bar>
-        <div style="flex: 1 1 auto; min-height: 0"></div>
+        <div style="flex: 1 1 60px; min-height: 0"></div>
       </div>`,
     );
 

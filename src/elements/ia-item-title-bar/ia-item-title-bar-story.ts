@@ -267,7 +267,6 @@ const styleInputSettings: StyleInputSettings[] = [
     cssVariable: '--itemTitleBarTextShadow',
     defaultValue: TITLE_SHADOW,
     inputType: 'text',
-    presetsInline: true,
     presets: [
       { label: 'Shadow', value: TITLE_SHADOW, note: 'Readable on any page' },
       { label: 'Flat', value: 'none', note: 'What petabox uses' },
@@ -279,7 +278,6 @@ const styleInputSettings: StyleInputSettings[] = [
     cssVariable: '--itemTitleBarLogoFilter',
     defaultValue: LOGO_GHOST,
     inputType: 'text',
-    presetsInline: true,
     presets: [
       { label: 'Ghost', value: LOGO_GHOST, note: "petabox's weight" },
       { label: 'Solid', value: 'none', note: 'Full-strength mark' },
