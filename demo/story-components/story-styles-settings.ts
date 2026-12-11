@@ -216,30 +216,36 @@ export class StoryStylesSettings extends LitElement {
                 >${input.cssVariable}</code
               >`,
           )}
-          <div class="style-input-row">
-            <input
-              id=${inputId}
-              class="style-input"
-              type=${input.inputType ?? 'text'}
-              min=${ifDefined(isNumeric ? input.min : undefined)}
-              max=${ifDefined(isNumeric ? input.max : undefined)}
-              step=${ifDefined(isNumeric ? input.step : undefined)}
-              value=${input.defaultValue}
-              data-variable=${input.cssVariable}
-              data-unit=${ifDefined(input.unit)}
-              @input=${input.inputType === 'range'
-                ? this.updateRangeReadout
-                : undefined}
-            />
-            ${input.inputType === 'range'
-              ? html`<output class="style-readout" for=${inputId}
-                  >${this.readoutFor(input)}</output
-                >`
+          <div
+            class="style-input-cell ${input.presetsInline
+              ? 'presets-inline'
+              : ''}"
+          >
+            <div class="style-input-row">
+              <input
+                id=${inputId}
+                class="style-input"
+                type=${input.inputType ?? 'text'}
+                min=${ifDefined(isNumeric ? input.min : undefined)}
+                max=${ifDefined(isNumeric ? input.max : undefined)}
+                step=${ifDefined(isNumeric ? input.step : undefined)}
+                value=${input.defaultValue}
+                data-variable=${input.cssVariable}
+                data-unit=${ifDefined(input.unit)}
+                @input=${input.inputType === 'range'
+                  ? this.updateRangeReadout
+                  : undefined}
+              />
+              ${input.inputType === 'range'
+                ? html`<output class="style-readout" for=${inputId}
+                    >${this.readoutFor(input)}</output
+                  >`
+                : nothing}
+            </div>
+            ${input.presets
+              ? this.renderPresets(inputId, input.presets)
               : nothing}
           </div>
-          ${input.presets
-            ? this.renderPresets(inputId, input.presets)
-            : nothing}
         </td>
       </tr>
     `;
