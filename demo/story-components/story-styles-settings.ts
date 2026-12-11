@@ -207,14 +207,15 @@ export class StoryStylesSettings extends LitElement {
       input.inputType === 'number' || input.inputType === 'range';
     return html`
       <tr>
-        <td>
+        <td class="style-row-cell" colspan="2">
           <label for=${inputId}>${input.label}</label>
-        </td>
-        <td
-          class="style-input-cell ${input.presetsInline
-            ? 'presets-inline'
-            : ''}"
-        >
+          ${when(
+            this.styleInputData?.showCssVariables,
+            () =>
+              html`<code class="style-var" title=${input.cssVariable}
+                >${input.cssVariable}</code
+              >`,
+          )}
           <div class="style-input-row">
             <input
               id=${inputId}
@@ -235,13 +236,6 @@ export class StoryStylesSettings extends LitElement {
                   >${this.readoutFor(input)}</output
                 >`
               : nothing}
-            ${when(
-              this.styleInputData?.showCssVariables,
-              () =>
-                html`<code class="style-var" title=${input.cssVariable}
-                  >${input.cssVariable}</code
-                >`,
-            )}
           </div>
           ${input.presets
             ? this.renderPresets(inputId, input.presets)
@@ -286,11 +280,12 @@ export class StoryStylesSettings extends LitElement {
             <button
               type="button"
               class="style-preset"
-              title=${ifDefined(preset.note)}
+              title=${preset.note
+                ? `${preset.note} — ${preset.value}`
+                : String(preset.value)}
               @click=${() => this.applyPreset(inputId, preset)}
             >
               ${preset.label}
-              <small>${preset.value}</small>
             </button>
           `,
         )}
@@ -349,6 +344,17 @@ export class StoryStylesSettings extends LitElement {
           padding: 1em;
         }
 
+        /* One control per row, stacked: label, the property it sets, the
+           input, then any presets. Side by side, the longest of the three
+           decides whether the others get clipped. */
+        .style-row-cell {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 0.2rem;
+          padding-bottom: 0.6em;
+        }
+
         .style-input-cell {
           display: flex;
           flex-direction: column;
@@ -383,17 +389,35 @@ export class StoryStylesSettings extends LitElement {
           margin-top: 0.35rem;
         }
 
+        /*
+         * A square chip carrying the name of the value, not the value itself.
+         * The values are CSS declarations and run to forty characters, so
+         * printing them turned each button into a paragraph and the row into
+         * a wall. The declaration is still one hover away, in the title.
+         */
         .style-preset {
-          display: flex;
-          flex-direction: column;
+          display: inline-flex;
           align-items: center;
-          gap: 0.1rem;
-          padding: 0.25rem 0.4rem;
+          padding: 0.15rem 0.6rem;
+          border: 1px solid #c8c8c8;
+          border-radius: 0;
+          background: #fff;
+          font: inherit;
+          font-size: 0.78rem;
+          line-height: 1.7;
+          color: #2c2c2c;
+          white-space: nowrap;
           cursor: pointer;
         }
 
-        .style-preset small {
-          opacity: 0.7;
+        .style-preset:hover {
+          border-color: #2c2c2c;
+          background: #f1f1f1;
+        }
+
+        .style-preset:focus-visible {
+          outline: 2px solid #4b64ff;
+          outline-offset: 1px;
         }
 
         .style-readout {
@@ -402,12 +426,14 @@ export class StoryStylesSettings extends LitElement {
         }
 
         /* The CSS custom property each control sets, shown to its right. */
+        /* Above its input rather than beside it, so a long property name
+           wraps instead of pushing the controls off the edge. */
         .style-var {
-          margin-left: 0.75em;
           font-family: monospace;
           font-size: 0.72rem;
           color: #767676;
-          white-space: nowrap;
+          overflow-wrap: anywhere;
+          max-width: 100%;
         }
 
         input[type='range'] {
