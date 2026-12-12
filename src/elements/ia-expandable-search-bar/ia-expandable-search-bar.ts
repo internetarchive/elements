@@ -30,6 +30,22 @@ const Events = {
 
 /**
  * A search bar with a quick search list that expands underneath it.
+ *
+ * @summary Search bar with an expanding quick search list.
+ *
+ * @fires inputchange - The text changed. `detail.value` is the new text.
+ * @fires enterKeyPressed - Enter was pressed. `detail.value` is the text.
+ * @fires searchCleared - The clear button was clicked.
+ * @fires quickSearchSelected - A quick search entry was picked. `detail.quickSearchEntry` is the entry.
+ *
+ * @cssprop --ia-theme-search-bar-background-color - Background color.
+ * @cssprop --ia-theme-search-bar-text-color - Text color. Defaults to white.
+ * @cssprop --ia-theme-search-bar-font-size - Font size. Defaults to 1em.
+ * @cssprop --ia-theme-search-bar-border - Border.
+ * @cssprop --ia-theme-search-bar-min-width - Minimum width. Defaults to 5em.
+ * @cssprop --ia-theme-search-bar-max-expansion-height - Maximum height of the expanded quick search list.
+ * @cssprop --ia-theme-search-bar-clear-disc-color - Color of the clear button disc.
+ * @cssprop --ia-theme-search-bar-clear-cross-color - Color of the clear button cross.
  */
 @customElement('ia-expandable-search-bar')
 @localized()

@@ -22,12 +22,24 @@ export type { UserListModel } from './models';
  * The form for creating or editing a user list: its name, description and
  * privacy. Saving goes through the given `userListsService`.
  *
+ * A failed save shows an error message in the form.
+ *
+ * @summary Form for creating or editing a user list.
+ *
  * @fires listModalClosed - Cancel was clicked
  * @fires userListSaving - A save has started
  * @fires userListSaved - The list was saved; `detail` is the saved `UserList`
  * @fires userListError - The save failed; `detail.error` holds the error
  *
- * A failed save shows an error message in the form.
+ * @csspart form - The form element.
+ * @csspart error - The error message shown after a failed save.
+ * @csspart cancel-button - The Cancel button.
+ * @csspart save-button - The Save button.
+ *
+ * @cssprop --ia-userlist-settings-width - Width of the form.
+ * @cssprop --primary-cta-fill - Focus outline color.
+ * @cssprop --secondary-cta-border - Border color of the form fields.
+ * @cssprop --color-danger - Error message color.
  */
 @customElement('ia-userlist-settings')
 @localized()

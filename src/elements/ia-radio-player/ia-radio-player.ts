@@ -76,6 +76,34 @@ const SECTION_SEEK_NUDGE = 0.1;
  * It owns no playback or search logic of its own. It wires the audio element,
  * transport controls, waveform, scrubber, search bar and transcript together,
  * and hands searching off to whatever `searchHandler` it is given.
+ *
+ * @summary Player for transcribed radio broadcasts.
+ *
+ * @fires canplay - Enough audio loaded to start playing.
+ * @fires currentTimeChanged - The playback position changed. `detail.currentTime` is in seconds.
+ * @fires highlightedSearchResultChanged - The highlighted search result changed. `detail.searchResultIndex` is its index.
+ * @fires jumpBackButtonPressed - The skip back button was pressed.
+ * @fires jumpForwardButtonPressed - The skip forward button was pressed.
+ * @fires nextSectionButtonPressed - The next section button was pressed.
+ * @fires prevSectionButtonPressed - The previous section button was pressed.
+ * @fires playbackPaused - Playback paused.
+ * @fires playbackStarted - Playback started.
+ * @fires playbackRateChanged - The playback speed changed. `detail.playbackRate` is the new rate.
+ * @fires playPauseButtonPressed - The play or pause button was pressed. `detail.isPlaying` is the resulting state.
+ * @fires volumeChanged - The volume changed. `detail.volume` is the new volume.
+ * @fires searchCleared - The search was cleared.
+ * @fires searchExecuted - A search finished.
+ * @fires searchFailed - A search failed.
+ * @fires searchTermChanged - The search text changed. `detail.searchTerm` is the new text.
+ * @fires timeChangedFromScrub - The user scrubbed. `detail.newTime` is the new time in seconds.
+ * @fires transcriptEntrySelected - A transcript entry was picked. `detail.newTime` is its start time in seconds.
+ *
+ * @cssprop --ia-theme-radio-player-title-color - Title color.
+ * @cssprop --ia-theme-radio-player-title-font - Title font.
+ * @cssprop --ia-theme-radio-player-date-color - Date color.
+ * @cssprop --ia-theme-radio-player-date-font - Date font.
+ * @cssprop --ia-theme-radio-player-logo-max-height - Maximum height of the logo.
+ * @cssprop --ia-theme-radio-player-waveform-height - Height of the waveform.
  */
 @customElement('ia-radio-player')
 @localized()
