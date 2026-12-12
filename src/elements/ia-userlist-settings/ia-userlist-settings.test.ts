@@ -6,7 +6,6 @@ import { userEvent } from 'vitest/browser';
 import type { IAButton } from '@src/elements/ia-button/ia-button';
 import type { IAModalManager } from '@src/elements/modal-manager/modal-manager';
 import { ModalConfig } from '@src/elements/modal-manager/modal-config';
-import type { SearchServiceInterface } from '@src/services/search-service/search-service-interface';
 import type { UserServiceInterface } from '@src/services/user-service/user-service';
 import type { UserList } from '@src/services/userlist-service/models';
 import { UserListService } from '@src/services/userlist-service/userlist-service';
@@ -514,8 +513,7 @@ describe('ia-userlist-settings', () => {
         fetchHandler: { fetchApiResponse } as unknown as ConstructorParameters<
           typeof UserListService
         >[0]['fetchHandler'],
-        // Saving never searches or looks up the user
-        searchService: {} as SearchServiceInterface,
+        // Saving never looks up the user
         userService: {} as UserServiceInterface,
       });
       return { service, fetchApiResponse };

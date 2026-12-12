@@ -33,8 +33,12 @@ type BackendServiceResponse<T> =
 /** Options accepted by the userlist service constructor */
 type UserListServiceConstructorOptions = {
   fetchHandler: FetchHandlerInterface;
-  searchService: SearchServiceInterface;
   userService: UserServiceInterface;
+  /**
+   * Search service used to look up list members' metadata. Defaults to
+   * elements' own `SearchService.default`, loaded only on first use.
+   */
+  searchService?: SearchServiceInterface;
   baseUrl?: string;
 };
 
@@ -46,21 +50,21 @@ export class UserListService implements UserListServiceInterface {
 
   private fetchHandler: FetchHandlerInterface;
 
-  private searchService: SearchServiceInterface;
-
   private userService: UserServiceInterface;
+
+  private searchService?: SearchServiceInterface;
 
   private baseUrl: string;
 
   constructor({
     fetchHandler,
-    searchService,
     userService,
+    searchService,
     baseUrl = UserListService.DEFAULT_BASE_URL,
   }: UserListServiceConstructorOptions) {
     this.fetchHandler = fetchHandler;
-    this.searchService = searchService;
     this.userService = userService;
+    this.searchService = searchService;
     this.baseUrl = baseUrl;
   }
 
@@ -161,7 +165,17 @@ export class UserListService implements UserListServiceInterface {
       .map(m => m.identifier)
       .join(' OR ')})`;
 
-    const searchResponse = await this.searchService.search(
+    let searchService: SearchServiceInterface;
+    try {
+      searchService = await this.getSearchService();
+    } catch (err) {
+      // The default search service failed to load, e.g. a chunk on a lost connection
+      return {
+        error: UserListService.getErrorResult(UserListErrorReason.NETWORK, err),
+      };
+    }
+
+    const searchResponse = await searchService.search(
       {
         query: identifiersQuery,
         rows: members.length,
@@ -244,6 +258,21 @@ export class UserListService implements UserListServiceInterface {
       JSON.stringify({ remove: memberIds }),
       { 'Content-Type': JSON_CONTENT_TYPE },
     );
+  }
+
+  /**
+   * The search service passed to the constructor, or else elements' default one.
+   * The default is imported dynamically, so it loads only on first use and stays
+   * out of the initial bundle.
+   */
+  private async getSearchService(): Promise<SearchServiceInterface> {
+    if (!this.searchService) {
+      const { SearchService } = await import(
+        '../search-service/search-service'
+      );
+      this.searchService = SearchService.default;
+    }
+    return this.searchService;
   }
 
   /** Construct a UserListError with the given reason and underlying error cause */
