@@ -1,4 +1,4 @@
-import type { PromisedSingleton } from '@internetarchive/promised-singleton';
+import type { PromisedSingletonInterface } from '@src/services/promised-singleton/promised-singleton';
 import type { Unsubscribe } from 'nanoevents';
 
 import type { ApplePayHandlerInterface } from './payment-providers/apple-pay/apple-pay-interface';
@@ -18,9 +18,9 @@ export interface PaymentProvidersInterface {
     event: E,
     callback: PaymentProvidersEvents[E],
   ): Unsubscribe;
-  creditCardHandler: PromisedSingleton<CreditCardHandlerInterface>;
-  applePayHandler: PromisedSingleton<ApplePayHandlerInterface>;
-  venmoHandler: PromisedSingleton<VenmoHandlerInterface | undefined>;
-  paypalHandler: PromisedSingleton<PayPalHandlerInterface>;
-  googlePayHandler: PromisedSingleton<GooglePayHandlerInterface>;
+  creditCardHandler: PromisedSingletonInterface<CreditCardHandlerInterface>;
+  applePayHandler: PromisedSingletonInterface<ApplePayHandlerInterface>;
+  venmoHandler: PromisedSingletonInterface<VenmoHandlerInterface | undefined>;
+  paypalHandler: PromisedSingletonInterface<PayPalHandlerInterface>;
+  googlePayHandler: PromisedSingletonInterface<GooglePayHandlerInterface>;
 }

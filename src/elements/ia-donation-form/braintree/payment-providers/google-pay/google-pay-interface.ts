@@ -1,9 +1,9 @@
 import type * as braintree from 'braintree-web';
-import type { PromisedSingleton } from '@internetarchive/promised-singleton';
+import type { PromisedSingletonInterface } from '@src/services/promised-singleton/promised-singleton';
 
 export interface GooglePayHandlerInterface {
   paymentsClient: google.payments.api.PaymentsClient;
-  instance: PromisedSingleton<braintree.GooglePayment>;
+  instance: PromisedSingletonInterface<braintree.GooglePayment>;
 
   isBrowserSupported(): Promise<boolean>;
 }

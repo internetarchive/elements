@@ -6,7 +6,7 @@ import { customElement } from '@src/utils/custom-element';
 import { localized, msg, str } from '@lit/localize';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 
-import type { Review } from '@internetarchive/metadata-service';
+import type { Review } from '@src/services/item-metadata/models/review';
 
 import type { ReviewServiceInterface } from './models';
 import { createLegacyReviewService } from './legacy-review-service';

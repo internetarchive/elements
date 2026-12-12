@@ -1,22 +1,27 @@
 import type * as braintree from 'braintree-web';
 import type * as paypal from 'paypal-checkout-components';
-import type { LazyLoaderServiceInterface } from '@internetarchive/lazy-loader-service';
-import { PromisedSingleton } from '@internetarchive/promised-singleton';
+import type { LazyLoaderServiceInterface } from '@src/services/lazy-loader-service/lazy-loader-service-interface';
+import {
+  PromisedSingleton,
+  type PromisedSingletonInterface,
+} from '@src/services/promised-singleton/promised-singleton';
 
 import { HostingEnvironment } from './hosting-environment';
 
 export interface PaymentClientsInterface {
-  braintreeClient: PromisedSingleton<typeof braintree.client>;
-  dataCollector: PromisedSingleton<typeof braintree.dataCollector>;
-  hostedFields: PromisedSingleton<typeof braintree.hostedFields>;
-  venmo: PromisedSingleton<typeof braintree.venmo>;
-  payPal: PromisedSingleton<typeof braintree.paypalCheckout>;
-  applePay: PromisedSingleton<typeof braintree.applePay>;
-  googlePayBraintreeClient: PromisedSingleton<typeof braintree.googlePayment>;
+  braintreeClient: PromisedSingletonInterface<typeof braintree.client>;
+  dataCollector: PromisedSingletonInterface<typeof braintree.dataCollector>;
+  hostedFields: PromisedSingletonInterface<typeof braintree.hostedFields>;
+  venmo: PromisedSingletonInterface<typeof braintree.venmo>;
+  payPal: PromisedSingletonInterface<typeof braintree.paypalCheckout>;
+  applePay: PromisedSingletonInterface<typeof braintree.applePay>;
+  googlePayBraintreeClient: PromisedSingletonInterface<
+    typeof braintree.googlePayment
+  >;
 
-  googlePaymentsClient: PromisedSingleton<google.payments.api.PaymentsClient>;
-  recaptchaLibrary: PromisedSingleton<ReCaptchaV2.ReCaptcha>;
-  paypalLibrary: PromisedSingleton<typeof paypal>;
+  googlePaymentsClient: PromisedSingletonInterface<google.payments.api.PaymentsClient>;
+  recaptchaLibrary: PromisedSingletonInterface<ReCaptchaV2.ReCaptcha>;
+  paypalLibrary: PromisedSingletonInterface<typeof paypal>;
 }
 
 /**
