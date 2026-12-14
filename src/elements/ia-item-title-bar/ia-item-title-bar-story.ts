@@ -251,7 +251,7 @@ const styleInputSettings: StyleInputSettings[] = [
   {
     section: 'Above',
     label: 'Strip height',
-    cssVariable: '--itemTitleBarHeight',
+    cssVariable: '--ia-item-title-bar-height',
     // Pixels, matching what the element draws. A slider in rem would read
     // 3.4 here and mean something different on every page it is quoted onto.
     defaultValue: 34,
@@ -264,7 +264,7 @@ const styleInputSettings: StyleInputSettings[] = [
   {
     section: 'Over',
     label: 'Title shadow',
-    cssVariable: '--itemTitleBarTextShadow',
+    cssVariable: '--ia-item-title-bar-text-shadow',
     defaultValue: TITLE_SHADOW,
     inputType: 'text',
     presets: [
@@ -275,7 +275,7 @@ const styleInputSettings: StyleInputSettings[] = [
   {
     section: 'Over',
     label: 'Logo filter',
-    cssVariable: '--itemTitleBarLogoFilter',
+    cssVariable: '--ia-item-title-bar-logo-filter',
     defaultValue: LOGO_GHOST,
     inputType: 'text',
     presets: [
@@ -434,7 +434,8 @@ export class IAItemTitleBarStory extends LitElement {
           <ul>
             <li>
               <code>placement="above"</code> — host reserved a strip. The whole
-              bar is one link, filling <code>--itemTitleBarHeight</code> (34px).
+              bar is one link, filling
+              <code>--ia-item-title-bar-height</code> (34px).
             </li>
             <li>
               <code>placement="over"</code> — host reserved nothing. The bar
@@ -456,9 +457,9 @@ export class IAItemTitleBarStory extends LitElement {
             </li>
             <li>
               White text carries a shadow, since the player beneath can be any
-              colour. Set <code>--itemTitleBarTextShadow</code> and
-              <code>--itemTitleBarLogoFilter</code> to <code>none</code> on a
-              player that always letterboxes on black.
+              colour. Set <code>--ia-item-title-bar-text-shadow</code> and
+              <code>--ia-item-title-bar-logo-filter</code> to
+              <code>none</code> on a player that always letterboxes on black.
             </li>
             <li>
               The title is slotted, not a property, so it reads correctly before

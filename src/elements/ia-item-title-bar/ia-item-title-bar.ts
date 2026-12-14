@@ -45,13 +45,16 @@ export type ItemTitleBarPlacement = 'above' | 'over';
  * @slot - The item's title.
  * @csspart item-link - The anchor pointing back at the item.
  * @csspart title - The item's title.
- * @cssprop --itemTitleBarHeight - Height of the strip when placed `above`.
- * @cssprop --primaryTextColor - Colour of the title and logo.
- * @cssprop --itemTitleBarTextShadow - Shadow under the title when placed
- * `over`. Set to `none` on a player that always letterboxes on black.
- * @cssprop --itemTitleBarLogoFilter - Filter on the logo when placed `over`.
- * Ghosts the mark to petabox's weight and carries the title's shadow. Set
- * to `none` for a solid mark with no shadow.
+ * @cssprop --ia-item-title-bar-height - Height of the strip when placed
+ * `above`.
+ * @cssprop --primaryTextColor - Colour of the title and logo. Spelled the way
+ * offshoot's theaters already set it, rather than this component's own
+ * prefix, because they are the consumer this bar was lifted out of.
+ * @cssprop --ia-item-title-bar-text-shadow - Shadow under the title when
+ * placed `over`. Set to `none` on a player that always letterboxes on black.
+ * @cssprop --ia-item-title-bar-logo-filter - Filter on the logo when placed
+ * `over`. Ghosts the mark to petabox's weight and carries the title's shadow.
+ * Set to `none` for a solid mark with no shadow.
  */
 @customElement('ia-item-title-bar')
 @localized()
@@ -164,6 +167,16 @@ export class IAItemTitleBar extends LitElement {
       themeStyles,
       css`
         :host {
+          --item-title-bar-height--: var(--ia-item-title-bar-height, 34px);
+          --item-title-bar-text-shadow--: var(
+            --ia-item-title-bar-text-shadow,
+            0 1px 3px rgba(0, 0, 0, 0.8)
+          );
+          --item-title-bar-logo-filter--: var(
+            --ia-item-title-bar-logo-filter,
+            opacity(0.45) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8))
+          );
+
           display: flex;
           box-sizing: border-box;
           color: var(--primaryTextColor, #fff);
@@ -219,7 +232,7 @@ export class IAItemTitleBar extends LitElement {
          */
         :host([placement='above']) {
           padding: 0 10px;
-          height: var(--itemTitleBarHeight, 34px);
+          height: var(--item-title-bar-height--);
           font-size: 14px;
         }
 
@@ -280,10 +293,7 @@ export class IAItemTitleBar extends LitElement {
          * the flat chrome back.
          */
         :host([placement='over']) .title {
-          text-shadow: var(
-            --itemTitleBarTextShadow,
-            0 1px 3px rgba(0, 0, 0, 0.8)
-          );
+          text-shadow: var(--item-title-bar-text-shadow--);
         }
 
         /*
@@ -294,10 +304,7 @@ export class IAItemTitleBar extends LitElement {
          * rides along so the mark survives a pale page under it.
          */
         :host([placement='over']) svg {
-          filter: var(
-            --itemTitleBarLogoFilter,
-            opacity(0.45) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8))
-          );
+          filter: var(--item-title-bar-logo-filter--);
         }
 
         @media (prefers-reduced-motion: no-preference) {

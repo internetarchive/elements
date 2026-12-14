@@ -210,7 +210,7 @@ describe('IA item title bar placed above the player', () => {
     const el = await fixture<IAItemTitleBar>(
       html`<ia-item-title-bar
         identifier="goody"
-        style="--itemTitleBarHeight: 50px"
+        style="--ia-item-title-bar-height: 50px"
         >Goody</ia-item-title-bar
       >`,
     );
@@ -350,6 +350,33 @@ describe('IA item title bar placed over the player', () => {
     // Either spelling counts as "nothing painted"; which one a browser
     // reports is not this element's business.
     expect(['rgba(0, 0, 0, 0)', 'transparent']).to.include(bg);
+  });
+
+  test('lets a host that letterboxes on black drop the title shadow', async () => {
+    const el = await fixture<IAItemTitleBar>(
+      html`<ia-item-title-bar
+        placement="over"
+        identifier="goody"
+        style="--ia-item-title-bar-text-shadow: none"
+        >Goody</ia-item-title-bar
+      >`,
+    );
+
+    expect(getComputedStyle(titleOf(el)!).textShadow).to.equal('none');
+  });
+
+  test('lets a host ask for a solid, unghosted logo', async () => {
+    const el = await fixture<IAItemTitleBar>(
+      html`<ia-item-title-bar
+        placement="over"
+        identifier="goody"
+        style="--ia-item-title-bar-logo-filter: none"
+        >Goody</ia-item-title-bar
+      >`,
+    );
+
+    const logo = el.shadowRoot?.querySelector<SVGElement>('a.item-link svg');
+    expect(getComputedStyle(logo!).filter).to.equal('none');
   });
 
   test('puts the title and the link at opposite ends', async () => {
