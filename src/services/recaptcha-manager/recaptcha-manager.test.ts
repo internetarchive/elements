@@ -119,8 +119,7 @@ describe('ReCaptcha Management', () => {
         window.grecaptcha = new MockGrecaptcha({
           mode: 'success',
         }) as unknown as typeof window.grecaptcha;
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (window as any).grecaptchaLoadedCallback();
+        window.grecaptchaLoadedCallback?.();
       });
 
       const recaptchaManager = new RecaptchaManager({

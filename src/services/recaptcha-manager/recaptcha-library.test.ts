@@ -7,20 +7,18 @@ import {
   RecaptchaLoadError,
 } from './recaptcha-library';
 
-type CallbackWindow = { grecaptchaLoadedCallback?: () => void };
-
 describe('loadRecaptchaLibrary', () => {
   afterEach(() => {
     vi.useRealTimers();
     delete (window as unknown as { grecaptcha?: unknown }).grecaptcha;
-    delete (window as unknown as CallbackWindow).grecaptchaLoadedCallback;
+    delete window.grecaptchaLoadedCallback;
   });
 
   it('loads from www.recaptcha.net and resolves once the script calls back', async () => {
     const grecaptcha = new MockGrecaptcha({ mode: 'success' });
     const lazyLoader = new MockLazyLoaderService(() => {
       window.grecaptcha = grecaptcha as unknown as typeof window.grecaptcha;
-      (window as unknown as CallbackWindow).grecaptchaLoadedCallback?.();
+      window.grecaptchaLoadedCallback?.();
     });
 
     const library = await loadRecaptchaLibrary({ lazyLoader, timeout: 100 });
@@ -62,7 +60,7 @@ describe('loadRecaptchaLibrary', () => {
       window.grecaptcha = new MockGrecaptcha({
         mode: 'success',
       }) as unknown as typeof window.grecaptcha;
-      (window as unknown as CallbackWindow).grecaptchaLoadedCallback?.();
+      window.grecaptchaLoadedCallback?.();
     });
     const loadScript = vi.spyOn(lazyLoader, 'loadScript');
 
@@ -84,7 +82,7 @@ describe('loadRecaptchaLibrary', () => {
       window.grecaptcha = new MockGrecaptcha({
         mode: 'success',
       }) as unknown as typeof window.grecaptcha;
-      (window as unknown as CallbackWindow).grecaptchaLoadedCallback?.();
+      window.grecaptchaLoadedCallback?.();
     });
 
     await expect(loadRecaptchaLibrary({ lazyLoader })).resolves.toBeTruthy();

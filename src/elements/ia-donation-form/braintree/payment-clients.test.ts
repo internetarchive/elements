@@ -130,9 +130,7 @@ describe('PaymentClients', () => {
     // The real script defines grecaptcha and calls this once it's ready
     setTimeout(() => {
       setGlobal('grecaptcha', mockGrecaptcha);
-      (
-        window as unknown as { grecaptchaLoadedCallback: () => void }
-      ).grecaptchaLoadedCallback();
+      window.grecaptchaLoadedCallback?.();
     }, 10);
 
     const recaptchaLibrary = await paymentClients.recaptchaLibrary.get();

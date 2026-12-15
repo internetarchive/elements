@@ -58,8 +58,7 @@ export function loadRecaptchaLibrary(options: {
     // The library isn't usable the moment its script has loaded, so, as Google
     // recommends, a callback is hung on `window` before the load starts. It
     // stays defined after a timeout so a script that arrives late finds it.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (window as any).grecaptchaLoadedCallback = (): void => {
+    window.grecaptchaLoadedCallback = (): void => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
@@ -82,4 +81,11 @@ export function loadRecaptchaLibrary(options: {
   };
   promise.then(clear, clear);
   return promise;
+}
+
+declare global {
+  interface Window {
+    /** Called by the recaptcha script once it's ready, see `loadRecaptchaLibrary`. */
+    grecaptchaLoadedCallback?: () => void;
+  }
 }
