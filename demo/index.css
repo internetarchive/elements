@@ -37,7 +37,7 @@ app-root {
 #ia-sidebar {
   /* Set by app-root from the dragged or remembered width. Capped so a wide
      sidebar can't squeeze the content out on a narrow window. */
-  width: min(var(--ia-sidebar-width, 200px), 60vw);
+  width: min(var(--ia-sidebar-width, 200px), 35vw);
   flex-shrink: 0;
   position: sticky;
   top: 0;

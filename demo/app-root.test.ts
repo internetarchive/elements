@@ -1146,7 +1146,7 @@ describe('AppRoot', () => {
       );
     };
 
-    // The sidebar is held to 60% of the window, so pin a window wide enough
+    // The sidebar is held to 35% of the window, so pin a window wide enough
     // that the whole 140 to 480 range is allowed.
     beforeEach(() => {
       window.localStorage.removeItem(WIDTH_KEY);
@@ -1205,11 +1205,11 @@ describe('AppRoot', () => {
 
     test('reports the width this window allows', async () => {
       window.localStorage.setItem(WIDTH_KEY, '480');
-      vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(500);
+      vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(600);
       const el = await appRoot();
-      expect(resizer(el).getAttribute('aria-valuemax')).to.equal('300');
-      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('300');
-      expect(el.style.getPropertyValue('--ia-sidebar-width')).to.equal('300px');
+      expect(resizer(el).getAttribute('aria-valuemax')).to.equal('210');
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('210');
+      expect(el.style.getPropertyValue('--ia-sidebar-width')).to.equal('210px');
     });
 
     test('closing the nav mid-drag ends the drag and keeps focus', async () => {

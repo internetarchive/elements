@@ -91,11 +91,11 @@ export const SIDEBAR_MAX_WIDTH = 480;
 const SIDEBAR_KEY_STEP = 16;
 const SIDEBAR_KEY_STEP_LARGE = 64;
 
-/** The most the sidebar is allowed here: the limit, or 60% of a narrow window. */
+/** The most the sidebar is allowed here: the limit, or 35% of a narrow window. */
 function sidebarMaxWidth(): number {
   return Math.max(
     SIDEBAR_MIN_WIDTH,
-    Math.min(SIDEBAR_MAX_WIDTH, Math.floor(window.innerWidth * 0.6)),
+    Math.min(SIDEBAR_MAX_WIDTH, Math.floor(window.innerWidth * 0.35)),
   );
 }
 
