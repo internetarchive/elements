@@ -83,6 +83,53 @@ function entryFromHash(hash: string): StoryEntry | undefined {
  */
 export const NARROW_VIEWPORT = '(max-width: 640px)';
 
+/** Where the sidebar's width is remembered, as a bare number of pixels. */
+const SIDEBAR_WIDTH_KEY = 'ia-elements-demo-sidebar-width';
+export const SIDEBAR_DEFAULT_WIDTH = 200;
+export const SIDEBAR_MIN_WIDTH = 140;
+export const SIDEBAR_MAX_WIDTH = 480;
+const SIDEBAR_KEY_STEP = 16;
+const SIDEBAR_KEY_STEP_LARGE = 64;
+
+/** The most the sidebar is allowed here: the limit, or 35% of a narrow window. */
+function sidebarMaxWidth(): number {
+  return Math.max(
+    SIDEBAR_MIN_WIDTH,
+    Math.min(SIDEBAR_MAX_WIDTH, Math.floor(window.innerWidth * 0.35)),
+  );
+}
+
+function clampSidebarWidth(width: number): number {
+  return Math.min(sidebarMaxWidth(), Math.max(SIDEBAR_MIN_WIDTH, width));
+}
+
+/** The remembered width, or the default when there's none or it isn't a number. */
+function readSidebarWidth(): number {
+  try {
+    const stored = window.localStorage.getItem(SIDEBAR_WIDTH_KEY);
+    const width = stored === null ? NaN : Number(stored);
+    return Number.isFinite(width)
+      ? clampSidebarWidth(Math.round(width))
+      : SIDEBAR_DEFAULT_WIDTH;
+  } catch {
+    // Storage can be blocked, and the demo works without it.
+    return SIDEBAR_DEFAULT_WIDTH;
+  }
+}
+
+/** Remembers the width, or forgets it when it's the default. */
+function writeSidebarWidth(width: number) {
+  try {
+    if (width === SIDEBAR_DEFAULT_WIDTH) {
+      window.localStorage.removeItem(SIDEBAR_WIDTH_KEY);
+    } else {
+      window.localStorage.setItem(SIDEBAR_WIDTH_KEY, String(width));
+    }
+  } catch {
+    // Not remembering is fine.
+  }
+}
+
 function isNarrowViewport(): boolean {
   return window.matchMedia(NARROW_VIEWPORT).matches;
 }
@@ -108,6 +155,12 @@ export class AppRoot extends LitElement {
   /** Whether the sidebar is showing. The viewport picks the opening state. */
   @state() private _navOpen = !isNarrowViewport();
 
+  /** The sidebar's width in pixels, set by dragging or the keyboard. */
+  @state() private _sidebarWidth = readSidebarWidth();
+
+  /** Whether the sidebar's edge is being dragged. */
+  @state() private _resizing = false;
+
   /** Whether the phone layout's element picker is open. */
   @state() private _pickerOpen = false;
 
@@ -117,6 +170,8 @@ export class AppRoot extends LitElement {
   @query('#ia-nav-toggle') private _navToggle?: HTMLButtonElement;
 
   @query('#ia-sidebar') private _sidebar?: HTMLElement;
+
+  @query('#ia-sidebar-resizer') private _resizer?: HTMLElement;
 
   @query('#ia-picker') private _picker?: HTMLDialogElement;
 
@@ -143,6 +198,8 @@ export class AppRoot extends LitElement {
     // The hash can move while this element is detached.
     this._focused = entryFromHash(window.location.hash);
     window.addEventListener('hashchange', this._onHashChange, { signal });
+    // The window is what caps how wide the sidebar may be.
+    window.addEventListener('resize', () => this.requestUpdate(), { signal });
     // So can the viewport, and its width is what picks the nav's default.
     const narrowQuery = window.matchMedia(NARROW_VIEWPORT);
     narrowQuery.addEventListener('change', this._onNarrowChange, { signal });
@@ -205,6 +262,7 @@ export class AppRoot extends LitElement {
     this._narrow = narrow;
     // The picker only exists in the phone layout, and leaving it takes the
     // open dialog out of the page with it.
+    if (narrow) this._resizing = false;
     if (!narrow) {
       this._pickerOpen = false;
       this._pickerFilter = '';
@@ -221,7 +279,10 @@ export class AppRoot extends LitElement {
    */
   private _closeNav() {
     this._navOpen = false;
-    if (this._sidebar?.contains(document.activeElement)) {
+    // The handle goes with the sidebar, taking an unfinished drag with it.
+    this._resizing = false;
+    const active = document.activeElement;
+    if (this._sidebar?.contains(active) || active === this._resizer) {
       this._navToggle?.focus();
     }
   }
@@ -308,7 +369,86 @@ export class AppRoot extends LitElement {
     }
   };
 
+  /**
+   * Sets the width the sidebar's CSS reads. Set through the CSSOM on this
+   * element, since a `style` attribute written from a template is what a
+   * strict Content-Security-Policy blocks.
+   */
+  private _applySidebarWidth() {
+    this.style.setProperty('--ia-sidebar-width', `${this._shownWidth()}px`);
+  }
+
+  /** The width on screen: the chosen one, held to what this window allows. */
+  private _shownWidth(): number {
+    return Math.min(this._sidebarWidth, sidebarMaxWidth());
+  }
+
+  private _setSidebarWidth(width: number, remember: boolean) {
+    this._sidebarWidth = clampSidebarWidth(Math.round(width));
+    if (remember) writeSidebarWidth(this._sidebarWidth);
+  }
+
+  private _onResizeStart = (event: PointerEvent) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    const handle = event.currentTarget as HTMLElement;
+    try {
+      handle.setPointerCapture(event.pointerId);
+    } catch {
+      // Not an active pointer, so there's nothing to capture. The drag still
+      // follows events that reach the handle.
+    }
+    this._resizing = true;
+    // Focus doesn't follow a prevented pointerdown, so a drag still leaves the
+    // keyboard on the handle.
+    handle.focus();
+  };
+
+  private _onResizeMove = (event: PointerEvent) => {
+    if (!this._resizing || !this._sidebar) return;
+    this._setSidebarWidth(
+      event.clientX - this._sidebar.getBoundingClientRect().left,
+      false,
+    );
+  };
+
+  private _onResizeEnd = () => {
+    if (!this._resizing) return;
+    this._resizing = false;
+    writeSidebarWidth(this._shownWidth());
+  };
+
+  private _onResizeKey = (event: KeyboardEvent) => {
+    // Leave browser shortcuts like Alt+Left (back) alone.
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const step = event.shiftKey ? SIDEBAR_KEY_STEP_LARGE : SIDEBAR_KEY_STEP;
+    let width: number;
+    switch (event.key) {
+      case 'ArrowLeft':
+        width = this._shownWidth() - step;
+        break;
+      case 'ArrowRight':
+        width = this._shownWidth() + step;
+        break;
+      case 'Home':
+        width = SIDEBAR_MIN_WIDTH;
+        break;
+      case 'End':
+        width = SIDEBAR_MAX_WIDTH;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    this._setSidebarWidth(width, true);
+  };
+
+  private _resetSidebarWidth = () => {
+    this._setSidebarWidth(SIDEBAR_DEFAULT_WIDTH, true);
+  };
+
   willUpdate() {
+    this._applySidebarWidth();
     const needed = this._focused ? [this._focused] : ALL_ENTRIES;
     needed.forEach(entry => this._loadStory(entry));
   }
@@ -399,6 +539,7 @@ export class AppRoot extends LitElement {
     const contentClasses = {
       'ia-focused': !!this._focused,
       'ia-narrow': this._narrow,
+      'ia-resizing': this._resizing,
     };
     // In the phone layout the bar comes first in the DOM, though it's pinned
     // to the bottom of the screen, so the tab order runs from it into the page.
@@ -509,6 +650,35 @@ export class AppRoot extends LitElement {
         <h2>Services</h2>
         ${serviceEntries.map(link)}
       </nav>
+      ${this._navOpen ? this._renderResizer() : nothing}
+    `;
+  }
+
+  /**
+   * The draggable edge of the sidebar. A separator that takes focus, so the
+   * arrow keys can move it, and double-clicking puts it back to its default.
+   */
+  private _renderResizer(): TemplateResult {
+    return html`
+      <div
+        id="ia-sidebar-resizer"
+        class="${this._resizing ? 'ia-resizing' : ''}"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize sidebar"
+        aria-controls="ia-sidebar"
+        aria-valuemin="${SIDEBAR_MIN_WIDTH}"
+        aria-valuemax="${sidebarMaxWidth()}"
+        aria-valuenow="${this._shownWidth()}"
+        tabindex="0"
+        title="Drag to resize. Double-click to reset."
+        @pointerdown="${this._onResizeStart}"
+        @pointermove="${this._onResizeMove}"
+        @pointerup="${this._onResizeEnd}"
+        @pointercancel="${this._onResizeEnd}"
+        @keydown="${this._onResizeKey}"
+        @dblclick="${this._resetSidebarWidth}"
+      ></div>
     `;
   }
 

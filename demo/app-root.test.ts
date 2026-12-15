@@ -1119,4 +1119,238 @@ describe('AppRoot', () => {
       }
     });
   });
+
+  describe('sidebar resize', () => {
+    const WIDTH_KEY = 'ia-elements-demo-sidebar-width';
+
+    const resizer = (el: AppRoot) =>
+      el.querySelector('#ia-sidebar-resizer') as HTMLElement;
+
+    const pointer = (type: string, clientX: number) =>
+      new PointerEvent(type, {
+        clientX,
+        button: 0,
+        pointerId: 1,
+        bubbles: true,
+        cancelable: true,
+      });
+
+    const key = (el: AppRoot, name: string, shiftKey = false) => {
+      resizer(el).dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: name,
+          shiftKey,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    };
+
+    // The sidebar is held to 35% of the window, so pin a window wide enough
+    // that the whole 140 to 480 range is allowed.
+    beforeEach(() => {
+      window.localStorage.removeItem(WIDTH_KEY);
+      vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1400);
+    });
+    afterEach(() => window.localStorage.removeItem(WIDTH_KEY));
+
+    test('is a keyboard-reachable separator reporting its width', async () => {
+      const el = await appRoot();
+      const handle = resizer(el);
+
+      expect(handle.getAttribute('role')).to.equal('separator');
+      expect(handle.getAttribute('aria-orientation')).to.equal('vertical');
+      expect(handle.getAttribute('aria-controls')).to.equal('ia-sidebar');
+      expect(handle.tabIndex).to.equal(0);
+      expect(handle.getAttribute('aria-valuenow')).to.equal('200');
+      expect(handle.getAttribute('aria-valuemin')).to.equal('140');
+      expect(handle.getAttribute('aria-valuemax')).to.equal('480');
+    });
+
+    test('arrow keys step the width and stay within the limits', async () => {
+      const el = await appRoot();
+
+      key(el, 'ArrowRight');
+      await el.updateComplete;
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('216');
+
+      key(el, 'ArrowLeft', true);
+      await el.updateComplete;
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('152');
+
+      key(el, 'Home');
+      key(el, 'ArrowLeft');
+      await el.updateComplete;
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('140');
+
+      key(el, 'End');
+      key(el, 'ArrowRight');
+      await el.updateComplete;
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('480');
+    });
+
+    test('leaves browser shortcuts alone', async () => {
+      const el = await appRoot();
+      const event = new KeyboardEvent('keydown', {
+        key: 'ArrowLeft',
+        altKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      resizer(el).dispatchEvent(event);
+      await el.updateComplete;
+      expect(event.defaultPrevented).to.be.false;
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('200');
+    });
+
+    test('reports the width this window allows', async () => {
+      window.localStorage.setItem(WIDTH_KEY, '480');
+      vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(600);
+      const el = await appRoot();
+      expect(resizer(el).getAttribute('aria-valuemax')).to.equal('210');
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('210');
+      expect(el.style.getPropertyValue('--ia-sidebar-width')).to.equal('210px');
+    });
+
+    test('closing the nav mid-drag ends the drag and keeps focus', async () => {
+      const el = await appRoot();
+      const handle = resizer(el);
+      handle.dispatchEvent(pointer('pointerdown', 200));
+      await el.updateComplete;
+      expect(el.querySelector('#ia-content.ia-resizing')).to.exist;
+
+      navToggle(el).click();
+      await el.updateComplete;
+      expect(el.querySelector('#ia-content.ia-resizing')).to.not.exist;
+
+      navToggle(el).click();
+      await el.updateComplete;
+      resizer(el).focus();
+      navToggle(el).click();
+      await el.updateComplete;
+      expect(document.activeElement).to.equal(navToggle(el));
+    });
+
+    test('ignores other keys', async () => {
+      const el = await appRoot();
+      key(el, 'a');
+      await el.updateComplete;
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('200');
+    });
+
+    test('applies the width to the sidebar through a CSS property', async () => {
+      const removeCss = applyDemoCss();
+      try {
+        const el = await appRoot();
+        key(el, 'End');
+        await el.updateComplete;
+
+        expect(el.style.getPropertyValue('--ia-sidebar-width')).to.equal(
+          '480px',
+        );
+        expect(sidebar(el).hasAttribute('style')).to.be.false;
+        expect(sidebar(el).getBoundingClientRect().width).to.be.within(1, 480);
+      } finally {
+        removeCss();
+      }
+    });
+
+    test('dragging the edge sets the width and remembers it on release', async () => {
+      const el = await appRoot();
+      const handle = resizer(el);
+      const left = sidebar(el).getBoundingClientRect().left;
+
+      handle.dispatchEvent(pointer('pointerdown', left + 200));
+      handle.dispatchEvent(pointer('pointermove', left + 320));
+      await el.updateComplete;
+      expect(handle.getAttribute('aria-valuenow')).to.equal('320');
+      expect(window.localStorage.getItem(WIDTH_KEY)).to.equal(null);
+
+      handle.dispatchEvent(pointer('pointerup', left + 320));
+      await el.updateComplete;
+      expect(window.localStorage.getItem(WIDTH_KEY)).to.equal('320');
+    });
+
+    test('a drag past either limit stops at it', async () => {
+      const el = await appRoot();
+      const handle = resizer(el);
+      const left = sidebar(el).getBoundingClientRect().left;
+
+      handle.dispatchEvent(pointer('pointerdown', left + 200));
+      handle.dispatchEvent(pointer('pointermove', left + 5000));
+      await el.updateComplete;
+      expect(handle.getAttribute('aria-valuenow')).to.equal('480');
+
+      handle.dispatchEvent(pointer('pointermove', left - 50));
+      await el.updateComplete;
+      expect(handle.getAttribute('aria-valuenow')).to.equal('140');
+    });
+
+    test('moving the pointer without pressing does nothing', async () => {
+      const el = await appRoot();
+      resizer(el).dispatchEvent(pointer('pointermove', 400));
+      await el.updateComplete;
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('200');
+    });
+
+    test('double-click resets to the default and forgets the width', async () => {
+      const el = await appRoot();
+      key(el, 'End');
+      await el.updateComplete;
+      expect(window.localStorage.getItem(WIDTH_KEY)).to.equal('480');
+
+      resizer(el).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      await el.updateComplete;
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('200');
+      expect(window.localStorage.getItem(WIDTH_KEY)).to.equal(null);
+    });
+
+    test('remembers the width as a bare number across a reload', async () => {
+      const first = await appRoot();
+      key(first, 'End');
+      await first.updateComplete;
+      expect(window.localStorage.getItem(WIDTH_KEY)).to.equal('480');
+      fixtureCleanup();
+
+      const second = await appRoot();
+      expect(resizer(second).getAttribute('aria-valuenow')).to.equal('480');
+    });
+
+    test('falls back to the default for a stored value that is not a number', async () => {
+      window.localStorage.setItem(WIDTH_KEY, '{"width":300}');
+      const el = await appRoot();
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('200');
+    });
+
+    test('clamps a stored width that is out of range', async () => {
+      window.localStorage.setItem(WIDTH_KEY, '9000');
+      const el = await appRoot();
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('480');
+    });
+
+    test('still works when storage is blocked', async () => {
+      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+        throw new DOMException('blocked', 'SecurityError');
+      });
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('blocked', 'SecurityError');
+      });
+      const el = await appRoot();
+      key(el, 'ArrowRight');
+      await el.updateComplete;
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('216');
+    });
+
+    test('has no handle while the sidebar is hidden or in the phone layout', async () => {
+      const el = await appRoot();
+      navToggle(el).click();
+      await el.updateComplete;
+      expect(resizer(el)).to.not.exist;
+      fixtureCleanup();
+
+      stubNarrowViewport(true);
+      const narrow = await appRoot();
+      expect(resizer(narrow)).to.not.exist;
+    });
+  });
 });
