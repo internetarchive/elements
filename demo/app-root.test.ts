@@ -1146,7 +1146,12 @@ describe('AppRoot', () => {
       );
     };
 
-    beforeEach(() => window.localStorage.removeItem(WIDTH_KEY));
+    // The sidebar is held to 60% of the window, so pin a window wide enough
+    // that the whole 140 to 480 range is allowed.
+    beforeEach(() => {
+      window.localStorage.removeItem(WIDTH_KEY);
+      vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1400);
+    });
     afterEach(() => window.localStorage.removeItem(WIDTH_KEY));
 
     test('is a keyboard-reachable separator reporting its width', async () => {
@@ -1182,6 +1187,48 @@ describe('AppRoot', () => {
       key(el, 'ArrowRight');
       await el.updateComplete;
       expect(resizer(el).getAttribute('aria-valuenow')).to.equal('480');
+    });
+
+    test('leaves browser shortcuts alone', async () => {
+      const el = await appRoot();
+      const event = new KeyboardEvent('keydown', {
+        key: 'ArrowLeft',
+        altKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      resizer(el).dispatchEvent(event);
+      await el.updateComplete;
+      expect(event.defaultPrevented).to.be.false;
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('200');
+    });
+
+    test('reports the width this window allows', async () => {
+      window.localStorage.setItem(WIDTH_KEY, '480');
+      vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(500);
+      const el = await appRoot();
+      expect(resizer(el).getAttribute('aria-valuemax')).to.equal('300');
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('300');
+      expect(el.style.getPropertyValue('--ia-sidebar-width')).to.equal('300px');
+    });
+
+    test('closing the nav mid-drag ends the drag and keeps focus', async () => {
+      const el = await appRoot();
+      const handle = resizer(el);
+      handle.dispatchEvent(pointer('pointerdown', 200));
+      await el.updateComplete;
+      expect(el.querySelector('#ia-content.ia-resizing')).to.exist;
+
+      navToggle(el).click();
+      await el.updateComplete;
+      expect(el.querySelector('#ia-content.ia-resizing')).to.not.exist;
+
+      navToggle(el).click();
+      await el.updateComplete;
+      resizer(el).focus();
+      navToggle(el).click();
+      await el.updateComplete;
+      expect(document.activeElement).to.equal(navToggle(el));
     });
 
     test('ignores other keys', async () => {

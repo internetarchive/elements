@@ -91,8 +91,16 @@ export const SIDEBAR_MAX_WIDTH = 480;
 const SIDEBAR_KEY_STEP = 16;
 const SIDEBAR_KEY_STEP_LARGE = 64;
 
+/** The most the sidebar is allowed here: the limit, or 60% of a narrow window. */
+function sidebarMaxWidth(): number {
+  return Math.max(
+    SIDEBAR_MIN_WIDTH,
+    Math.min(SIDEBAR_MAX_WIDTH, Math.floor(window.innerWidth * 0.6)),
+  );
+}
+
 function clampSidebarWidth(width: number): number {
-  return Math.min(SIDEBAR_MAX_WIDTH, Math.max(SIDEBAR_MIN_WIDTH, width));
+  return Math.min(sidebarMaxWidth(), Math.max(SIDEBAR_MIN_WIDTH, width));
 }
 
 /** The remembered width, or the default when there's none or it isn't a number. */
@@ -163,6 +171,8 @@ export class AppRoot extends LitElement {
 
   @query('#ia-sidebar') private _sidebar?: HTMLElement;
 
+  @query('#ia-sidebar-resizer') private _resizer?: HTMLElement;
+
   @query('#ia-picker') private _picker?: HTMLDialogElement;
 
   @query('#ia-bar-name') private _barName?: HTMLButtonElement;
@@ -188,6 +198,8 @@ export class AppRoot extends LitElement {
     // The hash can move while this element is detached.
     this._focused = entryFromHash(window.location.hash);
     window.addEventListener('hashchange', this._onHashChange, { signal });
+    // The window is what caps how wide the sidebar may be.
+    window.addEventListener('resize', () => this.requestUpdate(), { signal });
     // So can the viewport, and its width is what picks the nav's default.
     const narrowQuery = window.matchMedia(NARROW_VIEWPORT);
     narrowQuery.addEventListener('change', this._onNarrowChange, { signal });
@@ -250,6 +262,7 @@ export class AppRoot extends LitElement {
     this._narrow = narrow;
     // The picker only exists in the phone layout, and leaving it takes the
     // open dialog out of the page with it.
+    if (narrow) this._resizing = false;
     if (!narrow) {
       this._pickerOpen = false;
       this._pickerFilter = '';
@@ -266,7 +279,10 @@ export class AppRoot extends LitElement {
    */
   private _closeNav() {
     this._navOpen = false;
-    if (this._sidebar?.contains(document.activeElement)) {
+    // The handle goes with the sidebar, taking an unfinished drag with it.
+    this._resizing = false;
+    const active = document.activeElement;
+    if (this._sidebar?.contains(active) || active === this._resizer) {
       this._navToggle?.focus();
     }
   }
@@ -359,7 +375,12 @@ export class AppRoot extends LitElement {
    * strict Content-Security-Policy blocks.
    */
   private _applySidebarWidth() {
-    this.style.setProperty('--ia-sidebar-width', `${this._sidebarWidth}px`);
+    this.style.setProperty('--ia-sidebar-width', `${this._shownWidth()}px`);
+  }
+
+  /** The width on screen: the chosen one, held to what this window allows. */
+  private _shownWidth(): number {
+    return Math.min(this._sidebarWidth, sidebarMaxWidth());
   }
 
   private _setSidebarWidth(width: number, remember: boolean) {
@@ -394,18 +415,20 @@ export class AppRoot extends LitElement {
   private _onResizeEnd = () => {
     if (!this._resizing) return;
     this._resizing = false;
-    writeSidebarWidth(this._sidebarWidth);
+    writeSidebarWidth(this._shownWidth());
   };
 
   private _onResizeKey = (event: KeyboardEvent) => {
+    // Leave browser shortcuts like Alt+Left (back) alone.
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const step = event.shiftKey ? SIDEBAR_KEY_STEP_LARGE : SIDEBAR_KEY_STEP;
     let width: number;
     switch (event.key) {
       case 'ArrowLeft':
-        width = this._sidebarWidth - step;
+        width = this._shownWidth() - step;
         break;
       case 'ArrowRight':
-        width = this._sidebarWidth + step;
+        width = this._shownWidth() + step;
         break;
       case 'Home':
         width = SIDEBAR_MIN_WIDTH;
@@ -424,8 +447,8 @@ export class AppRoot extends LitElement {
     this._setSidebarWidth(SIDEBAR_DEFAULT_WIDTH, true);
   };
 
-  willUpdate(changed: Map<PropertyKey, unknown>) {
-    if (changed.has('_sidebarWidth')) this._applySidebarWidth();
+  willUpdate() {
+    this._applySidebarWidth();
     const needed = this._focused ? [this._focused] : ALL_ENTRIES;
     needed.forEach(entry => this._loadStory(entry));
   }
@@ -645,8 +668,8 @@ export class AppRoot extends LitElement {
         aria-label="Resize sidebar"
         aria-controls="ia-sidebar"
         aria-valuemin="${SIDEBAR_MIN_WIDTH}"
-        aria-valuemax="${SIDEBAR_MAX_WIDTH}"
-        aria-valuenow="${this._sidebarWidth}"
+        aria-valuemax="${sidebarMaxWidth()}"
+        aria-valuenow="${this._shownWidth()}"
         tabindex="0"
         title="Drag to resize. Double-click to reset."
         @pointerdown="${this._onResizeStart}"
