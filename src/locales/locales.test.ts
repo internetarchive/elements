@@ -7,6 +7,14 @@ import xliff from '../../xliff/es.xlf?raw';
 import frXliff from '../../xliff/fr.xlf?raw';
 import { templates } from './es';
 import { templates as frTemplates } from './fr';
+import { templates as deTemplates } from './de';
+import { templates as ptBRTemplates } from './pt-BR';
+import { templates as ruTemplates } from './ru';
+import { templates as zhHansTemplates } from './zh-Hans';
+import deXliff from '../../xliff/de.xlf?raw';
+import ptBRXliff from '../../xliff/pt-BR.xlf?raw';
+import ruXliff from '../../xliff/ru.xlf?raw';
+import zhHansXliff from '../../xliff/zh-Hans.xlf?raw';
 import type { IAPlaybackControls } from '@src/elements/ia-playback-controls/ia-playback-controls';
 import '@src/elements/ia-playback-controls/ia-playback-controls';
 import type { IAStatusIndicator } from '@src/elements/ia-status-indicator/ia-status-indicator';
@@ -19,7 +27,7 @@ import { TranscriptEntryConfig } from '@src/elements/ia-transcript-view/models';
 // and this file stands in for that app.
 const { setLocale } = configureLocalization({
   sourceLocale: 'en',
-  targetLocales: ['es', 'fr'],
+  targetLocales: ['es', 'fr', 'de', 'pt-BR', 'ru', 'zh-Hans'],
   loadLocale: locale => import(`./${locale}.ts`),
 });
 
@@ -122,5 +130,33 @@ describe('published fr locale', () => {
     expect(labelOf(el, 'volume-control-btn')).toBe(
       'Volume, actuellement à 50 pour cent',
     );
+  });
+});
+
+describe.each([
+  ['de', deTemplates, deXliff],
+  ['pt-BR', ptBRTemplates, ptBRXliff],
+  ['ru', ruTemplates, ruXliff],
+  ['zh-Hans', zhHansTemplates, zhHansXliff],
+])('published %s locale', (locale, localeTemplates, localeXliff) => {
+  afterEach(async () => {
+    await setLocale('en');
+  });
+
+  test('has exactly the translated units in the XLIFF', () => {
+    expect(Object.keys(localeTemplates).sort()).toEqual(
+      translatedUnits(localeXliff).sort(),
+    );
+  });
+
+  test('renders an element in the locale once the app sets it', async () => {
+    await setLocale(locale);
+    const el = await fixture<IAPlaybackControls>(
+      html`<ia-playback-controls .volume=${0.5}></ia-playback-controls>`,
+    );
+
+    const label = labelOf(el, 'back-btn');
+    expect(label).toBeTruthy();
+    expect(label).not.toBe('Skip back ten seconds');
   });
 });
