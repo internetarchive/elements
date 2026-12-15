@@ -183,7 +183,7 @@ describe('IADonationFormController', () => {
 
       const alert = form.shadowRoot!.querySelector('#recaptcha-error');
       expect(alert?.getAttribute('role')).to.equal('alert');
-      expect(alert?.textContent).to.include('google.com');
+      expect(alert?.textContent).to.include('recaptcha.net');
 
       fillInContactForm(
         controller.querySelector<IADonationContactForm>(

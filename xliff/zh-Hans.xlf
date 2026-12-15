@@ -1363,6 +1363,9 @@
   <source>Close</source>
 <target state="needs-review-translation">关闭</target>
 </trans-unit>
+<trans-unit id="s160b7cc9656b1e74">
+  <source>We couldn't load Google reCAPTCHA, which we use to check card donations. Please allow recaptcha.net and gstatic.com, then reload the page. You can also donate with another payment method.</source>
+</trans-unit>
 </body>
 </file>
 </xliff>
