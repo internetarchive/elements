@@ -36,7 +36,7 @@ export const templates = {
       @click="${1}"
       data-event-click-tracking="TopNav|WaybackMachineStatsLink"
       href="https://blog.archive.org/2016/10/23/defining-web-pages-web-sites-and-web-captures/"
-      >万亿个网页</a
+      >个网页</a
     >
     的历史记录。`,
   h88dff80333b0962c: html`
