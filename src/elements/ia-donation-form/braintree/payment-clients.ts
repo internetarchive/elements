@@ -5,6 +5,9 @@ import { PromisedSingleton } from '@internetarchive/promised-singleton';
 
 import { HostingEnvironment } from './hosting-environment';
 
+/** How long to wait for the recaptcha library before giving up on it. */
+export const RECAPTCHA_LOAD_TIMEOUT_MS = 20000;
+
 export interface PaymentClientsInterface {
   braintreeClient: PromisedSingleton<typeof braintree.client>;
   dataCollector: PromisedSingleton<typeof braintree.dataCollector>;
@@ -98,20 +101,36 @@ export class PaymentClients implements PaymentClientsInterface {
 
   recaptchaLibrary = new PromisedSingleton<ReCaptchaV2.ReCaptcha>({
     generator: () =>
-      new Promise(resolve => {
+      new Promise((resolve, reject) => {
         // The recaptcha library isn't usable the moment its script has loaded,
         // so, as Google recommends, a callback is hung on `window` before the
         // load starts and removed once it fires.
         window.iaDonationFormGrecaptchaLoaded = (): void => {
+          clearTimeout(timeout);
           setTimeout(() => {
             delete window.iaDonationFormGrecaptchaLoaded;
           }, 10);
           resolve(window.grecaptcha);
         };
 
-        this.lazyLoader.loadScript({
-          src: 'https://www.google.com/recaptcha/api.js?onload=iaDonationFormGrecaptchaLoaded&render=explicit',
-        });
+        // A blocked script never calls back, so the load is given up on after
+        // a while and the rest of the form carries on without recaptcha.
+        // The onload callback stays defined so a script that arrives after
+        // the timeout finds it and doesn't log an error.
+        const fail = (reason: string): void => {
+          clearTimeout(timeout);
+          reject(new Error(reason));
+        };
+        const timeout = setTimeout(
+          () => fail('recaptcha load timed out'),
+          RECAPTCHA_LOAD_TIMEOUT_MS,
+        );
+
+        this.lazyLoader
+          .loadScript({
+            src: 'https://www.google.com/recaptcha/api.js?onload=iaDonationFormGrecaptchaLoaded&render=explicit',
+          })
+          .catch(() => fail('recaptcha script failed to load'));
       }),
   });
 
