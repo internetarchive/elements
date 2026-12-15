@@ -111,3 +111,16 @@ export class RecaptchaManager implements RecaptchaManagerInterface {
     }
   }
 }
+
+/**
+ * Stands in for the recaptcha manager when the recaptcha library couldn't be
+ * loaded (blocked by the browser, a firewall or an extension, or timed out).
+ * It lets the rest of the form start up. Anything that needs a token fails.
+ */
+export class UnavailableRecaptchaManager implements RecaptchaManagerInterface {
+  execute(): Promise<string> {
+    return Promise.reject('unavailable');
+  }
+
+  setup(): void {}
+}

@@ -76,6 +76,7 @@ export const templates = {
   s0df7149186ba4294: `Se renueva automáticamente mientras se siga usando.`,
   s11b14f26438518cb: `Tomar prestado por 14 días`,
   s13653e99bba87d4c: `Hubo un problema al completar tu donación.`,
+  s136b487574b7380c: `No pudimos cargar Google reCAPTCHA, que usamos para verificar las donaciones con tarjeta. Permite google.com y gstatic.com y vuelve a cargar la página. También puedes donar con otro método de pago.`,
   s138e076972a77b48: `Libro disponible para personas con discapacidad de lectura.`,
   s13b59015dc837b71: `Abrir el menú principal`,
   s13c406cbcde6b73f: `El código introducido no es válido o ha caducado`,
