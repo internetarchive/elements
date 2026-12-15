@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { HostingEnvironment } from './hosting-environment';
-import { PaymentClients } from './payment-clients';
+import { PaymentClients, RECAPTCHA_LOAD_TIMEOUT_MS } from './payment-clients';
 import {
   MockApplePayClient,
   MockBraintreeClient,
@@ -137,6 +137,33 @@ describe('PaymentClients', () => {
     expect(lazyLoader.loadedScripts[0]).to.include(
       'onload=iaDonationFormGrecaptchaLoaded',
     );
+  });
+
+  test('rejects when the recaptcha script fails to load', async () => {
+    const { paymentClients, lazyLoader } = setup();
+    lazyLoader.loadScript = (): Promise<void> =>
+      Promise.reject(new Error('blocked'));
+
+    await expect(paymentClients.recaptchaLibrary.get()).rejects.toThrow(
+      'recaptcha script failed to load',
+    );
+  });
+
+  test('rejects when the recaptcha library never calls back', async () => {
+    vi.useFakeTimers();
+    try {
+      const { paymentClients } = setup();
+      const result = paymentClients.recaptchaLibrary.get();
+      const assertion = expect(result).rejects.toThrow(
+        'recaptcha load timed out',
+      );
+
+      await vi.advanceTimersByTimeAsync(RECAPTCHA_LOAD_TIMEOUT_MS);
+
+      await assertion;
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test('returns the paypal library', async () => {
