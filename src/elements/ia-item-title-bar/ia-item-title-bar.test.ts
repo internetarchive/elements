@@ -212,7 +212,8 @@ describe('IA item title bar placed above the player', () => {
     // behaving like dead space, so the anchor has to reach the padding.
     const hostBox = el.getBoundingClientRect();
     const linkBox = linkOf(el)!.getBoundingClientRect();
-    expect(linkBox.width).to.be.greaterThan(hostBox.width - 25);
+    const padding = parseFloat(getComputedStyle(el).paddingLeft);
+    expect(linkBox.width).to.be.closeTo(hostBox.width - 2 * padding, 1);
   });
 
   test('takes the height the host reserves for it', async () => {
