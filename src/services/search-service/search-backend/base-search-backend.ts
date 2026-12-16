@@ -112,7 +112,9 @@ export abstract class BaseSearchBackend implements SearchBackendInterface {
     },
   ): Promise<Result<any, SearchServiceError>> {
     const finalUrl = new URL(url);
-    if (this.requestScope) {
+    const isItemDetails =
+      finalUrl.searchParams.get('page_type') === 'item_details';
+    if (this.requestScope && !isItemDetails) {
       finalUrl.searchParams.set('scope', this.requestScope);
     }
 

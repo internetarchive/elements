@@ -104,6 +104,57 @@ describe('DefaultSearchBackend', () => {
       window.history.replaceState({}, '', url.toString());
     });
 
+    describe('scope on item details requests', () => {
+      afterEach(() => {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('scope');
+        window.history.replaceState({}, '', url.toString());
+      });
+
+      it('omits scope from item_details requests when the page URL has one', async () => {
+        const url = new URL(window.location.href);
+        url.searchParams.set('scope', 'all');
+        window.history.replaceState({}, '', url.toString());
+
+        const backend = new DefaultSearchBackend();
+        await backend.performSearch({
+          pageType: 'item_details',
+          pageTarget: 'foo',
+        });
+        expect(
+          new URL(urlCalled!.toString()).searchParams.get('page_type'),
+        ).to.equal('item_details');
+        expect(new URL(urlCalled!.toString()).searchParams.has('scope')).to.be
+          .false;
+
+        await backend.performSearch({
+          pageType: 'collection_details',
+          pageTarget: 'foo',
+        });
+        expect(
+          new URL(urlCalled!.toString()).searchParams.get('scope'),
+        ).to.equal('all');
+      });
+
+      it('omits scope from item_details requests when scope is a backend option', async () => {
+        const backend = new DefaultSearchBackend({ scope: 'foo' });
+        await backend.performSearch({
+          pageType: 'item_details',
+          pageTarget: 'foo',
+        });
+        expect(new URL(urlCalled!.toString()).searchParams.has('scope')).to.be
+          .false;
+
+        await backend.performSearch({
+          pageType: 'collection_details',
+          pageTarget: 'foo',
+        });
+        expect(
+          new URL(urlCalled!.toString()).searchParams.get('scope'),
+        ).to.equal('foo');
+      });
+    });
+
     it('includes caching param if provided as option', async () => {
       const cachingParam = JSON.stringify({ bypass: true });
       const backend = new DefaultSearchBackend({
