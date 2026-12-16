@@ -104,7 +104,7 @@ describe('DefaultSearchBackend', () => {
       window.history.replaceState({}, '', url.toString());
     });
 
-    describe('scope on item details requests', () => {
+    describe('scope on item and account details requests', () => {
       afterEach(() => {
         const url = new URL(window.location.href);
         url.searchParams.delete('scope');
@@ -134,6 +134,49 @@ describe('DefaultSearchBackend', () => {
         expect(
           new URL(urlCalled!.toString()).searchParams.get('scope'),
         ).to.equal('all');
+      });
+
+      it('omits scope from account_details requests when the page URL has one', async () => {
+        const url = new URL(window.location.href);
+        url.searchParams.set('scope', 'all');
+        window.history.replaceState({}, '', url.toString());
+
+        const backend = new DefaultSearchBackend();
+        await backend.performSearch({
+          pageType: 'account_details',
+          pageTarget: '@foo',
+        });
+        expect(
+          new URL(urlCalled!.toString()).searchParams.get('page_type'),
+        ).to.equal('account_details');
+        expect(new URL(urlCalled!.toString()).searchParams.has('scope')).to.be
+          .false;
+
+        await backend.performSearch({
+          pageType: 'collection_details',
+          pageTarget: 'foo',
+        });
+        expect(
+          new URL(urlCalled!.toString()).searchParams.get('scope'),
+        ).to.equal('all');
+      });
+
+      it('omits scope from account_details requests when scope is a backend option', async () => {
+        const backend = new DefaultSearchBackend({ scope: 'foo' });
+        await backend.performSearch({
+          pageType: 'account_details',
+          pageTarget: '@foo',
+        });
+        expect(new URL(urlCalled!.toString()).searchParams.has('scope')).to.be
+          .false;
+
+        await backend.performSearch({
+          pageType: 'collection_details',
+          pageTarget: 'foo',
+        });
+        expect(
+          new URL(urlCalled!.toString()).searchParams.get('scope'),
+        ).to.equal('foo');
       });
 
       it('omits scope from item_details requests when scope is a backend option', async () => {
