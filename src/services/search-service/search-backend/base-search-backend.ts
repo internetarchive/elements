@@ -112,6 +112,8 @@ export abstract class BaseSearchBackend implements SearchBackendInterface {
     },
   ): Promise<Result<any, SearchServiceError>> {
     const finalUrl = new URL(url);
+    // The page production service rejects a scope param on item details
+    // requests. Scope is a search concept and doesn't apply to loading one item.
     const isItemDetails =
       finalUrl.searchParams.get('page_type') === 'item_details';
     if (this.requestScope && !isItemDetails) {
