@@ -236,6 +236,16 @@ export class IAItemTitleBar extends LitElement {
           font-size: 14px;
         }
 
+        /*
+         * The link fills the strip the host reserved, rather than stopping
+         * where the title's text does. This placement's whole advantage is a
+         * large and forgiving target, and an anchor that hugs its content
+         * leaves most of a wide bar looking clickable while doing nothing.
+         */
+        :host([placement='above']) .item-link {
+          flex: 1;
+        }
+
         :host([placement='above']) svg {
           margin-right: 5px;
         }
@@ -253,8 +263,12 @@ export class IAItemTitleBar extends LitElement {
           /* The player is a sibling that comes after this one, and a player
            * that draws its own positioned content would otherwise paint over
            * the title. A bar that loses to what it floats on is not floating
-           * on it, so it claims a layer rather than trusting source order. */
-          z-index: 1;
+           * on it, so it claims a layer rather than trusting source order.
+           *
+           * Two layers, not one: a player's page arrows and other chrome sit
+           * on a layer of their own, and an equal z-index hands the pixels
+           * back to source order -- which is to say, to the player. */
+          z-index: 2;
           justify-content: space-between;
           align-items: flex-start;
           gap: 16px;

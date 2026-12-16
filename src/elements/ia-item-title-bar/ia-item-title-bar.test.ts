@@ -198,12 +198,21 @@ describe('IA item title bar placed above the player', () => {
 
   test('makes the whole bar one link, title included', async () => {
     const el = await fixture<IAItemTitleBar>(
-      html`<ia-item-title-bar identifier="goody">Goody</ia-item-title-bar>`,
+      html`<ia-item-title-bar identifier="goody" style="width: 600px"
+        >Goody</ia-item-title-bar
+      >`,
     );
 
     const title = titleOf(el);
     expect(title).to.exist;
     expect(linkOf(el)?.contains(title!)).to.be.true;
+
+    // Containing the title is not the same as being the whole bar. A short
+    // title in a wide strip leaves most of the bar looking like a link and
+    // behaving like dead space, so the anchor has to reach the padding.
+    const hostBox = el.getBoundingClientRect();
+    const linkBox = linkOf(el)!.getBoundingClientRect();
+    expect(linkBox.width).to.be.greaterThan(hostBox.width - 25);
   });
 
   test('takes the height the host reserves for it', async () => {
@@ -429,6 +438,36 @@ describe('IA item title bar placed over the player', () => {
     // `pointer-events: none` is lifted here, inline, to leave stacking as the
     // only thing under test. Source order alone would hand these pixels to
     // the player, which is an overlay that has stopped being one.
+    expect(onTop?.closest('ia-item-title-bar')).to.equal(el);
+  });
+
+  test('keeps the logo clickable over a player that layers its own chrome', async () => {
+    const host = await fixture<HTMLDivElement>(
+      html`<div style="position: relative; width: 300px; height: 200px">
+        <ia-item-title-bar placement="over" identifier="goody"
+          >Goody</ia-item-title-bar
+        >
+        <div id="player" style="position: absolute; inset: 0; background: #000">
+          <button
+            id="next-page"
+            style="position: absolute; top: 0; bottom: 0; right: 0; width: 60px; z-index: 1"
+          ></button>
+        </div>
+      </div>`,
+    );
+
+    const el = host.querySelector<IAItemTitleBar>('ia-item-title-bar')!;
+    const logo = linkOf(el)!.getBoundingClientRect();
+    const onTop = document.elementFromPoint(
+      logo.left + logo.width / 2,
+      logo.top + logo.height / 2,
+    );
+
+    // The logo is the one thing this placement leaves clickable, and a
+    // player's page arrows run the full height of its right edge -- exactly
+    // where the logo sits. Chrome like that carries a layer of its own, so a
+    // single layer here ties and source order hands the pixels to the player,
+    // leaving the bar with nothing a reader can press.
     expect(onTop?.closest('ia-item-title-bar')).to.equal(el);
   });
 
