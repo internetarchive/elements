@@ -1,0 +1,1373 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+<file target-language="ru" source-language="en" original="lit-localize-inputs" datatype="plaintext">
+<body>
+<trans-unit id="s52ef4d6b672b62c0">
+  <source>Borrow</source>
+<target state="needs-review-translation">Взять</target>
+</trans-unit>
+<trans-unit id="s172b0b0a12f9358f">
+  <source>Return now</source>
+<target state="needs-review-translation">Вернуть сейчас</target>
+</trans-unit>
+<trans-unit id="s11b14f26438518cb">
+  <source>Borrow for 14 days</source>
+<target state="needs-review-translation">Взять на 14 дней</target>
+</trans-unit>
+<trans-unit id="s012c5cc405931f66">
+  <source>Log In and Borrow</source>
+<target state="needs-review-translation">Войти и взять</target>
+</trans-unit>
+<trans-unit id="s4c29bd07ebc9434d">
+  <source>Leave Waitlist</source>
+<target state="needs-review-translation">Покинуть список ожидания</target>
+</trans-unit>
+<trans-unit id="sa28e46550c1f7944">
+  <source>Log In and Join Waitlist</source>
+<target state="needs-review-translation">Войти и встать в список ожидания</target>
+</trans-unit>
+<trans-unit id="sb63af8d690996e7e">
+  <source>Join Waitlist</source>
+<target state="needs-review-translation">Встать в список ожидания</target>
+</trans-unit>
+<trans-unit id="sdc730817e541df59">
+  <source>Purchase at </source>
+<target state="needs-review-translation">Купить в </target>
+</trans-unit>
+<trans-unit id="sb7700696be07efa2">
+  <source>Purchase</source>
+<target state="needs-review-translation">Купить</target>
+</trans-unit>
+<trans-unit id="sd9008e684baf1398">
+  <source>Print Disability Access</source>
+<target state="needs-review-translation">Доступ для людей с ограничениями по чтению печатных текстов</target>
+</trans-unit>
+<trans-unit id="s410d71a46d13cc16">
+  <source>Admin Access</source>
+<target state="needs-review-translation">Доступ администратора</target>
+</trans-unit>
+<trans-unit id="s688daa759e945c22">
+  <source>You have administrative privileges to read this book</source>
+<target state="needs-review-translation">У вас есть права администратора для чтения этой книги</target>
+</trans-unit>
+<trans-unit id="se6c270748158596f">
+  <source>← Exit admin access mode</source>
+<target state="needs-review-translation">← Выйти из режима доступа администратора</target>
+</trans-unit>
+<trans-unit id="sa16545f1d31aa41c">
+  <source>← Exit print-disabled access mode</source>
+<target state="needs-review-translation">← Выйти из режима доступа для людей с ограничениями по чтению печатных текстов</target>
+</trans-unit>
+<trans-unit id="sa26fcfc36653fc8a">
+  <source>Borrow Unavailable</source>
+<target state="needs-review-translation">Взять нельзя</target>
+</trans-unit>
+<trans-unit id="s0df7149186ba4294">
+  <source>Renews automatically with continued use.</source>
+<target state="needs-review-translation">Продлевается автоматически при продолжении использования.</target>
+</trans-unit>
+<trans-unit id="s7e764be002eb7fa2">
+  <source>This book can be borrowed for 14 days.</source>
+<target state="needs-review-translation">Эту книгу можно взять на 14 дней.</target>
+</trans-unit>
+<trans-unit id="s138e076972a77b48">
+  <source>Book available to patrons with print disabilities.</source>
+<target state="needs-review-translation">Книга доступна читателям с ограничениями по чтению печатных текстов.</target>
+</trans-unit>
+<trans-unit id="s20bbc5fad9b8fbd2">
+  <source>A waitlist is available.</source>
+<target state="needs-review-translation">Доступен список ожидания.</target>
+</trans-unit>
+<trans-unit id="s3d14b1dc76186864">
+  <source>You have administrative privileges to read this book.</source>
+<target state="needs-review-translation">У вас есть права администратора для чтения этой книги.</target>
+</trans-unit>
+<trans-unit id="se3fb837768fb6b3c">
+  <source>You are at the top of the waitlist for this book.</source>
+<target state="needs-review-translation">Вы первый в списке ожидания на эту книгу.</target>
+</trans-unit>
+<trans-unit id="saff513a4afeafcdc">
+  <source>Another patron is using this book. Please check back later.</source>
+<target state="needs-review-translation">Эту книгу сейчас читает другой читатель. Зайдите позже.</target>
+</trans-unit>
+<trans-unit id="s69af696079c513be">
+  <source>You are eligible for print-disabled access.</source>
+<target state="needs-review-translation">Вы можете получить доступ для людей с ограничениями по чтению печатных текстов.</target>
+</trans-unit>
+<trans-unit id="sf98c6ac129596eb3">
+  <source>You are on the waitlist for this book.</source>
+<target state="needs-review-translation">Вы в списке ожидания на эту книгу.</target>
+</trans-unit>
+<trans-unit id="s2dd03bf35bad462e">
+  <source>This book is not available at this time.</source>
+<target state="needs-review-translation">Эта книга сейчас недоступна.</target>
+</trans-unit>
+<trans-unit id="se5557e3a50f196bc">
+  <source>Your loan of this book has <x id="0" equiv-text="${lendingStatus.daysLeftOnLoan}"/> days left.</source>
+<target state="needs-review-translation">До окончания срока вашего займа этой книги осталось дней: <x id="0" equiv-text="${lendingStatus.daysLeftOnLoan}"/>.</target>
+</trans-unit>
+<trans-unit id="s40f3e855fa65e69d">
+  <source>Get more info on borrowing from The Lending Library</source>
+<target state="needs-review-translation">Подробнее о том, как взять книгу, читайте в Lending Library</target>
+</trans-unit>
+<trans-unit id="s986e9457d8b6a74b">
+  <source>Are you still there?</source>
+<target state="needs-review-translation">Вы всё ещё здесь?</target>
+</trans-unit>
+<trans-unit id="s5cdea4c084c27089">
+  <source>Okay</source>
+<target state="needs-review-translation">ОК</target>
+</trans-unit>
+<trans-unit id="s720c7a567a295376">
+  <source>This book has been returned due to inactivity.</source>
+<target state="needs-review-translation">Книга возвращена из-за бездействия.</target>
+</trans-unit>
+<trans-unit id="s222808c8c605b67f">
+  <source>Due to inactivity, this book was returned, and someone else has now borrowed it. Please try again later.</source>
+<target state="needs-review-translation">Из-за бездействия книга была возвращена, и её уже взял кто-то другой. Повторите попытку позже.</target>
+</trans-unit>
+<trans-unit id="sfc1e95d30bec94d6">
+  <source>Lending error</source>
+<target state="needs-review-translation">Ошибка выдачи</target>
+</trans-unit>
+<trans-unit id="sb4f1dffbb6be6302">
+  <source>Clear</source>
+<target state="needs-review-translation">Очистить</target>
+</trans-unit>
+<trans-unit id="s370e44cc8c6c311b">
+  <source>Toggle options</source>
+<target state="needs-review-translation">Показать или скрыть варианты</target>
+</trans-unit>
+<trans-unit id="s7505401da0a6d6f7">
+  <source>No matching options</source>
+<target state="needs-review-translation">Нет подходящих вариантов</target>
+</trans-unit>
+<trans-unit id="sa034673b5a3c355c">
+  <source>A value is required</source>
+<target state="needs-review-translation">Укажите значение</target>
+</trans-unit>
+<trans-unit id="s21f68e65dbf5b5a4">
+  <source>Processing...</source>
+<target state="needs-review-translation">Обработка...</target>
+</trans-unit>
+<trans-unit id="s98ce2bd73b910e5b">
+  <source>Thank You!</source>
+<target state="needs-review-translation">Спасибо!</target>
+</trans-unit>
+<trans-unit id="s7d0148b99f987f74">
+  <source>Processing error</source>
+<target state="needs-review-translation">Ошибка обработки</target>
+</trans-unit>
+<trans-unit id="s13653e99bba87d4c">
+  <source>There's been a problem completing your donation.</source>
+<target state="needs-review-translation">Не удалось завершить ваше пожертвование.</target>
+</trans-unit>
+<trans-unit id="sc78e631879dc2f68">
+  <source>Confirm monthly donation</source>
+<target state="needs-review-translation">Подтвердите ежемесячное пожертвование</target>
+</trans-unit>
+<trans-unit id="s905d744ee89b8d4a">
+  <source>Donation received</source>
+<target state="needs-review-translation">Пожертвование получено</target>
+</trans-unit>
+<trans-unit id="s1a48fb64b48125fe">
+  <source>Payment failed</source>
+<target state="needs-review-translation">Платёж не прошёл</target>
+</trans-unit>
+<trans-unit id="sa01aedf1499a36cc">
+  <source>Recaptcha failure</source>
+<target state="needs-review-translation">Ошибка reCAPTCHA</target>
+</trans-unit>
+<trans-unit id="sb7f183a3569b99fb">
+  <source>Error setting up monthly donation</source>
+<target state="needs-review-translation">Ошибка при настройке ежемесячного пожертвования</target>
+</trans-unit>
+<trans-unit id="s166eb3ac954fd902">
+  <source>Error restoring donation session</source>
+<target state="needs-review-translation">Ошибка при восстановлении сеанса пожертвования</target>
+</trans-unit>
+<trans-unit id="s034029ce33a61b25">
+  <source>Error setting up the donation</source>
+<target state="needs-review-translation">Ошибка при настройке пожертвования</target>
+</trans-unit>
+<trans-unit id="sfb976f2d07677d66">
+  <source>There was a problem loading your donation information. Please try again.</source>
+<target state="needs-review-translation">Не удалось загрузить информацию о вашем пожертвовании. Повторите попытку.</target>
+</trans-unit>
+<trans-unit id="seb6e0a8569e9575c">
+  <source>Please enter any missing or invalid contact information below</source>
+<target state="needs-review-translation">Укажите недостающие или неверные контактные данные ниже</target>
+</trans-unit>
+<trans-unit id="sf968a1b8e11a61db">
+  <source>Enter at least two characters</source>
+<target state="needs-review-translation">Введите не менее двух символов</target>
+</trans-unit>
+<trans-unit id="sd235a81aa694050f">
+  <source>Enter at least four characters</source>
+<target state="needs-review-translation">Введите не менее четырёх символов</target>
+</trans-unit>
+<trans-unit id="s47114b888d97214a">
+  <source>Enter a valid 5 or 9 digit zip/postal code</source>
+<target state="needs-review-translation">Введите действительный почтовый индекс из 5 или 9 цифр</target>
+</trans-unit>
+<trans-unit id="sd1f44f1a8bc20e67">
+  <source>Email</source>
+<target state="needs-review-translation">Электронная почта</target>
+</trans-unit>
+<trans-unit id="sab459038e3c6bcb8">
+  <source>First name</source>
+<target state="needs-review-translation">Имя</target>
+</trans-unit>
+<trans-unit id="s6e8059179423bfa0">
+  <source>Last name</source>
+<target state="needs-review-translation">Фамилия</target>
+</trans-unit>
+<trans-unit id="sfcdd8e672c75b713">
+  <source>Address</source>
+<target state="needs-review-translation">Адрес</target>
+</trans-unit>
+<trans-unit id="s2468b69d10791c82">
+  <source>City</source>
+<target state="needs-review-translation">Город</target>
+</trans-unit>
+<trans-unit id="s9d0e8f5c7db6fe95">
+  <source>State / Province</source>
+<target state="needs-review-translation">Штат / провинция</target>
+</trans-unit>
+<trans-unit id="s5ea489a0498fdc5d">
+  <source>Zip / Postal Code</source>
+<target state="needs-review-translation">Почтовый индекс</target>
+</trans-unit>
+<trans-unit id="s9cf7402fe920f7d1">
+  <source>Country</source>
+<target state="needs-review-translation">Страна</target>
+</trans-unit>
+<trans-unit id="s6c3fcbcd9ddba028">
+  <source>Card Number</source>
+<target state="needs-review-translation">Номер карты</target>
+</trans-unit>
+<trans-unit id="s086b3b099bb311f2">
+  <source>Expiration (MM / YY)</source>
+<target state="needs-review-translation">Срок действия (ММ / ГГ)</target>
+</trans-unit>
+<trans-unit id="s0b4bfc19aa153afd">
+  <source>CVC</source>
+<target state="needs-review-translation">CVC</target>
+</trans-unit>
+<trans-unit id="s1d32bf0a660906de">
+  <source>Choose an amount (USD)</source>
+<target state="needs-review-translation">Выберите сумму (USD)</target>
+</trans-unit>
+<trans-unit id="sac40746f1d52bde5">
+  <source>Choose a frequency</source>
+<target state="needs-review-translation">Выберите периодичность</target>
+</trans-unit>
+<trans-unit id="saec17a4cb0379720">
+  <source>Make this monthly</source>
+<target state="needs-review-translation">Сделать ежемесячным</target>
+</trans-unit>
+<trans-unit id="sf69331efcae8e012">
+  <source>I'll generously add <x id="0" equiv-text="${feeAmountString}"/> to cover fees.</source>
+<target state="needs-review-translation">Я добавлю <x id="0" equiv-text="${feeAmountString}"/>, чтобы покрыть комиссии.</target>
+</trans-unit>
+<trans-unit id="sd197802fd037edfc">
+  <source>One time</source>
+<target state="needs-review-translation">Разово</target>
+</trans-unit>
+<trans-unit id="s046a35bfdd88a596">
+  <source>Monthly</source>
+<target state="needs-review-translation">Ежемесячно</target>
+</trans-unit>
+<trans-unit id="s2ef68d75fe033dd0">
+  <source>Custom: $</source>
+<target state="needs-review-translation">Другая сумма: $</target>
+</trans-unit>
+<trans-unit id="s342e7501fb2c77b6">
+  <source>Custom amount in dollars</source>
+<target state="needs-review-translation">Другая сумма в долларах</target>
+</trans-unit>
+<trans-unit id="h8c1c54b7ac1ca52b">
+  <source>
+          To make a donation of $10,000 or more, please contact our philanthropy
+          department at
+          <x id="0" equiv-text="&lt;a href=&quot;mailto:donations@archive.org&quot;&gt;"/>donations@archive.org<x id="1" equiv-text="&lt;/a&gt;&#10;        "/></source>
+<target state="needs-review-translation">
+          Чтобы сделать пожертвование на сумму от 10 000 $, свяжитесь с нашим
+          отделом по благотворительности по адресу
+          <x id="0" equiv-text="&lt;a href=&quot;mailto:donations@archive.org&quot;&gt;"/>donations@archive.org<x id="1" equiv-text="&lt;/a&gt;&#10;        "/></target>
+</trans-unit>
+<trans-unit id="s6090e7072ddb0872">
+  <source>Please select an amount (minimum $1)</source>
+<target state="needs-review-translation">Выберите сумму (минимум $1)</target>
+</trans-unit>
+<trans-unit id="se185c2430b4347ba">
+  <source>Please enter a valid donation amount</source>
+<target state="needs-review-translation">Введите действительную сумму пожертвования</target>
+</trans-unit>
+<trans-unit id="s23f5e19870334f0d">
+  <source>Pay with Apple Pay</source>
+<target state="needs-review-translation">Оплатить через Apple Pay</target>
+</trans-unit>
+<trans-unit id="s9b304ef58dd8be08">
+  <source>Pay with Google Pay</source>
+<target state="needs-review-translation">Оплатить через Google Pay</target>
+</trans-unit>
+<trans-unit id="sd3796671b94fe0d6">
+  <source>Pay with Venmo</source>
+<target state="needs-review-translation">Оплатить через Venmo</target>
+</trans-unit>
+<trans-unit id="s505636e8ede55f02">
+  <source>Pay with PayPal</source>
+<target state="needs-review-translation">Оплатить через PayPal</target>
+</trans-unit>
+<trans-unit id="s49d9f0805e17f262">
+  <source>Credit Card</source>
+<target state="needs-review-translation">Банковская карта</target>
+</trans-unit>
+<trans-unit id="s50bf30bd981c33ac">
+  <source>Change payment method</source>
+<target state="needs-review-translation">Изменить способ оплаты</target>
+</trans-unit>
+<trans-unit id="s33c70c33d00ddccd">
+  <source>Edit this amount</source>
+<target state="needs-review-translation">Изменить сумму</target>
+</trans-unit>
+<trans-unit id="sf14e9ba96f59f306">
+  <source><x id="0" equiv-text="${displayAmount}"/> Monthly Donation</source>
+<target state="needs-review-translation">Ежемесячное пожертвование: <x id="0" equiv-text="${displayAmount}"/></target>
+</trans-unit>
+<trans-unit id="s0611b8fbefc5f32d">
+  <source><x id="0" equiv-text="${displayAmount}"/> Donation</source>
+<target state="needs-review-translation">Пожертвование: <x id="0" equiv-text="${displayAmount}"/></target>
+</trans-unit>
+<trans-unit id="s381d9645b95c884a">
+  <source>Total: <x id="0" equiv-text="${amount}"/>/month</source>
+<target state="needs-review-translation">Итого: <x id="0" equiv-text="${amount}"/> в месяц</target>
+</trans-unit>
+<trans-unit id="s27ca7d4da1a0def3">
+  <source>Total: <x id="0" equiv-text="${amount}"/></source>
+<target state="needs-review-translation">Итого: <x id="0" equiv-text="${amount}"/></target>
+</trans-unit>
+<trans-unit id="s66df49b292a11e4e">
+  <source>Choose a payment method</source>
+<target state="needs-review-translation">Выберите способ оплаты</target>
+</trans-unit>
+<trans-unit id="se91c884c087015e5">
+  <source>Help us stay in touch</source>
+<target state="needs-review-translation">Давайте оставаться на связи</target>
+</trans-unit>
+<trans-unit id="sdea174e3fec92e07">
+  <source>Enter contact information</source>
+<target state="needs-review-translation">Введите контактные данные</target>
+</trans-unit>
+<trans-unit id="s474f9b2aff4c2eea">
+  <source>Donate</source>
+<target state="needs-review-translation">Пожертвовать</target>
+</trans-unit>
+<trans-unit id="s8bf765946a155e41">
+  <source>Your payment will be securely processed</source>
+<target state="needs-review-translation">Ваш платёж будет обработан безопасно</target>
+</trans-unit>
+<trans-unit id="s374cfbe25c1f1d77">
+  <source>Please enter contact info.</source>
+<target state="needs-review-translation">Введите контактные данные.</target>
+</trans-unit>
+<trans-unit id="s7990abec2352a07c">
+  <source>Please enter a valid donation amount.</source>
+<target state="needs-review-translation">Введите действительную сумму пожертвования.</target>
+</trans-unit>
+<trans-unit id="h33a6ec5964686e4c">
+  <source>
+      <x id="0" equiv-text="&lt;p&gt;"/>
+        You are about to make a <x id="1" equiv-text="&lt;b&gt;${this.donationType}&lt;/b&gt;"/> donation of
+        <x id="2" equiv-text="&lt;b&gt;${this.formattedAmount} ${this.currencyType}&lt;/b&gt;"/> to the Internet
+        Archive.
+      <x id="3" equiv-text="&lt;/p&gt;&#10;    "/></source>
+<target state="needs-review-translation">
+      <x id="0" equiv-text="&lt;p&gt;"/>
+        Вы собираетесь сделать пожертвование (<x id="1" equiv-text="&lt;b&gt;${this.donationType}&lt;/b&gt;"/>) на сумму
+        <x id="2" equiv-text="&lt;b&gt;${this.formattedAmount} ${this.currencyType}&lt;/b&gt;"/> в Internet
+        Archive.
+      <x id="3" equiv-text="&lt;/p&gt;&#10;    "/></target>
+</trans-unit>
+<trans-unit id="h88dff80333b0962c">
+  <source>
+      <x id="0" equiv-text="&lt;p&gt;"/>
+        You are about to begin making <x id="1" equiv-text="&lt;b&gt;"/>monthly<x id="2" equiv-text="&lt;/b&gt;"/> donations of
+        <x id="3" equiv-text="&lt;b&gt;${this.formattedAmount} ${this.currencyType}&lt;/b&gt;"/> to the Internet
+        Archive. (Your first recurring contribution will be next month.)
+      <x id="4" equiv-text="&lt;/p&gt;&#10;    "/></source>
+<target state="needs-review-translation">
+      <x id="0" equiv-text="&lt;p&gt;"/>
+        Вы собираетесь начать вносить <x id="1" equiv-text="&lt;b&gt;"/>ежемесячные<x id="2" equiv-text="&lt;/b&gt;"/> пожертвования на сумму
+        <x id="3" equiv-text="&lt;b&gt;${this.formattedAmount} ${this.currencyType}&lt;/b&gt;"/> в Internet
+        Archive. (Первый регулярный взнос будет в следующем месяце.)
+      <x id="4" equiv-text="&lt;/p&gt;&#10;    "/></target>
+</trans-unit>
+<trans-unit id="sd5cbf9fee1a51a18">
+  <source>Start monthly donation</source>
+<target state="needs-review-translation">Начать ежемесячное пожертвование</target>
+</trans-unit>
+<trans-unit id="s7a557cf86155eb44">
+  <source>Complete donation</source>
+<target state="needs-review-translation">Завершить пожертвование</target>
+</trans-unit>
+<trans-unit id="s2ceb11be2290bb1b">
+  <source>Cancel</source>
+<target state="needs-review-translation">Отмена</target>
+</trans-unit>
+<trans-unit id="s73b125aabf2a94c7">
+  <source>Questions?</source>
+<target state="needs-review-translation">Есть вопросы?</target>
+</trans-unit>
+<trans-unit id="s9b24633aab387054">
+  <source>Thank you for donating!</source>
+<target state="needs-review-translation">Спасибо за пожертвование!</target>
+</trans-unit>
+<trans-unit id="s81ecf2d4386b8e84">
+  <source>Continue</source>
+<target state="needs-review-translation">Продолжить</target>
+</trans-unit>
+<trans-unit id="s08b05407b5565ca4">
+  <source>or</source>
+<target state="needs-review-translation">или</target>
+</trans-unit>
+<trans-unit id="s9dd749c8150240f4">
+  <source>Join our Monthly Giving Circle</source>
+<target state="needs-review-translation">Присоединяйтесь к нашему кругу ежемесячных пожертвований</target>
+</trans-unit>
+<trans-unit id="sf3e47ad58cd9b595">
+  <source>Monthly support helps us reliably plan for the future.</source>
+<target state="needs-review-translation">Ежемесячная поддержка помогает нам надёжно планировать будущее.</target>
+</trans-unit>
+<trans-unit id="s4f6204a02028e1af">
+  <source>Enter your monthly amount</source>
+<target state="needs-review-translation">Введите ежемесячную сумму</target>
+</trans-unit>
+<trans-unit id="s0d1c47fc7b3a6e5e">
+  <source>Monthly amount in dollars</source>
+<target state="needs-review-translation">Ежемесячная сумма в долларах</target>
+</trans-unit>
+<trans-unit id="sa5639b33fec73666">
+  <source>YES, I'll donate monthly</source>
+<target state="needs-review-translation">ДА, я буду жертвовать ежемесячно</target>
+</trans-unit>
+<trans-unit id="s699a20db8d8f8202">
+  <source>Please enter a valid amount.</source>
+<target state="needs-review-translation">Введите действительную сумму.</target>
+</trans-unit>
+<trans-unit id="h1b6c0f4149e6b703">
+  <source>
+        To make a donation of $10,000 or more, please contact our philanthropy
+        department at
+        <x id="0" equiv-text="&lt;a href=&quot;mailto:donations@archive.org&quot;&gt;"/>donations@archive.org<x id="1" equiv-text="&lt;/a&gt;&#10;      "/></source>
+<target state="needs-review-translation">
+        Чтобы сделать пожертвование на сумму от 10 000 $, свяжитесь с нашим
+        отделом по благотворительности по адресу
+        <x id="0" equiv-text="&lt;a href=&quot;mailto:donations@archive.org&quot;&gt;"/>donations@archive.org<x id="1" equiv-text="&lt;/a&gt;&#10;      "/></target>
+</trans-unit>
+<trans-unit id="sc51197ca5353dfb5">
+  <source>The minimum donation amount is $1.</source>
+<target state="needs-review-translation">Минимальная сумма пожертвования: $1.</target>
+</trans-unit>
+<trans-unit id="sd222d8e77bf686be">
+  <source>Donation progress</source>
+<target state="needs-review-translation">Ход сбора средств</target>
+</trans-unit>
+<trans-unit id="s024bc438a3564697">
+  <source>We’ve reached our goal!</source>
+<target state="needs-review-translation">Мы достигли цели!</target>
+</trans-unit>
+<trans-unit id="s9f9915672429b6d3">
+  <source>We’ve almost reached our goal!</source>
+<target state="needs-review-translation">Мы почти достигли цели!</target>
+</trans-unit>
+<trans-unit id="sa097aca70d016c5c">
+  <source><x id="0" equiv-text="${this.goalAmountDisplayValue}"/> goal</source>
+<target state="needs-review-translation">Цель: <x id="0" equiv-text="${this.goalAmountDisplayValue}"/></target>
+</trans-unit>
+<trans-unit id="s28c608536b2744cf">
+  <source>search category</source>
+<target state="needs-review-translation">категория поиска</target>
+</trans-unit>
+<trans-unit id="s5d929ff1619ac0c9">
+  <source>Search</source>
+<target state="needs-review-translation">Поиск</target>
+</trans-unit>
+<trans-unit id="sd4089915c0f14c1e">
+  <source>Clear search query</source>
+<target state="needs-review-translation">Очистить поисковый запрос</target>
+</trans-unit>
+<trans-unit id="s7655667379814b36">
+  <source>Search the Archive. Filters and Advanced Search available below.</source>
+<target state="needs-review-translation">Поиск по архиву. Фильтры и расширенный поиск доступны ниже.</target>
+</trans-unit>
+<trans-unit id="s3aa2789183447d53">
+  <source>Toggle <x id="0" equiv-text="${this.optionGroup}"/></source>
+<target state="needs-review-translation">Переключить: <x id="0" equiv-text="${this.optionGroup}"/></target>
+</trans-unit>
+<trans-unit id="s5f4586bc1e2740e6">
+  <source>Clear search</source>
+<target state="needs-review-translation">Очистить поиск</target>
+</trans-unit>
+<trans-unit id="s1587aa01e9bb42c6">
+  <source>Toggle quick search</source>
+<target state="needs-review-translation">Показать или скрыть быстрый поиск</target>
+</trans-unit>
+<trans-unit id="sdc12d4d35420eeb7">
+  <source>Comments</source>
+<target state="needs-review-translation">Комментарии</target>
+</trans-unit>
+<trans-unit id="sb29384601143c842">
+  <source>Comments (optional)</source>
+<target state="needs-review-translation">Комментарии (необязательно)</target>
+</trans-unit>
+<trans-unit id="se97f65ed39f494fa">
+  <source>A comment is required.</source>
+<target state="needs-review-translation">Нужен комментарий.</target>
+</trans-unit>
+<trans-unit id="s7ead88e363e0f5da">
+  <source>Vote up</source>
+<target state="needs-review-translation">Голос «за»</target>
+</trans-unit>
+<trans-unit id="s45306040485b177b">
+  <source>Vote down</source>
+<target state="needs-review-translation">Голос «против»</target>
+</trans-unit>
+<trans-unit id="sb0759bcce7ad2b84">
+  <source>Submit feedback</source>
+<target state="needs-review-translation">Отправить отзыв</target>
+</trans-unit>
+<trans-unit id="se7c56a68f0ecf6e9">
+  <source>Submitting...</source>
+<target state="needs-review-translation">Отправка...</target>
+</trans-unit>
+<trans-unit id="se67b8c9591861e7a">
+  <source>Please respond to the indicated questions.</source>
+<target state="needs-review-translation">Ответьте на отмеченные вопросы.</target>
+</trans-unit>
+<trans-unit id="sd1b2ab20551dfe55">
+  <source>There was an error submitting your feedback.</source>
+<target state="needs-review-translation">Не удалось отправить ваш отзыв.</target>
+</trans-unit>
+<trans-unit id="sbb588bb505779122">
+  <source>Feedback</source>
+<target state="needs-review-translation">Обратная связь</target>
+</trans-unit>
+<trans-unit id="s5e2e9d5a6f7e69c3">
+  <source>Error: </source>
+<target state="needs-review-translation">Ошибка: </target>
+</trans-unit>
+<trans-unit id="sadf335447d992ca0">
+  <source>Feedback Survey</source>
+<target state="needs-review-translation">Опрос об отзывах</target>
+</trans-unit>
+<trans-unit id="sa0b562a796b69487">
+  <source>Beta</source>
+<target state="needs-review-translation">Бета</target>
+</trans-unit>
+<trans-unit id="s1b2081893dc26d5a">
+  <source>Leave a comment</source>
+<target state="needs-review-translation">Оставить комментарий</target>
+</trans-unit>
+<trans-unit id="s3d634633eebc2fd8">
+  <source>Please select a vote.</source>
+<target state="needs-review-translation">Проголосуйте.</target>
+</trans-unit>
+<trans-unit id="sef8fe7093f5298c7">
+  <source>Do you find this feature useful?</source>
+<target state="needs-review-translation">Считаете ли вы эту функцию полезной?</target>
+</trans-unit>
+<trans-unit id="s0661ae8e65d136c7">
+  <source>Image <x id="0" equiv-text="${this.currentIndex + 1}"/> of <x id="1" equiv-text="${this.images.length}"/></source>
+<target state="needs-review-translation">Изображение <x id="0" equiv-text="${this.currentIndex + 1}"/> из <x id="1" equiv-text="${this.images.length}"/></target>
+</trans-unit>
+<trans-unit id="sfcae9f83f7f25e25">
+  <source>Previous image</source>
+<target state="needs-review-translation">Предыдущее изображение</target>
+</trans-unit>
+<trans-unit id="se645d473fbdc4705">
+  <source>Next image</source>
+<target state="needs-review-translation">Следующее изображение</target>
+</trans-unit>
+<trans-unit id="s290adadea9c2979c">
+  <source>This image could not be loaded.</source>
+<target state="needs-review-translation">Не удалось загрузить это изображение.</target>
+</trans-unit>
+<trans-unit id="s13c406cbcde6b73f">
+  <source>The code entered is invalid or expired</source>
+<target state="needs-review-translation">Введённый код неверен или просрочен</target>
+</trans-unit>
+<trans-unit id="sfe786d22e4310635">
+  <source>Emailing...</source>
+<target state="needs-review-translation">Отправка письма...</target>
+</trans-unit>
+<trans-unit id="s7cc651d6e80f42f9">
+  <source>Email me another code</source>
+<target state="needs-review-translation">Отправить мне новый код по электронной почте</target>
+</trans-unit>
+<trans-unit id="sbfbc77dc3543556f">
+  <source>Previous section</source>
+<target state="needs-review-translation">Предыдущий раздел</target>
+</trans-unit>
+<trans-unit id="s7ad0c46f2280e6b7">
+  <source>Skip back ten seconds</source>
+<target state="needs-review-translation">Назад на десять секунд</target>
+</trans-unit>
+<trans-unit id="s061cc20e3432dead">
+  <source>Pause</source>
+<target state="needs-review-translation">Пауза</target>
+</trans-unit>
+<trans-unit id="scd105819b5a10243">
+  <source>Play</source>
+<target state="needs-review-translation">Воспроизвести</target>
+</trans-unit>
+<trans-unit id="s872b27cf7155f325">
+  <source>Skip ahead ten seconds</source>
+<target state="needs-review-translation">Вперёд на десять секунд</target>
+</trans-unit>
+<trans-unit id="s8744f82be5bc754f">
+  <source>Next section</source>
+<target state="needs-review-translation">Следующий раздел</target>
+</trans-unit>
+<trans-unit id="s6aa79ab2e0656795">
+  <source>Playback speed, currently <x id="0" equiv-text="${this.playbackRate}"/></source>
+<target state="needs-review-translation">Скорость воспроизведения, сейчас <x id="0" equiv-text="${this.playbackRate}"/></target>
+</trans-unit>
+<trans-unit id="s4e3bb79d82e09ea4">
+  <source>Volume, currently <x id="0" equiv-text="${this.volumePercent}"/> percent</source>
+<target state="needs-review-translation">Громкость, сейчас <x id="0" equiv-text="${this.volumePercent}"/> процентов</target>
+</trans-unit>
+<trans-unit id="sb9b90dd7e5256784">
+  <source>Collection logo</source>
+<target state="needs-review-translation">Логотип коллекции</target>
+</trans-unit>
+<trans-unit id="sc13705f8a93d185e">
+  <source>Searching the transcript</source>
+<target state="needs-review-translation">Поиск по расшифровке</target>
+</trans-unit>
+<trans-unit id="s4c25f08d080da5fa">
+  <source>No search results.</source>
+<target state="needs-review-translation">Ничего не найдено.</target>
+</trans-unit>
+<trans-unit id="s82fc0d7c4b5d5189">
+  <source><x id="0" equiv-text="${count}"/> search results</source>
+<target state="needs-review-translation">Результатов поиска: <x id="0" equiv-text="${count}"/></target>
+</trans-unit>
+<trans-unit id="sac330cdfd2a92c75">
+  <source>Previous search result</source>
+<target state="needs-review-translation">Предыдущий результат поиска</target>
+</trans-unit>
+<trans-unit id="s78fa9c8370847255">
+  <source>Next search result</source>
+<target state="needs-review-translation">Следующий результат поиска</target>
+</trans-unit>
+<trans-unit id="s1c9c386a1a79feef">
+  <source>Search result <x id="0" equiv-text="${position}"/> of <x id="1" equiv-text="${total}"/></source>
+<target state="needs-review-translation">Результат поиска <x id="0" equiv-text="${position}"/> из <x id="1" equiv-text="${total}"/></target>
+</trans-unit>
+<trans-unit id="sdaf8f9ac7bb549e0">
+  <source>Could not validate review. Please try again later.</source>
+<target state="needs-review-translation">Не удалось проверить отзыв. Повторите попытку позже.</target>
+</trans-unit>
+<trans-unit id="s4390700f23a6fae7">
+  <source>There's been a temporary error. Please wait a moment and try again.</source>
+<target state="needs-review-translation">Произошла временная ошибка. Подождите немного и повторите попытку.</target>
+</trans-unit>
+<trans-unit id="h0c767c6fc1ce6768">
+  <source>This site is protected by reCAPTCHA and the Google
+            <x id="0" equiv-text="&lt;a target=&quot;_blank&quot; class=&quot;inline-link&quot; href=&quot;https://policies.google.com/privacy&quot;&gt;"/>Privacy Policy<x id="1" equiv-text="&lt;/a&gt;"/>
+            and
+            <x id="2" equiv-text="&lt;a target=&quot;_blank&quot; class=&quot;inline-link&quot; href=&quot;https://policies.google.com/terms&quot;&gt;"/>Terms of Service<x id="3" equiv-text="&lt;/a&gt;"/>
+            apply.</source>
+<target state="needs-review-translation">Этот сайт защищён reCAPTCHA, к нему применяются
+            <x id="0" equiv-text="&lt;a target=&quot;_blank&quot; class=&quot;inline-link&quot; href=&quot;https://policies.google.com/privacy&quot;&gt;"/>Политика конфиденциальности<x id="1" equiv-text="&lt;/a&gt;"/>
+            и
+            <x id="2" equiv-text="&lt;a target=&quot;_blank&quot; class=&quot;inline-link&quot; href=&quot;https://policies.google.com/terms&quot;&gt;"/>Условия использования<x id="3" equiv-text="&lt;/a&gt;"/>
+            Google.</target>
+</trans-unit>
+<trans-unit id="s44465964dcedadd7">
+  <source>Rating (optional)</source>
+<target state="needs-review-translation">Оценка (необязательно)</target>
+</trans-unit>
+<trans-unit id="sbbc53e0e54d7946f">
+  <source>Subject</source>
+<target state="needs-review-translation">Тема</target>
+</trans-unit>
+<trans-unit id="sea1e2d4024d78a64">
+  <source>Subject may only have <x id="0" equiv-text="${this.maxSubjectLength}"/> characters</source>
+<target state="needs-review-translation">Тема может содержать не более <x id="0" equiv-text="${this.maxSubjectLength}"/> символов</target>
+</trans-unit>
+<trans-unit id="sfc53e352afbca881">
+  <source>Review</source>
+<target state="needs-review-translation">Отзыв</target>
+</trans-unit>
+<trans-unit id="s6dd98c57b8238d56">
+  <source>Review may only have <x id="0" equiv-text="${this.maxBodyLength}"/> characters</source>
+<target state="needs-review-translation">Отзыв может содержать не более <x id="0" equiv-text="${this.maxBodyLength}"/> символов</target>
+</trans-unit>
+<trans-unit id="s80aec501701151a7">
+  <source>Submit review</source>
+<target state="needs-review-translation">Отправить отзыв</target>
+</trans-unit>
+<trans-unit id="sa54fa4ecaec5db1c">
+  <source>Rate 1 star</source>
+<target state="needs-review-translation">Оценить в 1 звезду</target>
+</trans-unit>
+<trans-unit id="s7d5f6727f21c7274">
+  <source>Rate <x id="0" equiv-text="${num}"/> stars</source>
+<target state="needs-review-translation">Оценить: звёзд — <x id="0" equiv-text="${num}"/></target>
+</trans-unit>
+<trans-unit id="sc2a242918e324eb7">
+  <source>Clear rating</source>
+<target state="needs-review-translation">Сбросить оценку</target>
+</trans-unit>
+<trans-unit id="sc221faca1ecb4aee">
+  <source>Anonymous</source>
+<target state="needs-review-translation">Аноним</target>
+</trans-unit>
+<trans-unit id="sdf3f9c8baa5e155a">
+  <source>This review cannot be displayed at this time.</source>
+<target state="needs-review-translation">Сейчас этот отзыв нельзя показать.</target>
+</trans-unit>
+<trans-unit id="sa79693645604876a">
+  <source>Delete this review</source>
+<target state="needs-review-translation">Удалить этот отзыв</target>
+</trans-unit>
+<trans-unit id="s7490a67887716f40">
+  <source>Reviewer:</source>
+<target state="needs-review-translation">Автор отзыва:</target>
+</trans-unit>
+<trans-unit id="s16d30d35e7b7ea3d">
+  <source>Subject: </source>
+<target state="needs-review-translation">Тема: </target>
+</trans-unit>
+<trans-unit id="sd01d6e9b9f301ee6">
+  <source>More...</source>
+<target state="needs-review-translation">Ещё...</target>
+</trans-unit>
+<trans-unit id="se8494f6d60c7926c">
+  <source>...Less</source>
+<target state="needs-review-translation">...Свернуть</target>
+</trans-unit>
+<trans-unit id="sebb2ea0d482f0cdc">
+  <source><x id="0" equiv-text="${this.review.stars}"/> out of 5 stars</source>
+<target state="needs-review-translation"><x id="0" equiv-text="${this.review.stars}"/> из 5 звёзд</target>
+</trans-unit>
+<trans-unit id="sbfae5d5b8978baef">
+  <source><x id="0" equiv-text="${prettyDate}"/> (edited)</source>
+<target state="needs-review-translation"><x id="0" equiv-text="${prettyDate}"/> (изменено)</target>
+</trans-unit>
+<trans-unit id="saeac976b4240bcc3">
+  <source>Are you sure you want to delete this review?</source>
+<target state="needs-review-translation">Вы уверены, что хотите удалить этот отзыв?</target>
+</trans-unit>
+<trans-unit id="se1968d56aba3b3cb">
+  <source>This review has been queued for deletion.</source>
+<target state="needs-review-translation">Этот отзыв поставлен в очередь на удаление.</target>
+</trans-unit>
+<trans-unit id="sd1f0ff839e37b1ec">
+  <source>Sorry, we were unable to delete this review.</source>
+<target state="needs-review-translation">Не удалось удалить этот отзыв.</target>
+</trans-unit>
+<trans-unit id="s556715ca21d28f73">
+  <source>Reviews can no longer be added to this item.</source>
+<target state="needs-review-translation">К этому материалу больше нельзя добавлять отзывы.</target>
+</trans-unit>
+<trans-unit id="s52ec579f2c5c9d2c">
+  <source>Reviews have been disabled for this item.</source>
+<target state="needs-review-translation">Отзывы для этого материала отключены.</target>
+</trans-unit>
+<trans-unit id="sde4e809e2411f660">
+  <source>Reviews cannot be added to this item.</source>
+<target state="needs-review-translation">К этому материалу нельзя добавлять отзывы.</target>
+</trans-unit>
+<trans-unit id="s00b50a47c6e7c741">
+  <source>There are no reviews yet.</source>
+<target state="needs-review-translation">Отзывов пока нет.</target>
+</trans-unit>
+<trans-unit id="he787c4ac48d02309">
+  <source>
+          Be the first one to
+          <x id="0" equiv-text="&lt;ia-button mode=&quot;link&quot; class=&quot;no-reviews-btn&quot; @click=&quot;${this.addEditReview}&quot;&gt;"/>
+            write a review<x id="1" equiv-text="&lt;/ia-button&gt;"/>.
+        </source>
+<target state="needs-review-translation">
+          Будьте первым, кто
+          <x id="0" equiv-text="&lt;ia-button mode=&quot;link&quot; class=&quot;no-reviews-btn&quot; @click=&quot;${this.addEditReview}&quot;&gt;"/>
+            напишет отзыв<x id="1" equiv-text="&lt;/ia-button&gt;"/>.
+        </target>
+</trans-unit>
+<trans-unit id="sa5c2a4b46a1df9dc">
+  <source>Show 1 more review</source>
+<target state="needs-review-translation">Показать ещё 1 отзыв</target>
+</trans-unit>
+<trans-unit id="s5625502dc647f9c2">
+  <source>Show <x id="0" equiv-text="${hiddenCount}"/> more reviews</source>
+<target state="needs-review-translation">Показать ещё отзывов: <x id="0" equiv-text="${hiddenCount}"/></target>
+</trans-unit>
+<trans-unit id="sb094ddadb5f59b64">
+  <source>Sorry, something went wrong. Please try again later.</source>
+<target state="needs-review-translation">Что-то пошло не так. Повторите попытку позже.</target>
+</trans-unit>
+<trans-unit id="se9d11cd23b249157">
+  <source>Playback position</source>
+<target state="needs-review-translation">Позиция воспроизведения</target>
+</trans-unit>
+<trans-unit id="s323ad8a647471b2b">
+  <source>Taking longer than usual...</source>
+<target state="needs-review-translation">Это занимает больше времени, чем обычно...</target>
+</trans-unit>
+<trans-unit id="s2c8189544e3ea679">
+  <source>Retry</source>
+<target state="needs-review-translation">Повторить</target>
+</trans-unit>
+<trans-unit id="s49730f3d5751a433">
+  <source>Loading...</source>
+<target state="needs-review-translation">Загрузка...</target>
+</trans-unit>
+<trans-unit id="s92a0d19a28995530">
+  <source>Success</source>
+<target state="needs-review-translation">Успешно</target>
+</trans-unit>
+<trans-unit id="s5f343a43e7ea9f91">
+  <source>Error</source>
+<target state="needs-review-translation">Ошибка</target>
+</trans-unit>
+<trans-unit id="s59cf1fbcdc399828">
+  <source>Internet Archive Audio</source>
+<target state="needs-review-translation">Аудио Internet Archive</target>
+</trans-unit>
+<trans-unit id="s65bc1235f931dffe">
+  <source>Librivox Free Audio</source>
+<target state="needs-review-translation">Бесплатные аудиокниги Librivox</target>
+</trans-unit>
+<trans-unit id="sf83e224f6ca4ab56">
+  <source>All Audio</source>
+<target state="needs-review-translation">Всё аудио</target>
+</trans-unit>
+<trans-unit id="s4fb0256f87608aa0">
+  <source>Old Time Radio</source>
+<target state="needs-review-translation">Старое радио</target>
+</trans-unit>
+<trans-unit id="sd668719bc2732027">
+  <source>78 RPMs and Cylinder Recordings</source>
+<target state="needs-review-translation">Пластинки на 78 оборотов и цилиндры</target>
+</trans-unit>
+<trans-unit id="s279a1cb9fb49e0ae">
+  <source>Audio Books &amp; Poetry</source>
+<target state="needs-review-translation">Аудиокниги и поэзия</target>
+</trans-unit>
+<trans-unit id="s2a9bcd426303fc90">
+  <source>Computers, Technology and Science</source>
+<target state="needs-review-translation">Компьютеры, технологии и наука</target>
+</trans-unit>
+<trans-unit id="s28073688bdd0dbda">
+  <source>Music, Arts &amp; Culture</source>
+<target state="needs-review-translation">Музыка, искусство и культура</target>
+</trans-unit>
+<trans-unit id="s64f9c1bad74946c3">
+  <source>News &amp; Public Affairs</source>
+<target state="needs-review-translation">Новости и общественные дела</target>
+</trans-unit>
+<trans-unit id="s2285e16155e3ac53">
+  <source>Spirituality &amp; Religion</source>
+<target state="needs-review-translation">Духовность и религия</target>
+</trans-unit>
+<trans-unit id="s168e676da3739030">
+  <source>Podcasts</source>
+<target state="needs-review-translation">Подкасты</target>
+</trans-unit>
+<trans-unit id="sa6623b14511dc879">
+  <source>Radio News Archive</source>
+<target state="needs-review-translation">Архив радионовостей</target>
+</trans-unit>
+<trans-unit id="sfc8531b2fd0f31cb">
+  <source>Images</source>
+<target state="needs-review-translation">Изображения</target>
+</trans-unit>
+<trans-unit id="saeb95e79a3695c8e">
+  <source>All Images</source>
+<target state="needs-review-translation">Все изображения</target>
+</trans-unit>
+<trans-unit id="s8a51ce04b439b345">
+  <source>Cover Art</source>
+<target state="needs-review-translation">Обложки</target>
+</trans-unit>
+<trans-unit id="sd7bfa7f3a37bdfe5">
+  <source>Solar System Collection</source>
+<target state="needs-review-translation">Коллекция «Солнечная система»</target>
+</trans-unit>
+<trans-unit id="s0487f33d9ddaabde">
+  <source>About</source>
+<target state="needs-review-translation">О нас</target>
+</trans-unit>
+<trans-unit id="sec9bb1a7c11e8e91">
+  <source>Blog</source>
+<target state="needs-review-translation">Блог</target>
+</trans-unit>
+<trans-unit id="sc265a3e29e1206e4">
+  <source>Events</source>
+<target state="needs-review-translation">События</target>
+</trans-unit>
+<trans-unit id="s199f5853f4e718f7">
+  <source>Projects</source>
+<target state="needs-review-translation">Проекты</target>
+</trans-unit>
+<trans-unit id="s352719d86112de9a">
+  <source>Help</source>
+<target state="needs-review-translation">Справка</target>
+</trans-unit>
+<trans-unit id="s87bae2710b2492c3">
+  <source>Contact</source>
+<target state="needs-review-translation">Контакты</target>
+</trans-unit>
+<trans-unit id="s6c470eea2ab4e3bd">
+  <source>Jobs</source>
+<target state="needs-review-translation">Вакансии</target>
+</trans-unit>
+<trans-unit id="s0062d29dab02c851">
+  <source>Volunteer</source>
+<target state="needs-review-translation">Волонтёрам</target>
+</trans-unit>
+<trans-unit id="sfec0c302ab140e30">
+  <source>Software</source>
+<target state="needs-review-translation">ПО</target>
+</trans-unit>
+<trans-unit id="sc6638fa941d4a799">
+  <source>All Software</source>
+<target state="needs-review-translation">Всё ПО</target>
+</trans-unit>
+<trans-unit id="sc7d4a8127c2e3efa">
+  <source>Old School Emulation</source>
+<target state="needs-review-translation">Эмуляция старой школы</target>
+</trans-unit>
+<trans-unit id="s4689b7cdaddbea62">
+  <source>Historical Software</source>
+<target state="needs-review-translation">Историческое ПО</target>
+</trans-unit>
+<trans-unit id="s1da24b6ee60b5fbb">
+  <source>Classic PC Games</source>
+<target state="needs-review-translation">Классические игры для ПК</target>
+</trans-unit>
+<trans-unit id="s4bf3b6fee15645cb">
+  <source>Software Library</source>
+<target state="needs-review-translation">Библиотека ПО</target>
+</trans-unit>
+<trans-unit id="s978df2676f48193e">
+  <source>Vintage Software</source>
+<target state="needs-review-translation">Винтажное ПО</target>
+</trans-unit>
+<trans-unit id="sdcf8e54b1fe2bc7a">
+  <source>CD-ROM Software</source>
+<target state="needs-review-translation">ПО на CD-ROM</target>
+</trans-unit>
+<trans-unit id="s58d327244ac97208">
+  <source>Software Sites</source>
+<target state="needs-review-translation">Сайты с ПО</target>
+</trans-unit>
+<trans-unit id="s6aa68996f76e4bbc">
+  <source>Shareware CD-ROMs</source>
+<target state="needs-review-translation">Условно-бесплатное ПО на CD-ROM</target>
+</trans-unit>
+<trans-unit id="s6bc72525c0e62ae1">
+  <source>CD-ROM Images</source>
+<target state="needs-review-translation">Образы CD-ROM</target>
+</trans-unit>
+<trans-unit id="s2b6c26aeeab12877">
+  <source>Texts</source>
+<target state="needs-review-translation">Тексты</target>
+</trans-unit>
+<trans-unit id="s3fae46211841614c">
+  <source>American Libraries</source>
+<target state="needs-review-translation">Американские библиотеки</target>
+</trans-unit>
+<trans-unit id="sce10b7d19c6929c8">
+  <source>All Texts</source>
+<target state="needs-review-translation">Все тексты</target>
+</trans-unit>
+<trans-unit id="s7a0df7f5f36a2b4f">
+  <source>Smithsonian Libraries</source>
+<target state="needs-review-translation">Библиотеки Смитсоновского института</target>
+</trans-unit>
+<trans-unit id="sb2099d48346487ee">
+  <source>Genealogy</source>
+<target state="needs-review-translation">Генеалогия</target>
+</trans-unit>
+<trans-unit id="sd178927e06d04343">
+  <source>Canadian Libraries</source>
+<target state="needs-review-translation">Канадские библиотеки</target>
+</trans-unit>
+<trans-unit id="s4224adab4a0675c7">
+  <source>Children's Library</source>
+<target state="needs-review-translation">Детская библиотека</target>
+</trans-unit>
+<trans-unit id="s0ad8488e8c739ac8">
+  <source>Books by Language</source>
+<target state="needs-review-translation">Книги по языкам</target>
+</trans-unit>
+<trans-unit id="s780116f0df578c44">
+  <source>Government Documents</source>
+<target state="needs-review-translation">Правительственные документы</target>
+</trans-unit>
+<trans-unit id="s47aac8be0e7ec366">
+  <source>Explore the Collections</source>
+<target state="needs-review-translation">Изучайте коллекции</target>
+</trans-unit>
+<trans-unit id="s0763aeb5be71575a">
+  <source>Learn More</source>
+<target state="needs-review-translation">Подробнее</target>
+</trans-unit>
+<trans-unit id="sd05f09cf5bfd683a">
+  <source>Build Collections</source>
+<target state="needs-review-translation">Создавайте коллекции</target>
+</trans-unit>
+<trans-unit id="s85186a61e0d55bac">
+  <source>Video</source>
+<target state="needs-review-translation">Видео</target>
+</trans-unit>
+<trans-unit id="sb692bfe5f5127e8e">
+  <source>TV News</source>
+<target state="needs-review-translation">Телевизионные новости</target>
+</trans-unit>
+<trans-unit id="s6a28135fd904ef81">
+  <source>Understanding 9/11</source>
+<target state="needs-review-translation">Понимание 11 сентября</target>
+</trans-unit>
+<trans-unit id="s3490c3d5b9d69cb7">
+  <source>All Video</source>
+<target state="needs-review-translation">Всё видео</target>
+</trans-unit>
+<trans-unit id="sb862224137da29e2">
+  <source>Animation &amp; Cartoons</source>
+<target state="needs-review-translation">Анимация и мультфильмы</target>
+</trans-unit>
+<trans-unit id="s49405ed700c83682">
+  <source>Arts &amp; Music</source>
+<target state="needs-review-translation">Искусство и музыка</target>
+</trans-unit>
+<trans-unit id="s2508631e3b9797d7">
+  <source>Computers &amp; Technology</source>
+<target state="needs-review-translation">Компьютеры и технологии</target>
+</trans-unit>
+<trans-unit id="s3e0762b095cc36d3">
+  <source>Cultural &amp; Academic Films</source>
+<target state="needs-review-translation">Культурные и научные фильмы</target>
+</trans-unit>
+<trans-unit id="s075787b0e573bf1b">
+  <source>Ephemeral Films</source>
+<target state="needs-review-translation">Эфемерные фильмы</target>
+</trans-unit>
+<trans-unit id="s507316d0c3463394">
+  <source>Movies</source>
+<target state="needs-review-translation">Фильмы</target>
+</trans-unit>
+<trans-unit id="see0450cbd700e6ba">
+  <source>Sports Videos</source>
+<target state="needs-review-translation">Спортивные видео</target>
+</trans-unit>
+<trans-unit id="s40e8795372723a11">
+  <source>Television</source>
+<target state="needs-review-translation">Телевидение</target>
+</trans-unit>
+<trans-unit id="sb6ac25024a3a921e">
+  <source>Videogame Videos</source>
+<target state="needs-review-translation">Видео об играх</target>
+</trans-unit>
+<trans-unit id="s8322598786398a12">
+  <source>Vlogs</source>
+<target state="needs-review-translation">Видеоблоги</target>
+</trans-unit>
+<trans-unit id="s758a924a77ed65b4">
+  <source>Youth Media</source>
+<target state="needs-review-translation">Молодёжные медиа</target>
+</trans-unit>
+<trans-unit id="s98ca282a5c48dd63">
+  <source>Upload files</source>
+<target state="needs-review-translation">Загрузить файлы</target>
+</trans-unit>
+<trans-unit id="s2e568cab855a6039">
+  <source>My uploads</source>
+<target state="needs-review-translation">Мои загрузки</target>
+</trans-unit>
+<trans-unit id="s41dcd6f6de2708cc">
+  <source>My loans</source>
+<target state="needs-review-translation">Мои займы</target>
+</trans-unit>
+<trans-unit id="s8f1dff5d47459b5e">
+  <source>My favorites</source>
+<target state="needs-review-translation">Моё избранное</target>
+</trans-unit>
+<trans-unit id="sd194992b9da80b72">
+  <source>My lists</source>
+<target state="needs-review-translation">Мои списки</target>
+</trans-unit>
+<trans-unit id="s4b71f2218c4c60ea">
+  <source>My collections</source>
+<target state="needs-review-translation">Мои коллекции</target>
+</trans-unit>
+<trans-unit id="s45eac9685577cd7c">
+  <source>My web archives</source>
+<target state="needs-review-translation">Мои веб-архивы</target>
+</trans-unit>
+<trans-unit id="se85a9ddb91124b39">
+  <source>Account settings</source>
+<target state="needs-review-translation">Настройки аккаунта</target>
+</trans-unit>
+<trans-unit id="s9fda4232f5e1876a">
+  <source>Get help</source>
+<target state="needs-review-translation">Получить помощь</target>
+</trans-unit>
+<trans-unit id="sb64127e4e4f0b575">
+  <source>Log out</source>
+<target state="needs-review-translation">Выйти</target>
+</trans-unit>
+<trans-unit id="s690b2f9382a10be8">
+  <source>Sign up for free</source>
+<target state="needs-review-translation">Зарегистрироваться бесплатно</target>
+</trans-unit>
+<trans-unit id="scb04435672ac5410">
+  <source>Log in</source>
+<target state="needs-review-translation">Войти</target>
+</trans-unit>
+<trans-unit id="sb245d6bc5a8222a1">
+  <source>New feature: <x id="0" equiv-text="${link.title}"/></source>
+<target state="needs-review-translation">Новая функция: <x id="0" equiv-text="${link.title}"/></target>
+</trans-unit>
+<trans-unit id="sbb07c2ef5540e509">
+  <source>Hamburger icon</source>
+<target state="needs-review-translation">Значок-гамбургер</target>
+</trans-unit>
+<trans-unit id="see47b0d5c2bde611">
+  <source>An icon used to represent a menu that can be toggled by interacting with this icon.</source>
+<target state="needs-review-translation">Значок, обозначающий меню, которое можно открывать и закрывать нажатием на него.</target>
+</trans-unit>
+<trans-unit id="s90beeb82c65e3e93">
+  <source>Toggle login menu</source>
+<target state="needs-review-translation">Показать или скрыть меню входа</target>
+</trans-unit>
+<trans-unit id="s5e6b698a2ec87331">
+  <source>Sign up</source>
+<target state="needs-review-translation">Регистрация</target>
+</trans-unit>
+<trans-unit id="sab374637600f308b">
+  <source>Collapse web menu</source>
+<target state="needs-review-translation">Свернуть меню «Веб»</target>
+</trans-unit>
+<trans-unit id="sbc14998d19ab6135">
+  <source>Collapse texts menu</source>
+<target state="needs-review-translation">Свернуть меню «Тексты»</target>
+</trans-unit>
+<trans-unit id="s625f3f5137d0ecf4">
+  <source>Collapse video menu</source>
+<target state="needs-review-translation">Свернуть меню «Видео»</target>
+</trans-unit>
+<trans-unit id="se4bf1a427e335c33">
+  <source>Collapse audio menu</source>
+<target state="needs-review-translation">Свернуть меню «Аудио»</target>
+</trans-unit>
+<trans-unit id="sd1a57731992ef9de">
+  <source>Collapse software menu</source>
+<target state="needs-review-translation">Свернуть меню «ПО»</target>
+</trans-unit>
+<trans-unit id="sfb133bd827ddb573">
+  <source>Collapse images menu</source>
+<target state="needs-review-translation">Свернуть меню «Изображения»</target>
+</trans-unit>
+<trans-unit id="s41949acc8ac2662c">
+  <source>Collapse donate menu</source>
+<target state="needs-review-translation">Свернуть меню «Пожертвовать»</target>
+</trans-unit>
+<trans-unit id="s0d9123092a6e53ee">
+  <source>Collapse more menu</source>
+<target state="needs-review-translation">Свернуть меню «Ещё»</target>
+</trans-unit>
+<trans-unit id="s1bd91cc836b03da6">
+  <source>Expand web menu</source>
+<target state="needs-review-translation">Развернуть меню «Веб»</target>
+</trans-unit>
+<trans-unit id="sf5faeb6f5f81f770">
+  <source>Expand texts menu</source>
+<target state="needs-review-translation">Развернуть меню «Тексты»</target>
+</trans-unit>
+<trans-unit id="s336625050fe041cd">
+  <source>Expand video menu</source>
+<target state="needs-review-translation">Развернуть меню «Видео»</target>
+</trans-unit>
+<trans-unit id="se1c6b46716e251e2">
+  <source>Expand audio menu</source>
+<target state="needs-review-translation">Развернуть меню «Аудио»</target>
+</trans-unit>
+<trans-unit id="s3e91ed6c4e27e761">
+  <source>Expand software menu</source>
+<target state="needs-review-translation">Развернуть меню «ПО»</target>
+</trans-unit>
+<trans-unit id="s960a9f0f02c98ec4">
+  <source>Expand images menu</source>
+<target state="needs-review-translation">Развернуть меню «Изображения»</target>
+</trans-unit>
+<trans-unit id="sf5825d3794060687">
+  <source>Expand donate menu</source>
+<target state="needs-review-translation">Развернуть меню «Пожертвовать»</target>
+</trans-unit>
+<trans-unit id="sd5e6745b56fd2df5">
+  <source>Expand more menu</source>
+<target state="needs-review-translation">Развернуть меню «Ещё»</target>
+</trans-unit>
+<trans-unit id="sa59d43fac3473a7d">
+  <source>Collapse menu</source>
+<target state="needs-review-translation">Свернуть меню</target>
+</trans-unit>
+<trans-unit id="sa5004f54cf712724">
+  <source>Expand menu</source>
+<target state="needs-review-translation">Развернуть меню</target>
+</trans-unit>
+<trans-unit id="s08e6bd98452e6bb9">
+  <source>Audio</source>
+<target state="needs-review-translation">Аудио</target>
+</trans-unit>
+<trans-unit id="s37a9e8aec5713460">
+  <source>More</source>
+<target state="needs-review-translation">Ещё</target>
+</trans-unit>
+<trans-unit id="s6a0bcbce56a9c0fb">
+  <source>Featured</source>
+<target state="needs-review-translation">Рекомендуемое</target>
+</trans-unit>
+<trans-unit id="s6d02dc19e21eb49c">
+  <source>Top</source>
+<target state="needs-review-translation">Лучшее</target>
+</trans-unit>
+<trans-unit id="s1a3f802a4059859b">
+  <source>Close main menu</source>
+<target state="needs-review-translation">Закрыть главное меню</target>
+</trans-unit>
+<trans-unit id="s13b59015dc837b71">
+  <source>Open main menu</source>
+<target state="needs-review-translation">Открыть главное меню</target>
+</trans-unit>
+<trans-unit id="sb8b7458cf38d2bb2">
+  <source>Go home</source>
+<target state="needs-review-translation">На главную</target>
+</trans-unit>
+<trans-unit id="sefbe887e4c1066f5">
+  <source>Close user menu</source>
+<target state="needs-review-translation">Закрыть меню пользователя</target>
+</trans-unit>
+<trans-unit id="s40bad4f49bbf9037">
+  <source>Expand user menu</source>
+<target state="needs-review-translation">Развернуть меню пользователя</target>
+</trans-unit>
+<trans-unit id="sb403c27badd9ff89">
+  <source>Profile picture for <x id="0" equiv-text="${this.screenName}"/></source>
+<target state="needs-review-translation">Фото профиля: <x id="0" equiv-text="${this.screenName}"/></target>
+</trans-unit>
+<trans-unit id="s42e1b68d00bfc746">
+  <source>Donate to the archive</source>
+<target state="needs-review-translation">Пожертвовать архиву</target>
+</trans-unit>
+<trans-unit id="s96668830629e0dfc">
+  <source>Upload</source>
+<target state="needs-review-translation">Загрузить</target>
+</trans-unit>
+<trans-unit id="sc75a2ae331b763bb">
+  <source>Save Page Now</source>
+<target state="needs-review-translation">Save Page Now</target>
+</trans-unit>
+<trans-unit id="s9685c7283978ebe0">
+  <source>Capture a web page as it appears now for use as a trusted citation in the future.</source>
+<target state="needs-review-translation">Сохраните веб-страницу в её нынешнем виде, чтобы в будущем использовать её как надёжный источник для цитирования.</target>
+</trans-unit>
+<trans-unit id="s29d172b434200a59">
+  <source>Enter a URL to save</source>
+<target state="needs-review-translation">Введите URL для сохранения</target>
+</trans-unit>
+<trans-unit id="s33f85f24c0f5f008">
+  <source>Save</source>
+<target state="needs-review-translation">Сохранить</target>
+</trans-unit>
+<trans-unit id="sa3f7437027dd0e2e">
+  <source>Please enter a valid web address</source>
+<target state="needs-review-translation">Введите действительный веб-адрес</target>
+</trans-unit>
+<trans-unit id="s7b5ffb3b9d69f45d">
+  <source>Mobile Apps</source>
+<target state="needs-review-translation">Мобильные приложения</target>
+</trans-unit>
+<trans-unit id="sd1c0ded843f222b3">
+  <source>Browser Extensions</source>
+<target state="needs-review-translation">Расширения для браузеров</target>
+</trans-unit>
+<trans-unit id="s05f953caf1db7632">
+  <source>Archive-It Subscription</source>
+<target state="needs-review-translation">Подписка Archive-It</target>
+</trans-unit>
+<trans-unit id="sb2d5fa10375dab13">
+  <source>Scroll text with audio</source>
+<target state="needs-review-translation">Прокручивать текст вместе со звуком</target>
+</trans-unit>
+<trans-unit id="sa135b299b78d517d">
+  <source>[Transcript unavailable]</source>
+<target state="needs-review-translation">[Расшифровка недоступна]</target>
+</trans-unit>
+<trans-unit id="sd8729bf51bf12596">
+  <source>List name*</source>
+<target state="needs-review-translation">Название списка*</target>
+</trans-unit>
+<trans-unit id="s63d894b1ddb06289">
+  <source>Description</source>
+<target state="needs-review-translation">Описание</target>
+</trans-unit>
+<trans-unit id="sfc87d0924756aacc">
+  <source>Private list</source>
+<target state="needs-review-translation">Личный список</target>
+</trans-unit>
+<trans-unit id="sbe10d8b092b75273">
+  <source>The list could not be saved. Please try again.</source>
+<target state="needs-review-translation">Не удалось сохранить список. Повторите попытку.</target>
+</trans-unit>
+<trans-unit id="sb060188bb28bfa9f">
+  <source>Saving…</source>
+<target state="needs-review-translation">Сохранение…</target>
+</trans-unit>
+<trans-unit id="s56090efc526a8ff5">
+  <source>1 trillion</source>
+<target state="needs-review-translation">1 триллион</target>
+</trans-unit>
+<trans-unit id="h3a575fb6a9704225">
+  <source>Search the history of more than <x id="0" equiv-text="${pagesArchived}&#10;              &lt;a @click=&quot;${this.emitWaybackMachineStatsLinkClicked}&quot; data-event-click-tracking=&quot;TopNav|WaybackMachineStatsLink&quot; href=&quot;https://blog.archive.org/2016/10/23/defining-web-pages-web-sites-and-web-captures/&quot;&gt;"/>web pages<x id="1" equiv-text="&lt;/a&gt;"/>
+              on the Internet.</source>
+<target state="needs-review-translation">Ищите по истории более чем <x id="0" equiv-text="${pagesArchived}&#10;              &lt;a @click=&quot;${this.emitWaybackMachineStatsLinkClicked}&quot; data-event-click-tracking=&quot;TopNav|WaybackMachineStatsLink&quot; href=&quot;https://blog.archive.org/2016/10/23/defining-web-pages-web-sites-and-web-captures/&quot;&gt;"/>веб-страниц<x id="1" equiv-text="&lt;/a&gt;"/>
+              в интернете.</target>
+</trans-unit>
+<trans-unit id="s5af7506ad5717736">
+  <source>Visit the Wayback Machine</source>
+<target state="needs-review-translation">Открыть Wayback Machine</target>
+</trans-unit>
+<trans-unit id="s4516b91dba2ffe93">
+  <source>Search the Wayback Machine</source>
+<target state="needs-review-translation">Поиск в Wayback Machine</target>
+</trans-unit>
+<trans-unit id="sdeef9e88871e5e9b">
+  <source>Enter URL or keywords</source>
+<target state="needs-review-translation">Введите URL или ключевые слова</target>
+</trans-unit>
+<trans-unit id="s4b4f605151fa4cda">
+  <source>Left arrow icon</source>
+<target state="needs-review-translation">Значок стрелки влево</target>
+</trans-unit>
+<trans-unit id="s175316679436f7e1">
+  <source>Internet Archive logo</source>
+<target state="needs-review-translation">Логотип Internet Archive</target>
+</trans-unit>
+<trans-unit id="sd4eb63bc051b0cc4">
+  <source>A line drawing of the Internet Archive headquarters building façade.</source>
+<target state="needs-review-translation">Рисунок фасада здания штаб-квартиры Internet Archive.</target>
+</trans-unit>
+<trans-unit id="s5e8250fb85d64c23">
+  <source>Close</source>
+<target state="needs-review-translation">Закрыть</target>
+</trans-unit>
+</body>
+</file>
+</xliff>
