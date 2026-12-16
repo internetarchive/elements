@@ -153,6 +153,33 @@ describe('DefaultSearchBackend', () => {
           new URL(urlCalled!.toString()).searchParams.get('scope'),
         ).to.equal('foo');
       });
+
+      it.each([
+        ['baseUrl', { baseUrl: 'archive.org?scope=all' }],
+        [
+          'servicePath',
+          { servicePath: '/services/search/beta/page_production?scope=all' },
+        ],
+      ])(
+        'omits a scope baked into the %s from item_details requests',
+        async (_route, options) => {
+          const backend = new DefaultSearchBackend(options);
+          await backend.performSearch({
+            pageType: 'item_details',
+            pageTarget: 'foo',
+          });
+          const sent = new URL(urlCalled!.toString());
+          expect(sent.searchParams.has('scope')).to.be.false;
+          expect(sent.search).to.not.match(/[?&]scope=/);
+
+          await backend.performSearch({
+            pageType: 'collection_details',
+            pageTarget: 'foo',
+          });
+          expect(new URL(urlCalled!.toString()).searchParams.has('scope')).to.be
+            .true;
+        },
+      );
     });
 
     it('includes caching param if provided as option', async () => {

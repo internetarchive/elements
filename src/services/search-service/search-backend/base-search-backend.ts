@@ -114,9 +114,14 @@ export abstract class BaseSearchBackend implements SearchBackendInterface {
     const finalUrl = new URL(url);
     // The page production service rejects a scope param on item details
     // requests. Scope is a search concept and doesn't apply to loading one item.
+    // A scope baked into the base URL or service path swallows the start of
+    // the real query string, so page_type is also matched in the raw query.
     const isItemDetails =
-      finalUrl.searchParams.get('page_type') === 'item_details';
-    if (this.requestScope && !isItemDetails) {
+      finalUrl.searchParams.get('page_type') === 'item_details' ||
+      /[?&]page_type=item_details(?:&|$)/.test(finalUrl.search);
+    if (isItemDetails) {
+      finalUrl.searchParams.delete('scope');
+    } else if (this.requestScope) {
       finalUrl.searchParams.set('scope', this.requestScope);
     }
 
