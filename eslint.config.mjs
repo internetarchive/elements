@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import js from '@eslint/js';
 import { FlatCompat } from '@eslint/eslintrc';
 import elementsPlugin from './eslint/index.mjs';
+import { maxLinesPerFunctionSkipCss } from './eslint/max-lines-per-function-skip-css.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -100,13 +101,18 @@ export default [
     // (support/quality.mjs) and holds the total at or below quality-baseline.json.
     files: ['src/**/*.ts', 'demo/**/*.ts'],
     ignores: ['**/*.test.ts'],
+    plugins: {
+      local: {
+        rules: { 'max-lines-per-function': maxLinesPerFunctionSkipCss },
+      },
+    },
     rules: {
       complexity: ['warn', 15],
       'max-depth': ['warn', 4],
-      'max-lines-per-function': [
-        'warn',
-        { max: 120, skipBlankLines: true, skipComments: true },
-      ],
+      // Blank lines, comments and the inside of a `css` template don't count,
+      // so a long `static get styles()` doesn't trip it. `html` templates do.
+      'max-lines-per-function': 'off',
+      'local/max-lines-per-function': ['warn', { max: 120 }],
     },
   },
   {

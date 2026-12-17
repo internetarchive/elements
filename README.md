@@ -112,6 +112,10 @@ make one worse, and each PR should improve at least one. When a number improves,
 run `pnpm run quality:baseline` and commit the new baseline. `pnpm run quality`
 checks it locally.
 
+`max-lines-per-function` (120) skips blank lines, comments and the inside of a
+`css` template, so a long `static get styles()` doesn't count. A long `html`
+template still does. The rule is `eslint/max-lines-per-function-skip-css.mjs`.
+
 ## Versioning and Publishing
 
 ### Prerelease Version
