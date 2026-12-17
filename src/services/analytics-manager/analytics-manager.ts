@@ -179,7 +179,7 @@ export class AnalyticsManager implements AnalyticsManagerInterface {
    * @param {Object} params Tracking parameters to pass
    * @return {String} URL to use for tracking call
    */
-  private generateTrackingUrl(params?: Record<string, any>): URL {
+  private generateTrackingUrl(params?: Record<string, unknown>): URL {
     const outputParams = params ?? {};
     outputParams.service = outputParams.service ?? this.defaultService;
     const url = new URL(this.imageUrl);
@@ -188,7 +188,7 @@ export class AnalyticsManager implements AnalyticsManagerInterface {
     const keys = Object.keys(outputParams);
     keys.forEach((key: string) => {
       const value = outputParams[key];
-      url.searchParams.append(key, value);
+      url.searchParams.append(key, String(value));
     });
     url.searchParams.append('version', `${this.ARCHIVE_ANALYTICS_VERSION}`);
     url.searchParams.append('count', `${keys.length + 2}`);
