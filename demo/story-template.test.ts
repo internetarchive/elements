@@ -21,6 +21,8 @@ function clearHash() {
   );
 }
 
+type Highlighter = HTMLElement & { code: string };
+
 describe('StoryTemplate', () => {
   describe('importCode', () => {
     test('includes both side-effect and named import when elementClassName is provided', async () => {
@@ -33,7 +35,7 @@ describe('StoryTemplate', () => {
 
       const importHighlighter = el.shadowRoot?.querySelectorAll(
         'syntax-highlighter',
-      )[0] as any;
+      )[0] as Highlighter;
       expect(importHighlighter).to.exist;
 
       const code: string = importHighlighter.code;
@@ -52,7 +54,7 @@ describe('StoryTemplate', () => {
 
       const importHighlighter = el.shadowRoot?.querySelectorAll(
         'syntax-highlighter',
-      )[0] as any;
+      )[0] as Highlighter;
       expect(importHighlighter).to.exist;
 
       const code: string = importHighlighter.code;
@@ -72,7 +74,7 @@ describe('StoryTemplate', () => {
 
       const importHighlighter = el.shadowRoot?.querySelectorAll(
         'syntax-highlighter',
-      )[0] as any;
+      )[0] as Highlighter;
       expect(importHighlighter).to.exist;
 
       const code: string = importHighlighter.code;
@@ -95,7 +97,7 @@ describe('StoryTemplate', () => {
 
       const importHighlighter = el.shadowRoot?.querySelectorAll(
         'syntax-highlighter',
-      )[0] as any;
+      )[0] as Highlighter;
       const code: string = importHighlighter.code;
       expect(code).to.equal(code.trim());
     });
@@ -118,14 +120,14 @@ describe('StoryTemplate', () => {
         <story-template elementTag="ia-button"></story-template>
       `);
 
-      (el as any).stringifiedStyles = 'color: red;';
+      Reflect.set(el, 'stringifiedStyles', 'color: red;');
       await el.updateComplete;
 
       const highlighters =
         el.shadowRoot?.querySelectorAll('syntax-highlighter');
       expect(highlighters?.length).to.equal(3);
 
-      const stylingHighlighter = highlighters?.[2] as any;
+      const stylingHighlighter = highlighters?.[2] as Highlighter;
       expect(stylingHighlighter.code).to.equal('ia-button {\n color: red;\n}');
     });
 
@@ -134,12 +136,12 @@ describe('StoryTemplate', () => {
         <story-template elementTag="ia-button"></story-template>
       `);
 
-      (el as any).stringifiedStyles = '--my-var: blue;';
+      Reflect.set(el, 'stringifiedStyles', '--my-var: blue;');
       await el.updateComplete;
 
       const highlighters =
         el.shadowRoot?.querySelectorAll('syntax-highlighter');
-      const code: string = (highlighters?.[2] as any).code;
+      const code: string = (highlighters?.[2] as Highlighter).code;
       for (const line of code.split('\n')) {
         expect(line).to.equal(line.trimEnd());
       }

@@ -86,4 +86,28 @@ describe('<ia-topnav-test-dropdown-menu>', () => {
       await page.viewport(414, 896);
     }
   });
+
+  test('keeps the callout inside the menu box on desktop', async () => {
+    const el = await fixture<DropdownMenu>(component);
+    el.menuItems = [{ url: '/lists', title: 'My lists', key: 'My lists' }];
+    el.config = { ...defaultTopNavConfig, callouts: { 'My lists': 'NEW' } };
+    await el.updateComplete;
+
+    await page.viewport(1280, 800);
+    try {
+      const callout = el.shadowRoot?.querySelector('.callout') as HTMLElement;
+      const nav = el.shadowRoot?.querySelector('nav') as HTMLElement;
+      expect(callout.textContent).to.equal('NEW');
+      expect(getComputedStyle(callout).position).not.to.equal('absolute');
+      for (const open of [false, true]) {
+        el.open = open;
+        await el.updateComplete;
+        expect(callout.getBoundingClientRect().right).to.be.at.most(
+          nav.getBoundingClientRect().right,
+        );
+      }
+    } finally {
+      await page.viewport(414, 896);
+    }
+  });
 });

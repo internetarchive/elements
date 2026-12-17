@@ -5,7 +5,7 @@ import { customElement } from '@src/utils/custom-element';
 import { localized, msg, str } from '@lit/localize';
 
 import type { Review } from '@internetarchive/metadata-service';
-import type { RecaptchaManagerInterface } from '@internetarchive/recaptcha-manager';
+import type { RecaptchaManagerInterface } from '@src/services/recaptcha-manager/recaptcha-manager';
 import type { FetchHandlerInterface } from '@internetarchive/fetch-handler';
 
 import '@src/elements/ia-button/ia-button';

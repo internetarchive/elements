@@ -6,13 +6,13 @@ import type {
 import { AnalyticsHelpers } from './analytics-helpers';
 
 export class MockAnalyticsManager implements AnalyticsManagerInterface {
-  sendPingValues?: Record<string, any>;
+  sendPingValues?: Record<string, unknown>;
 
   sendEventOptions?: AnalyticsEvent;
 
   sendEventNoSamplingOptions?: AnalyticsEvent;
 
-  sendPing(values: Record<string, any>): void {
+  sendPing(values: Record<string, unknown>): void {
     this.sendPingValues = values;
   }
 

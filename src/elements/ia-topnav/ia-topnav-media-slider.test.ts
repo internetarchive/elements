@@ -66,4 +66,35 @@ describe('<ia-topnav-media-slider>', () => {
       ?.shadowRoot?.querySelector('ia-topnav-more-slider');
     expect(moreSlider).to.exist;
   });
+
+  describe('focus on select', () => {
+    const focusedIn = async (focusOnSelect: boolean) => {
+      const slider = await fixture<MediaSlider>(
+        html`<ia-topnav-media-slider
+          mediaSliderOpen
+          .focusOnSelect=${focusOnSelect}
+          .menus=${menus}
+        ></ia-topnav-media-slider>`,
+      );
+      slider.selectedMenuOption = 'images';
+      await slider.updateComplete;
+      const subnav = slider.shadowRoot?.querySelector(
+        'ia-topnav-media-subnav[menu=images]',
+      ) as LitElement;
+      await subnav.updateComplete;
+      slider.selectedMenuOption = 'software';
+      await slider.updateComplete;
+      slider.selectedMenuOption = 'images';
+      await slider.updateComplete;
+      return subnav.shadowRoot?.activeElement ?? null;
+    };
+
+    test('moves focus into the menu by default', async () => {
+      expect(await focusedIn(true)).to.exist;
+    });
+
+    test('leaves focus alone when focusOnSelect is false', async () => {
+      expect(await focusedIn(false)).to.be.null;
+    });
+  });
 });
