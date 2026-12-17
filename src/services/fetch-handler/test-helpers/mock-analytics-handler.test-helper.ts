@@ -8,7 +8,7 @@ export type MockAnalyticsEvent = AnalyticsEvent & {
 export class MockAnalyticsHandler implements AnalyticsHandlerInterface {
   events: MockAnalyticsEvent[] = [];
 
-  sendPing(_values: Record<string, any>): void {}
+  sendPing(): void {}
   sendEvent(event: MockAnalyticsEvent): void {
     const thisEvent = Object.assign({}, event, { bucketType: '1%' });
     this.events.push(thisEvent);
@@ -33,11 +33,6 @@ export class MockAnalyticsHandler implements AnalyticsHandlerInterface {
       bucketType: '100%',
     } as unknown as MockAnalyticsEvent);
   }
-  trackIaxParameter(_location: string): void {}
-  trackPageView(_options?: {
-    mediaType?: string;
-    mediaLanguage?: string;
-    primaryCollection?: string;
-    page?: string;
-  }): void {}
+  trackIaxParameter(): void {}
+  trackPageView(): void {}
 }

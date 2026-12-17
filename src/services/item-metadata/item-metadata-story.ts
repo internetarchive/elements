@@ -65,7 +65,7 @@ const isMetadataField = (
 ): value is MetadataFieldInterface<unknown> =>
   typeof value === 'object' && value !== null && 'rawValue' in value;
 
-const prototypeDepth = (constructor: Function): number => {
+const prototypeDepth = (constructor: object): number => {
   let depth = 0;
   for (
     let proto = Object.getPrototypeOf(constructor);
@@ -91,7 +91,7 @@ function fieldTypeName(value: unknown): string {
     )
     .sort(
       ([, a], [, b]) =>
-        prototypeDepth(b as Function) - prototypeDepth(a as Function),
+        prototypeDepth(b as object) - prototypeDepth(a as object),
     );
   return matches[0]?.[0] ?? 'unknown';
 }
