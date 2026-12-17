@@ -127,15 +127,17 @@ describe('PaymentClients', () => {
   test('returns the recaptcha library once its onload callback fires', async () => {
     const { paymentClients, lazyLoader } = setup();
     const mockGrecaptcha = new MockGrecaptcha(MockGrecaptchaMode.Success);
-    setGlobal('grecaptcha', mockGrecaptcha);
-    // The real script calls this once it's ready
-    setTimeout(() => window.iaDonationFormGrecaptchaLoaded?.(), 10);
+    // The real script defines grecaptcha and calls this once it's ready
+    setTimeout(() => {
+      setGlobal('grecaptcha', mockGrecaptcha);
+      window.grecaptchaLoadedCallback?.();
+    }, 10);
 
     const recaptchaLibrary = await paymentClients.recaptchaLibrary.get();
 
     expect(recaptchaLibrary).to.equal(mockGrecaptcha);
     expect(lazyLoader.loadedScripts[0]).to.include(
-      'onload=iaDonationFormGrecaptchaLoaded',
+      'https://www.recaptcha.net/recaptcha/api.js?onload=grecaptchaLoadedCallback',
     );
   });
 
@@ -145,7 +147,7 @@ describe('PaymentClients', () => {
       Promise.reject(new Error('blocked'));
 
     await expect(paymentClients.recaptchaLibrary.get()).rejects.toThrow(
-      'recaptcha script failed to load',
+      'grecaptcha script failed to load',
     );
   });
 
@@ -155,7 +157,7 @@ describe('PaymentClients', () => {
       const { paymentClients } = setup();
       const result = paymentClients.recaptchaLibrary.get();
       const assertion = expect(result).rejects.toThrow(
-        'recaptcha load timed out',
+        'grecaptcha failed to execute callback',
       );
 
       await vi.advanceTimersByTimeAsync(RECAPTCHA_LOAD_TIMEOUT_MS);

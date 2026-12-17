@@ -221,7 +221,7 @@ export class IADonationForm extends LitElement {
         ${this.recaptchaUnavailable
           ? html`<p id="recaptcha-error" role="alert" tabindex="-1">
               ${msg(
-                "We couldn't load Google reCAPTCHA, which we use to check card donations. Please allow google.com and gstatic.com, then reload the page. You can also donate with another payment method.",
+                "We couldn't load Google reCAPTCHA, which we use to check card donations. Please allow recaptcha.net and gstatic.com, then reload the page. You can also donate with another payment method.",
               )}
             </p>`
           : nothing}
