@@ -46,6 +46,8 @@ export class MediaButton extends TrackedElement {
       <a
         href="${this.href}"
         class="menu-item ${this.mediatype} ${this.buttonClass}"
+        @keydown=${this.onKeyDown}
+        @pointerdown=${this.onPointerDown}
         @click=${this.followable ? this.trackClick : this.onClick}
         data-event-click-tracking="${this.analyticsEvent}"
         title=${this.tooltip}
@@ -68,7 +70,21 @@ export class MediaButton extends TrackedElement {
     if (this.openMenu !== 'media') {
       this.dispatchMenuToggledEvent();
     }
-    this.dispatchMediaTypeSelectedEvent();
+    // Chrome and Safari fire a keyboard-activated click with detail 0, but
+    // Firefox reports 1, so the Enter/Space keydown just before it counts too.
+    const keyboard = this.keyActivated || (e as MouseEvent).detail === 0;
+    this.keyActivated = false;
+    this.dispatchMediaTypeSelectedEvent(keyboard);
+  }
+
+  private keyActivated = false;
+
+  onKeyDown(e: KeyboardEvent) {
+    if (e.key === 'Enter' || e.key === ' ') this.keyActivated = true;
+  }
+
+  onPointerDown() {
+    this.keyActivated = false;
   }
 
   dispatchMenuToggledEvent() {
@@ -83,13 +99,14 @@ export class MediaButton extends TrackedElement {
     );
   }
 
-  dispatchMediaTypeSelectedEvent() {
+  dispatchMediaTypeSelectedEvent(keyboard = true) {
     this.dispatchEvent(
       new CustomEvent('mediaTypeSelected', {
         bubbles: true,
         composed: true,
         detail: {
           mediatype: this.mediatype,
+          keyboard,
         },
       }),
     );

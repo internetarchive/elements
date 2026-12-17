@@ -5,7 +5,7 @@ import {
   type PropertyValues,
   type TemplateResult,
 } from 'lit';
-import { property, query } from 'lit/decorators.js';
+import { property, query, state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import { parseAmount } from './parse-amount';
 import {
@@ -51,6 +51,7 @@ import type { UpsellModalCTAMode } from './modals/ia-donation-upsell-modal-conte
 import {
   RecaptchaManager,
   type RecaptchaManagerInterface,
+  UnavailableRecaptchaManager,
 } from './recaptcha-manager';
 import './form-elements/contact-form/ia-donation-contact-form';
 import './form-elements/ia-donation-credit-card-fields';
@@ -106,6 +107,9 @@ export class IADonationFormController extends LitElement {
   @property({ type: Object }) analyticsHandler?: AnalyticsManagerInterface;
 
   @property({ type: Object }) modalManager?: ModalManagerInterface;
+
+  /** True when the recaptcha library couldn't be loaded. The form tells the donor and card payments can't be submitted. */
+  @state() private recaptchaUnavailable = false;
 
   /** The element recaptcha renders its (invisible) widget into. Must be in the light DOM. */
   @property({ type: Object }) recaptchaElement?: HTMLElement;
@@ -267,11 +271,18 @@ export class IADonationFormController extends LitElement {
       return;
     }
     this.recaptchaManagerSetup = true;
-    const grecaptchaLibrary = await this.paymentClients.recaptchaLibrary.get();
-    this.recaptchaManager = new RecaptchaManager({
-      grecaptchaLibrary,
-      siteKey: this.recaptchaSiteKey,
-    });
+    try {
+      const grecaptchaLibrary =
+        await this.paymentClients.recaptchaLibrary.get();
+      this.recaptchaManager = new RecaptchaManager({
+        grecaptchaLibrary,
+        siteKey: this.recaptchaSiteKey,
+      });
+    } catch (error) {
+      console.error('recaptcha unavailable', error);
+      this.recaptchaUnavailable = true;
+      this.recaptchaManager = new UnavailableRecaptchaManager();
+    }
   }
 
   firstUpdated(): void {
@@ -441,6 +452,7 @@ export class IADonationFormController extends LitElement {
           .donationInfo=${this.donationInfo}
           .amountSelectionLayout=${this.amountSelectionLayout}
           .frequencySelectionMode=${this.frequencySelectionMode}
+          .recaptchaUnavailable=${this.recaptchaUnavailable}
           @donationInfoChanged=${this.donationInfoChanged}
           @paymentProviderSelected=${this.paymentProviderSelected}
           @paymentFlowStarted=${this.paymentFlowStarted}

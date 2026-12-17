@@ -208,7 +208,7 @@ export default class DropdownMenu extends TrackedElement {
         }
 
         .callout {
-          position: absolute;
+          display: inline-block;
           margin-left: 10px;
           padding: 0 5px;
           border-radius: 2px;
@@ -216,6 +216,7 @@ export default class DropdownMenu extends TrackedElement {
           color: #2c2c2c;
           font-size: calc(14 * var(--topnavUnit--));
           font-weight: bold;
+          white-space: nowrap;
         }
 
         a.mobile-upload {
