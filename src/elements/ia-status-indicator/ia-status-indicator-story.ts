@@ -26,7 +26,7 @@ const styleInputSettings: StyleInputSettings[] = [
   {
     section: 'Color',
     label: 'Loading',
-    cssVariable: '--ia-theme-primary-text-color',
+    cssVariable: '--ia-color-text-primary',
     defaultValue: '#2c2c2c',
     inputType: 'color',
     presets: [
@@ -38,14 +38,14 @@ const styleInputSettings: StyleInputSettings[] = [
   {
     section: 'Color',
     label: 'Success',
-    cssVariable: '--ia-theme-color-success',
+    cssVariable: '--ia-color-status-success',
     defaultValue: '#20705a',
     inputType: 'color',
   },
   {
     section: 'Color',
     label: 'Error',
-    cssVariable: '--ia-theme-color-danger',
+    cssVariable: '--ia-color-status-danger',
     defaultValue: '#b8161c',
     inputType: 'color',
   },
@@ -215,7 +215,7 @@ export class IAStatusIndicatorStory extends LitElement {
     }
 
     const loadingColor = styles.match(
-      /--ia-theme-primary-text-color:\s*([^;\n]+)/,
+      /--ia-color-text-primary:\s*([^;\n]+)/,
     )?.[1];
     if (!loadingColor) return;
 
