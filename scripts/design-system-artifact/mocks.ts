@@ -56,7 +56,7 @@ export function modalManager(): HTMLElement {
   if (existing) return existing;
   const manager = document.createElement('modal-manager');
   manager.style.display = 'none';
-  manager.addEventListener('modeChanged', (event) => {
+  manager.addEventListener('modeChanged', event => {
     const { mode } = (event as CustomEvent<{ mode: string }>).detail;
     manager.style.display = mode === 'open' ? 'block' : 'none';
   });
@@ -108,16 +108,14 @@ export const mockLendingFetchHandler: FetchHandlerInterface = {
  * Keeps a preview page in place: cancels the page loads the lending bar
  * starts after a borrow or return, and links clicked inside it.
  */
+let navigationGuarded = false;
+
 export function guardNavigation(): void {
-  const w = window as unknown as {
-    __dsNavGuard?: boolean;
-    navigation?: EventTarget;
-  };
-  if (w.__dsNavGuard) return;
-  w.__dsNavGuard = true;
+  if (navigationGuarded) return;
+  navigationGuarded = true;
   document.addEventListener(
     'click',
-    (event) => {
+    event => {
       const link = event
         .composedPath()
         .find(
@@ -128,7 +126,12 @@ export function guardNavigation(): void {
     },
     true,
   );
-  w.navigation?.addEventListener('navigate', (event) => {
+  // The Navigation API is a standard browser API that TypeScript's DOM lib
+  // doesn't type yet, so it's read untyped rather than cast onto Window.
+  const navigation = Reflect.get(window, 'navigation') as
+    | EventTarget
+    | undefined;
+  navigation?.addEventListener('navigate', event => {
     const e = event as Event & { destination: { sameDocument: boolean } };
     if (!e.destination.sameDocument && e.cancelable) e.preventDefault();
   });

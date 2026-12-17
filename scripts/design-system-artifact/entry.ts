@@ -119,7 +119,7 @@ export const IADropdown = React.forwardRef<IaDropdownElement, IADropdownProps>(
   function IADropdown({ options, ...rest }, ref) {
     const wrapped = React.useMemo(
       () =>
-        options?.map((o) =>
+        options?.map(o =>
           typeof o.label === 'string'
             ? {
                 ...o,
