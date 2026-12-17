@@ -196,7 +196,7 @@ describe('Lazy Loader Service', () => {
       let retryFailed = false;
       try {
         await lazyLoader.loadScript({ src: missingScriptUrl });
-      } catch (err) {
+      } catch {
         retryFailed = true;
       }
 

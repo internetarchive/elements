@@ -75,7 +75,7 @@ export class StoryTemplate extends LitElement {
   @state() private shouldShowUsageNotes: boolean = false;
 
   /* Component that has been slotted into the demo, if applicable */
-  @state() private slottedDemoComponent?: any;
+  @state() private slottedDemoComponent?: Element;
 
   /* Tracks which copy button was last clicked, for feedback */
   @state() private copiedKey: 'import' | 'usage' | 'styling' | null = null;
@@ -319,8 +319,10 @@ export class StoryTemplate extends LitElement {
     if (typeof stringifiedProps !== 'string' || !appliedProps) return;
 
     this.stringifiedProps = stringifiedProps;
+    const demoComponent = this.slottedDemoComponent;
+    if (!demoComponent) return;
     appliedProps.forEach(prop => {
-      this.slottedDemoComponent[prop.propName] = prop.value;
+      Reflect.set(demoComponent, prop.propName, prop.value);
     });
   }
 
