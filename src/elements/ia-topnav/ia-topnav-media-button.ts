@@ -1,6 +1,7 @@
 import type { CSSResultGroup, TemplateResult } from 'lit';
 import { css, html } from 'lit';
 import TrackedElement from './tracked-element';
+import topnavFocusStyles from './focus-styles';
 import audio from '@src/icons/topnav-audio';
 import donate from '@src/icons/topnav-donate';
 import ellipses from '@src/icons/topnav-ellipses';
@@ -17,7 +18,6 @@ import { TOPNAV_MOBILE_BREAKPOINT } from './models';
 import { defaultTopNavConfig } from './data/menus';
 import themeStyles from '@src/themes/theme-styles';
 import { localized, msg } from '@lit/localize';
-import topnavFocusStyles from './focus-styles';
 
 const icons: Record<string, TemplateResult> = {
   audio,
