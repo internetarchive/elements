@@ -60,6 +60,7 @@ interface TokenNode {
 }
 
 type Tier = 'primitive' | 'semantic';
+const TIERS: readonly string[] = ['primitive', 'semantic'];
 
 interface TokenExtension {
   scale?: boolean;
@@ -120,6 +121,13 @@ function* walk(
         tier: ext.tier ?? tier,
       };
     } else {
+      const where = [...path, key].join('.');
+      if (ext.tier !== undefined && !TIERS.includes(ext.tier)) {
+        fail(`${where}: tier is "primitive" or "semantic"`);
+      }
+      if (ext.legacy !== undefined) {
+        fail(`${where} is a group, so it can't take a legacy hook`);
+      }
       yield* walk(token, [...path, key], ext.scale ?? scale, ext.tier ?? tier);
     }
   }
@@ -171,7 +179,7 @@ for (const { path, value } of tokens) {
 
 const hooks = new Set<string>();
 for (const { path, ext, tier } of tokens) {
-  if (ext.tier !== undefined && !['primitive', 'semantic'].includes(ext.tier)) {
+  if (ext.tier !== undefined && !TIERS.includes(ext.tier)) {
     fail(`${path.join('.')}: tier is "primitive" or "semantic"`);
   }
   if (ext.legacy === undefined) continue;
