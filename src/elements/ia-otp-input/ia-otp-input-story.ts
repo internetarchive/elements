@@ -11,7 +11,7 @@ import '@demo/story-template';
 const styleInputSettings: StyleInputSettings[] = [
   {
     label: 'Text color',
-    cssVariable: '--ia-theme-primary-text-color',
+    cssVariable: '--ia-color-text-primary',
     defaultValue: '#2c2c2c',
     inputType: 'color',
   },
