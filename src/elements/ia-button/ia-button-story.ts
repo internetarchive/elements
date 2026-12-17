@@ -243,19 +243,19 @@ const styleInputSettings: StyleInputSettings[] = [
   },
   {
     label: 'Text color (donate)',
-    cssVariable: '--ia-theme-donate-cta-text-color',
+    cssVariable: '--ia-color-action-donate-text',
     defaultValue: '#ffffff',
     inputType: 'color',
   },
   {
     label: 'Background color (donate)',
-    cssVariable: '--ia-theme-donate-cta-fill',
+    cssVariable: '--ia-color-action-donate-fill',
     defaultValue: '#20705a',
     inputType: 'color',
   },
   {
     label: 'Border color (donate)',
-    cssVariable: '--ia-theme-donate-cta-border',
+    cssVariable: '--ia-color-action-donate-border',
     defaultValue: '#20705a',
     inputType: 'color',
   },
