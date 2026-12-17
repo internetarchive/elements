@@ -553,35 +553,38 @@ export class IAStatusIndicator extends LitElement {
         .messages > *,
         .announcer > .message {
           width: max-content;
-          max-width: min(18rem, 90vw);
+          /* A measure for a short note, which no size token covers */
+          max-width: min(calc(288 * var(--ia-unit, 1px)), 90vw);
           box-sizing: border-box;
         }
 
         .message {
-          margin: 0.5rem 0 0;
-          font-size: 0.875rem;
-          line-height: 1.3;
+          margin: var(--ia-space-2--) 0 0;
+          font-size: var(--ia-font-size-md--);
+          line-height: var(--ia-font-line-height-tight--);
           text-align: center;
           color: var(--primary-text-color);
-          animation: message-in 0.25s ease-out;
+          animation: message-in var(--ia-motion-duration-base--)
+            var(--ia-motion-easing-enter--);
         }
 
         .retry-button {
           width: auto;
-          margin-top: 0.5rem;
-          padding: 0.35rem 0.9rem;
+          margin-top: var(--ia-space-2--);
+          padding: var(--ia-space-1--) var(--ia-space-3--);
           font: inherit;
-          font-size: 0.875rem;
+          font-size: var(--ia-font-size-md--);
           color: var(--primary-text-color);
           background: transparent;
-          border: 1px solid currentColor;
-          border-radius: 0.25rem;
+          border: var(--ia-size-border-width--) solid currentColor;
+          border-radius: var(--ia-radius-default--);
           cursor: pointer;
         }
 
         .retry-button:focus-visible {
-          outline: 2px solid var(--primary-text-color);
-          outline-offset: 2px;
+          outline: var(--ia-size-focus-ring--) solid
+            var(--ia-color-border-focus--);
+          outline-offset: var(--ia-size-focus-ring-offset--);
         }
 
         @media (prefers-reduced-motion: reduce) {
