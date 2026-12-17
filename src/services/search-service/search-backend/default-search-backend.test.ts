@@ -104,6 +104,127 @@ describe('DefaultSearchBackend', () => {
       window.history.replaceState({}, '', url.toString());
     });
 
+    describe('scope on item and account details requests', () => {
+      afterEach(() => {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('scope');
+        window.history.replaceState({}, '', url.toString());
+      });
+
+      it('omits scope from item_details requests when the page URL has one', async () => {
+        const url = new URL(window.location.href);
+        url.searchParams.set('scope', 'all');
+        window.history.replaceState({}, '', url.toString());
+
+        const backend = new DefaultSearchBackend();
+        await backend.performSearch({
+          pageType: 'item_details',
+          pageTarget: 'foo',
+        });
+        expect(
+          new URL(urlCalled!.toString()).searchParams.get('page_type'),
+        ).to.equal('item_details');
+        expect(new URL(urlCalled!.toString()).searchParams.has('scope')).to.be
+          .false;
+
+        await backend.performSearch({
+          pageType: 'collection_details',
+          pageTarget: 'foo',
+        });
+        expect(
+          new URL(urlCalled!.toString()).searchParams.get('scope'),
+        ).to.equal('all');
+      });
+
+      it('omits scope from account_details requests when the page URL has one', async () => {
+        const url = new URL(window.location.href);
+        url.searchParams.set('scope', 'all');
+        window.history.replaceState({}, '', url.toString());
+
+        const backend = new DefaultSearchBackend();
+        await backend.performSearch({
+          pageType: 'account_details',
+          pageTarget: '@foo',
+        });
+        expect(
+          new URL(urlCalled!.toString()).searchParams.get('page_type'),
+        ).to.equal('account_details');
+        expect(new URL(urlCalled!.toString()).searchParams.has('scope')).to.be
+          .false;
+
+        await backend.performSearch({
+          pageType: 'collection_details',
+          pageTarget: 'foo',
+        });
+        expect(
+          new URL(urlCalled!.toString()).searchParams.get('scope'),
+        ).to.equal('all');
+      });
+
+      it('omits scope from account_details requests when scope is a backend option', async () => {
+        const backend = new DefaultSearchBackend({ scope: 'foo' });
+        await backend.performSearch({
+          pageType: 'account_details',
+          pageTarget: '@foo',
+        });
+        expect(new URL(urlCalled!.toString()).searchParams.has('scope')).to.be
+          .false;
+
+        await backend.performSearch({
+          pageType: 'collection_details',
+          pageTarget: 'foo',
+        });
+        expect(
+          new URL(urlCalled!.toString()).searchParams.get('scope'),
+        ).to.equal('foo');
+      });
+
+      it('omits scope from item_details requests when scope is a backend option', async () => {
+        const backend = new DefaultSearchBackend({ scope: 'foo' });
+        await backend.performSearch({
+          pageType: 'item_details',
+          pageTarget: 'foo',
+        });
+        expect(new URL(urlCalled!.toString()).searchParams.has('scope')).to.be
+          .false;
+
+        await backend.performSearch({
+          pageType: 'collection_details',
+          pageTarget: 'foo',
+        });
+        expect(
+          new URL(urlCalled!.toString()).searchParams.get('scope'),
+        ).to.equal('foo');
+      });
+
+      it.each([
+        ['baseUrl', { baseUrl: 'archive.org?scope=all' }],
+        [
+          'servicePath',
+          { servicePath: '/services/search/beta/page_production?scope=all' },
+        ],
+      ])(
+        'omits a scope baked into the %s from item_details requests',
+        async (_route, options) => {
+          const backend = new DefaultSearchBackend(options);
+          await backend.performSearch({
+            pageType: 'item_details',
+            pageTarget: 'foo',
+          });
+          const sent = new URL(urlCalled!.toString());
+          expect(sent.searchParams.has('scope')).to.be.false;
+          expect(sent.search).to.not.match(/[?&]scope=/);
+
+          await backend.performSearch({
+            pageType: 'collection_details',
+            pageTarget: 'foo',
+          });
+          expect(new URL(urlCalled!.toString()).searchParams.has('scope')).to.be
+            .true;
+        },
+      );
+    });
+
     it('includes caching param if provided as option', async () => {
       const cachingParam = JSON.stringify({ bypass: true });
       const backend = new DefaultSearchBackend({

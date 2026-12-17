@@ -1,5 +1,6 @@
 import { elementUpdated, fixture } from '@open-wc/testing-helpers';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { PromisedSingleton } from '@internetarchive/promised-singleton';
 import { html } from 'lit';
 
 import { HostingEnvironment } from './braintree/hosting-environment';
@@ -129,6 +130,125 @@ describe('IADonationFormController', () => {
     expect(request?.customFields.logged_in_user).to.equal('test-user');
     // The processing modal went up, then the upsell for a one-time gift
     expect(modalManager.showModalOptions).to.exist;
+  });
+
+  describe('when a payment library fails to load', () => {
+    async function setupWith(paymentClients: MockPaymentClients): Promise<{
+      controller: IADonationFormController;
+      endpoint: MockEndpointManager;
+    }> {
+      const { controller } = await setup();
+      const endpoint = new MockEndpointManager();
+      const modalManager = await fixture<MockModalManager>(
+        html`<test-mock-modal-manager></test-mock-modal-manager>`,
+      );
+      controller.paymentClients = paymentClients;
+      controller.modalManager = modalManager;
+      controller.environment = HostingEnvironment.Development;
+      controller.recaptchaElement = await fixture<HTMLElement>(
+        html`<div></div>`,
+      );
+      controller.endpointManager = endpoint;
+      controller.braintreeAuthToken = 'foo';
+      controller.recaptchaSiteKey = 'bar';
+      controller.venmoProfileId = 'baz';
+      await elementUpdated(controller);
+      await promisedSleep(50);
+      return { controller, endpoint };
+    }
+
+    function failingSingleton<T>(): PromisedSingleton<T> {
+      return new PromisedSingleton<T>({
+        generator: () => Promise.reject(new Error('blocked')),
+      });
+    }
+
+    test('still sets up the other payment methods and tells the donor when recaptcha is unavailable', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+      const { controller, endpoint } = await setupWith(
+        new MockPaymentClients({ recaptchaLibrary: failingSingleton() }),
+      );
+      const form = donationForm(controller);
+      await elementUpdated(form);
+
+      expect(form.paymentFlowHandlers?.paypalHandler).to.exist;
+
+      paymentSelector(controller)
+        .shadowRoot!.querySelector<HTMLButtonElement>('.credit-card-button')!
+        .click();
+      await elementUpdated(form);
+      await promisedSleep(50);
+
+      const alert = form.shadowRoot!.querySelector('#recaptcha-error');
+      expect(alert?.getAttribute('role')).to.equal('alert');
+      expect(alert?.textContent).to.include('recaptcha.net');
+
+      fillInContactForm(
+        controller.querySelector<IADonationContactForm>(
+          'ia-donation-contact-form',
+        )!,
+      );
+      const hostedFields =
+        (await new MockPaymentClients().hostedFields.get()) as unknown as MockHostedFieldsClient;
+      hostedFields.emitValidityChangedEvent(true);
+      form
+        .shadowRoot!.querySelector<HTMLButtonElement>('#donate-button')!
+        .click();
+      await promisedSleep(100);
+
+      expect(endpoint.requestSubmitted).to.be.undefined;
+      consoleError.mockRestore();
+    });
+
+    test('does not show the recaptcha message when recaptcha loads', async () => {
+      const { controller } = await setupWith(new MockPaymentClients());
+      const form = donationForm(controller);
+      await elementUpdated(form);
+
+      expect(form.shadowRoot!.querySelector('#recaptcha-error')).to.be.null;
+    });
+
+    test('hides the PayPal button when the PayPal library fails to load', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+      const { controller } = await setupWith(
+        new MockPaymentClients({ paypalLibrary: failingSingleton() }),
+      );
+      await promisedSleep(100);
+      const selector = paymentSelector(controller);
+      await elementUpdated(selector);
+
+      expect(
+        selector
+          .shadowRoot!.querySelector('.paypal-container')
+          ?.classList.contains('unavailable'),
+      ).to.be.true;
+      consoleError.mockRestore();
+    });
+
+    test('hides a wallet button whose library failed and keeps the others', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+      const { controller } = await setupWith(
+        new MockPaymentClients({ googlePaymentsClient: failingSingleton() }),
+      );
+      await promisedSleep(100);
+      const selector = paymentSelector(controller);
+      await elementUpdated(selector);
+
+      expect(
+        selector
+          .shadowRoot!.querySelector('.googlepay')
+          ?.classList.contains('unavailable'),
+      ).to.be.true;
+      expect(selector.shadowRoot!.querySelector('.credit-card-button')).to
+        .exist;
+      consoleError.mockRestore();
+    });
   });
 
   test('sends a Viewed event when it first renders', async () => {
