@@ -1,9 +1,10 @@
 import { fixture } from '@open-wc/testing-helpers';
 import { afterEach, describe, expect, test } from 'vitest';
-import { html, LitElement } from 'lit';
+import { html, LitElement, type CSSResult } from 'lit';
 import { customElement } from '@src/utils/custom-element';
 
 import themeStyles from './theme-styles';
+import { tokenStyles } from './tokens';
 
 @customElement('theme-styles-test-element')
 class ThemeStylesTestElement extends LitElement {
@@ -48,7 +49,7 @@ describe('themeStyles', () => {
     expect(read(el, '--link-color')).to.equal('red');
   });
 
-  test('follows a palette value through the roles that point at it', async () => {
+  test('ignores a palette value set on the page, since primitives are private', async () => {
     document.documentElement.style.setProperty(
       '--ia-color-palette-gray-850',
       'black',
@@ -56,16 +57,27 @@ describe('themeStyles', () => {
     const el = await fixture<ThemeStylesTestElement>(
       html`<theme-styles-test-element></theme-styles-test-element>`,
     );
-    expect(read(el, '--ia-color-text-primary--')).to.equal('black');
+    expect(read(el, '--ia-color-text-primary--')).to.equal('#2c2c2c');
   });
 
-  test('lets --ia-theme-* override the token', async () => {
+  test('lets a 1.x --ia-theme-* hook set the token', async () => {
     const el = await fixture<ThemeStylesTestElement>(
       html`<theme-styles-test-element
         style="--ia-theme-link-color: green"
       ></theme-styles-test-element>`,
     );
+    expect(read(el, '--ia-color-text-link--')).to.equal('green');
     expect(read(el, '--link-color')).to.equal('green');
+  });
+
+  test("puts the token's own name ahead of its 1.x hook", async () => {
+    const el = await fixture<ThemeStylesTestElement>(
+      html`<theme-styles-test-element
+        style="--ia-theme-link-color: green; --ia-color-text-link: red"
+      ></theme-styles-test-element>`,
+    );
+    expect(read(el, '--ia-color-text-link--')).to.equal('red');
+    expect(read(el, '--link-color')).to.equal('red');
   });
 
   test('re-points text colors inside .ia-inverse', async () => {
@@ -95,14 +107,26 @@ describe('themeStyles', () => {
   });
 });
 
-/** Every `--name: var(--ia-theme-hook, …)` in themeStyles, hook first. */
+const cssText = (themeStyles as CSSResult[])
+  .map(style => style.cssText)
+  .join('\n');
+
+/**
+ * Every 1.x hook: the size hooks themeStyles reads first
+ * (`--name: var(--ia-theme-hook, …)`), and the color and font hooks a token
+ * reads after its own name (`--ia-x--: var(--ia-x, var(--ia-theme-hook, …))`).
+ */
 const hookPairs = [
-  ...themeStyles.cssText.matchAll(/(--[\w-]+):\s*var\(\s*(--ia-theme-[\w-]+)/g),
+  ...cssText.matchAll(/(--[\w-]+):\s*var\(\s*(--ia-theme-[\w-]+)/g),
+  ...cssText.matchAll(
+    /(--ia-[\w-]+--):\s*var\(\s*--ia-[\w-]+,\s*var\(\s*(--ia-theme-[\w-]+)/g,
+  ),
 ].map(([, name, hook]) => ({ name, hook }));
 
 describe('themeStyles hooks', () => {
   test('finds the hooks to check', () => {
     expect(hookPairs.length).to.be.greaterThan(30);
+    expect(tokenStyles.cssText).to.contain('var(--ia-theme-link-color,');
   });
 
   // Set on the root, as a page such as offshoot sets them.
