@@ -275,10 +275,7 @@ export class IADropdownSearchBar extends LitElement {
         --dropdownBgColor: var(--ia-color-surface-inverse--);
         --dropdownTextColor: var(--ia-color-text-inverse--);
         --dropdownBorderColor: var(--ia-color-border-inverse--);
-        --dropdownCaretColor: var(
-          --ia-theme-primary-text-color,
-          var(--ia-color-text-primary--)
-        );
+        --dropdownCaretColor: var(--ia-color-text-primary--);
         --dropdownHoverBgColor: var(--ia-color-hover-overlay-inverse--);
         --dropdownHoverTextColor: var(--ia-color-text-inverse--);
         --dropdownSelectedBgColor: var(--ia-color-selected-soft-fill-inverse--);
@@ -300,10 +297,7 @@ export class IADropdownSearchBar extends LitElement {
       }
 
       #category-dropdown [slot='dropdown-label'] {
-        color: var(
-          --ia-theme-primary-text-color,
-          var(--ia-color-text-primary--)
-        );
+        color: var(--ia-color-text-primary--);
         font-size: var(--ia-font-size-md--);
         font-family: inherit;
         white-space: nowrap;
@@ -329,10 +323,7 @@ export class IADropdownSearchBar extends LitElement {
         --input-height: calc(var(--search-bar-height--) - 2px);
         --input-padding: 0
           var(--search-bar-internal-padding--, var(--ia-space-1--));
-        --input-background-color: var(
-          --ia-theme-secondary-background-color,
-          var(--ia-color-surface-raised--)
-        );
+        --input-background-color: var(--ia-color-surface-raised--);
         /* Inside the border, so the picker and the submit don't hide it. */
         --input-focus-ring-offset: calc(-1 * var(--ia-size-focus-ring--));
         --input-border-radius: 0;
@@ -347,10 +338,7 @@ export class IADropdownSearchBar extends LitElement {
         appearance: none;
         box-sizing: border-box;
         border-radius: 0 var(--ia-radius-default--) var(--ia-radius-default--) 0;
-        background-color: var(
-          --ia-theme-secondary-background-color,
-          var(--ia-color-surface-raised--)
-        );
+        background-color: var(--ia-color-surface-raised--);
         border: var(--ia-size-border-width--) solid
           var(--ia-color-border-strong--);
         border-left: 0;
