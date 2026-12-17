@@ -1,12 +1,5 @@
-import {
-  html,
-  LitElement,
-  nothing,
-  TemplateResult,
-  CSSResultGroup,
-  css,
-  PropertyValues,
-} from 'lit';
+import type { TemplateResult, CSSResultGroup, PropertyValues } from 'lit';
+import { html, LitElement, nothing, css } from 'lit';
 import { property, state, query } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import { classMap } from 'lit/directives/class-map.js';
@@ -509,7 +502,7 @@ export class IAComboBox extends LitElement {
     }
 
     // Otherwise build a list item for each filtered option
-    return this.filteredOptions.map((opt) => {
+    return this.filteredOptions.map(opt => {
       const isHighlighted = opt === this.highlightedOption;
       const optionClasses = classMap({
         option: true,
@@ -1145,7 +1138,7 @@ export class IAComboBox extends LitElement {
         : resolvedFilterOption;
 
     const filtered = this.optionsRespectingSortFlag
-      .filter((opt) => {
+      .filter(opt => {
         const optionFilteringValue = this.optionFilteringValues.get(opt);
         if (!optionFilteringValue) return false;
 

@@ -1,5 +1,7 @@
-import { Byte, ByteParser } from '../../../../field-parsers/field-parsers';
-import { MetadataField, MetadataRawValue } from '../metadata-field';
+import type { Byte } from '../../../../field-parsers/field-parsers';
+import { ByteParser } from '../../../../field-parsers/field-parsers';
+import type { MetadataRawValue } from '../metadata-field';
+import { MetadataField } from '../metadata-field';
 
 /**
  * ByteField is a unit-specific number field that

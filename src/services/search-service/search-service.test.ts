@@ -2,15 +2,15 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi } from 'vitest';
 import { SearchService } from './search-service';
-import { SearchParams } from './search-params';
+import type { SearchParams } from './search-params';
 
 import { MockResponseGenerator } from './mock-response-generator.test-helper';
-import { Result } from '../result-type/result-type';
+import type { Result } from '../result-type/result-type';
 import {
   SearchServiceError,
   SearchServiceErrorType,
 } from './search-service-error';
-import { SearchBackendInterface } from './search-backend/search-backend-interface';
+import type { SearchBackendInterface } from './search-backend/search-backend-interface';
 import { SearchType } from './search-type';
 import { DefaultSearchBackend } from './search-backend/default-search-backend';
 import { MetadataSearchBackend } from './search-backend/metadata-search-backend';

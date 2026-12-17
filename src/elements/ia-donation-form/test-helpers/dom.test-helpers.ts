@@ -2,13 +2,13 @@ import type { IADonationContactForm } from '../form-elements/contact-form/ia-don
 
 /** Gives async work a moment to settle. */
 export function promisedSleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 /** Resolves with the next event of that name, so an action can be awaited. */
 export function oneEvent(el: Element, name: string): Promise<CustomEvent> {
-  return new Promise((resolve) => {
-    el.addEventListener(name, (e) => resolve(e as CustomEvent), {
+  return new Promise(resolve => {
+    el.addEventListener(name, e => resolve(e as CustomEvent), {
       once: true,
     });
   });

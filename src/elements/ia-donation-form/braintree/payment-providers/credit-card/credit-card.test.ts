@@ -138,7 +138,7 @@ describe('CreditCardHandler', () => {
 
     const retries: number[] = [];
     let failures = 0;
-    handler.on('hostedFieldsRetry', (n) => retries.push(n));
+    handler.on('hostedFieldsRetry', n => retries.push(n));
     handler.on('hostedFieldsFailed', () => failures++);
 
     await handler.instance.get().catch(() => undefined);

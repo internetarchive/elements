@@ -6,7 +6,7 @@ import type { IAHistogramDateRange } from './ia-histogram-date-range';
 import './ia-histogram-date-range';
 
 function aTimeout(ms: number): Promise<void> {
-  return new Promise((resolve) => {
+  return new Promise(resolve => {
     setTimeout(resolve, ms);
   });
 }
@@ -58,7 +58,7 @@ describe('IAHistogramDateRange', () => {
     const bars = el.shadowRoot?.querySelectorAll(
       '.bar',
     ) as unknown as SVGRectElement[];
-    const heights = Array.from(bars).map((b) => b.height.baseVal.value);
+    const heights = Array.from(bars).map(b => b.height.baseVal.value);
 
     expect(heights).toEqual([38, 7, 50]);
   });
@@ -71,7 +71,7 @@ describe('IAHistogramDateRange', () => {
     const bars = el.shadowRoot?.querySelectorAll(
       '.bar',
     ) as unknown as SVGRectElement[];
-    const heights = Array.from(bars).map((b) => b.height.baseVal.value);
+    const heights = Array.from(bars).map(b => b.height.baseVal.value);
 
     expect(heights).toEqual([16, 0, 50]);
   });
@@ -84,7 +84,7 @@ describe('IAHistogramDateRange', () => {
     const bars = el.shadowRoot?.querySelectorAll(
       '.bar',
     ) as unknown as SVGRectElement[];
-    const heights = Array.from(bars).map((b) => b.height.baseVal.value);
+    const heights = Array.from(bars).map(b => b.height.baseVal.value);
 
     expect(heights).toEqual([28, 5, 50]);
   });
@@ -737,7 +737,7 @@ describe('IAHistogramDateRange', () => {
     const bars = el.shadowRoot?.querySelectorAll(
       '.bar',
     ) as unknown as SVGRectElement[];
-    const heights = Array.from(bars).map((b) => b.height.baseVal.value);
+    const heights = Array.from(bars).map(b => b.height.baseVal.value);
     expect(heights).toEqual([157]);
   });
 
@@ -749,7 +749,7 @@ describe('IAHistogramDateRange', () => {
     const bars = el.shadowRoot?.querySelectorAll(
       '.bar',
     ) as unknown as SVGRectElement[];
-    const heights = Array.from(bars).map((b) => b.height.baseVal.value);
+    const heights = Array.from(bars).map(b => b.height.baseVal.value);
     expect(heights).toEqual([37, 40, 38, 38, 37, 36]);
   });
 
@@ -767,7 +767,7 @@ describe('IAHistogramDateRange', () => {
     const bars = el.shadowRoot?.querySelectorAll(
       '.bar-pointer-target',
     ) as unknown as SVGRectElement[];
-    const tooltips = Array.from(bars).map((b) => b.dataset.tooltip);
+    const tooltips = Array.from(bars).map(b => b.dataset.tooltip);
     expect(tooltips).toEqual([
       'Jan 2020 - Mar 2020',
       'Apr 2020 - Jun 2020',
@@ -795,7 +795,7 @@ describe('IAHistogramDateRange', () => {
     const bars = el.shadowRoot?.querySelectorAll(
       '.bar-pointer-target',
     ) as unknown as SVGRectElement[];
-    const tooltips = Array.from(bars).map((b) => b.dataset.tooltip);
+    const tooltips = Array.from(bars).map(b => b.dataset.tooltip);
     expect(tooltips).toEqual([
       'Jan 50 - Jun 50',
       'Jul 50 - Dec 50',
@@ -844,7 +844,7 @@ describe('IAHistogramDateRange', () => {
     const bars = el.shadowRoot?.querySelectorAll(
       '.bar-pointer-target',
     ) as unknown as SVGRectElement[];
-    const tooltips = Array.from(bars).map((b) => b.dataset.tooltip);
+    const tooltips = Array.from(bars).map(b => b.dataset.tooltip);
     expect(tooltips).toEqual([
       '2000 - 2001',
       '2002 - 2003',
@@ -873,7 +873,7 @@ describe('IAHistogramDateRange', () => {
     const bars = el.shadowRoot?.querySelectorAll(
       '.bar-pointer-target',
     ) as unknown as SVGRectElement[];
-    const tooltips = Array.from(bars).map((b) => b.dataset.tooltip);
+    const tooltips = Array.from(bars).map(b => b.dataset.tooltip);
     expect(tooltips).toEqual(['20', '21', '22', '23', '24', '25']);
   });
 
@@ -890,7 +890,7 @@ describe('IAHistogramDateRange', () => {
     const bars = el.shadowRoot?.querySelectorAll(
       '.bar-pointer-target',
     ) as unknown as SVGRectElement[];
-    const tooltips = Array.from(bars).map((b) => b.dataset.tooltip);
+    const tooltips = Array.from(bars).map(b => b.dataset.tooltip);
     expect(tooltips).toEqual(['2001', '2002', '2003', '2004', '2005']);
   });
 
@@ -907,7 +907,7 @@ describe('IAHistogramDateRange', () => {
     const bars = el.shadowRoot?.querySelectorAll(
       '.bar-pointer-target',
     ) as unknown as SVGRectElement[];
-    let tooltips = Array.from(bars).map((b) => b.dataset.tooltip);
+    let tooltips = Array.from(bars).map(b => b.dataset.tooltip);
     expect(tooltips).toEqual(['2001', '2002', '2003', '2004', '2005']); // default YYYY date format
 
     el.dateFormat = 'YYYY/MM';
@@ -916,7 +916,7 @@ describe('IAHistogramDateRange', () => {
     await el.updateComplete;
 
     // Should use dateFormat fallback for tooltips
-    tooltips = Array.from(bars).map((b) => b.dataset.tooltip);
+    tooltips = Array.from(bars).map(b => b.dataset.tooltip);
     expect(tooltips).toEqual([
       '2001/01 - 2001/12',
       '2002/01 - 2002/12',
@@ -932,7 +932,7 @@ describe('IAHistogramDateRange', () => {
     await el.updateComplete;
 
     // Should use defined tooltipDateFormat for tooltips
-    tooltips = Array.from(bars).map((b) => b.dataset.tooltip);
+    tooltips = Array.from(bars).map(b => b.dataset.tooltip);
     expect(tooltips).toEqual([
       'January 2001 - December 2001',
       'January 2002 - December 2002',

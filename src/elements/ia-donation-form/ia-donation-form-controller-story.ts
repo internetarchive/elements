@@ -233,11 +233,11 @@ export class IADonationFormControllerStory extends LitElement {
 
   @query('#recaptcha') private recaptchaElement!: HTMLElement;
 
-  private endpointManager = new DemoEndpointManager((summary) => {
+  private endpointManager = new DemoEndpointManager(summary => {
     this.lastSuccess = summary;
   });
 
-  private analyticsHandler = new DemoAnalyticsManager((description) => {
+  private analyticsHandler = new DemoAnalyticsManager(description => {
     this.lastAnalyticsEvent = description;
   });
 
@@ -414,7 +414,7 @@ export class IADonationFormControllerStory extends LitElement {
     this.controller.showUpsellModalDev({
       oneTimeAmount: this.controller.donationInfo.amount,
       ctaMode: UpsellModalCTAMode.YesButton,
-      yesSelected: (amount) => {
+      yesSelected: amount => {
         this.lastSuccess = `upsell yes: $${amount}`;
         this.modalManager.closeModal();
       },

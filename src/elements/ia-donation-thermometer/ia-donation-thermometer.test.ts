@@ -11,8 +11,8 @@ import './ia-donation-thermometer';
  */
 async function settleLayout(el: IADonationThermometer): Promise<void> {
   await el.updateComplete;
-  await new Promise((resolve) => requestAnimationFrame(resolve));
-  await new Promise((resolve) => requestAnimationFrame(resolve));
+  await new Promise(resolve => requestAnimationFrame(resolve));
+  await new Promise(resolve => requestAnimationFrame(resolve));
   await el.updateComplete;
 }
 

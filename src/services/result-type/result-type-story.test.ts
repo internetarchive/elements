@@ -40,7 +40,7 @@ describe('result-type story', () => {
     );
     const root = el.shadowRoot!;
     const values = Array.from(root.querySelectorAll('input[type="text"]')).map(
-      (input) => (input as HTMLInputElement).value,
+      input => (input as HTMLInputElement).value,
     );
 
     expect(values).to.deep.equal(['10', '4']);

@@ -31,7 +31,7 @@ async function get(el: PromisedSingletonStory, count?: number) {
   );
   await el.updateComplete;
   return Array.from(root.querySelectorAll('.lines li')).map(
-    (li) => li.textContent,
+    li => li.textContent,
   );
 }
 
@@ -54,7 +54,7 @@ describe('promised-singleton story', () => {
 
     expect(lines).to.have.length(4);
     expect(
-      new Set(lines.map((line) => line!.replace(/^get\(\) \d+ /, ''))),
+      new Set(lines.map(line => line!.replace(/^get\(\) \d+ /, ''))),
     ).to.have.property('size', 1);
     expect(lines[0]).to.contain('resolved: result of run 1');
     expect(runs(el)).to.equal('Generator has run 1 times');
@@ -71,7 +71,7 @@ describe('promised-singleton story', () => {
     const lines = await get(el, 3);
 
     expect(
-      lines.every((line) => line!.includes('rejected: generator run 1 failed')),
+      lines.every(line => line!.includes('rejected: generator run 1 failed')),
     ).to.be.true;
     expect(runs(el)).to.equal('Generator has run 1 times');
   });

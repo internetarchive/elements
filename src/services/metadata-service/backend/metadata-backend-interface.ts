@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Result } from '../../result-type/result-type';
-import { MetadataServiceError } from '../metadata-service-error';
+import type { MetadataServiceError } from '../metadata-service-error';
 import type { MetadataPatchOperation } from '../metadata-patch';
 
 /**

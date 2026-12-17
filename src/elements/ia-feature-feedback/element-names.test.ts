@@ -29,11 +29,11 @@ const NAMES_TO_AVOID = [
 ];
 
 describe('feature feedback element names', () => {
-  test.each(NAMESPACED_ELEMENTS)('registers %s', (tag) => {
+  test.each(NAMESPACED_ELEMENTS)('registers %s', tag => {
     expect(customElements.get(tag), `${tag} should be registered`).to.exist;
   });
 
-  test.each(NAMES_TO_AVOID)('leaves %s free for other components', (tag) => {
+  test.each(NAMES_TO_AVOID)('leaves %s free for other components', tag => {
     expect(customElements.get(tag), `${tag} should not be claimed`).to.not
       .exist;
   });

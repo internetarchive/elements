@@ -17,7 +17,7 @@ export type Task = {
  * `cmd` (e.g. `derive.php` becomes `derive`). Undefined when nothing is running.
  */
 export function runningTask(tasks: Task[]): Task | undefined {
-  const running = tasks.find((task) => task.status === 'running');
+  const running = tasks.find(task => task.status === 'running');
   if (!running) return undefined;
   return { ...running, cmd: running.cmd.replace(/\.php$/, '') };
 }

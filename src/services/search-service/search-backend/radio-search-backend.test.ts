@@ -23,7 +23,7 @@ describe('RadioSearchBackend', () => {
         urlCalled = url;
         urlConfig = config;
         const response = new Response('{ "foo": "bar" }');
-        return new Promise((resolve) => resolve(response));
+        return new Promise(resolve => resolve(response));
       };
     });
 

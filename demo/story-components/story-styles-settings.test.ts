@@ -27,8 +27,8 @@ function getInput(el: StoryStylesSettings, id: string): HTMLInputElement {
 
 /** Finds one of the panel's action buttons by its visible label. */
 function button(el: StoryStylesSettings, label: string): HTMLButtonElement {
-  const match = [...(el.shadowRoot?.querySelectorAll('button') ?? [])].find(
-    (b) => b.textContent?.includes(label),
+  const match = [...(el.shadowRoot?.querySelectorAll('button') ?? [])].find(b =>
+    b.textContent?.includes(label),
   );
   expect(match, `button "${label}" should exist`).to.exist;
   return match as HTMLButtonElement;
@@ -207,7 +207,7 @@ describe('StoryStylesSettings', () => {
       // adding these controls for one component does not alter every demo.
       const buttons = [
         ...(el.shadowRoot?.querySelectorAll('button') ?? []),
-      ].map((b) => b.textContent?.trim());
+      ].map(b => b.textContent?.trim());
       expect(buttons).to.deep.equal(['Apply']);
       expect(el.shadowRoot?.querySelector('.style-var')).to.not.exist;
       expect(el.shadowRoot?.querySelector('.applied-palette')).to.not.exist;
@@ -277,7 +277,7 @@ describe('StoryStylesSettings', () => {
     /** The palette whose values currently fill the inputs, if any. */
     function activePalette(el: StoryStylesSettings): StylePalette | undefined {
       return PALETTES.find(
-        (p) =>
+        p =>
           getInput(el, 'ink').value === p.values['--ink'] &&
           getInput(el, 'paper').value === p.values['--paper'],
       );
@@ -285,8 +285,8 @@ describe('StoryStylesSettings', () => {
 
     test('applies one whole palette rather than unrelated colors', async () => {
       const el = await makeSettings(paletteData);
-      const applied = new Promise<CustomEvent>((resolve) => {
-        el.addEventListener('stylesApplied', (e) => resolve(e as CustomEvent), {
+      const applied = new Promise<CustomEvent>(resolve => {
+        el.addEventListener('stylesApplied', e => resolve(e as CustomEvent), {
           once: true,
         });
       });
@@ -387,11 +387,11 @@ describe('StoryStylesSettings', () => {
 
       const buttons = [
         ...(revertOnly.shadowRoot?.querySelectorAll('button') ?? []),
-      ].map((b) => b.textContent?.trim());
+      ].map(b => b.textContent?.trim());
       // Color inputs alone are not enough — without themes there is nothing
       // coherent to swap in.
-      expect(buttons.some((b) => b?.includes('Randomize'))).to.be.false;
-      expect(buttons.some((b) => b?.includes('Revert'))).to.be.true;
+      expect(buttons.some(b => b?.includes('Randomize'))).to.be.false;
+      expect(buttons.some(b => b?.includes('Revert'))).to.be.true;
     });
   });
 });

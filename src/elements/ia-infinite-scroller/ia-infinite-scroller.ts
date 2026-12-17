@@ -1,12 +1,5 @@
-import {
-  LitElement,
-  html,
-  css,
-  TemplateResult,
-  CSSResultGroup,
-  PropertyValues,
-  nothing,
-} from 'lit';
+import type { TemplateResult, CSSResultGroup, PropertyValues } from 'lit';
+import { LitElement, html, css, nothing } from 'lit';
 import { property, query, queryAll, state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import { keyed } from 'lit/directives/keyed.js';
@@ -16,7 +9,8 @@ import {
   isDocumentScroller,
 } from './internal/scroll-container-utils';
 import { RowHeightCache } from './internal/row-height-cache';
-import { ScrollAnchor, ScrollAnchorPoint } from './internal/scroll-anchor';
+import type { ScrollAnchorPoint } from './internal/scroll-anchor';
+import { ScrollAnchor } from './internal/scroll-anchor';
 import { generateRange } from './internal/range-generator';
 
 export interface InfiniteScrollerCellProviderInterface {
@@ -506,7 +500,7 @@ export class IAInfiniteScroller
     this.cellIntersectionObserver.disconnect();
     this.visibleCellIndices.clear();
 
-    this.cellContainers.forEach((cell) =>
+    this.cellContainers.forEach(cell =>
       this.cellIntersectionObserver.observe(cell),
     );
 
@@ -524,7 +518,7 @@ export class IAInfiniteScroller
   private handleSentinelIntersection(
     entries: IntersectionObserverEntry[],
   ): void {
-    entries.forEach((entry) => {
+    entries.forEach(entry => {
       if (entry.isIntersecting && !this.sentinelIsIntersecting) {
         this.sentinelIsIntersecting = true;
         if (!this.sentinelEventPending) {
@@ -543,7 +537,7 @@ export class IAInfiniteScroller
    * dispatches a visibility change event.
    */
   private handleCellIntersection(entries: IntersectionObserverEntry[]): void {
-    entries.forEach((entry) => {
+    entries.forEach(entry => {
       const cellContainer = entry.target as HTMLElement;
       const indexString = cellContainer.dataset.cellIndex;
       if (!indexString) return;
@@ -677,7 +671,7 @@ export class IAInfiniteScroller
     // recompute the scroll-layout values so we can scroll the targeted cell
     // into view accurately.
     await this.updateComplete;
-    await new Promise((r) => requestAnimationFrame(r));
+    await new Promise(r => requestAnimationFrame(r));
     this.measureBufferedCells();
     this.updateScrollLayout();
     this.requestUpdate();
@@ -776,7 +770,7 @@ export class IAInfiniteScroller
    * normal updates a bit early but the animation itself isn't disrupted.
    */
   private nextSmoothScrollEnd(): Promise<void> {
-    return new Promise((resolve) => {
+    return new Promise(resolve => {
       const scrollContainer = this.getScrollContainer();
       const eventTarget: EventTarget = isDocumentScroller(scrollContainer)
         ? window
@@ -850,7 +844,7 @@ export class IAInfiniteScroller
   /** Sets up the bufferStabilized promise for callers to await */
   private beginStabilization(): void {
     if (!this.bufferStabilizedResolver) {
-      this.bufferStabilizedPromise = new Promise((resolve) => {
+      this.bufferStabilizedPromise = new Promise(resolve => {
         this.bufferStabilizedResolver = resolve;
       });
     }
@@ -907,7 +901,7 @@ export class IAInfiniteScroller
   private getColumnsPerRow(): number {
     if (!this.container) return 1;
     const cols = getComputedStyle(this.container).gridTemplateColumns;
-    return cols.split(' ').filter((s) => s.length > 0).length || 1;
+    return cols.split(' ').filter(s => s.length > 0).length || 1;
   }
 
   /**
@@ -1080,7 +1074,7 @@ export class IAInfiniteScroller
     anchor: ScrollAnchorPoint | null,
   ): Promise<void> {
     try {
-      await new Promise((r) => requestAnimationFrame(r));
+      await new Promise(r => requestAnimationFrame(r));
       this.measureBufferedCells();
       this.updateScrollLayout();
       // updateScrollLayout() may trigger an update + re-render
@@ -1436,7 +1430,7 @@ export class IAInfiniteScroller
           style="transform:translateY(${bufferOffsetY}px)"
           @transitionend=${this.handleContainerTransition}
         >
-          ${map(bufferRange, (index) => {
+          ${map(bufferRange, index => {
             const cellTemplate = this.cellProvider?.cellForIndex(index);
             // Pin the <article> min-height to its cached row height so
             // that the cells don't collapse when their content gets shuffled.

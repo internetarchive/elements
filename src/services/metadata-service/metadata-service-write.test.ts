@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect } from 'vitest';
 
-import { Result } from '../result-type/result-type';
-import { MetadataBackendInterface } from './backend/metadata-backend-interface';
+import type { Result } from '../result-type/result-type';
+import type { MetadataBackendInterface } from './backend/metadata-backend-interface';
 import { MetadataService } from './metadata-service';
 import type { MetadataServiceInterface } from './metadata-service-interface';
 import type { MetadataResponse } from './responses/metadata-response';

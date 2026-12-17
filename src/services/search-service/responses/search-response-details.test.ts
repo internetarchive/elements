@@ -1,14 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { Aggregation } from '../models/aggregation';
-import { HitType } from '../models/hit-types/hit';
+import type { HitType } from '../models/hit-types/hit';
 import { ItemHit } from '../models/hit-types/item-hit';
 import { TextHit } from '../models/hit-types/text-hit';
 import { TvClipHit } from '../models/hit-types/tv-clip-hit';
-import {
-  SearchResponseBody,
-  SearchResponseDetails,
-} from './search-response-details';
-import { SearchHitSchema } from './search-hit-schema';
+import type { SearchResponseBody } from './search-response-details';
+import { SearchResponseDetails } from './search-response-details';
+import type { SearchHitSchema } from './search-hit-schema';
 import { FavoritedSearchHit } from '../models/hit-types/favorited-search-hit';
 import { Metadata } from '../../item-metadata/item-metadata';
 

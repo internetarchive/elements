@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { SearchParams } from './search-params';
+import type { SearchParams } from './search-params';
 import { ItemHit } from './models/hit-types/item-hit';
 import { TextHit } from './models/hit-types/text-hit';
 

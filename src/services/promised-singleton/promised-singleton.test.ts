@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { PromisedSingleton } from './promised-singleton';
 
 function promisedSleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 describe('Promised Singleton', () => {
   it('can execute the promised result', async () => {
     const promisedSingleton: PromisedSingleton<string> = new PromisedSingleton({
       generator: (): Promise<string> =>
-        new Promise((resolve) => {
+        new Promise(resolve => {
           setTimeout(() => {
             resolve('foo');
           }, 25);
@@ -24,7 +24,7 @@ describe('Promised Singleton', () => {
   it('only executes the promised result once', async () => {
     const promisedSingleton: PromisedSingleton<string> = new PromisedSingleton({
       generator: (): Promise<string> =>
-        new Promise((resolve) => {
+        new Promise(resolve => {
           setTimeout(() => {
             const random = Math.random();
             resolve(`foo-${random}`);
@@ -41,7 +41,7 @@ describe('Promised Singleton', () => {
     const count = 5;
     const promisedSingleton: PromisedSingleton<string> = new PromisedSingleton({
       generator: (): Promise<string> =>
-        new Promise((resolve) => {
+        new Promise(resolve => {
           setTimeout(() => {
             const random = Math.random();
             resolve(`foo-${random}`);
@@ -81,7 +81,7 @@ describe('Promised Singleton', () => {
       [1, 2, 3].map(() =>
         promisedSingleton.get().then(
           () => expect.fail('should not get here'),
-          (error) => error,
+          error => error,
         ),
       ),
     );

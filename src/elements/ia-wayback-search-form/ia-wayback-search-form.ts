@@ -1,4 +1,5 @@
-import { css, CSSResultGroup, LitElement, html } from 'lit';
+import type { CSSResultGroup } from 'lit';
+import { css, LitElement, html } from 'lit';
 import { property, query } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 

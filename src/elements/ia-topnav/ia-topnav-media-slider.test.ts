@@ -3,7 +3,7 @@ import { html, type LitElement } from 'lit';
 
 import './ia-topnav-media-slider';
 import { buildTopNavMenus } from './data/menus';
-import { MediaSlider } from './ia-topnav-media-slider';
+import type { MediaSlider } from './ia-topnav-media-slider';
 
 import { describe, expect, test } from 'vitest';
 const menus = buildTopNavMenus();

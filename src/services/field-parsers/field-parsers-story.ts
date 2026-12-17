@@ -75,11 +75,9 @@ const API_SOURCE = [
   interfaceSource,
   ...Object.keys(parserSources)
     .sort()
-    .map((path) => parserSources[path]),
+    .map(path => parserSources[path]),
 ]
-  .map((source) =>
-    source.replace(/^import[\s\S]*?from '[^']+';\n/gm, '').trim(),
-  )
+  .map(source => source.replace(/^import[\s\S]*?from '[^']+';\n/gm, '').trim())
   .join('\n\n');
 
 const USAGE = `import { DurationParser } from '@internetarchive/elements/services/field-parsers/field-parsers';
@@ -103,7 +101,7 @@ export class FieldParsersStory extends LitElement {
   @state() private result?: { call: string; output: string };
 
   private get entry(): ParserEntry {
-    return PARSERS.find((p) => p.name === this.parserName) ?? PARSERS[0];
+    return PARSERS.find(p => p.name === this.parserName) ?? PARSERS[0];
   }
 
   render() {
@@ -118,7 +116,7 @@ export class FieldParsersStory extends LitElement {
             Parser
             <select @change=${this.pickParser}>
               ${PARSERS.map(
-                (p) =>
+                p =>
                   html`<option
                     value=${p.name}
                     ?selected=${p.name === this.parserName}
@@ -145,7 +143,7 @@ export class FieldParsersStory extends LitElement {
           <div class="samples">
             Try:
             ${this.entry.samples.map(
-              (sample) =>
+              sample =>
                 html`<button
                   type="button"
                   class="sample"

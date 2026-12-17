@@ -4,7 +4,6 @@ import { keyed } from 'lit/directives/keyed.js';
 import { customElement } from '@src/utils/custom-element';
 
 import '@demo/story-template';
-import { tagFromHash } from '@demo/element-hash';
 import type { PropInputSettings } from '@demo/story-components/story-prop-settings';
 import type { StyleInputSettings } from '@demo/story-components/story-styles-settings';
 
@@ -200,7 +199,7 @@ const SCENARIOS: Record<string, Scenario> = {
   },
   reading1hr: {
     label: 'Reading a 1 hour loan',
-    status: (loanSeconds) => ({
+    status: loanSeconds => ({
       available_to_browse: true,
       user_has_browsed: true,
       browsingExpired: false,
@@ -269,7 +268,7 @@ const LENDING_ACTIONS = [
  * error modal on every tick.
  */
 const FAILING_ACTIONS = LENDING_ACTIONS.filter(
-  (action) => action !== 'create_token',
+  action => action !== 'create_token',
 );
 
 const FAIL_MESSAGE = 'The demo is set to fail lending requests.';
@@ -332,8 +331,7 @@ export class IABookActionsStory extends LitElement {
 
   @state() private failRequests = false;
 
-  @state() private archiveFontSize =
-    tagFromHash(window.location.hash) === 'ia-book-actions';
+  @state() private archiveFontSize = false;
 
   @state() private entries: LogEntry[] = [];
 
@@ -365,7 +363,7 @@ export class IABookActionsStory extends LitElement {
   private readonly linkGuard = (event: MouseEvent): void => {
     const path = event.composedPath();
     const inBar = path.some(
-      (target) =>
+      target =>
         target === this.modalManager ||
         (target instanceof HTMLElement &&
           target.localName === 'ia-book-actions'),
@@ -450,7 +448,7 @@ export class IABookActionsStory extends LitElement {
       }
 
       if (action === 'renew_loan' || action === 'return_loan') {
-        await new Promise((resolve) => {
+        await new Promise(resolve => {
           setTimeout(resolve, SLOW_ACTION_MS);
         });
       }
@@ -477,7 +475,7 @@ export class IABookActionsStory extends LitElement {
     window.archive_analytics = {
       send_event_no_sampling: (category, action, label, extraParams) => {
         const parts = [category, String(action), label, extraParams]
-          .filter((part) => part !== undefined && part !== '')
+          .filter(part => part !== undefined && part !== '')
           .map(String);
         this.log('analytics', parts.join(' | '));
       },
@@ -485,8 +483,8 @@ export class IABookActionsStory extends LitElement {
 
     this.previousSentry = window.Sentry;
     window.Sentry = {
-      captureMessage: (message) => this.log('sentry', message),
-      captureException: (exception) =>
+      captureMessage: message => this.log('sentry', message),
+      captureException: exception =>
         this.log('sentry', `exception: ${String(exception)}`),
     };
   }
@@ -511,7 +509,7 @@ export class IABookActionsStory extends LitElement {
     // The manager draws its backdrop even when closed, so it stays hidden
     // until a modal opens.
     manager.style.display = 'none';
-    manager.addEventListener('modeChanged', (event) => {
+    manager.addEventListener('modeChanged', event => {
       const { mode } = (event as CustomEvent<{ mode: string }>).detail;
       manager.style.display = mode === 'open' ? 'block' : 'none';
     });
@@ -553,7 +551,7 @@ export class IABookActionsStory extends LitElement {
 
   /** Clears the cookies the loan analytics and admin access write. */
   private removeLoanCookies(): void {
-    document.cookie.split(';').forEach((cookie) => {
+    document.cookie.split(';').forEach(cookie => {
       const name = decodeURIComponent(cookie.split('=')[0].trim());
       if (name.startsWith('br-browse-') || name === 'sticky-admin-access') {
         document.cookie = `${encodeURIComponent(name)}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
@@ -666,33 +664,28 @@ export class IABookActionsStory extends LitElement {
         )}
 
         <div slot="demo" class="toolbar">
-          ${this.selectField(
-            'Lending status',
-            this.scenario,
-            SCENARIOS,
-            (v) => {
-              this.scenario = v;
-              this.applyScenario();
-            },
-          )}
+          ${this.selectField('Lending status', this.scenario, SCENARIOS, v => {
+            this.scenario = v;
+            this.applyScenario();
+          })}
           ${this.selectField(
             '1 hour loan length',
             this.loanLength,
             LOAN_LENGTHS,
-            (v) => {
+            v => {
               this.loanLength = v;
               this.applyScenario();
             },
           )}
-          ${this.checkField('Logged in', this.loggedIn, (event) => {
+          ${this.checkField('Logged in', this.loggedIn, event => {
             this.loggedIn = (event.target as HTMLInputElement).checked;
             this.applyScenario();
           })}
-          ${this.checkField('Admin', this.admin, (event) => {
+          ${this.checkField('Admin', this.admin, event => {
             this.admin = (event.target as HTMLInputElement).checked;
             this.applyScenario();
           })}
-          ${this.checkField('Print disabled', this.printDisabled, (event) => {
+          ${this.checkField('Print disabled', this.printDisabled, event => {
             this.printDisabled = (event.target as HTMLInputElement).checked;
             this.applyScenario();
           })}
@@ -712,7 +705,7 @@ export class IABookActionsStory extends LitElement {
             ? html`<p class="empty">Nothing yet. Click an action.</p>`
             : html`<ul>
                 ${this.entries.map(
-                  (entry) =>
+                  entry =>
                     html`<li class=${entry.kind}>
                       <span class="time">${entry.time}</span>
                       <span class="kind">${entry.kind}</span>
@@ -755,8 +748,7 @@ export class IABookActionsStory extends LitElement {
             fail. create_token still succeeds, since it repeats for as long as a
             loan is active. archive.org font size, under the settings, sets the
             page's root font size to 10px, which the bar is built for. It
-            applies to the whole demo page, so it's on by default only when this
-            element is the one being viewed.
+            applies to the whole demo page, so it's off by default.
           </p>
           <p>
             Pass a <code>fetchHandler</code> to the bar to control how it

@@ -64,13 +64,13 @@ let modalManagerReady: Promise<void> | undefined;
 function ensureModalManager(): Promise<void> {
   modalManagerReady ??= (async () => {
     if (document.readyState !== 'complete') {
-      await new Promise<void>((resolve) => {
+      await new Promise<void>(resolve => {
         window.addEventListener('load', () => resolve(), { once: true });
       });
     }
     if (customElements.get('modal-manager')) return;
     await import('../modal-manager/modal-manager');
-  })().catch((error) => {
+  })().catch(error => {
     log.error('could not register modal-manager', error);
   });
   return modalManagerReady;

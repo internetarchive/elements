@@ -28,7 +28,7 @@ export default class Modal {
 
   /** Deactivates focus trapping. */
   deactivate() {
-    activeModals = activeModals.filter((modal) => modal !== this.element);
+    activeModals = activeModals.filter(modal => modal !== this.element);
     this.currentFocus = null;
     document.removeEventListener('focusin', this.handleFocusIn);
     document.removeEventListener('keydown', this.handleKeyDown);
@@ -107,7 +107,7 @@ export default class Modal {
     const tabbableElements = getTabbableElements(this.element);
 
     let currentFocusIndex = tabbableElements.findIndex(
-      (el) => el === currentActiveElement,
+      el => el === currentActiveElement,
     );
 
     this.previousFocus = this.currentFocus;

@@ -13,7 +13,7 @@ const CSS_URL_UNSAFE = /['"\\()\n\r\f]/g;
 function encodeForCssUrl(src: string): string {
   return src.replace(
     CSS_URL_UNSAFE,
-    (char) =>
+    char =>
       `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`,
   );
 }

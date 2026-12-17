@@ -73,4 +73,25 @@ describe('AnalyticsHelper', () => {
       expect(manager.sendPingValues?.locale).to.equal(navigator.language);
     });
   });
+
+  describe('trackPageView theater', () => {
+    it('sends iaprop_theater and iaprop_detailsVariant when given', () => {
+      const manager = new MockAnalyticsManager();
+      new AnalyticsHelpers(manager).trackPageView({
+        theater: 'popcorn',
+        detailsVariant: 'On',
+      });
+      expect(manager.sendPingValues?.iaprop_theater).to.equal('popcorn');
+      expect(manager.sendPingValues?.iaprop_detailsVariant).to.equal('On');
+    });
+
+    it('sends neither when they are not given', () => {
+      const manager = new MockAnalyticsManager();
+      new AnalyticsHelpers(manager).trackPageView({ mediaType: 'movies' });
+      expect(manager.sendPingValues).to.not.have.property('iaprop_theater');
+      expect(manager.sendPingValues).to.not.have.property(
+        'iaprop_detailsVariant',
+      );
+    });
+  });
 });

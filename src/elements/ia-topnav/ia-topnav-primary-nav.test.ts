@@ -6,8 +6,8 @@ import {
 import { html } from 'lit';
 
 import './ia-topnav-primary-nav';
-import { IATopNavConfig, IATopNavSecondIdentitySlotMode } from './models';
-import { PrimaryNav } from './ia-topnav-primary-nav';
+import type { IATopNavConfig, IATopNavSecondIdentitySlotMode } from './models';
+import type { PrimaryNav } from './ia-topnav-primary-nav';
 
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';

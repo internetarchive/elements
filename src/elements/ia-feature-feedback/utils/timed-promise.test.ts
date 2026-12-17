@@ -3,7 +3,7 @@ import { timedPromise, TimeoutError } from './timed-promise';
 
 describe('timedPromise', () => {
   test('rejects with a TimeoutError when the time limit is exceeded', async () => {
-    const longPromise = new Promise((resolve) => setTimeout(resolve, 100));
+    const longPromise = new Promise(resolve => setTimeout(resolve, 100));
     const timed = timedPromise(longPromise, 20);
 
     await expect(timed).rejects.toBeInstanceOf(TimeoutError);
@@ -11,7 +11,7 @@ describe('timedPromise', () => {
   });
 
   test('allows setting the time-out message', async () => {
-    const longPromise = new Promise((resolve) => setTimeout(resolve, 100));
+    const longPromise = new Promise(resolve => setTimeout(resolve, 100));
     const timed = timedPromise(longPromise, 20, 'foo');
 
     await expect(timed).rejects.toBeInstanceOf(TimeoutError);
@@ -19,9 +19,7 @@ describe('timedPromise', () => {
   });
 
   test('fulfills if the given promise fulfills within the time limit', async () => {
-    const shortPromise = new Promise((resolve) =>
-      setTimeout(resolve, 10, 'foo'),
-    );
+    const shortPromise = new Promise(resolve => setTimeout(resolve, 10, 'foo'));
 
     await expect(timedPromise(shortPromise, 100)).resolves.toBe('foo');
   });

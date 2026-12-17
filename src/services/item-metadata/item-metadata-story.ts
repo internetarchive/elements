@@ -51,7 +51,7 @@ const MODELED_FIELDS: string[] = Object.getOwnPropertyNames(
   MetadataModel.prototype,
 )
   .filter(
-    (name) =>
+    name =>
       typeof Object.getOwnPropertyDescriptor(MetadataModel.prototype, name)
         ?.get === 'function',
   )
@@ -205,7 +205,7 @@ export class ItemMetadataStory extends LitElement {
               </thead>
               <tbody>
                 ${result.rows.map(
-                  (row) =>
+                  row =>
                     html`<tr>
                       <th scope="row">${row.name}</th>
                       <td>${row.type}</td>
@@ -245,7 +245,7 @@ export class ItemMetadataStory extends LitElement {
         raw = json.metadata;
       }
       const metadata = new MetadataModel(raw);
-      const rows: Row[] = MODELED_FIELDS.map((name) => ({
+      const rows: Row[] = MODELED_FIELDS.map(name => ({
         name,
         value: fieldValue(metadata, name),
       }))
@@ -257,7 +257,7 @@ export class ItemMetadataStory extends LitElement {
         }));
       const modeled = modeledRawKeys(raw);
       const unmodeled = Object.keys(raw)
-        .filter((key) => !modeled.has(key))
+        .filter(key => !modeled.has(key))
         .sort();
       this.result = { call, rows, unmodeled };
     } catch (error) {

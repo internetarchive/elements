@@ -1,21 +1,12 @@
-import {
-  CSSResultGroup,
-  PropertyValues,
-  TemplateResult,
-  css,
-  html,
-  nothing,
-} from 'lit';
+import type { CSSResultGroup, PropertyValues, TemplateResult } from 'lit';
+import { css, html, nothing } from 'lit';
 import { property } from 'lit/decorators.js';
 
 import uploadUnpaddedIcon from '@src/icons/topnav-upload-unpadded';
 import { defaultTopNavConfig } from './data/menus';
 import { formatUrl, makeBooleanString } from './lib/helpers';
-import {
-  IATopNavConfig,
-  IATopNavLink,
-  TOPNAV_MOBILE_BREAKPOINT,
-} from './models';
+import type { IATopNavConfig, IATopNavLink } from './models';
+import { TOPNAV_MOBILE_BREAKPOINT } from './models';
 import TrackedElement from './tracked-element';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import KeyboardNavigation from './lib/keyboard-navigation';
@@ -91,7 +82,7 @@ export default class DropdownMenu extends TrackedElement {
 
   private dropdownSection(submenu: IATopNavLink[]): TemplateResult[] {
     return submenu.map(
-      (item) => html`
+      item => html`
         <li>
           ${item.url
             ? this.dropdownLink(item)
@@ -217,7 +208,7 @@ export default class DropdownMenu extends TrackedElement {
         }
 
         .callout {
-          position: absolute;
+          display: inline-block;
           margin-left: 10px;
           padding: 0 5px;
           border-radius: 2px;
@@ -225,6 +216,7 @@ export default class DropdownMenu extends TrackedElement {
           color: #2c2c2c;
           font-size: calc(14 * var(--topnavUnit--));
           font-weight: bold;
+          white-space: nowrap;
         }
 
         a.mobile-upload {

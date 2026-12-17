@@ -91,7 +91,7 @@ export class LazyLoaderServiceStory extends LitElement {
             ${this.outcome
               ? html`<code class="output">${this.outcome}</code>
                   <ul class="events">
-                    ${this.log.map((line) => html`<li>${line}</li>`)}
+                    ${this.log.map(line => html`<li>${line}</li>`)}
                   </ul>
                   ${this.scriptTags.length
                     ? html`<code class="tags"
@@ -163,7 +163,7 @@ export class LazyLoaderServiceStory extends LitElement {
       this.outcome = `${call} rejected after ${this.elapsed(started)} ms`;
     } finally {
       this.scriptTags = Array.from(container.querySelectorAll('script')).map(
-        (tag) => tag.outerHTML.replace(/blob:[^"]+/, 'blob:…'),
+        tag => tag.outerHTML.replace(/blob:[^"]+/, 'blob:…'),
       );
       if (blobUrl) URL.revokeObjectURL(blobUrl);
       this.running = false;

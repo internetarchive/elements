@@ -1,4 +1,5 @@
-import { CSSResultGroup, TemplateResult, css, html } from 'lit';
+import type { CSSResultGroup, TemplateResult } from 'lit';
+import { css, html } from 'lit';
 import TrackedElement from './tracked-element';
 import audio from '@src/icons/topnav-audio';
 import donate from '@src/icons/topnav-donate';
@@ -11,7 +12,8 @@ import web from '@src/icons/topnav-web';
 import { toSentenceCase } from './lib/helpers';
 import { property } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
-import { IATopNavConfig, TOPNAV_MOBILE_BREAKPOINT } from './models';
+import type { IATopNavConfig } from './models';
+import { TOPNAV_MOBILE_BREAKPOINT } from './models';
 import { defaultTopNavConfig } from './data/menus';
 import themeStyles from '@src/themes/theme-styles';
 import { localized, msg } from '@lit/localize';

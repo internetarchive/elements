@@ -1,7 +1,7 @@
 import { Review } from '../../item-metadata/item-metadata';
-import { Aggregation } from '../models/aggregation';
+import type { Aggregation } from '../models/aggregation';
 import { Memoize } from 'typescript-memoize';
-import { CollectionExtraInfo } from './collection-extra-info';
+import type { CollectionExtraInfo } from './collection-extra-info';
 
 /**
  * The structure of the response body `hits` object returned from the PPS endpoint.
@@ -213,7 +213,7 @@ export function convertWebArchivesToSearchHits(
       hit_type: 'web_archive',
       fields: {
         url: entry.url,
-        capture_dates: entry.captures.map((date) =>
+        capture_dates: entry.captures.map(date =>
           fixWebCaptureDateFormatting(date),
         ),
         __href__: href,

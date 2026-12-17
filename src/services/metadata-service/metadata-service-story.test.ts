@@ -38,7 +38,7 @@ async function fetchItem(
     call: root.querySelector('.call')?.textContent,
     request: root.querySelector('.request')?.textContent,
     lines: Array.from(root.querySelectorAll('.lines li')).map(
-      (li) => li.textContent,
+      li => li.textContent,
     ),
     error: root.querySelector('.error')?.textContent,
   };

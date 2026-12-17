@@ -1,4 +1,5 @@
-import { html, HTMLTemplateResult } from 'lit';
+import type { HTMLTemplateResult } from 'lit';
+import { html } from 'lit';
 
 /**
  * Truncates screenname as needed to ensure we only display the correct

@@ -26,8 +26,8 @@ function fiveDollars(): DonationPaymentInfo {
 
 /** Resolves with the next event of that name, so an action can be awaited. */
 function oneEvent(el: Element, name: string): Promise<CustomEvent> {
-  return new Promise((resolve) => {
-    el.addEventListener(name, (e) => resolve(e as CustomEvent), {
+  return new Promise(resolve => {
+    el.addEventListener(name, e => resolve(e as CustomEvent), {
       once: true,
     });
   });
@@ -332,7 +332,7 @@ describe('IADonationEditDonation', () => {
       'ia-donation-section',
     );
     expect(sections.length).to.equal(2);
-    sections.forEach((section) => {
+    sections.forEach(section => {
       expect(section.badgeMode).to.equal(DonationSectionBadgeMode.HideBadge);
     });
   });
@@ -350,16 +350,16 @@ describe('IADonationEditDonation', () => {
         ),
       );
 
-    expect(sections().map((s) => s.sectionBadge)).to.deep.equal(['1', '2']);
+    expect(sections().map(s => s.sectionBadge)).to.deep.equal(['1', '2']);
 
     el.frequencySelectionMode = 'checkbox';
     await elementUpdated(el);
-    expect(sections().map((s) => s.sectionBadge)).to.deep.equal(['1']);
+    expect(sections().map(s => s.sectionBadge)).to.deep.equal(['1']);
     expect(el.shadowRoot!.querySelector('#make-this-monthly')).to.exist;
 
     el.frequencySelectionMode = 'hide';
     await elementUpdated(el);
-    expect(sections().map((s) => s.sectionBadge)).to.deep.equal(['1']);
+    expect(sections().map(s => s.sectionBadge)).to.deep.equal(['1']);
     expect(el.shadowRoot!.querySelector('#make-this-monthly')).to.be.null;
   });
 
@@ -565,7 +565,7 @@ describe('IADonationEditDonation', () => {
 
       const amounts = Array.from(
         el.shadowRoot!.querySelectorAll('.amount-selector li'),
-      ).map((li) => li.textContent?.replace(/\s+/g, ' ').trim());
+      ).map(li => li.textContent?.replace(/\s+/g, ' ').trim());
       // 4 amounts plus the custom field
       expect(amounts.length).to.equal(5);
       expect(amounts.slice(0, 4)).to.deep.equal([

@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type { FetchOptions } from './fetch-options';
 import { FetchHandler, IaFetchHandler } from './fetch-handler';
 import { MockFetchRetrier } from './test-helpers/mock-fetch-retrier.test-helper';
 import { NoRetryConfiguration } from './fetch-retry/configuration/no-retry-configuration';
@@ -543,6 +544,158 @@ describe('Fetch Handler', () => {
       expect(fetchRetrier.requestInfo).to.equal(
         'www.example.com/foo/service/endpoint.php',
       );
+    });
+  });
+
+  describe('requestTimeout', () => {
+    it('adds nothing by default', async () => {
+      const retrier = new MockFetchRetrier();
+      const spy = vi.spyOn(retrier, 'fetchRetry');
+      const handler = new FetchHandler({ fetchRetrier: retrier });
+      const options = { requestInit: { method: 'GET' } };
+      await handler.fetch('https://foo.org/a', options);
+      expect(spy.mock.calls[0][1]).to.equal(options);
+    });
+
+    it('applies the default to a request without its own timeout', async () => {
+      const retrier = new MockFetchRetrier();
+      const spy = vi.spyOn(retrier, 'fetchRetry');
+      const handler = new FetchHandler({
+        fetchRetrier: retrier,
+        requestTimeout: 5000,
+      });
+      await handler.fetchApiResponse('https://foo.org/a');
+      await handler.fetchApiResponse('https://foo.org/b', { timeout: 100 });
+      expect((spy.mock.calls[0][1] as FetchOptions).timeout).to.equal(5000);
+      expect((spy.mock.calls[1][1] as FetchOptions).timeout).to.equal(100);
+    });
+  });
+
+  describe('shareInFlightGets', () => {
+    const setup = (options?: { shareInFlightGets?: boolean }) => {
+      const resolvers: (() => void)[] = [];
+      const fetchRetry = vi.fn(
+        () =>
+          new Promise<Response>(resolve => {
+            resolvers.push(() =>
+              resolve(new Response(JSON.stringify({ n: resolvers.length }))),
+            );
+          }),
+      );
+      const handler = new FetchHandler({
+        fetchRetrier: { fetchRetry },
+        searchParams: '',
+        ...options,
+      });
+      return { handler, fetchRetry, resolvers };
+    };
+
+    it('starts a request per caller by default', async () => {
+      const { handler, fetchRetry } = setup();
+      void handler.fetch('https://foo.org/a');
+      void handler.fetch('https://foo.org/a');
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(fetchRetry.mock.calls.length).to.equal(2);
+    });
+
+    it('shares one request and gives each caller its own body', async () => {
+      const { handler, fetchRetry, resolvers } = setup({
+        shareInFlightGets: true,
+      });
+      const first = handler.fetchApiResponse<{ n: number }>(
+        'https://foo.org/a',
+      );
+      const second = handler.fetchApiResponse<{ n: number }>(
+        'https://foo.org/a',
+      );
+      await new Promise(r => setTimeout(r, 0));
+      expect(fetchRetry.mock.calls.length).to.equal(1);
+      resolvers[0]();
+      expect(await first).to.deep.equal({ n: 1 });
+      expect(await second).to.deep.equal({ n: 1 });
+    });
+
+    it('does not share different URLs, headers or methods', async () => {
+      const { handler, fetchRetry } = setup({ shareInFlightGets: true });
+      void handler.fetch('https://foo.org/a');
+      void handler.fetch('https://foo.org/b');
+      void handler.fetch('https://foo.org/a', { headers: { 'X-A': '1' } });
+      void handler.fetch('https://foo.org/a', { method: 'POST' });
+      await new Promise(r => setTimeout(r, 0));
+      expect(fetchRetry.mock.calls.length).to.equal(4);
+    });
+
+    it('does not share a request with its own signal', async () => {
+      const { handler, fetchRetry } = setup({ shareInFlightGets: true });
+      const signal = new AbortController().signal;
+      void handler.fetch('https://foo.org/a', { signal });
+      void handler.fetch('https://foo.org/a');
+      await new Promise(r => setTimeout(r, 0));
+      expect(fetchRetry.mock.calls.length).to.equal(2);
+    });
+
+    it('does not share a Request object or a per-request retryConfig', async () => {
+      const { handler, fetchRetry } = setup({ shareInFlightGets: true });
+      void handler.fetch(new Request('https://foo.org/a'));
+      void handler.fetch(new Request('https://foo.org/a'));
+      void handler.fetch('https://foo.org/b', {
+        retryConfig: new NoRetryConfiguration(),
+      });
+      void handler.fetch('https://foo.org/b', {
+        retryConfig: new NoRetryConfiguration(),
+      });
+      void handler.fetch('https://foo.org/c', { timeout: 1 });
+      void handler.fetch('https://foo.org/c', { timeout: 2 });
+      await new Promise(r => setTimeout(r, 0));
+      expect(fetchRetry.mock.calls.length).to.equal(6);
+    });
+
+    it('lets a request opt in or out', async () => {
+      const off = setup({ shareInFlightGets: true });
+      void off.handler.fetch('https://foo.org/a', {
+        shareInFlight: false,
+      });
+      void off.handler.fetch('https://foo.org/a', {
+        shareInFlight: false,
+      });
+      const on = setup();
+      void on.handler.fetch('https://foo.org/a', { shareInFlight: true });
+      void on.handler.fetch('https://foo.org/a', { shareInFlight: true });
+      await new Promise(r => setTimeout(r, 0));
+      expect(off.fetchRetry.mock.calls.length).to.equal(2);
+      expect(on.fetchRetry.mock.calls.length).to.equal(1);
+    });
+
+    it('starts a fresh request once the shared one has settled', async () => {
+      const { handler, fetchRetry, resolvers } = setup({
+        shareInFlightGets: true,
+      });
+      const first = handler.fetch('https://foo.org/a');
+      await new Promise(r => setTimeout(r, 0));
+      resolvers[0]();
+      await first;
+      await new Promise(r => setTimeout(r, 0));
+      void handler.fetch('https://foo.org/a');
+      await new Promise(r => setTimeout(r, 0));
+      expect(fetchRetry.mock.calls.length).to.equal(2);
+    });
+
+    it('rejects every waiting caller when the request fails', async () => {
+      const fetchRetry = vi.fn().mockRejectedValue(new TypeError('down'));
+      const handler = new FetchHandler({
+        fetchRetrier: { fetchRetry },
+        shareInFlightGets: true,
+      });
+      const results = await Promise.allSettled([
+        handler.fetch('https://foo.org/a'),
+        handler.fetch('https://foo.org/a'),
+      ]);
+      expect(results.map(r => r.status)).to.deep.equal([
+        'rejected',
+        'rejected',
+      ]);
+      expect(fetchRetry.mock.calls.length).to.equal(1);
     });
   });
 });

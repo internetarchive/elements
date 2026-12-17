@@ -30,9 +30,9 @@ async function search(options: { sample?: boolean; query?: string } = {}) {
   return {
     call: root.querySelector('.call')?.textContent,
     summary: root.querySelector('.summary')?.textContent,
-    rows: Array.from(root.querySelectorAll('tbody tr')).map((row) => [
+    rows: Array.from(root.querySelectorAll('tbody tr')).map(row => [
       row.querySelector('th')!.textContent,
-      ...Array.from(row.querySelectorAll('td')).map((td) => td.textContent),
+      ...Array.from(row.querySelectorAll('td')).map(td => td.textContent),
     ]),
     error: root.querySelector('.error')?.textContent,
   };

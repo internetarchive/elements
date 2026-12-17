@@ -1,7 +1,7 @@
 import { fixture } from '@open-wc/testing-helpers';
 import { html } from 'lit';
 import './ia-topnav-icon-hamburger';
-import { HamBurger } from './ia-topnav-icon-hamburger';
+import type { HamBurger } from './ia-topnav-icon-hamburger';
 
 import { describe, expect, test } from 'vitest';
 describe('<ia-topnav-icon-hamburger>', () => {

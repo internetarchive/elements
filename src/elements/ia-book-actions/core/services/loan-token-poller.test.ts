@@ -234,7 +234,7 @@ describe('handleTokenError', () => {
     poller.handleTokenError({ error: 'x' }, false);
     poller.handleTokenError({ error: 'x' }, false);
     await poller.handleLoanTokenPoller(false);
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await new Promise(resolve => setTimeout(resolve, 100));
     poller.handleTokenError({ error: 'x' }, false);
 
     expect(errorCallback.mock.lastCall![0].detail.consecutiveFailures).toBe(1);
@@ -261,7 +261,7 @@ describe('handleTokenError', () => {
     });
 
     await poller.handleLoanTokenPoller(true);
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await new Promise(resolve => setTimeout(resolve, 50));
 
     expect(fetchHandler.fetch).toHaveBeenCalledOnce();
     expect(successCallback).toHaveBeenCalledOnce();

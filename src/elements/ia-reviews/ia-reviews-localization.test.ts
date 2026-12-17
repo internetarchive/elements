@@ -5,7 +5,7 @@ import { html } from 'lit';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { Review } from '@internetarchive/metadata-service';
-import type { RecaptchaManagerInterface } from '@internetarchive/recaptcha-manager';
+import type { RecaptchaManagerInterface } from '@src/services/recaptcha-manager/recaptcha-manager';
 
 import type { IAReviews } from './ia-reviews';
 import type { IAReview } from './ia-review';
@@ -154,8 +154,8 @@ describe('ia-reviews localization', () => {
     await setLocale('es');
     await el.updateComplete;
 
-    const submitted = new Promise<Review>((resolve) =>
-      el.addEventListener('reviewUpdated', (e) =>
+    const submitted = new Promise<Review>(resolve =>
+      el.addEventListener('reviewUpdated', e =>
         resolve((e as CustomEvent<Review>).detail),
       ),
     );

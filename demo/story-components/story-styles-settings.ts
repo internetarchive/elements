@@ -150,7 +150,7 @@ export class StoryStylesSettings extends LitElement {
     if (!palette) return;
 
     this.appliedPaletteName = palette.name;
-    this.styleInputs?.forEach((input) => {
+    this.styleInputs?.forEach(input => {
       const value = palette.values[input.dataset.variable ?? ''];
       if (value) input.value = value;
     });
@@ -168,7 +168,7 @@ export class StoryStylesSettings extends LitElement {
 
     const candidates =
       palettes.length > 1
-        ? palettes.filter((p) => p.name !== this.appliedPaletteName)
+        ? palettes.filter(p => p.name !== this.appliedPaletteName)
         : palettes;
     return candidates[Math.floor(Math.random() * candidates.length)];
   }
@@ -180,10 +180,10 @@ export class StoryStylesSettings extends LitElement {
   private resetStyles(): void {
     this.appliedPaletteName = undefined;
     const defaults = new Map(
-      (this.styleInputData?.settings ?? []).map((s) => [s.cssVariable, s]),
+      (this.styleInputData?.settings ?? []).map(s => [s.cssVariable, s]),
     );
     this.rangeReadouts = {};
-    this.styleInputs?.forEach((input) => {
+    this.styleInputs?.forEach(input => {
       const setting = defaults.get(input.dataset.variable ?? '');
       if (!setting) return;
       input.value = String(setting.defaultValue);
@@ -207,45 +207,45 @@ export class StoryStylesSettings extends LitElement {
       input.inputType === 'number' || input.inputType === 'range';
     return html`
       <tr>
-        <td>
+        <td class="style-row-cell" colspan="2">
           <label for=${inputId}>${input.label}</label>
-        </td>
-        <td
-          class="style-input-cell ${input.presetsInline
-            ? 'presets-inline'
-            : ''}"
-        >
-          <div class="style-input-row">
-            <input
-              id=${inputId}
-              class="style-input"
-              type=${input.inputType ?? 'text'}
-              min=${ifDefined(isNumeric ? input.min : undefined)}
-              max=${ifDefined(isNumeric ? input.max : undefined)}
-              step=${ifDefined(isNumeric ? input.step : undefined)}
-              value=${input.defaultValue}
-              data-variable=${input.cssVariable}
-              data-unit=${ifDefined(input.unit)}
-              @input=${input.inputType === 'range'
-                ? this.updateRangeReadout
-                : undefined}
-            />
-            ${input.inputType === 'range'
-              ? html`<output class="style-readout" for=${inputId}
-                  >${this.readoutFor(input)}</output
-                >`
+          ${when(
+            this.styleInputData?.showCssVariables,
+            () =>
+              html`<code class="style-var" title=${input.cssVariable}
+                >${input.cssVariable}</code
+              >`,
+          )}
+          <div
+            class="style-input-cell ${input.presetsInline
+              ? 'presets-inline'
+              : ''}"
+          >
+            <div class="style-input-row">
+              <input
+                id=${inputId}
+                class="style-input"
+                type=${input.inputType ?? 'text'}
+                min=${ifDefined(isNumeric ? input.min : undefined)}
+                max=${ifDefined(isNumeric ? input.max : undefined)}
+                step=${ifDefined(isNumeric ? input.step : undefined)}
+                value=${input.defaultValue}
+                data-variable=${input.cssVariable}
+                data-unit=${ifDefined(input.unit)}
+                @input=${input.inputType === 'range'
+                  ? this.updateRangeReadout
+                  : undefined}
+              />
+              ${input.inputType === 'range'
+                ? html`<output class="style-readout" for=${inputId}
+                    >${this.readoutFor(input)}</output
+                  >`
+                : nothing}
+            </div>
+            ${input.presets
+              ? this.renderPresets(inputId, input.presets)
               : nothing}
-            ${when(
-              this.styleInputData?.showCssVariables,
-              () =>
-                html`<code class="style-var" title=${input.cssVariable}
-                  >${input.cssVariable}</code
-                >`,
-            )}
           </div>
-          ${input.presets
-            ? this.renderPresets(inputId, input.presets)
-            : nothing}
         </td>
       </tr>
     `;
@@ -282,15 +282,16 @@ export class StoryStylesSettings extends LitElement {
     return html`
       <div class="style-presets">
         ${presets.map(
-          (preset) => html`
+          preset => html`
             <button
               type="button"
               class="style-preset"
-              title=${ifDefined(preset.note)}
+              title=${preset.note
+                ? `${preset.note} — ${preset.value}`
+                : String(preset.value)}
               @click=${() => this.applyPreset(inputId, preset)}
             >
               ${preset.label}
-              <small>${preset.value}</small>
             </button>
           `,
         )}
@@ -324,7 +325,7 @@ export class StoryStylesSettings extends LitElement {
   private applyStyles(): void {
     const appliedStyles: string[] = [];
 
-    this.styleInputs?.forEach((input) => {
+    this.styleInputs?.forEach(input => {
       if (!input.dataset.variable || !input.value) return;
       const unit = input.dataset.unit ?? '';
       appliedStyles.push(`${input.dataset.variable}: ${input.value}${unit};`);
@@ -347,6 +348,17 @@ export class StoryStylesSettings extends LitElement {
         .settings-options {
           background-color: var(--primary-background-color);
           padding: 1em;
+        }
+
+        /* One control per row, stacked: label, the property it sets, the
+           input, then any presets. Side by side, the longest of the three
+           decides whether the others get clipped. */
+        .style-row-cell {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 0.2rem;
+          padding-bottom: 0.6em;
         }
 
         .style-input-cell {
@@ -383,17 +395,35 @@ export class StoryStylesSettings extends LitElement {
           margin-top: 0.35rem;
         }
 
+        /*
+         * A square chip carrying the name of the value, not the value itself.
+         * The values are CSS declarations and run to forty characters, so
+         * printing them turned each button into a paragraph and the row into
+         * a wall. The declaration is still one hover away, in the title.
+         */
         .style-preset {
-          display: flex;
-          flex-direction: column;
+          display: inline-flex;
           align-items: center;
-          gap: 0.1rem;
-          padding: 0.25rem 0.4rem;
+          padding: 0.15rem 0.6rem;
+          border: 1px solid #c8c8c8;
+          border-radius: 0;
+          background: #fff;
+          font: inherit;
+          font-size: 0.78rem;
+          line-height: 1.7;
+          color: #2c2c2c;
+          white-space: nowrap;
           cursor: pointer;
         }
 
-        .style-preset small {
-          opacity: 0.7;
+        .style-preset:hover {
+          border-color: #2c2c2c;
+          background: #f1f1f1;
+        }
+
+        .style-preset:focus-visible {
+          outline: 2px solid #4b64ff;
+          outline-offset: 1px;
         }
 
         .style-readout {
@@ -402,12 +432,14 @@ export class StoryStylesSettings extends LitElement {
         }
 
         /* The CSS custom property each control sets, shown to its right. */
+        /* Above its input rather than beside it, so a long property name
+           wraps instead of pushing the controls off the edge. */
         .style-var {
-          margin-left: 0.75em;
           font-family: monospace;
           font-size: 0.72rem;
           color: #767676;
-          white-space: nowrap;
+          overflow-wrap: anywhere;
+          max-width: 100%;
         }
 
         input[type='range'] {

@@ -84,7 +84,7 @@ export class IAPlaybackControlsStory extends LitElement {
           ${this.log.length === 0
             ? html`<p class="empty">Press a control to see what it emits.</p>`
             : html`<ol class="log">
-                ${this.log.map((entry) => html`<li><code>${entry}</code></li>`)}
+                ${this.log.map(entry => html`<li><code>${entry}</code></li>`)}
               </ol>`}
         </div>
 

@@ -54,7 +54,7 @@ export class FetchRetrier implements FetchRetrierInterface {
     const urlString = typeof request === 'string' ? request : request.url;
 
     try {
-      const response = await fetch(request, options?.requestInit);
+      const response = await fetch(request, this.attemptInit(options));
       if (response.ok) return response;
 
       if (response.status >= 400 && response.status < 600) {
@@ -85,8 +85,11 @@ export class FetchRetrier implements FetchRetrierInterface {
         throw error;
       }
 
+      // A caller that aborted its own request doesn't want another attempt.
+      const callerAborted = options?.requestInit?.signal?.aborted === true;
       const retryConfig = options?.retryConfig ?? this.retryConfig;
-      const shouldRetry = retryConfig.shouldRetry(null, retryNumber);
+      const shouldRetry =
+        !callerAborted && retryConfig.shouldRetry(null, retryNumber, error);
       if (shouldRetry) {
         const retryDelay = retryConfig.retryDelay(retryNumber);
         if (retryDelay !== null) {
@@ -98,6 +101,21 @@ export class FetchRetrier implements FetchRetrierInterface {
       this.logFailureEvent(urlString, error);
       throw error;
     }
+  }
+
+  /**
+   * The `RequestInit` for one attempt. With a `timeout`, each attempt gets a
+   * fresh signal that aborts after that long, combined with any signal the
+   * caller passed. Without one, the caller's init is used as it is.
+   */
+  private attemptInit(options?: FetchOptions): RequestInit | undefined {
+    const requestInit = options?.requestInit;
+    const timeout = options?.timeout;
+    if (timeout === undefined) return requestInit;
+    return {
+      ...requestInit,
+      signal: combineSignals(requestInit?.signal, AbortSignal.timeout(timeout)),
+    };
   }
 
   private isContentBlockerError(error: unknown): boolean {
@@ -148,3 +166,28 @@ export class FetchRetrier implements FetchRetrierInterface {
     });
   }
 }
+
+/**
+ * One signal that aborts when either input does. `AbortSignal.any` where the
+ * browser has it, and a listener on each input where it doesn't.
+ */
+const combineSignals = (
+  callerSignal: AbortSignal | null | undefined,
+  timeoutSignal: AbortSignal,
+): AbortSignal => {
+  if (!callerSignal) return timeoutSignal;
+  if (typeof AbortSignal.any === 'function') {
+    return AbortSignal.any([callerSignal, timeoutSignal]);
+  }
+  const controller = new AbortController();
+  for (const signal of [callerSignal, timeoutSignal]) {
+    if (signal.aborted) {
+      controller.abort(signal.reason);
+      break;
+    }
+    signal.addEventListener('abort', () => controller.abort(signal.reason), {
+      once: true,
+    });
+  }
+  return controller.signal;
+};

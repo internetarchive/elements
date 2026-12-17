@@ -1,12 +1,10 @@
-import {
-  AnalyticsManager,
+import type {
   AnalyticsManagerInterface,
   AnalyticsEvent,
 } from './analytics-manager';
-import {
-  AnalyticsHelpers,
-  AnalyticsHelperInterface,
-} from './analytics-helpers';
+import { AnalyticsManager } from './analytics-manager';
+import type { AnalyticsHelperInterface } from './analytics-helpers';
+import { AnalyticsHelpers } from './analytics-helpers';
 
 export interface AnalyticsHandlerInterface {
   /**
@@ -64,6 +62,8 @@ export interface AnalyticsHandlerInterface {
    *     mediaLanguage?: string;
    *     primaryCollection?: string;
    *     page?: string;
+   *     theater?: string;
+   *     detailsVariant?: string;
    *   }} [options]
    * @memberof AnalyticsHelperInterface
    */
@@ -73,6 +73,10 @@ export interface AnalyticsHandlerInterface {
     mediaLanguage?: string;
     primaryCollection?: string;
     page?: string;
+    /** The theater that rendered the item, sent as `iaprop_theater`. */
+    theater?: string;
+    /** The theater's A/B variant, sent as `iaprop_detailsVariant`. */
+    detailsVariant?: string;
   }): void;
 }
 
@@ -128,6 +132,10 @@ export class AnalyticsHandler implements AnalyticsHandlerInterface {
     mediaLanguage?: string;
     primaryCollection?: string;
     page?: string;
+    /** The theater that rendered the item, sent as `iaprop_theater`. */
+    theater?: string;
+    /** The theater's A/B variant, sent as `iaprop_detailsVariant`. */
+    detailsVariant?: string;
   }): void {
     this.analyticsHelpers?.trackPageView(options);
   }

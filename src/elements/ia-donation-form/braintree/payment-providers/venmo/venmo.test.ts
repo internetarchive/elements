@@ -52,7 +52,7 @@ describe('VenmoHandler', () => {
 
     test.each(['FxiOS Mobile', 'Mozilla/5.0 (Android) Firefox Mobile'])(
       'is false in mobile Firefox (%s) even when the client says yes',
-      async (userAgent) => {
+      async userAgent => {
         vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
         const { handler } = setup(true);
 
