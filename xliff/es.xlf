@@ -1340,6 +1340,10 @@
 <trans-unit id="s2c8189544e3ea679">
   <source>Retry</source>
 </trans-unit>
+<trans-unit id="s160b7cc9656b1e74">
+  <source>We couldn't load Google reCAPTCHA, which we use to check card donations. Please allow recaptcha.net and gstatic.com, then reload the page. You can also donate with another payment method.</source>
+<target>No pudimos cargar Google reCAPTCHA, que usamos para verificar las donaciones con tarjeta. Permite recaptcha.net y gstatic.com y vuelve a cargar la página. También puedes donar con otro método de pago.</target>
+</trans-unit>
 </body>
 </file>
 </xliff>

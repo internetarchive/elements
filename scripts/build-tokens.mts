@@ -6,11 +6,21 @@
  *
  *   --ia-color-text-primary--: var(--ia-color-text-primary, var(--ia-color-palette-gray-850--));
  *
- * Components read the alias. A page that sets `--ia-color-text-primary` (or
- * the palette value it points at) on `:root` or any ancestor overrides it, and
- * a page that sets nothing gets the token's own value. The alias is needed
- * because `--ia-x: var(--ia-x, ...)` is a cycle, and a plain `--ia-x: ...` on
- * `:host` would shadow the page's value.
+ * Components read the alias. A page that sets `--ia-color-text-primary` on
+ * `:root` or any ancestor overrides it, and a page that sets nothing gets the
+ * token's own value. The alias is needed because `--ia-x: var(--ia-x, ...)` is
+ * a cycle, and a plain `--ia-x: ...` on `:host` would shadow the page's value.
+ *
+ * A token with `$extensions.ia.legacy` also honors the 1.x `--ia-theme-*` hook
+ * it replaces, after its own public name:
+ *
+ *   --ia-color-text-link--: var(--ia-color-text-link, var(--ia-theme-link-color, var(--ia-color-palette-blue-600--)));
+ *
+ * A group marked `$extensions.ia.tier: "primitive"` (the palette and the
+ * numeric scales) is private: its alias is the bare value, with no public name
+ * to override, so the palette and scales can be retuned without breaking a
+ * page. A subgroup or token marked `"semantic"` opts back out. Pages override
+ * the semantic tokens that point at primitives.
  *
  * It also writes `demo/docs/assets/tokens.css`, the same tokens under their
  * public names on `:root`, for the demo's documentation pages and `ia.css`.
@@ -49,8 +59,13 @@ interface TokenNode {
   [key: string]: unknown;
 }
 
+type Tier = 'primitive' | 'semantic';
+
 interface TokenExtension {
   scale?: boolean;
+  tier?: Tier;
+  /** The 1.x `--ia-theme-*` hook this token replaces. */
+  legacy?: string;
 }
 
 interface Token {
@@ -59,6 +74,8 @@ interface Token {
   ext: TokenExtension;
   /** The nearest group's `scale`, if any group above the token sets one. */
   scale?: boolean;
+  /** The token's own `tier`, else the nearest group's. */
+  tier?: Tier;
 }
 
 function fail(message: string): never {
@@ -86,21 +103,24 @@ function* walk(
   node: TokenNode,
   path: string[] = [],
   scale?: boolean,
+  tier?: Tier,
 ): Generator<Token> {
   for (const [key, child] of Object.entries(node)) {
     if (key.startsWith('$') || child === null || typeof child !== 'object') {
       continue;
     }
     const token = child as TokenNode;
+    const ext = token.$extensions?.ia ?? {};
     if ('$value' in token) {
       yield {
         path: [...path, key],
         value: String(token.$value),
-        ext: token.$extensions?.ia ?? {},
+        ext,
         scale,
+        tier: ext.tier ?? tier,
       };
     } else {
-      yield* walk(token, [...path, key], token.$extensions?.ia?.scale ?? scale);
+      yield* walk(token, [...path, key], ext.scale ?? scale, ext.tier ?? tier);
     }
   }
 }
@@ -120,12 +140,19 @@ function scaled({ path, value, scale }: Token): string {
   return scale && px ? `calc(${px[1]} * var(--ia-unit, 1px))` : value;
 }
 
-const alias = (name: string, fallback: string) =>
-  `${name}--: var(${name}, ${fallback});`;
-
 const source = JSON.parse(readFileSync(sourcePath, 'utf8'));
 const tokens = [...walk(source)];
 const known = new Set(tokens.map(t => cssName(t.path)));
+
+/** A primitive's alias is its value; anything else reads its public name first. */
+function alias({ path, ext, tier }: Token, value: string): string {
+  const name = cssName(path);
+  if (tier === 'primitive') {
+    return `${name}--: ${value};`;
+  }
+  const fallback = ext.legacy ? `var(${ext.legacy}, ${value})` : value;
+  return `${name}--: var(${name}, ${fallback});`;
+}
 
 /*
  * Keys and values are written into the generated module's css`` template, so
@@ -142,9 +169,28 @@ for (const { path, value } of tokens) {
   }
 }
 
+const hooks = new Set<string>();
+for (const { path, ext, tier } of tokens) {
+  if (ext.tier !== undefined && !['primitive', 'semantic'].includes(ext.tier)) {
+    fail(`${path.join('.')}: tier is "primitive" or "semantic"`);
+  }
+  if (ext.legacy === undefined) continue;
+  if (!/^--ia-theme-[a-z0-9]+(-[a-z0-9]+)*$/.test(ext.legacy)) {
+    fail(
+      `${path.join('.')}: legacy "${ext.legacy}" is not an --ia-theme-* name`,
+    );
+  }
+  if (tier === 'primitive') {
+    fail(`${path.join('.')} is a primitive, so it can't take a legacy hook`);
+  }
+  if (hooks.has(ext.legacy)) {
+    fail(`${ext.legacy} is the legacy hook of more than one token`);
+  }
+  hooks.add(ext.legacy);
+}
+
 const declarations = tokens.map(
-  token =>
-    `    ${alias(cssName(token.path), resolveRefs(scaled(token), known))}`,
+  token => `    ${alias(token, resolveRefs(scaled(token), known))}`,
 );
 
 /*
@@ -200,7 +246,9 @@ import './unit';
 /**
  * Every design token as a private alias on \`:host\`, e.g.
  * \`var(--ia-color-text-primary--)\`. Set the public name
- * (\`--ia-color-text-primary\`) on the page to override it. Lengths that scale
+ * (\`--ia-color-text-primary\`) on the page to override a semantic token; the
+ * 1.x \`--ia-theme-*\` hooks still apply beneath it. Primitives (the palette and
+ * the numeric scales) have no public name. Lengths that scale
  * are multiples of \`--ia-unit\`, which \`./unit\` sets from the user's default
  * font size.
  *

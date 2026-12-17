@@ -8,6 +8,7 @@ import { html } from 'lit';
 
 import './ia-topnav';
 import { IATopNav } from './ia-topnav';
+import type { MediaSlider } from './ia-topnav-media-slider';
 import type { SignedOutDropdown } from './ia-topnav-signed-out-dropdown';
 import type UserMenu from './ia-topnav-user-menu';
 import { defaultTopNavConfig } from './data/menus';
@@ -175,6 +176,52 @@ describe('<ia-topnav>', () => {
     el.mediaTypeSelected(event);
 
     verifyOpened(el, mediatype);
+  });
+
+  test('menu opened from the keyboard takes focus', async () => {
+    const el = await fixture<IATopNav>(html` <ia-topnav></ia-topnav>`);
+
+    el.mediaTypeSelected(
+      new CustomEvent('mediaTypeSelected', {
+        detail: { mediatype: 'images', keyboard: true },
+      }),
+    );
+    await el.updateComplete;
+
+    const slider = el.shadowRoot?.querySelector(
+      'ia-topnav-media-slider',
+    ) as MediaSlider;
+    expect(slider.focusOnSelect).to.be.true;
+  });
+
+  test('menu opened with a mouse does not take focus', async () => {
+    const el = await fixture<IATopNav>(html` <ia-topnav></ia-topnav>`);
+
+    el.mediaTypeSelected(
+      new CustomEvent('mediaTypeSelected', {
+        detail: { mediatype: 'images', keyboard: false },
+      }),
+    );
+    await el.updateComplete;
+
+    const slider = el.shadowRoot?.querySelector(
+      'ia-topnav-media-slider',
+    ) as MediaSlider;
+    expect(slider.focusOnSelect).to.be.false;
+  });
+
+  test('an event with no keyboard flag still takes focus', async () => {
+    const el = await fixture<IATopNav>(html` <ia-topnav></ia-topnav>`);
+
+    el.mediaTypeSelected(
+      new CustomEvent('mediaTypeSelected', { detail: { mediatype: 'images' } }),
+    );
+    await el.updateComplete;
+
+    const slider = el.shadowRoot?.querySelector(
+      'ia-topnav-media-slider',
+    ) as MediaSlider;
+    expect(slider.focusOnSelect).to.be.true;
   });
 
   test('closes slider when menu closed', async () => {

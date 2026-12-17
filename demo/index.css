@@ -26,7 +26,9 @@ app-root {
 }
 
 #ia-sidebar {
-  width: 24rem;
+  /* Set by app-root from the dragged or remembered width. Capped so a wide
+     sidebar can't squeeze the content out on a narrow window. */
+  width: min(var(--ia-sidebar-width, 200px), 35vw);
   flex-shrink: 0;
   position: sticky;
   top: var(--doc-header-h, 0px);
@@ -97,6 +99,39 @@ app-root {
 }
 .ia-anchor :where(*, *::before, *::after) {
   box-sizing: revert;
+}
+
+/* The grab area straddles the sidebar's border and takes no layout space. */
+#ia-sidebar-resizer {
+  position: sticky;
+  top: var(--doc-header-h, 0px);
+  align-self: flex-start;
+  flex-shrink: 0;
+  width: 10px;
+  height: calc(100vh - var(--doc-header-h, 0px));
+  margin: 0 -5px;
+  z-index: 2;
+  cursor: col-resize;
+  touch-action: none;
+  background: transparent;
+  transition: background 0.1s;
+}
+
+#ia-sidebar-resizer:hover,
+#ia-sidebar-resizer.ia-resizing {
+  background: rgba(100, 108, 255, 0.3);
+}
+
+#ia-sidebar-resizer:focus-visible {
+  outline: 2px solid #646cff;
+  outline-offset: -2px;
+  background: rgba(100, 108, 255, 0.3);
+}
+
+/* Keeps a drag from selecting text or flashing the story iframes. */
+#ia-content.ia-resizing {
+  user-select: none;
+  pointer-events: none;
 }
 
 /* Styled as a button, since it swaps the whole view rather than jumping to an

@@ -7,6 +7,7 @@ import type { PropInputSettings } from '@demo/story-components/story-prop-settin
 import '@demo/story-template';
 
 import type { IATopNav } from './ia-topnav';
+import { defaultTopNavConfig } from './data/menus';
 
 /**
  * Enough of an item to exercise the admin sections of the user menu. Biblio
@@ -41,6 +42,8 @@ export class IATopNavStory extends LitElement {
 
   @state() private languagePicker = true;
 
+  @state() private listsCallout = false;
+
   @state() private lastEvent = '';
 
   private get propInputData() {
@@ -70,7 +73,8 @@ export class IATopNavStory extends LitElement {
       | 'admin'
       | 'canManageFlags'
       | 'hideSearch'
-      | 'languagePicker',
+      | 'languagePicker'
+      | 'listsCallout',
   ) {
     return html`
       <tr>
@@ -123,6 +127,9 @@ export class IATopNavStory extends LitElement {
           ?admin=${this.admin}
           ?canManageFlags=${this.canManageFlags}
           ?hideSearch=${this.hideSearch}
+          .config=${this.listsCallout
+            ? { ...defaultTopNavConfig, callouts: { 'My lists': 'NEW' } }
+            : defaultTopNavConfig}
           @analyticsClick=${this.onAnalyticsClick}
           @analyticsSubmit=${this.onAnalyticsSubmit}
           >${this.languagePicker
@@ -138,6 +145,7 @@ export class IATopNavStory extends LitElement {
             ${this.toggleRow('Admin on the item', 'admin')}
             ${this.toggleRow('Can manage flags', 'canManageFlags')}
             ${this.toggleRow('Hide search', 'hideSearch')}
+            ${this.toggleRow('My lists callout', 'listsCallout')}
             ${this.toggleRow('Language picker slot', 'languagePicker')}
           </table>
           <p class="hint">

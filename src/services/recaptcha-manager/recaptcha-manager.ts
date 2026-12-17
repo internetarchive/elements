@@ -1,6 +1,10 @@
 import { LazyLoaderService } from '../lazy-loader-service/lazy-loader-service';
 import type { LazyLoaderServiceInterface } from '../lazy-loader-service/lazy-loader-service-interface';
-import type { RecaptchaWidgetInterface } from './recaptcha-widget';
+import type {
+  RecaptchaWidgetConfig,
+  RecaptchaWidgetInterface,
+} from './recaptcha-widget';
+import { loadRecaptchaLibrary } from './recaptcha-library';
 import { RecaptchaWidget } from './recaptcha-widget';
 
 export interface RecaptchaManagerInterface {
@@ -14,7 +18,8 @@ export interface RecaptchaManagerInterface {
    */
   getRecaptchaWidget(options?: {
     siteKey?: string;
-    recaptchaParams?: ReCaptchaV2.Parameters;
+    recaptchaParams?: ReCaptchaV2.Parameters &
+      Pick<RecaptchaWidgetConfig, 'zIndex'>;
   }): Promise<RecaptchaWidgetInterface>;
 }
 
@@ -52,14 +57,19 @@ export class RecaptchaManager implements RecaptchaManagerInterface {
   /** @inheritdoc */
   async getRecaptchaWidget(options?: {
     siteKey?: string;
-    recaptchaParams?: ReCaptchaV2.Parameters;
+    recaptchaParams?: ReCaptchaV2.Parameters &
+      Pick<RecaptchaWidgetConfig, 'zIndex'>;
   }): Promise<RecaptchaWidgetInterface> {
     const key = options?.siteKey ?? this.defaultSiteKey;
     if (!key) {
       throw new Error('The reCaptcha widget requires a site key');
     }
 
-    const cached = this.recaptchaCache[key];
+    // Widgets with different params are different widgets, so each gets its
+    // own cache entry and its own container.
+    const params = options?.recaptchaParams;
+    const cacheKey = params ? `${key}|${JSON.stringify(params)}` : key;
+    const cached = this.recaptchaCache[cacheKey];
     if (cached) return cached;
 
     const grecaptchaLibrary = await this.getRecaptchaLibrary();
@@ -67,45 +77,31 @@ export class RecaptchaManager implements RecaptchaManagerInterface {
       {
         siteKey: key,
         grecaptchaLibrary,
+        containerId: params
+          ? `recaptchaManager-${key}-${Object.keys(this.recaptchaCache).length}`
+          : undefined,
       },
-      options?.recaptchaParams,
+      params,
     );
 
-    this.recaptchaCache[key] = recaptcha;
+    this.recaptchaCache[cacheKey] = recaptcha;
     return recaptcha;
   }
 
   /**
    * Load the Recaptcha library from Google's www.recaptcha.net mirror, which
-   * is reachable in regions where www.google.com is blocked.
-   *
-   * @returns Promise<ReCaptchaV2.ReCaptcha>
+   * is reachable in regions where www.google.com is blocked. Rejects with a
+   * `RecaptchaLoadError` if it can't be loaded.
    */
   private async getRecaptchaLibrary(): Promise<ReCaptchaV2.ReCaptcha> {
     if (this.grecaptchaLibraryCache) {
       return this.grecaptchaLibraryCache;
     }
-    return new Promise((resolve, reject) => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (window as any).grecaptchaLoadedCallback = (): void => {
-        setTimeout(() => {
-          // remove the callback when we're done with it
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          delete (window as any).grecaptchaLoadedCallback;
-        }, 10);
-        this.grecaptchaLibraryCache = window.grecaptcha;
-        resolve(window.grecaptcha);
-      };
-
-      setTimeout(
-        () => reject(new Error('grecaptcha failed to execute callback')),
-        this.timeout,
-      );
-
-      this.lazyLoader.loadScript({
-        src: 'https://www.recaptcha.net/recaptcha/api.js?onload=grecaptchaLoadedCallback&render=explicit',
-      });
+    this.grecaptchaLibraryCache = await loadRecaptchaLibrary({
+      lazyLoader: this.lazyLoader,
+      timeout: this.timeout,
     });
+    return this.grecaptchaLibraryCache;
   }
 
   /** don't use directly, use `getRecaptchaLibrary()` */

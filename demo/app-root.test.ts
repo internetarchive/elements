@@ -1,5 +1,13 @@
 import { fixture, fixtureCleanup, waitUntil } from '@open-wc/testing-helpers';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+  vi,
+} from 'vitest';
 import { html } from 'lit';
 
 // The demo's stylesheet, applied only by the tests that need the real layout.
@@ -8,7 +16,11 @@ import demoCss from './index.css?raw';
 import type { AppRoot } from './app-root';
 import { NARROW_VIEWPORT } from './app-root';
 import './app-root';
-import { setLocale, writeLocaleToUrl } from './demo-localization';
+import {
+  type DemoLocale,
+  setLocale,
+  writeLocaleToUrl,
+} from './demo-localization';
 import type { IAPlaybackControls } from '@src/elements/ia-playback-controls/ia-playback-controls';
 
 /**
@@ -103,6 +115,14 @@ function stubNarrowViewport(narrow: boolean) {
   };
 }
 
+// The same story modules the demo loads, so a test can wait on the loads
+// themselves.
+const storyLoaders = import.meta.glob([
+  '../src/elements/**/*-story.ts',
+  '../src/labs/**/*-story.ts',
+  '../src/services/**/*-story.ts',
+]);
+
 /**
  * Waits for every story to have settled and the page to have grown past the
  * viewport, then parks the scroll at the top with the spy marking the first
@@ -110,16 +130,17 @@ function stubNarrowViewport(narrow: boolean) {
  *
  * Each story requests an update as it lands, and any still in flight would
  * rebuild the scroll spy on its own, hiding whether the thing under test
- * rebuilt it. A story that fails to import keeps a message too, so this waits
- * on the console as much as on the clock. The timeout covers loading all the
- * modules cold, which is what happens when one of these tests runs on its own
- * or on a loaded CI runner, and stays under the browser test timeout.
+ * rebuilt it. How long the modules take to load depends on the machine, and
+ * on a cold dev server on a loaded CI runner it varies a lot. So they're
+ * loaded once up front, in a hook, and a story that fails to import fails
+ * there with its own error. By the time a test gets here the app only needs a
+ * turn or two to render them.
  */
 async function settleScrollSpy(el: AppRoot, firstId: string) {
   await waitUntil(
     () => el.querySelectorAll('.ia-story-message').length === 0,
-    'the stories never all settled; check the console for one that failed to import',
-    { timeout: 12_000 },
+    'the stories loaded but the demo is still showing a loading message',
+    { timeout: 5_000 },
   );
   await el.updateComplete;
 
@@ -193,6 +214,10 @@ function applyDemoCss(): () => void {
 }
 
 describe('AppRoot', () => {
+  beforeAll(async () => {
+    await Promise.all(Object.values(storyLoaders).map(load => load()));
+  });
+
   // The desktop layout unless a test says otherwise, since the test browser's
   // own width would otherwise decide which layout every test gets.
   beforeEach(() => {
@@ -494,7 +519,7 @@ describe('AppRoot', () => {
   describe('locale switch', () => {
     afterEach(async () => {
       // The configured locale and the URL param both outlive the fixture, so
-      // a test that switches to Spanish would otherwise leak into whatever
+      // a test that switches to another locale would otherwise leak into whatever
       // runs next in this file.
       await setLocale('en');
       writeLocaleToUrl('en');
@@ -547,6 +572,60 @@ describe('AppRoot', () => {
       );
     });
 
+    test('the FR button switches a loaded element to French live', async () => {
+      setHash('#elem-ia-playback-controls');
+      const el = await appRoot();
+      await waitUntil(
+        () => backButtonLabel(el) != null,
+        'the playback controls never rendered their back button',
+      );
+
+      const frButton = el.querySelector('#ia-locale-fr') as HTMLButtonElement;
+      frButton.click();
+
+      await waitUntil(
+        () => backButtonLabel(el) === 'Reculer de dix secondes',
+        'the playback controls never switched to French',
+      );
+      expect(frButton.getAttribute('aria-pressed')).to.equal('true');
+      const esButton = el.querySelector('#ia-locale-es') as HTMLButtonElement;
+      expect(esButton.getAttribute('aria-pressed')).to.equal('false');
+    });
+
+    test('switching from Spanish to French loads the French strings', async () => {
+      setHash('#elem-ia-playback-controls');
+      const el = await appRoot();
+      await waitUntil(
+        () => backButtonLabel(el) != null,
+        'the playback controls never rendered their back button',
+      );
+
+      (el.querySelector('#ia-locale-es') as HTMLButtonElement).click();
+      await waitUntil(
+        () => backButtonLabel(el) === 'Retroceder diez segundos',
+        'the playback controls never switched to Spanish',
+      );
+      (el.querySelector('#ia-locale-fr') as HTMLButtonElement).click();
+      await waitUntil(
+        () => backButtonLabel(el) === 'Reculer de dix secondes',
+        'the playback controls never moved from Spanish to French',
+      );
+    });
+
+    test('a ?lang=fr deep link starts the demo in French', async () => {
+      window.history.replaceState(
+        null,
+        '',
+        '?lang=fr#elem-ia-playback-controls',
+      );
+      const el = await appRoot();
+
+      await waitUntil(
+        () => backButtonLabel(el) === 'Reculer de dix secondes',
+        'the deep link never put the playback controls in French',
+      );
+    });
+
     test('a quick EN click after ES wins, even if the Spanish load resolves later', async () => {
       setHash('#elem-ia-playback-controls');
       const el = await appRoot();
@@ -560,7 +639,7 @@ describe('AppRoot', () => {
       // English is already loaded, so the ES call is still the one in
       // flight when the EN call starts.
       const setLocaleOnEl = (
-        el as unknown as { _setLocale(locale: 'en' | 'es'): Promise<void> }
+        el as unknown as { _setLocale(locale: DemoLocale): Promise<void> }
       )._setLocale.bind(el);
       const first = setLocaleOnEl('es');
       const second = setLocaleOnEl('en');
@@ -1114,6 +1193,240 @@ describe('AppRoot', () => {
       } finally {
         removeCss();
       }
+    });
+  });
+
+  describe('sidebar resize', () => {
+    const WIDTH_KEY = 'ia-elements-demo-sidebar-width';
+
+    const resizer = (el: AppRoot) =>
+      el.querySelector('#ia-sidebar-resizer') as HTMLElement;
+
+    const pointer = (type: string, clientX: number) =>
+      new PointerEvent(type, {
+        clientX,
+        button: 0,
+        pointerId: 1,
+        bubbles: true,
+        cancelable: true,
+      });
+
+    const key = (el: AppRoot, name: string, shiftKey = false) => {
+      resizer(el).dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: name,
+          shiftKey,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    };
+
+    // The sidebar is held to 35% of the window, so pin a window wide enough
+    // that the whole 140 to 480 range is allowed.
+    beforeEach(() => {
+      window.localStorage.removeItem(WIDTH_KEY);
+      vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1400);
+    });
+    afterEach(() => window.localStorage.removeItem(WIDTH_KEY));
+
+    test('is a keyboard-reachable separator reporting its width', async () => {
+      const el = await appRoot();
+      const handle = resizer(el);
+
+      expect(handle.getAttribute('role')).to.equal('separator');
+      expect(handle.getAttribute('aria-orientation')).to.equal('vertical');
+      expect(handle.getAttribute('aria-controls')).to.equal('ia-sidebar');
+      expect(handle.tabIndex).to.equal(0);
+      expect(handle.getAttribute('aria-valuenow')).to.equal('200');
+      expect(handle.getAttribute('aria-valuemin')).to.equal('140');
+      expect(handle.getAttribute('aria-valuemax')).to.equal('480');
+    });
+
+    test('arrow keys step the width and stay within the limits', async () => {
+      const el = await appRoot();
+
+      key(el, 'ArrowRight');
+      await el.updateComplete;
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('216');
+
+      key(el, 'ArrowLeft', true);
+      await el.updateComplete;
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('152');
+
+      key(el, 'Home');
+      key(el, 'ArrowLeft');
+      await el.updateComplete;
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('140');
+
+      key(el, 'End');
+      key(el, 'ArrowRight');
+      await el.updateComplete;
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('480');
+    });
+
+    test('leaves browser shortcuts alone', async () => {
+      const el = await appRoot();
+      const event = new KeyboardEvent('keydown', {
+        key: 'ArrowLeft',
+        altKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      resizer(el).dispatchEvent(event);
+      await el.updateComplete;
+      expect(event.defaultPrevented).to.be.false;
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('200');
+    });
+
+    test('reports the width this window allows', async () => {
+      window.localStorage.setItem(WIDTH_KEY, '480');
+      vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(600);
+      const el = await appRoot();
+      expect(resizer(el).getAttribute('aria-valuemax')).to.equal('210');
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('210');
+      expect(el.style.getPropertyValue('--ia-sidebar-width')).to.equal('210px');
+    });
+
+    test('closing the nav mid-drag ends the drag and keeps focus', async () => {
+      const el = await appRoot();
+      const handle = resizer(el);
+      handle.dispatchEvent(pointer('pointerdown', 200));
+      await el.updateComplete;
+      expect(el.querySelector('#ia-content.ia-resizing')).to.exist;
+
+      navToggle(el).click();
+      await el.updateComplete;
+      expect(el.querySelector('#ia-content.ia-resizing')).to.not.exist;
+
+      navToggle(el).click();
+      await el.updateComplete;
+      resizer(el).focus();
+      navToggle(el).click();
+      await el.updateComplete;
+      expect(document.activeElement).to.equal(navToggle(el));
+    });
+
+    test('ignores other keys', async () => {
+      const el = await appRoot();
+      key(el, 'a');
+      await el.updateComplete;
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('200');
+    });
+
+    test('applies the width to the sidebar through a CSS property', async () => {
+      const removeCss = applyDemoCss();
+      try {
+        const el = await appRoot();
+        key(el, 'End');
+        await el.updateComplete;
+
+        expect(el.style.getPropertyValue('--ia-sidebar-width')).to.equal(
+          '480px',
+        );
+        expect(sidebar(el).hasAttribute('style')).to.be.false;
+        expect(sidebar(el).getBoundingClientRect().width).to.be.within(1, 480);
+      } finally {
+        removeCss();
+      }
+    });
+
+    test('dragging the edge sets the width and remembers it on release', async () => {
+      const el = await appRoot();
+      const handle = resizer(el);
+      const left = sidebar(el).getBoundingClientRect().left;
+
+      handle.dispatchEvent(pointer('pointerdown', left + 200));
+      handle.dispatchEvent(pointer('pointermove', left + 320));
+      await el.updateComplete;
+      expect(handle.getAttribute('aria-valuenow')).to.equal('320');
+      expect(window.localStorage.getItem(WIDTH_KEY)).to.equal(null);
+
+      handle.dispatchEvent(pointer('pointerup', left + 320));
+      await el.updateComplete;
+      expect(window.localStorage.getItem(WIDTH_KEY)).to.equal('320');
+    });
+
+    test('a drag past either limit stops at it', async () => {
+      const el = await appRoot();
+      const handle = resizer(el);
+      const left = sidebar(el).getBoundingClientRect().left;
+
+      handle.dispatchEvent(pointer('pointerdown', left + 200));
+      handle.dispatchEvent(pointer('pointermove', left + 5000));
+      await el.updateComplete;
+      expect(handle.getAttribute('aria-valuenow')).to.equal('480');
+
+      handle.dispatchEvent(pointer('pointermove', left - 50));
+      await el.updateComplete;
+      expect(handle.getAttribute('aria-valuenow')).to.equal('140');
+    });
+
+    test('moving the pointer without pressing does nothing', async () => {
+      const el = await appRoot();
+      resizer(el).dispatchEvent(pointer('pointermove', 400));
+      await el.updateComplete;
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('200');
+    });
+
+    test('double-click resets to the default and forgets the width', async () => {
+      const el = await appRoot();
+      key(el, 'End');
+      await el.updateComplete;
+      expect(window.localStorage.getItem(WIDTH_KEY)).to.equal('480');
+
+      resizer(el).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      await el.updateComplete;
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('200');
+      expect(window.localStorage.getItem(WIDTH_KEY)).to.equal(null);
+    });
+
+    test('remembers the width as a bare number across a reload', async () => {
+      const first = await appRoot();
+      key(first, 'End');
+      await first.updateComplete;
+      expect(window.localStorage.getItem(WIDTH_KEY)).to.equal('480');
+      fixtureCleanup();
+
+      const second = await appRoot();
+      expect(resizer(second).getAttribute('aria-valuenow')).to.equal('480');
+    });
+
+    test('falls back to the default for a stored value that is not a number', async () => {
+      window.localStorage.setItem(WIDTH_KEY, '{"width":300}');
+      const el = await appRoot();
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('200');
+    });
+
+    test('clamps a stored width that is out of range', async () => {
+      window.localStorage.setItem(WIDTH_KEY, '9000');
+      const el = await appRoot();
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('480');
+    });
+
+    test('still works when storage is blocked', async () => {
+      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+        throw new DOMException('blocked', 'SecurityError');
+      });
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('blocked', 'SecurityError');
+      });
+      const el = await appRoot();
+      key(el, 'ArrowRight');
+      await el.updateComplete;
+      expect(resizer(el).getAttribute('aria-valuenow')).to.equal('216');
+    });
+
+    test('has no handle while the sidebar is hidden or in the phone layout', async () => {
+      const el = await appRoot();
+      navToggle(el).click();
+      await el.updateComplete;
+      expect(resizer(el)).to.not.exist;
+      fixtureCleanup();
+
+      stubNarrowViewport(true);
+      const narrow = await appRoot();
+      expect(resizer(narrow)).to.not.exist;
     });
   });
 });
