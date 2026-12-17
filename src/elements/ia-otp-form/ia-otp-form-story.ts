@@ -11,37 +11,37 @@ import '@demo/story-template';
 const styleInputSettings: StyleInputSettings[] = [
   {
     label: 'Text color',
-    cssVariable: '--ia-theme-primary-text-color',
+    cssVariable: '--ia-color-text-primary',
     defaultValue: '#2c2c2c',
     inputType: 'color',
   },
   {
     label: 'Input font size',
     cssVariable: '--ia-theme-font-size-lg',
-    defaultValue: '2.25rem',
+    defaultValue: '3.6rem',
     inputType: 'text',
   },
   {
     label: 'Link and error font size',
     cssVariable: '--ia-theme-font-size-standard',
-    defaultValue: '0.875rem',
+    defaultValue: '1.4rem',
     inputType: 'text',
   },
   {
     label: 'Link font color',
-    cssVariable: '--ia-theme-link-color',
+    cssVariable: '--ia-color-text-link',
     defaultValue: '#4b64ff',
     inputType: 'color',
   },
   {
     label: 'Error message/indicator color',
-    cssVariable: '--ia-theme-color-danger',
+    cssVariable: '--ia-color-status-danger',
     defaultValue: '#e51c23',
     inputType: 'color',
   },
   {
     label: 'Success indicator color',
-    cssVariable: '--ia-theme-color-success',
+    cssVariable: '--ia-color-status-success',
     defaultValue: '#31a481',
     inputType: 'color',
   },

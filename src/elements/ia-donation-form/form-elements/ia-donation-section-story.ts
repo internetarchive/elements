@@ -36,7 +36,7 @@ const styleInputSettings: StyleInputSettings[] = [
   {
     section: 'Color',
     label: 'Text',
-    cssVariable: '--ia-theme-primary-text-color',
+    cssVariable: '--ia-color-text-primary',
     defaultValue: '#2c2c2c',
     inputType: 'color',
   },
@@ -103,7 +103,7 @@ export class IADonationSectionStory extends LitElement {
     return css`
       .content {
         margin: 0;
-        font-size: 0.9rem;
+        font-size: 1.44rem;
       }
     `;
   }
