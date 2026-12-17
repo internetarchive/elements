@@ -55,6 +55,16 @@ describe('KeyboardNavigation', () => {
     expect(focusedId()).to.equal('one');
   });
 
+  test('leaves focus alone on creation when focusFirst is false', async () => {
+    const container = await menuFixture();
+    const nav = new KeyboardNavigation(container, 'texts', false);
+
+    expect(focusedId()).to.not.equal('one');
+    container.addEventListener('keydown', nav.handleKeyDown);
+    keydown(container, 'ArrowDown');
+    expect(focusedId()).to.equal('two');
+  });
+
   test('leaves focus alone on creation for the search menu', async () => {
     const container = await menuFixture();
     new KeyboardNavigation(container, 'search');

@@ -77,6 +77,7 @@ changes after it are explained in their own PRs.
 | D-60 | [Profile, account settings and login follow offshoot](#d-60) | components |  |
 | D-61 | [Banners go above the topnav; the chrome gains offshoot's footer and loading bar](#d-61) | components |  |
 | D-62 | [The donation amount picker keeps its gold, as its own tokens](#d-62) | components |  |
+| D-63 | [One override chain: tokens honor the --ia-theme-* hooks, and primitives are private](#d-63) | architecture |  |
 
 ---
 
@@ -119,6 +120,26 @@ changes after it are explained in their own PRs.
 **Blast radius.** Nothing changes at the default setting: `--ia-unit` is 1px there, which is what a 10px-root rem gave. A page without the 10px reset no longer gets components 1.6 times too big. At a larger reader setting, elements components grow while offshoot's own px-rooted content doesn't, until offshoot's root becomes 62.5%. ia-topnav's own unit becomes `--ia-unit`, and `--topnavFontSize` is replaced by setting `--ia-unit` on it. A rem value still written into a component, rather than read from a token, keeps assuming the 10px root until it moves onto a token.
 
 *See:* [`foundations/typography.md#sizes-and-the-readers-setting`](foundations/typography.md#sizes-and-the-readers-setting)
+
+---
+
+<a id="d-63"></a>
+
+### D-63 · One override chain: tokens honor the --ia-theme-* hooks, and primitives are private
+
+**Status:** `accepted` · **Area:** architecture
+
+**What's live.** offshoot's theme manager sets 37 `--ia-theme-*` hooks on `:root`, and sets some of `themeStyles`' short names (`--icon-width`, `--padding-sm`, `--primary-text-color` and others) on elements directly. In 1.x every component reads those names through `themeStyles`.
+
+**The conflict.** D-01's compatibility block maps each hook onto a token inside `themeStyles`, but components moved onto the tokens read the token aliases (`--ia-color-text-link--`) and never see the hooks. That makes two override chains: a theme offshoot sets reaches the components that still read `themeStyles` and misses the rest. The token layer also gave every token a public name, palette and scales included, so retuning a palette value would break any page that had overridden it.
+
+**The decision.** One chain. A token that replaces a hook names it in `tokens.json` as `$extensions.ia.legacy`, and its alias reads the token's public name, then the hook, then the default: `--ia-color-text-link--: var(--ia-color-text-link, var(--ia-theme-link-color, …))`. That covers the 23 color and font hooks; the size hooks (button height, icon width and the rest) stay in `themeStyles`. Public override names are `--ia-*`, not `--ia-theme-*`. Primitives, the groups marked `$extensions.ia.tier: "primitive"` (the palette, and the space, type, radius, motion and local z-index scales), build as plain values with no public name; pages override the semantic tokens.
+
+**Why.** Every component honors the same overrides whichever layer it reads, so offshoot's themes keep working across the 2.0 upgrade without a change on its side. Keeping primitives private keeps the public contract to the roles, which can be re-pointed, and leaves the palette and scales free to change. Overriding `--ia-space-2` to 12px would make the name lie anyway; `--ia-unit` already scales every length.
+
+**Blast radius.** None for a page using the 1.x hooks: components moved onto tokens pick them up again. A page that sets a palette or scale value by public name (`--ia-color-palette-navy-700`, `--ia-space-2`) sees no effect; none existed before 2.0. The `--ia-theme-*` hooks are cleaned up later, under their own ticket.
+
+*See:* [`foundations/color.md#the-rule`](foundations/color.md#the-rule), README "Design tokens"
 
 
 ## Typography

@@ -46,10 +46,85 @@ describe('build-tokens', () => {
     expect(stderr).toBe('');
     expect(status).toBe(0);
     const module = readFileSync(join(out, 'tokens.ts'), 'utf8');
-    expect(module).toContain(
-      '--ia-space-2--: var(--ia-space-2, calc(10 * var(--ia-unit, 1px)));',
-    );
+    expect(module).toContain('--ia-space-2--: calc(10 * var(--ia-unit, 1px));');
     expect(readFileSync(join(out, 'tokens.css'), 'utf8')).not.toBe('');
+  });
+
+  it("reads a semantic token's public name, then its legacy hook", () => {
+    const module = readFileSync(join(build().out, 'tokens.ts'), 'utf8');
+    expect(module).toContain(
+      '--ia-color-text-link--: var(--ia-color-text-link, var(--ia-theme-link-color, var(--ia-color-palette-blue-600--)));',
+    );
+    expect(module).toContain(
+      '--ia-color-border-focus--: var(--ia-color-border-focus, var(--ia-color-palette-blue-600--));',
+    );
+  });
+
+  it('gives a primitive no public name', () => {
+    const module = readFileSync(join(build().out, 'tokens.ts'), 'utf8');
+    expect(module).toContain('--ia-color-palette-blue-600--: #3a4fd6;');
+    expect(module).not.toMatch(/var\(--ia-color-palette(-[a-z0-9]+)+[,)]/);
+    expect(module).toContain('--ia-radius-default--: 4px;');
+  });
+
+  it("lets a subgroup or token opt out of its group's primitive tier", () => {
+    const module = readFileSync(join(build().out, 'tokens.ts'), 'utf8');
+    expect(module).toContain(
+      '--ia-space-page-block--: var(--ia-space-page-block, var(--ia-space-16--));',
+    );
+    expect(module).toContain(
+      '--ia-motion-easing-state--: var(--ia-motion-easing-state, var(--ia-motion-easing-standard--));',
+    );
+  });
+
+  it('fails on a legacy hook that is not an --ia-theme-* name', () => {
+    const { status, stderr } = build(t => {
+      t.color['hooked'] = {
+        $value: '#000000',
+        $extensions: { ia: { legacy: '--link-color' } },
+      };
+    });
+    expect(status).not.toBe(0);
+    expect(stderr).toContain(
+      'color.hooked: legacy "--link-color" is not an --ia-theme-* name',
+    );
+  });
+
+  it('fails on a legacy hook shared by two tokens', () => {
+    const { status, stderr } = build(t => {
+      t.color['hooked'] = {
+        $value: '#000000',
+        $extensions: { ia: { legacy: '--ia-theme-link-color' } },
+      };
+    });
+    expect(status).not.toBe(0);
+    expect(stderr).toContain(
+      '--ia-theme-link-color is the legacy hook of more than one token',
+    );
+  });
+
+  it('fails on a legacy hook on a primitive', () => {
+    const { status, stderr } = build(t => {
+      (t.color.palette as Record<string, unknown>)['hooked'] = {
+        $value: '#000000',
+        $extensions: { ia: { legacy: '--ia-theme-hooked' } },
+      };
+    });
+    expect(status).not.toBe(0);
+    expect(stderr).toContain(
+      "color.palette.hooked is a primitive, so it can't take a legacy hook",
+    );
+  });
+
+  it('fails on an unknown tier', () => {
+    const { status, stderr } = build(t => {
+      t.color['odd'] = {
+        $value: '#000000',
+        $extensions: { ia: { tier: 'base' } },
+      };
+    });
+    expect(status).not.toBe(0);
+    expect(stderr).toContain('color.odd: tier is "primitive" or "semantic"');
   });
 
   it('fails on a px length that is not a single value in a scale group', () => {
@@ -68,7 +143,7 @@ describe('build-tokens', () => {
     });
     expect(status).toBe(0);
     expect(readFileSync(join(out, 'tokens.ts'), 'utf8')).toContain(
-      '--ia-radius-top--: var(--ia-radius-top, 4px 4px 0 0);',
+      '--ia-radius-top--: 4px 4px 0 0;',
     );
   });
 
