@@ -68,7 +68,9 @@ export class MediaButton extends TrackedElement {
     if (this.openMenu !== 'media') {
       this.dispatchMenuToggledEvent();
     }
-    this.dispatchMediaTypeSelectedEvent();
+    // A keyboard activation of a link fires a click with detail 0, a mouse or
+    // touch click has detail >= 1.
+    this.dispatchMediaTypeSelectedEvent((e as MouseEvent).detail === 0);
   }
 
   dispatchMenuToggledEvent() {
@@ -83,13 +85,14 @@ export class MediaButton extends TrackedElement {
     );
   }
 
-  dispatchMediaTypeSelectedEvent() {
+  dispatchMediaTypeSelectedEvent(keyboard = true) {
     this.dispatchEvent(
       new CustomEvent('mediaTypeSelected', {
         bubbles: true,
         composed: true,
         detail: {
           mediatype: this.mediatype,
+          keyboard,
         },
       }),
     );
