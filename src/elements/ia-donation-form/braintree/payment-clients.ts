@@ -3,7 +3,11 @@ import type * as paypal from 'paypal-checkout-components';
 import type { LazyLoaderServiceInterface } from '@internetarchive/lazy-loader-service';
 import { PromisedSingleton } from '@internetarchive/promised-singleton';
 
+import { loadRecaptchaLibrary } from '@src/services/recaptcha-manager/recaptcha-library';
 import { HostingEnvironment } from './hosting-environment';
+
+/** How long to wait for the recaptcha library before giving up on it. */
+export const RECAPTCHA_LOAD_TIMEOUT_MS = 20000;
 
 export interface PaymentClientsInterface {
   braintreeClient: PromisedSingleton<typeof braintree.client>;
@@ -98,20 +102,9 @@ export class PaymentClients implements PaymentClientsInterface {
 
   recaptchaLibrary = new PromisedSingleton<ReCaptchaV2.ReCaptcha>({
     generator: () =>
-      new Promise(resolve => {
-        // The recaptcha library isn't usable the moment its script has loaded,
-        // so, as Google recommends, a callback is hung on `window` before the
-        // load starts and removed once it fires.
-        window.iaDonationFormGrecaptchaLoaded = (): void => {
-          setTimeout(() => {
-            delete window.iaDonationFormGrecaptchaLoaded;
-          }, 10);
-          resolve(window.grecaptcha);
-        };
-
-        this.lazyLoader.loadScript({
-          src: 'https://www.google.com/recaptcha/api.js?onload=iaDonationFormGrecaptchaLoaded&render=explicit',
-        });
+      loadRecaptchaLibrary({
+        lazyLoader: this.lazyLoader,
+        timeout: RECAPTCHA_LOAD_TIMEOUT_MS,
       }),
   });
 
@@ -148,11 +141,4 @@ export class PaymentClients implements PaymentClientsInterface {
   private environment: HostingEnvironment = HostingEnvironment.Development;
 
   private lazyLoader: LazyLoaderServiceInterface;
-}
-
-declare global {
-  interface Window {
-    /** Set while the recaptcha script is loading, see `PaymentClients.recaptchaLibrary`. */
-    iaDonationFormGrecaptchaLoaded?: () => void;
-  }
 }

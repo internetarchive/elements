@@ -737,7 +737,7 @@ export class IAButton extends LitElement {
         }
 
         ia-status-indicator {
-          --ia-theme-primary-text-color: currentColor;
+          --ia-color-text-primary: currentColor;
         }
       `,
     ];

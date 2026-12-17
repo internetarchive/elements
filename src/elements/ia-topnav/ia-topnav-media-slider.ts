@@ -17,6 +17,13 @@ export class MediaSlider extends LitElement {
   @property({ type: Object }) menus: IATopNavMenuConfig = buildTopNavMenus();
   @property({ type: String }) selectedMenuOption = 'texts';
 
+  /**
+   * Whether a newly selected menu takes focus. The host sets this to false
+   * when the menu was opened with a mouse or touch, so the first tile doesn't
+   * get a focus ring.
+   */
+  @property({ type: Boolean }) focusOnSelect = true;
+
   private previousKeydownListener: // eslint-disable-next-line @typescript-eslint/no-explicit-any
   ((this: HTMLElement, ev: KeyboardEvent) => any) | undefined;
 
@@ -39,6 +46,7 @@ export class MediaSlider extends LitElement {
         const keyboardNavigation = new KeyboardNavigation(
           container as unknown as HTMLElement,
           this.selectedMenuOption,
+          this.focusOnSelect,
         );
 
         if (this.previousKeydownListener) {

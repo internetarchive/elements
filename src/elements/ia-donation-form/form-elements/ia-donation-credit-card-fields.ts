@@ -1,6 +1,6 @@
 import { html, LitElement, type TemplateResult } from 'lit';
 import { query } from 'lit/decorators.js';
-import { msg } from '@lit/localize';
+import { localized, msg } from '@lit/localize';
 
 import { customElement } from '@src/utils/custom-element';
 
@@ -27,6 +27,7 @@ import './ia-donation-badged-input';
  * prefixed by the tag name.
  */
 @customElement('ia-donation-credit-card-fields')
+@localized()
 export class IADonationCreditCardFields extends LitElement {
   @query('#braintree-creditcard') private numberField!: HTMLDivElement;
 

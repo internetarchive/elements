@@ -1,0 +1,1374 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+<file target-language="pt-BR" source-language="en" original="lit-localize-inputs" datatype="plaintext">
+<body>
+<trans-unit id="s52ef4d6b672b62c0">
+  <source>Borrow</source>
+<target state="needs-review-translation">Emprestar</target>
+</trans-unit>
+<trans-unit id="s172b0b0a12f9358f">
+  <source>Return now</source>
+<target state="needs-review-translation">Devolver agora</target>
+</trans-unit>
+<trans-unit id="s11b14f26438518cb">
+  <source>Borrow for 14 days</source>
+<target state="needs-review-translation">Emprestar por 14 dias</target>
+</trans-unit>
+<trans-unit id="s012c5cc405931f66">
+  <source>Log In and Borrow</source>
+<target state="needs-review-translation">Entrar e emprestar</target>
+</trans-unit>
+<trans-unit id="s4c29bd07ebc9434d">
+  <source>Leave Waitlist</source>
+<target state="needs-review-translation">Sair da lista de espera</target>
+</trans-unit>
+<trans-unit id="sa28e46550c1f7944">
+  <source>Log In and Join Waitlist</source>
+<target state="needs-review-translation">Entrar e ir para a lista de espera</target>
+</trans-unit>
+<trans-unit id="sb63af8d690996e7e">
+  <source>Join Waitlist</source>
+<target state="needs-review-translation">Entrar na lista de espera</target>
+</trans-unit>
+<trans-unit id="sdc730817e541df59">
+  <source>Purchase at </source>
+<target state="needs-review-translation">Comprar em </target>
+</trans-unit>
+<trans-unit id="sb7700696be07efa2">
+  <source>Purchase</source>
+<target state="needs-review-translation">Comprar</target>
+</trans-unit>
+<trans-unit id="sd9008e684baf1398">
+  <source>Print Disability Access</source>
+<target state="needs-review-translation">Acesso para pessoas com deficiência de leitura</target>
+</trans-unit>
+<trans-unit id="s410d71a46d13cc16">
+  <source>Admin Access</source>
+<target state="needs-review-translation">Acesso de administrador</target>
+</trans-unit>
+<trans-unit id="s688daa759e945c22">
+  <source>You have administrative privileges to read this book</source>
+<target state="needs-review-translation">Você tem privilégios administrativos para ler este livro</target>
+</trans-unit>
+<trans-unit id="se6c270748158596f">
+  <source>← Exit admin access mode</source>
+<target state="needs-review-translation">← Sair do modo de acesso de administrador</target>
+</trans-unit>
+<trans-unit id="sa16545f1d31aa41c">
+  <source>← Exit print-disabled access mode</source>
+<target state="needs-review-translation">← Sair do modo de acesso para pessoas com deficiência de leitura</target>
+</trans-unit>
+<trans-unit id="sa26fcfc36653fc8a">
+  <source>Borrow Unavailable</source>
+<target state="needs-review-translation">Empréstimo indisponível</target>
+</trans-unit>
+<trans-unit id="s0df7149186ba4294">
+  <source>Renews automatically with continued use.</source>
+<target state="needs-review-translation">Renova automaticamente com o uso contínuo.</target>
+</trans-unit>
+<trans-unit id="s7e764be002eb7fa2">
+  <source>This book can be borrowed for 14 days.</source>
+<target state="needs-review-translation">Este livro pode ser emprestado por 14 dias.</target>
+</trans-unit>
+<trans-unit id="s138e076972a77b48">
+  <source>Book available to patrons with print disabilities.</source>
+<target state="needs-review-translation">Livro disponível para usuários com deficiência de leitura.</target>
+</trans-unit>
+<trans-unit id="s20bbc5fad9b8fbd2">
+  <source>A waitlist is available.</source>
+<target state="needs-review-translation">Há uma lista de espera disponível.</target>
+</trans-unit>
+<trans-unit id="s3d14b1dc76186864">
+  <source>You have administrative privileges to read this book.</source>
+<target state="needs-review-translation">Você tem privilégios administrativos para ler este livro.</target>
+</trans-unit>
+<trans-unit id="se3fb837768fb6b3c">
+  <source>You are at the top of the waitlist for this book.</source>
+<target state="needs-review-translation">Você é o próximo da lista de espera deste livro.</target>
+</trans-unit>
+<trans-unit id="saff513a4afeafcdc">
+  <source>Another patron is using this book. Please check back later.</source>
+<target state="needs-review-translation">Outro usuário está usando este livro. Volte mais tarde.</target>
+</trans-unit>
+<trans-unit id="s69af696079c513be">
+  <source>You are eligible for print-disabled access.</source>
+<target state="needs-review-translation">Você é elegível para o acesso para pessoas com deficiência de leitura.</target>
+</trans-unit>
+<trans-unit id="sf98c6ac129596eb3">
+  <source>You are on the waitlist for this book.</source>
+<target state="needs-review-translation">Você está na lista de espera deste livro.</target>
+</trans-unit>
+<trans-unit id="s2dd03bf35bad462e">
+  <source>This book is not available at this time.</source>
+<target state="needs-review-translation">Este livro não está disponível no momento.</target>
+</trans-unit>
+<trans-unit id="se5557e3a50f196bc">
+  <source>Your loan of this book has <x id="0" equiv-text="${lendingStatus.daysLeftOnLoan}"/> days left.</source>
+<target state="needs-review-translation">Seu empréstimo deste livro tem <x id="0" equiv-text="${lendingStatus.daysLeftOnLoan}"/> dias restantes.</target>
+</trans-unit>
+<trans-unit id="s40f3e855fa65e69d">
+  <source>Get more info on borrowing from The Lending Library</source>
+<target state="needs-review-translation">Saiba mais sobre empréstimos na Biblioteca de Empréstimo</target>
+</trans-unit>
+<trans-unit id="s986e9457d8b6a74b">
+  <source>Are you still there?</source>
+<target state="needs-review-translation">Você ainda está aí?</target>
+</trans-unit>
+<trans-unit id="s5cdea4c084c27089">
+  <source>Okay</source>
+<target state="needs-review-translation">OK</target>
+</trans-unit>
+<trans-unit id="s720c7a567a295376">
+  <source>This book has been returned due to inactivity.</source>
+<target state="needs-review-translation">Este livro foi devolvido por inatividade.</target>
+</trans-unit>
+<trans-unit id="s222808c8c605b67f">
+  <source>Due to inactivity, this book was returned, and someone else has now borrowed it. Please try again later.</source>
+<target state="needs-review-translation">Por inatividade, este livro foi devolvido e outra pessoa já o emprestou. Tente novamente mais tarde.</target>
+</trans-unit>
+<trans-unit id="sfc1e95d30bec94d6">
+  <source>Lending error</source>
+<target state="needs-review-translation">Erro de empréstimo</target>
+</trans-unit>
+<trans-unit id="sb4f1dffbb6be6302">
+  <source>Clear</source>
+<target state="needs-review-translation">Limpar</target>
+</trans-unit>
+<trans-unit id="s370e44cc8c6c311b">
+  <source>Toggle options</source>
+<target state="needs-review-translation">Alternar opções</target>
+</trans-unit>
+<trans-unit id="s7505401da0a6d6f7">
+  <source>No matching options</source>
+<target state="needs-review-translation">Nenhuma opção correspondente</target>
+</trans-unit>
+<trans-unit id="sa034673b5a3c355c">
+  <source>A value is required</source>
+<target state="needs-review-translation">Um valor é obrigatório</target>
+</trans-unit>
+<trans-unit id="s21f68e65dbf5b5a4">
+  <source>Processing...</source>
+<target state="needs-review-translation">Processando...</target>
+</trans-unit>
+<trans-unit id="s98ce2bd73b910e5b">
+  <source>Thank You!</source>
+<target state="needs-review-translation">Obrigado!</target>
+</trans-unit>
+<trans-unit id="s7d0148b99f987f74">
+  <source>Processing error</source>
+<target state="needs-review-translation">Erro de processamento</target>
+</trans-unit>
+<trans-unit id="s13653e99bba87d4c">
+  <source>There's been a problem completing your donation.</source>
+<target state="needs-review-translation">Houve um problema ao concluir sua doação.</target>
+</trans-unit>
+<trans-unit id="sc78e631879dc2f68">
+  <source>Confirm monthly donation</source>
+<target state="needs-review-translation">Confirmar doação mensal</target>
+</trans-unit>
+<trans-unit id="s905d744ee89b8d4a">
+  <source>Donation received</source>
+<target state="needs-review-translation">Doação recebida</target>
+</trans-unit>
+<trans-unit id="s1a48fb64b48125fe">
+  <source>Payment failed</source>
+<target state="needs-review-translation">Falha no pagamento</target>
+</trans-unit>
+<trans-unit id="sa01aedf1499a36cc">
+  <source>Recaptcha failure</source>
+<target state="needs-review-translation">Falha no reCAPTCHA</target>
+</trans-unit>
+<trans-unit id="sb7f183a3569b99fb">
+  <source>Error setting up monthly donation</source>
+<target state="needs-review-translation">Erro ao configurar a doação mensal</target>
+</trans-unit>
+<trans-unit id="s166eb3ac954fd902">
+  <source>Error restoring donation session</source>
+<target state="needs-review-translation">Erro ao restaurar a sessão de doação</target>
+</trans-unit>
+<trans-unit id="s034029ce33a61b25">
+  <source>Error setting up the donation</source>
+<target state="needs-review-translation">Erro ao configurar a doação</target>
+</trans-unit>
+<trans-unit id="sfb976f2d07677d66">
+  <source>There was a problem loading your donation information. Please try again.</source>
+<target state="needs-review-translation">Houve um problema ao carregar as informações da sua doação. Tente novamente.</target>
+</trans-unit>
+<trans-unit id="seb6e0a8569e9575c">
+  <source>Please enter any missing or invalid contact information below</source>
+<target state="needs-review-translation">Informe abaixo os dados de contato ausentes ou inválidos</target>
+</trans-unit>
+<trans-unit id="sf968a1b8e11a61db">
+  <source>Enter at least two characters</source>
+<target state="needs-review-translation">Digite pelo menos dois caracteres</target>
+</trans-unit>
+<trans-unit id="sd235a81aa694050f">
+  <source>Enter at least four characters</source>
+<target state="needs-review-translation">Digite pelo menos quatro caracteres</target>
+</trans-unit>
+<trans-unit id="s47114b888d97214a">
+  <source>Enter a valid 5 or 9 digit zip/postal code</source>
+<target state="needs-review-translation">Digite um CEP/código postal válido de 5 ou 9 dígitos</target>
+</trans-unit>
+<trans-unit id="sd1f44f1a8bc20e67">
+  <source>Email</source>
+<target state="needs-review-translation">E-mail</target>
+</trans-unit>
+<trans-unit id="sab459038e3c6bcb8">
+  <source>First name</source>
+<target state="needs-review-translation">Nome</target>
+</trans-unit>
+<trans-unit id="s6e8059179423bfa0">
+  <source>Last name</source>
+<target state="needs-review-translation">Sobrenome</target>
+</trans-unit>
+<trans-unit id="sfcdd8e672c75b713">
+  <source>Address</source>
+<target state="needs-review-translation">Endereço</target>
+</trans-unit>
+<trans-unit id="s2468b69d10791c82">
+  <source>City</source>
+<target state="needs-review-translation">Cidade</target>
+</trans-unit>
+<trans-unit id="s9d0e8f5c7db6fe95">
+  <source>State / Province</source>
+<target state="needs-review-translation">Estado / Província</target>
+</trans-unit>
+<trans-unit id="s5ea489a0498fdc5d">
+  <source>Zip / Postal Code</source>
+<target state="needs-review-translation">CEP / Código postal</target>
+</trans-unit>
+<trans-unit id="s9cf7402fe920f7d1">
+  <source>Country</source>
+<target state="needs-review-translation">País</target>
+</trans-unit>
+<trans-unit id="s6c3fcbcd9ddba028">
+  <source>Card Number</source>
+<target state="needs-review-translation">Número do cartão</target>
+</trans-unit>
+<trans-unit id="s086b3b099bb311f2">
+  <source>Expiration (MM / YY)</source>
+<target state="needs-review-translation">Validade (MM / AA)</target>
+</trans-unit>
+<trans-unit id="s0b4bfc19aa153afd">
+  <source>CVC</source>
+<target state="needs-review-translation">CVC</target>
+</trans-unit>
+<trans-unit id="s1d32bf0a660906de">
+  <source>Choose an amount (USD)</source>
+<target state="needs-review-translation">Escolha um valor (USD)</target>
+</trans-unit>
+<trans-unit id="sac40746f1d52bde5">
+  <source>Choose a frequency</source>
+<target state="needs-review-translation">Escolha uma frequência</target>
+</trans-unit>
+<trans-unit id="saec17a4cb0379720">
+  <source>Make this monthly</source>
+<target state="needs-review-translation">Tornar mensal</target>
+</trans-unit>
+<trans-unit id="sf69331efcae8e012">
+  <source>I'll generously add <x id="0" equiv-text="${feeAmountString}"/> to cover fees.</source>
+<target state="needs-review-translation">Vou generosamente adicionar <x id="0" equiv-text="${feeAmountString}"/> para cobrir as taxas.</target>
+</trans-unit>
+<trans-unit id="sd197802fd037edfc">
+  <source>One time</source>
+<target state="needs-review-translation">Uma vez</target>
+</trans-unit>
+<trans-unit id="s046a35bfdd88a596">
+  <source>Monthly</source>
+<target state="needs-review-translation">Mensal</target>
+</trans-unit>
+<trans-unit id="s2ef68d75fe033dd0">
+  <source>Custom: $</source>
+<target state="needs-review-translation">Outro valor: $</target>
+</trans-unit>
+<trans-unit id="s342e7501fb2c77b6">
+  <source>Custom amount in dollars</source>
+<target state="needs-review-translation">Valor personalizado em dólares</target>
+</trans-unit>
+<trans-unit id="h8c1c54b7ac1ca52b">
+  <source>
+          To make a donation of $10,000 or more, please contact our philanthropy
+          department at
+          <x id="0" equiv-text="&lt;a href=&quot;mailto:donations@archive.org&quot;&gt;"/>donations@archive.org<x id="1" equiv-text="&lt;/a&gt;&#10;        "/></source>
+<target state="needs-review-translation">
+          Para fazer uma doação de US$ 10.000 ou mais, entre em contato com nosso departamento de filantropia em
+          <x id="0" equiv-text="&lt;a href=&quot;mailto:donations@archive.org&quot;&gt;"/>donations@archive.org<x id="1" equiv-text="&lt;/a&gt;&#10;        "/></target>
+</trans-unit>
+<trans-unit id="s6090e7072ddb0872">
+  <source>Please select an amount (minimum $1)</source>
+<target state="needs-review-translation">Selecione um valor (mínimo US$ 1)</target>
+</trans-unit>
+<trans-unit id="se185c2430b4347ba">
+  <source>Please enter a valid donation amount</source>
+<target state="needs-review-translation">Informe um valor de doação válido</target>
+</trans-unit>
+<trans-unit id="s23f5e19870334f0d">
+  <source>Pay with Apple Pay</source>
+<target state="needs-review-translation">Pagar com Apple Pay</target>
+</trans-unit>
+<trans-unit id="s9b304ef58dd8be08">
+  <source>Pay with Google Pay</source>
+<target state="needs-review-translation">Pagar com Google Pay</target>
+</trans-unit>
+<trans-unit id="sd3796671b94fe0d6">
+  <source>Pay with Venmo</source>
+<target state="needs-review-translation">Pagar com Venmo</target>
+</trans-unit>
+<trans-unit id="s505636e8ede55f02">
+  <source>Pay with PayPal</source>
+<target state="needs-review-translation">Pagar com PayPal</target>
+</trans-unit>
+<trans-unit id="s49d9f0805e17f262">
+  <source>Credit Card</source>
+<target state="needs-review-translation">Cartão de crédito</target>
+</trans-unit>
+<trans-unit id="s50bf30bd981c33ac">
+  <source>Change payment method</source>
+<target state="needs-review-translation">Alterar forma de pagamento</target>
+</trans-unit>
+<trans-unit id="s33c70c33d00ddccd">
+  <source>Edit this amount</source>
+<target state="needs-review-translation">Editar este valor</target>
+</trans-unit>
+<trans-unit id="sf14e9ba96f59f306">
+  <source><x id="0" equiv-text="${displayAmount}"/> Monthly Donation</source>
+<target state="needs-review-translation">Doação mensal de <x id="0" equiv-text="${displayAmount}"/></target>
+</trans-unit>
+<trans-unit id="s0611b8fbefc5f32d">
+  <source><x id="0" equiv-text="${displayAmount}"/> Donation</source>
+<target state="needs-review-translation">Doação de <x id="0" equiv-text="${displayAmount}"/></target>
+</trans-unit>
+<trans-unit id="s381d9645b95c884a">
+  <source>Total: <x id="0" equiv-text="${amount}"/>/month</source>
+<target state="needs-review-translation">Total: <x id="0" equiv-text="${amount}"/>/mês</target>
+</trans-unit>
+<trans-unit id="s27ca7d4da1a0def3">
+  <source>Total: <x id="0" equiv-text="${amount}"/></source>
+<target state="needs-review-translation">Total: <x id="0" equiv-text="${amount}"/></target>
+</trans-unit>
+<trans-unit id="s66df49b292a11e4e">
+  <source>Choose a payment method</source>
+<target state="needs-review-translation">Escolha uma forma de pagamento</target>
+</trans-unit>
+<trans-unit id="se91c884c087015e5">
+  <source>Help us stay in touch</source>
+<target state="needs-review-translation">Ajude-nos a manter contato</target>
+</trans-unit>
+<trans-unit id="sdea174e3fec92e07">
+  <source>Enter contact information</source>
+<target state="needs-review-translation">Informe seus dados de contato</target>
+</trans-unit>
+<trans-unit id="s474f9b2aff4c2eea">
+  <source>Donate</source>
+<target state="needs-review-translation">Doar</target>
+</trans-unit>
+<trans-unit id="s8bf765946a155e41">
+  <source>Your payment will be securely processed</source>
+<target state="needs-review-translation">Seu pagamento será processado com segurança</target>
+</trans-unit>
+<trans-unit id="s374cfbe25c1f1d77">
+  <source>Please enter contact info.</source>
+<target state="needs-review-translation">Informe os dados de contato.</target>
+</trans-unit>
+<trans-unit id="s7990abec2352a07c">
+  <source>Please enter a valid donation amount.</source>
+<target state="needs-review-translation">Informe um valor de doação válido.</target>
+</trans-unit>
+<trans-unit id="h33a6ec5964686e4c">
+  <source>
+      <x id="0" equiv-text="&lt;p&gt;"/>
+        You are about to make a <x id="1" equiv-text="&lt;b&gt;${this.donationType}&lt;/b&gt;"/> donation of
+        <x id="2" equiv-text="&lt;b&gt;${this.formattedAmount} ${this.currencyType}&lt;/b&gt;"/> to the Internet
+        Archive.
+      <x id="3" equiv-text="&lt;/p&gt;&#10;    "/></source>
+<target state="needs-review-translation">
+      <x id="0" equiv-text="&lt;p&gt;"/>
+        Você está prestes a fazer uma doação <x id="1" equiv-text="&lt;b&gt;${this.donationType}&lt;/b&gt;"/> de
+        <x id="2" equiv-text="&lt;b&gt;${this.formattedAmount} ${this.currencyType}&lt;/b&gt;"/> para o Internet
+        Archive.
+      <x id="3" equiv-text="&lt;/p&gt;&#10;    "/></target>
+</trans-unit>
+<trans-unit id="h88dff80333b0962c">
+  <source>
+      <x id="0" equiv-text="&lt;p&gt;"/>
+        You are about to begin making <x id="1" equiv-text="&lt;b&gt;"/>monthly<x id="2" equiv-text="&lt;/b&gt;"/> donations of
+        <x id="3" equiv-text="&lt;b&gt;${this.formattedAmount} ${this.currencyType}&lt;/b&gt;"/> to the Internet
+        Archive. (Your first recurring contribution will be next month.)
+      <x id="4" equiv-text="&lt;/p&gt;&#10;    "/></source>
+<target state="needs-review-translation">
+      <x id="0" equiv-text="&lt;p&gt;"/>
+        Você está prestes a começar a fazer doações <x id="1" equiv-text="&lt;b&gt;"/>mensais<x id="2" equiv-text="&lt;/b&gt;"/> de
+        <x id="3" equiv-text="&lt;b&gt;${this.formattedAmount} ${this.currencyType}&lt;/b&gt;"/> para o Internet
+        Archive. (Sua primeira contribuição recorrente será no próximo mês.)
+      <x id="4" equiv-text="&lt;/p&gt;&#10;    "/></target>
+</trans-unit>
+<trans-unit id="sd5cbf9fee1a51a18">
+  <source>Start monthly donation</source>
+<target state="needs-review-translation">Iniciar doação mensal</target>
+</trans-unit>
+<trans-unit id="s7a557cf86155eb44">
+  <source>Complete donation</source>
+<target state="needs-review-translation">Concluir doação</target>
+</trans-unit>
+<trans-unit id="s2ceb11be2290bb1b">
+  <source>Cancel</source>
+<target state="needs-review-translation">Cancelar</target>
+</trans-unit>
+<trans-unit id="s73b125aabf2a94c7">
+  <source>Questions?</source>
+<target state="needs-review-translation">Dúvidas?</target>
+</trans-unit>
+<trans-unit id="s9b24633aab387054">
+  <source>Thank you for donating!</source>
+<target state="needs-review-translation">Obrigado por doar!</target>
+</trans-unit>
+<trans-unit id="s81ecf2d4386b8e84">
+  <source>Continue</source>
+<target state="needs-review-translation">Continuar</target>
+</trans-unit>
+<trans-unit id="s08b05407b5565ca4">
+  <source>or</source>
+<target state="needs-review-translation">ou</target>
+</trans-unit>
+<trans-unit id="s9dd749c8150240f4">
+  <source>Join our Monthly Giving Circle</source>
+<target state="needs-review-translation">Participe do nosso Círculo de Doações Mensais</target>
+</trans-unit>
+<trans-unit id="sf3e47ad58cd9b595">
+  <source>Monthly support helps us reliably plan for the future.</source>
+<target state="needs-review-translation">O apoio mensal nos ajuda a planejar o futuro com segurança.</target>
+</trans-unit>
+<trans-unit id="s4f6204a02028e1af">
+  <source>Enter your monthly amount</source>
+<target state="needs-review-translation">Informe seu valor mensal</target>
+</trans-unit>
+<trans-unit id="s0d1c47fc7b3a6e5e">
+  <source>Monthly amount in dollars</source>
+<target state="needs-review-translation">Valor mensal em dólares</target>
+</trans-unit>
+<trans-unit id="sa5639b33fec73666">
+  <source>YES, I'll donate monthly</source>
+<target state="needs-review-translation">SIM, vou doar mensalmente</target>
+</trans-unit>
+<trans-unit id="s699a20db8d8f8202">
+  <source>Please enter a valid amount.</source>
+<target state="needs-review-translation">Informe um valor válido.</target>
+</trans-unit>
+<trans-unit id="h1b6c0f4149e6b703">
+  <source>
+        To make a donation of $10,000 or more, please contact our philanthropy
+        department at
+        <x id="0" equiv-text="&lt;a href=&quot;mailto:donations@archive.org&quot;&gt;"/>donations@archive.org<x id="1" equiv-text="&lt;/a&gt;&#10;      "/></source>
+<target state="needs-review-translation">
+        Para fazer uma doação de US$ 10.000 ou mais, entre em contato com nosso departamento de filantropia em
+        <x id="0" equiv-text="&lt;a href=&quot;mailto:donations@archive.org&quot;&gt;"/>donations@archive.org<x id="1" equiv-text="&lt;/a&gt;&#10;      "/></target>
+</trans-unit>
+<trans-unit id="sc51197ca5353dfb5">
+  <source>The minimum donation amount is $1.</source>
+<target state="needs-review-translation">O valor mínimo de doação é US$ 1.</target>
+</trans-unit>
+<trans-unit id="sd222d8e77bf686be">
+  <source>Donation progress</source>
+<target state="needs-review-translation">Progresso das doações</target>
+</trans-unit>
+<trans-unit id="s024bc438a3564697">
+  <source>We’ve reached our goal!</source>
+<target state="needs-review-translation">Atingimos nossa meta!</target>
+</trans-unit>
+<trans-unit id="s9f9915672429b6d3">
+  <source>We’ve almost reached our goal!</source>
+<target state="needs-review-translation">Estamos quase atingindo nossa meta!</target>
+</trans-unit>
+<trans-unit id="sa097aca70d016c5c">
+  <source><x id="0" equiv-text="${this.goalAmountDisplayValue}"/> goal</source>
+<target state="needs-review-translation">Meta de <x id="0" equiv-text="${this.goalAmountDisplayValue}"/></target>
+</trans-unit>
+<trans-unit id="s28c608536b2744cf">
+  <source>search category</source>
+<target state="needs-review-translation">categoria de pesquisa</target>
+</trans-unit>
+<trans-unit id="s5d929ff1619ac0c9">
+  <source>Search</source>
+<target state="needs-review-translation">Pesquisar</target>
+</trans-unit>
+<trans-unit id="sd4089915c0f14c1e">
+  <source>Clear search query</source>
+<target state="needs-review-translation">Limpar consulta de pesquisa</target>
+</trans-unit>
+<trans-unit id="s7655667379814b36">
+  <source>Search the Archive. Filters and Advanced Search available below.</source>
+<target state="needs-review-translation">Pesquise no Archive. Filtros e Pesquisa avançada disponíveis abaixo.</target>
+</trans-unit>
+<trans-unit id="s3aa2789183447d53">
+  <source>Toggle <x id="0" equiv-text="${this.optionGroup}"/></source>
+<target state="needs-review-translation">Alternar <x id="0" equiv-text="${this.optionGroup}"/></target>
+</trans-unit>
+<trans-unit id="s5f4586bc1e2740e6">
+  <source>Clear search</source>
+<target state="needs-review-translation">Limpar pesquisa</target>
+</trans-unit>
+<trans-unit id="s1587aa01e9bb42c6">
+  <source>Toggle quick search</source>
+<target state="needs-review-translation">Alternar pesquisa rápida</target>
+</trans-unit>
+<trans-unit id="sdc12d4d35420eeb7">
+  <source>Comments</source>
+<target state="needs-review-translation">Comentários</target>
+</trans-unit>
+<trans-unit id="sb29384601143c842">
+  <source>Comments (optional)</source>
+<target state="needs-review-translation">Comentários (opcional)</target>
+</trans-unit>
+<trans-unit id="se97f65ed39f494fa">
+  <source>A comment is required.</source>
+<target state="needs-review-translation">Um comentário é obrigatório.</target>
+</trans-unit>
+<trans-unit id="s7ead88e363e0f5da">
+  <source>Vote up</source>
+<target state="needs-review-translation">Voto positivo</target>
+</trans-unit>
+<trans-unit id="s45306040485b177b">
+  <source>Vote down</source>
+<target state="needs-review-translation">Voto negativo</target>
+</trans-unit>
+<trans-unit id="sb0759bcce7ad2b84">
+  <source>Submit feedback</source>
+<target state="needs-review-translation">Enviar feedback</target>
+</trans-unit>
+<trans-unit id="se7c56a68f0ecf6e9">
+  <source>Submitting...</source>
+<target state="needs-review-translation">Enviando...</target>
+</trans-unit>
+<trans-unit id="se67b8c9591861e7a">
+  <source>Please respond to the indicated questions.</source>
+<target state="needs-review-translation">Responda às perguntas indicadas.</target>
+</trans-unit>
+<trans-unit id="sd1b2ab20551dfe55">
+  <source>There was an error submitting your feedback.</source>
+<target state="needs-review-translation">Houve um erro ao enviar seu feedback.</target>
+</trans-unit>
+<trans-unit id="sbb588bb505779122">
+  <source>Feedback</source>
+<target state="needs-review-translation">Feedback</target>
+</trans-unit>
+<trans-unit id="s5e2e9d5a6f7e69c3">
+  <source>Error: </source>
+<target state="needs-review-translation">Erro: </target>
+</trans-unit>
+<trans-unit id="sadf335447d992ca0">
+  <source>Feedback Survey</source>
+<target state="needs-review-translation">Pesquisa de feedback</target>
+</trans-unit>
+<trans-unit id="sa0b562a796b69487">
+  <source>Beta</source>
+<target state="needs-review-translation">Beta</target>
+</trans-unit>
+<trans-unit id="s1b2081893dc26d5a">
+  <source>Leave a comment</source>
+<target state="needs-review-translation">Deixe um comentário</target>
+</trans-unit>
+<trans-unit id="s3d634633eebc2fd8">
+  <source>Please select a vote.</source>
+<target state="needs-review-translation">Selecione um voto.</target>
+</trans-unit>
+<trans-unit id="sef8fe7093f5298c7">
+  <source>Do you find this feature useful?</source>
+<target state="needs-review-translation">Você acha este recurso útil?</target>
+</trans-unit>
+<trans-unit id="s0661ae8e65d136c7">
+  <source>Image <x id="0" equiv-text="${this.currentIndex + 1}"/> of <x id="1" equiv-text="${this.images.length}"/></source>
+<target state="needs-review-translation">Imagem <x id="0" equiv-text="${this.currentIndex + 1}"/> de <x id="1" equiv-text="${this.images.length}"/></target>
+</trans-unit>
+<trans-unit id="sfcae9f83f7f25e25">
+  <source>Previous image</source>
+<target state="needs-review-translation">Imagem anterior</target>
+</trans-unit>
+<trans-unit id="se645d473fbdc4705">
+  <source>Next image</source>
+<target state="needs-review-translation">Próxima imagem</target>
+</trans-unit>
+<trans-unit id="s290adadea9c2979c">
+  <source>This image could not be loaded.</source>
+<target state="needs-review-translation">Não foi possível carregar esta imagem.</target>
+</trans-unit>
+<trans-unit id="s13c406cbcde6b73f">
+  <source>The code entered is invalid or expired</source>
+<target state="needs-review-translation">O código informado é inválido ou expirou</target>
+</trans-unit>
+<trans-unit id="sfe786d22e4310635">
+  <source>Emailing...</source>
+<target state="needs-review-translation">Enviando e-mail...</target>
+</trans-unit>
+<trans-unit id="s7cc651d6e80f42f9">
+  <source>Email me another code</source>
+<target state="needs-review-translation">Enviar outro código por e-mail</target>
+</trans-unit>
+<trans-unit id="sbfbc77dc3543556f">
+  <source>Previous section</source>
+<target state="needs-review-translation">Seção anterior</target>
+</trans-unit>
+<trans-unit id="s7ad0c46f2280e6b7">
+  <source>Skip back ten seconds</source>
+<target state="needs-review-translation">Voltar dez segundos</target>
+</trans-unit>
+<trans-unit id="s061cc20e3432dead">
+  <source>Pause</source>
+<target state="needs-review-translation">Pausar</target>
+</trans-unit>
+<trans-unit id="scd105819b5a10243">
+  <source>Play</source>
+<target state="needs-review-translation">Reproduzir</target>
+</trans-unit>
+<trans-unit id="s872b27cf7155f325">
+  <source>Skip ahead ten seconds</source>
+<target state="needs-review-translation">Avançar dez segundos</target>
+</trans-unit>
+<trans-unit id="s8744f82be5bc754f">
+  <source>Next section</source>
+<target state="needs-review-translation">Próxima seção</target>
+</trans-unit>
+<trans-unit id="s6aa79ab2e0656795">
+  <source>Playback speed, currently <x id="0" equiv-text="${this.playbackRate}"/></source>
+<target state="needs-review-translation">Velocidade de reprodução, atualmente <x id="0" equiv-text="${this.playbackRate}"/></target>
+</trans-unit>
+<trans-unit id="s4e3bb79d82e09ea4">
+  <source>Volume, currently <x id="0" equiv-text="${this.volumePercent}"/> percent</source>
+<target state="needs-review-translation">Volume, atualmente <x id="0" equiv-text="${this.volumePercent}"/> por cento</target>
+</trans-unit>
+<trans-unit id="sb9b90dd7e5256784">
+  <source>Collection logo</source>
+<target state="needs-review-translation">Logotipo da coleção</target>
+</trans-unit>
+<trans-unit id="sc13705f8a93d185e">
+  <source>Searching the transcript</source>
+<target state="needs-review-translation">Pesquisando na transcrição</target>
+</trans-unit>
+<trans-unit id="s4c25f08d080da5fa">
+  <source>No search results.</source>
+<target state="needs-review-translation">Nenhum resultado de pesquisa.</target>
+</trans-unit>
+<trans-unit id="s82fc0d7c4b5d5189">
+  <source><x id="0" equiv-text="${count}"/> search results</source>
+<target state="needs-review-translation"><x id="0" equiv-text="${count}"/> resultados de pesquisa</target>
+</trans-unit>
+<trans-unit id="sac330cdfd2a92c75">
+  <source>Previous search result</source>
+<target state="needs-review-translation">Resultado de pesquisa anterior</target>
+</trans-unit>
+<trans-unit id="s78fa9c8370847255">
+  <source>Next search result</source>
+<target state="needs-review-translation">Próximo resultado de pesquisa</target>
+</trans-unit>
+<trans-unit id="s1c9c386a1a79feef">
+  <source>Search result <x id="0" equiv-text="${position}"/> of <x id="1" equiv-text="${total}"/></source>
+<target state="needs-review-translation">Resultado de pesquisa <x id="0" equiv-text="${position}"/> de <x id="1" equiv-text="${total}"/></target>
+</trans-unit>
+<trans-unit id="sdaf8f9ac7bb549e0">
+  <source>Could not validate review. Please try again later.</source>
+<target state="needs-review-translation">Não foi possível validar a resenha. Tente novamente mais tarde.</target>
+</trans-unit>
+<trans-unit id="s4390700f23a6fae7">
+  <source>There's been a temporary error. Please wait a moment and try again.</source>
+<target state="needs-review-translation">Houve um erro temporário. Aguarde um momento e tente novamente.</target>
+</trans-unit>
+<trans-unit id="h0c767c6fc1ce6768">
+  <source>This site is protected by reCAPTCHA and the Google
+            <x id="0" equiv-text="&lt;a target=&quot;_blank&quot; class=&quot;inline-link&quot; href=&quot;https://policies.google.com/privacy&quot;&gt;"/>Privacy Policy<x id="1" equiv-text="&lt;/a&gt;"/>
+            and
+            <x id="2" equiv-text="&lt;a target=&quot;_blank&quot; class=&quot;inline-link&quot; href=&quot;https://policies.google.com/terms&quot;&gt;"/>Terms of Service<x id="3" equiv-text="&lt;/a&gt;"/>
+            apply.</source>
+<target state="needs-review-translation">Este site é protegido pelo reCAPTCHA e aplicam-se a
+            <x id="0" equiv-text="&lt;a target=&quot;_blank&quot; class=&quot;inline-link&quot; href=&quot;https://policies.google.com/privacy&quot;&gt;"/>Política de Privacidade<x id="1" equiv-text="&lt;/a&gt;"/>
+            e os
+            <x id="2" equiv-text="&lt;a target=&quot;_blank&quot; class=&quot;inline-link&quot; href=&quot;https://policies.google.com/terms&quot;&gt;"/>Termos de Serviço<x id="3" equiv-text="&lt;/a&gt;"/>
+            do Google.</target>
+</trans-unit>
+<trans-unit id="s44465964dcedadd7">
+  <source>Rating (optional)</source>
+<target state="needs-review-translation">Avaliação (opcional)</target>
+</trans-unit>
+<trans-unit id="sbbc53e0e54d7946f">
+  <source>Subject</source>
+<target state="needs-review-translation">Assunto</target>
+</trans-unit>
+<trans-unit id="sea1e2d4024d78a64">
+  <source>Subject may only have <x id="0" equiv-text="${this.maxSubjectLength}"/> characters</source>
+<target state="needs-review-translation">O assunto pode ter no máximo <x id="0" equiv-text="${this.maxSubjectLength}"/> caracteres</target>
+</trans-unit>
+<trans-unit id="sfc53e352afbca881">
+  <source>Review</source>
+<target state="needs-review-translation">Resenha</target>
+</trans-unit>
+<trans-unit id="s6dd98c57b8238d56">
+  <source>Review may only have <x id="0" equiv-text="${this.maxBodyLength}"/> characters</source>
+<target state="needs-review-translation">A resenha pode ter no máximo <x id="0" equiv-text="${this.maxBodyLength}"/> caracteres</target>
+</trans-unit>
+<trans-unit id="s80aec501701151a7">
+  <source>Submit review</source>
+<target state="needs-review-translation">Enviar resenha</target>
+</trans-unit>
+<trans-unit id="sa54fa4ecaec5db1c">
+  <source>Rate 1 star</source>
+<target state="needs-review-translation">Avaliar com 1 estrela</target>
+</trans-unit>
+<trans-unit id="s7d5f6727f21c7274">
+  <source>Rate <x id="0" equiv-text="${num}"/> stars</source>
+<target state="needs-review-translation">Avaliar com <x id="0" equiv-text="${num}"/> estrelas</target>
+</trans-unit>
+<trans-unit id="sc2a242918e324eb7">
+  <source>Clear rating</source>
+<target state="needs-review-translation">Limpar avaliação</target>
+</trans-unit>
+<trans-unit id="sc221faca1ecb4aee">
+  <source>Anonymous</source>
+<target state="needs-review-translation">Anônimo</target>
+</trans-unit>
+<trans-unit id="sdf3f9c8baa5e155a">
+  <source>This review cannot be displayed at this time.</source>
+<target state="needs-review-translation">Esta resenha não pode ser exibida no momento.</target>
+</trans-unit>
+<trans-unit id="sa79693645604876a">
+  <source>Delete this review</source>
+<target state="needs-review-translation">Excluir esta resenha</target>
+</trans-unit>
+<trans-unit id="s7490a67887716f40">
+  <source>Reviewer:</source>
+<target state="needs-review-translation">Autor da resenha:</target>
+</trans-unit>
+<trans-unit id="s16d30d35e7b7ea3d">
+  <source>Subject: </source>
+<target state="needs-review-translation">Assunto: </target>
+</trans-unit>
+<trans-unit id="sd01d6e9b9f301ee6">
+  <source>More...</source>
+<target state="needs-review-translation">Mais...</target>
+</trans-unit>
+<trans-unit id="se8494f6d60c7926c">
+  <source>...Less</source>
+<target state="needs-review-translation">...Menos</target>
+</trans-unit>
+<trans-unit id="sebb2ea0d482f0cdc">
+  <source><x id="0" equiv-text="${this.review.stars}"/> out of 5 stars</source>
+<target state="needs-review-translation"><x id="0" equiv-text="${this.review.stars}"/> de 5 estrelas</target>
+</trans-unit>
+<trans-unit id="sbfae5d5b8978baef">
+  <source><x id="0" equiv-text="${prettyDate}"/> (edited)</source>
+<target state="needs-review-translation"><x id="0" equiv-text="${prettyDate}"/> (editado)</target>
+</trans-unit>
+<trans-unit id="saeac976b4240bcc3">
+  <source>Are you sure you want to delete this review?</source>
+<target state="needs-review-translation">Tem certeza de que deseja excluir esta resenha?</target>
+</trans-unit>
+<trans-unit id="se1968d56aba3b3cb">
+  <source>This review has been queued for deletion.</source>
+<target state="needs-review-translation">Esta resenha foi colocada na fila para exclusão.</target>
+</trans-unit>
+<trans-unit id="sd1f0ff839e37b1ec">
+  <source>Sorry, we were unable to delete this review.</source>
+<target state="needs-review-translation">Desculpe, não foi possível excluir esta resenha.</target>
+</trans-unit>
+<trans-unit id="s556715ca21d28f73">
+  <source>Reviews can no longer be added to this item.</source>
+<target state="needs-review-translation">Não é mais possível adicionar resenhas a este item.</target>
+</trans-unit>
+<trans-unit id="s52ec579f2c5c9d2c">
+  <source>Reviews have been disabled for this item.</source>
+<target state="needs-review-translation">As resenhas foram desativadas para este item.</target>
+</trans-unit>
+<trans-unit id="sde4e809e2411f660">
+  <source>Reviews cannot be added to this item.</source>
+<target state="needs-review-translation">Não é possível adicionar resenhas a este item.</target>
+</trans-unit>
+<trans-unit id="s00b50a47c6e7c741">
+  <source>There are no reviews yet.</source>
+<target state="needs-review-translation">Ainda não há resenhas.</target>
+</trans-unit>
+<trans-unit id="he787c4ac48d02309">
+  <source>
+          Be the first one to
+          <x id="0" equiv-text="&lt;ia-button mode=&quot;link&quot; class=&quot;no-reviews-btn&quot; @click=&quot;${this.addEditReview}&quot;&gt;"/>
+            write a review<x id="1" equiv-text="&lt;/ia-button&gt;"/>.
+        </source>
+<target state="needs-review-translation">
+          Seja o primeiro a
+          <x id="0" equiv-text="&lt;ia-button mode=&quot;link&quot; class=&quot;no-reviews-btn&quot; @click=&quot;${this.addEditReview}&quot;&gt;"/>
+            escrever uma resenha<x id="1" equiv-text="&lt;/ia-button&gt;"/>.
+        </target>
+</trans-unit>
+<trans-unit id="sa5c2a4b46a1df9dc">
+  <source>Show 1 more review</source>
+<target state="needs-review-translation">Mostrar mais 1 resenha</target>
+</trans-unit>
+<trans-unit id="s5625502dc647f9c2">
+  <source>Show <x id="0" equiv-text="${hiddenCount}"/> more reviews</source>
+<target state="needs-review-translation">Mostrar mais <x id="0" equiv-text="${hiddenCount}"/> resenhas</target>
+</trans-unit>
+<trans-unit id="sb094ddadb5f59b64">
+  <source>Sorry, something went wrong. Please try again later.</source>
+<target state="needs-review-translation">Desculpe, algo deu errado. Tente novamente mais tarde.</target>
+</trans-unit>
+<trans-unit id="se9d11cd23b249157">
+  <source>Playback position</source>
+<target state="needs-review-translation">Posição de reprodução</target>
+</trans-unit>
+<trans-unit id="s323ad8a647471b2b">
+  <source>Taking longer than usual...</source>
+<target state="needs-review-translation">Demorando mais que o normal...</target>
+</trans-unit>
+<trans-unit id="s2c8189544e3ea679">
+  <source>Retry</source>
+<target state="needs-review-translation">Tentar novamente</target>
+</trans-unit>
+<trans-unit id="s49730f3d5751a433">
+  <source>Loading...</source>
+<target state="needs-review-translation">Carregando...</target>
+</trans-unit>
+<trans-unit id="s92a0d19a28995530">
+  <source>Success</source>
+<target state="needs-review-translation">Sucesso</target>
+</trans-unit>
+<trans-unit id="s5f343a43e7ea9f91">
+  <source>Error</source>
+<target state="needs-review-translation">Erro</target>
+</trans-unit>
+<trans-unit id="s59cf1fbcdc399828">
+  <source>Internet Archive Audio</source>
+<target state="needs-review-translation">Áudio do Internet Archive</target>
+</trans-unit>
+<trans-unit id="s65bc1235f931dffe">
+  <source>Librivox Free Audio</source>
+<target state="needs-review-translation">Áudio gratuito do Librivox</target>
+</trans-unit>
+<trans-unit id="sf83e224f6ca4ab56">
+  <source>All Audio</source>
+<target state="needs-review-translation">Todo o áudio</target>
+</trans-unit>
+<trans-unit id="s4fb0256f87608aa0">
+  <source>Old Time Radio</source>
+<target state="needs-review-translation">Rádio antigo</target>
+</trans-unit>
+<trans-unit id="sd668719bc2732027">
+  <source>78 RPMs and Cylinder Recordings</source>
+<target state="needs-review-translation">Discos de 78 RPM e gravações em cilindro</target>
+</trans-unit>
+<trans-unit id="s279a1cb9fb49e0ae">
+  <source>Audio Books &amp; Poetry</source>
+<target state="needs-review-translation">Audiolivros e poesia</target>
+</trans-unit>
+<trans-unit id="s2a9bcd426303fc90">
+  <source>Computers, Technology and Science</source>
+<target state="needs-review-translation">Computadores, tecnologia e ciência</target>
+</trans-unit>
+<trans-unit id="s28073688bdd0dbda">
+  <source>Music, Arts &amp; Culture</source>
+<target state="needs-review-translation">Música, artes e cultura</target>
+</trans-unit>
+<trans-unit id="s64f9c1bad74946c3">
+  <source>News &amp; Public Affairs</source>
+<target state="needs-review-translation">Notícias e assuntos públicos</target>
+</trans-unit>
+<trans-unit id="s2285e16155e3ac53">
+  <source>Spirituality &amp; Religion</source>
+<target state="needs-review-translation">Espiritualidade e religião</target>
+</trans-unit>
+<trans-unit id="s168e676da3739030">
+  <source>Podcasts</source>
+<target state="needs-review-translation">Podcasts</target>
+</trans-unit>
+<trans-unit id="sa6623b14511dc879">
+  <source>Radio News Archive</source>
+<target state="needs-review-translation">Arquivo de notícias de rádio</target>
+</trans-unit>
+<trans-unit id="sfc8531b2fd0f31cb">
+  <source>Images</source>
+<target state="needs-review-translation">Imagens</target>
+</trans-unit>
+<trans-unit id="saeb95e79a3695c8e">
+  <source>All Images</source>
+<target state="needs-review-translation">Todas as imagens</target>
+</trans-unit>
+<trans-unit id="s8a51ce04b439b345">
+  <source>Cover Art</source>
+<target state="needs-review-translation">Arte de capa</target>
+</trans-unit>
+<trans-unit id="sd7bfa7f3a37bdfe5">
+  <source>Solar System Collection</source>
+<target state="needs-review-translation">Coleção Sistema Solar</target>
+</trans-unit>
+<trans-unit id="s0487f33d9ddaabde">
+  <source>About</source>
+<target state="needs-review-translation">Sobre</target>
+</trans-unit>
+<trans-unit id="sec9bb1a7c11e8e91">
+  <source>Blog</source>
+<target state="needs-review-translation">Blog</target>
+</trans-unit>
+<trans-unit id="sc265a3e29e1206e4">
+  <source>Events</source>
+<target state="needs-review-translation">Eventos</target>
+</trans-unit>
+<trans-unit id="s199f5853f4e718f7">
+  <source>Projects</source>
+<target state="needs-review-translation">Projetos</target>
+</trans-unit>
+<trans-unit id="s352719d86112de9a">
+  <source>Help</source>
+<target state="needs-review-translation">Ajuda</target>
+</trans-unit>
+<trans-unit id="s87bae2710b2492c3">
+  <source>Contact</source>
+<target state="needs-review-translation">Contato</target>
+</trans-unit>
+<trans-unit id="s6c470eea2ab4e3bd">
+  <source>Jobs</source>
+<target state="needs-review-translation">Vagas</target>
+</trans-unit>
+<trans-unit id="s0062d29dab02c851">
+  <source>Volunteer</source>
+<target state="needs-review-translation">Voluntariado</target>
+</trans-unit>
+<trans-unit id="sfec0c302ab140e30">
+  <source>Software</source>
+<target state="needs-review-translation">Software</target>
+</trans-unit>
+<trans-unit id="sc6638fa941d4a799">
+  <source>All Software</source>
+<target state="needs-review-translation">Todos os softwares</target>
+</trans-unit>
+<trans-unit id="sc7d4a8127c2e3efa">
+  <source>Old School Emulation</source>
+<target state="needs-review-translation">Emulação old school</target>
+</trans-unit>
+<trans-unit id="s4689b7cdaddbea62">
+  <source>Historical Software</source>
+<target state="needs-review-translation">Software histórico</target>
+</trans-unit>
+<trans-unit id="s1da24b6ee60b5fbb">
+  <source>Classic PC Games</source>
+<target state="needs-review-translation">Jogos clássicos de PC</target>
+</trans-unit>
+<trans-unit id="s4bf3b6fee15645cb">
+  <source>Software Library</source>
+<target state="needs-review-translation">Biblioteca de software</target>
+</trans-unit>
+<trans-unit id="s978df2676f48193e">
+  <source>Vintage Software</source>
+<target state="needs-review-translation">Software vintage</target>
+</trans-unit>
+<trans-unit id="sdcf8e54b1fe2bc7a">
+  <source>CD-ROM Software</source>
+<target state="needs-review-translation">Software em CD-ROM</target>
+</trans-unit>
+<trans-unit id="s58d327244ac97208">
+  <source>Software Sites</source>
+<target state="needs-review-translation">Sites de software</target>
+</trans-unit>
+<trans-unit id="s6aa68996f76e4bbc">
+  <source>Shareware CD-ROMs</source>
+<target state="needs-review-translation">CD-ROMs de shareware</target>
+</trans-unit>
+<trans-unit id="s6bc72525c0e62ae1">
+  <source>CD-ROM Images</source>
+<target state="needs-review-translation">Imagens de CD-ROM</target>
+</trans-unit>
+<trans-unit id="s2b6c26aeeab12877">
+  <source>Texts</source>
+<target state="needs-review-translation">Textos</target>
+</trans-unit>
+<trans-unit id="s3fae46211841614c">
+  <source>American Libraries</source>
+<target state="needs-review-translation">Bibliotecas americanas</target>
+</trans-unit>
+<trans-unit id="sce10b7d19c6929c8">
+  <source>All Texts</source>
+<target state="needs-review-translation">Todos os textos</target>
+</trans-unit>
+<trans-unit id="s7a0df7f5f36a2b4f">
+  <source>Smithsonian Libraries</source>
+<target state="needs-review-translation">Bibliotecas do Smithsonian</target>
+</trans-unit>
+<trans-unit id="sb2099d48346487ee">
+  <source>Genealogy</source>
+<target state="needs-review-translation">Genealogia</target>
+</trans-unit>
+<trans-unit id="sd178927e06d04343">
+  <source>Canadian Libraries</source>
+<target state="needs-review-translation">Bibliotecas canadenses</target>
+</trans-unit>
+<trans-unit id="s4224adab4a0675c7">
+  <source>Children's Library</source>
+<target state="needs-review-translation">Biblioteca infantil</target>
+</trans-unit>
+<trans-unit id="s0ad8488e8c739ac8">
+  <source>Books by Language</source>
+<target state="needs-review-translation">Livros por idioma</target>
+</trans-unit>
+<trans-unit id="s780116f0df578c44">
+  <source>Government Documents</source>
+<target state="needs-review-translation">Documentos governamentais</target>
+</trans-unit>
+<trans-unit id="s47aac8be0e7ec366">
+  <source>Explore the Collections</source>
+<target state="needs-review-translation">Explore as coleções</target>
+</trans-unit>
+<trans-unit id="s0763aeb5be71575a">
+  <source>Learn More</source>
+<target state="needs-review-translation">Saiba mais</target>
+</trans-unit>
+<trans-unit id="sd05f09cf5bfd683a">
+  <source>Build Collections</source>
+<target state="needs-review-translation">Crie coleções</target>
+</trans-unit>
+<trans-unit id="s85186a61e0d55bac">
+  <source>Video</source>
+<target state="needs-review-translation">Vídeo</target>
+</trans-unit>
+<trans-unit id="sb692bfe5f5127e8e">
+  <source>TV News</source>
+<target state="needs-review-translation">Notícias de TV</target>
+</trans-unit>
+<trans-unit id="s6a28135fd904ef81">
+  <source>Understanding 9/11</source>
+<target state="needs-review-translation">Entendendo o 11 de setembro</target>
+</trans-unit>
+<trans-unit id="s3490c3d5b9d69cb7">
+  <source>All Video</source>
+<target state="needs-review-translation">Todos os vídeos</target>
+</trans-unit>
+<trans-unit id="sb862224137da29e2">
+  <source>Animation &amp; Cartoons</source>
+<target state="needs-review-translation">Animações e desenhos animados</target>
+</trans-unit>
+<trans-unit id="s49405ed700c83682">
+  <source>Arts &amp; Music</source>
+<target state="needs-review-translation">Artes e música</target>
+</trans-unit>
+<trans-unit id="s2508631e3b9797d7">
+  <source>Computers &amp; Technology</source>
+<target state="needs-review-translation">Computadores e tecnologia</target>
+</trans-unit>
+<trans-unit id="s3e0762b095cc36d3">
+  <source>Cultural &amp; Academic Films</source>
+<target state="needs-review-translation">Filmes culturais e acadêmicos</target>
+</trans-unit>
+<trans-unit id="s075787b0e573bf1b">
+  <source>Ephemeral Films</source>
+<target state="needs-review-translation">Filmes efêmeros</target>
+</trans-unit>
+<trans-unit id="s507316d0c3463394">
+  <source>Movies</source>
+<target state="needs-review-translation">Filmes</target>
+</trans-unit>
+<trans-unit id="see0450cbd700e6ba">
+  <source>Sports Videos</source>
+<target state="needs-review-translation">Vídeos de esportes</target>
+</trans-unit>
+<trans-unit id="s40e8795372723a11">
+  <source>Television</source>
+<target state="needs-review-translation">Televisão</target>
+</trans-unit>
+<trans-unit id="sb6ac25024a3a921e">
+  <source>Videogame Videos</source>
+<target state="needs-review-translation">Vídeos de videogames</target>
+</trans-unit>
+<trans-unit id="s8322598786398a12">
+  <source>Vlogs</source>
+<target state="needs-review-translation">Vlogs</target>
+</trans-unit>
+<trans-unit id="s758a924a77ed65b4">
+  <source>Youth Media</source>
+<target state="needs-review-translation">Mídia jovem</target>
+</trans-unit>
+<trans-unit id="s98ca282a5c48dd63">
+  <source>Upload files</source>
+<target state="needs-review-translation">Enviar arquivos</target>
+</trans-unit>
+<trans-unit id="s2e568cab855a6039">
+  <source>My uploads</source>
+<target state="needs-review-translation">Meus envios</target>
+</trans-unit>
+<trans-unit id="s41dcd6f6de2708cc">
+  <source>My loans</source>
+<target state="needs-review-translation">Meus empréstimos</target>
+</trans-unit>
+<trans-unit id="s8f1dff5d47459b5e">
+  <source>My favorites</source>
+<target state="needs-review-translation">Meus favoritos</target>
+</trans-unit>
+<trans-unit id="sd194992b9da80b72">
+  <source>My lists</source>
+<target state="needs-review-translation">Minhas listas</target>
+</trans-unit>
+<trans-unit id="s4b71f2218c4c60ea">
+  <source>My collections</source>
+<target state="needs-review-translation">Minhas coleções</target>
+</trans-unit>
+<trans-unit id="s45eac9685577cd7c">
+  <source>My web archives</source>
+<target state="needs-review-translation">Meus arquivos da web</target>
+</trans-unit>
+<trans-unit id="se85a9ddb91124b39">
+  <source>Account settings</source>
+<target state="needs-review-translation">Configurações da conta</target>
+</trans-unit>
+<trans-unit id="s9fda4232f5e1876a">
+  <source>Get help</source>
+<target state="needs-review-translation">Obter ajuda</target>
+</trans-unit>
+<trans-unit id="sb64127e4e4f0b575">
+  <source>Log out</source>
+<target state="needs-review-translation">Sair</target>
+</trans-unit>
+<trans-unit id="s690b2f9382a10be8">
+  <source>Sign up for free</source>
+<target state="needs-review-translation">Cadastre-se gratuitamente</target>
+</trans-unit>
+<trans-unit id="scb04435672ac5410">
+  <source>Log in</source>
+<target state="needs-review-translation">Entrar</target>
+</trans-unit>
+<trans-unit id="sb245d6bc5a8222a1">
+  <source>New feature: <x id="0" equiv-text="${link.title}"/></source>
+<target state="needs-review-translation">Novo recurso: <x id="0" equiv-text="${link.title}"/></target>
+</trans-unit>
+<trans-unit id="sbb07c2ef5540e509">
+  <source>Hamburger icon</source>
+<target state="needs-review-translation">Ícone de menu hambúrguer</target>
+</trans-unit>
+<trans-unit id="see47b0d5c2bde611">
+  <source>An icon used to represent a menu that can be toggled by interacting with this icon.</source>
+<target state="needs-review-translation">Um ícone que representa um menu que pode ser aberto ou fechado ao interagir com ele.</target>
+</trans-unit>
+<trans-unit id="s90beeb82c65e3e93">
+  <source>Toggle login menu</source>
+<target state="needs-review-translation">Alternar menu de login</target>
+</trans-unit>
+<trans-unit id="s5e6b698a2ec87331">
+  <source>Sign up</source>
+<target state="needs-review-translation">Cadastrar-se</target>
+</trans-unit>
+<trans-unit id="sab374637600f308b">
+  <source>Collapse web menu</source>
+<target state="needs-review-translation">Recolher menu Web</target>
+</trans-unit>
+<trans-unit id="sbc14998d19ab6135">
+  <source>Collapse texts menu</source>
+<target state="needs-review-translation">Recolher menu Textos</target>
+</trans-unit>
+<trans-unit id="s625f3f5137d0ecf4">
+  <source>Collapse video menu</source>
+<target state="needs-review-translation">Recolher menu Vídeo</target>
+</trans-unit>
+<trans-unit id="se4bf1a427e335c33">
+  <source>Collapse audio menu</source>
+<target state="needs-review-translation">Recolher menu Áudio</target>
+</trans-unit>
+<trans-unit id="sd1a57731992ef9de">
+  <source>Collapse software menu</source>
+<target state="needs-review-translation">Recolher menu Software</target>
+</trans-unit>
+<trans-unit id="sfb133bd827ddb573">
+  <source>Collapse images menu</source>
+<target state="needs-review-translation">Recolher menu Imagens</target>
+</trans-unit>
+<trans-unit id="s41949acc8ac2662c">
+  <source>Collapse donate menu</source>
+<target state="needs-review-translation">Recolher menu Doar</target>
+</trans-unit>
+<trans-unit id="s0d9123092a6e53ee">
+  <source>Collapse more menu</source>
+<target state="needs-review-translation">Recolher menu Mais</target>
+</trans-unit>
+<trans-unit id="s1bd91cc836b03da6">
+  <source>Expand web menu</source>
+<target state="needs-review-translation">Expandir menu Web</target>
+</trans-unit>
+<trans-unit id="sf5faeb6f5f81f770">
+  <source>Expand texts menu</source>
+<target state="needs-review-translation">Expandir menu Textos</target>
+</trans-unit>
+<trans-unit id="s336625050fe041cd">
+  <source>Expand video menu</source>
+<target state="needs-review-translation">Expandir menu Vídeo</target>
+</trans-unit>
+<trans-unit id="se1c6b46716e251e2">
+  <source>Expand audio menu</source>
+<target state="needs-review-translation">Expandir menu Áudio</target>
+</trans-unit>
+<trans-unit id="s3e91ed6c4e27e761">
+  <source>Expand software menu</source>
+<target state="needs-review-translation">Expandir menu Software</target>
+</trans-unit>
+<trans-unit id="s960a9f0f02c98ec4">
+  <source>Expand images menu</source>
+<target state="needs-review-translation">Expandir menu Imagens</target>
+</trans-unit>
+<trans-unit id="sf5825d3794060687">
+  <source>Expand donate menu</source>
+<target state="needs-review-translation">Expandir menu Doar</target>
+</trans-unit>
+<trans-unit id="sd5e6745b56fd2df5">
+  <source>Expand more menu</source>
+<target state="needs-review-translation">Expandir menu Mais</target>
+</trans-unit>
+<trans-unit id="sa59d43fac3473a7d">
+  <source>Collapse menu</source>
+<target state="needs-review-translation">Recolher menu</target>
+</trans-unit>
+<trans-unit id="sa5004f54cf712724">
+  <source>Expand menu</source>
+<target state="needs-review-translation">Expandir menu</target>
+</trans-unit>
+<trans-unit id="s08e6bd98452e6bb9">
+  <source>Audio</source>
+<target state="needs-review-translation">Áudio</target>
+</trans-unit>
+<trans-unit id="s37a9e8aec5713460">
+  <source>More</source>
+<target state="needs-review-translation">Mais</target>
+</trans-unit>
+<trans-unit id="s6a0bcbce56a9c0fb">
+  <source>Featured</source>
+<target state="needs-review-translation">Em destaque</target>
+</trans-unit>
+<trans-unit id="s6d02dc19e21eb49c">
+  <source>Top</source>
+<target state="needs-review-translation">Principais</target>
+</trans-unit>
+<trans-unit id="s1a3f802a4059859b">
+  <source>Close main menu</source>
+<target state="needs-review-translation">Fechar menu principal</target>
+</trans-unit>
+<trans-unit id="s13b59015dc837b71">
+  <source>Open main menu</source>
+<target state="needs-review-translation">Abrir menu principal</target>
+</trans-unit>
+<trans-unit id="sb8b7458cf38d2bb2">
+  <source>Go home</source>
+<target state="needs-review-translation">Ir para a página inicial</target>
+</trans-unit>
+<trans-unit id="sefbe887e4c1066f5">
+  <source>Close user menu</source>
+<target state="needs-review-translation">Fechar menu do usuário</target>
+</trans-unit>
+<trans-unit id="s40bad4f49bbf9037">
+  <source>Expand user menu</source>
+<target state="needs-review-translation">Expandir menu do usuário</target>
+</trans-unit>
+<trans-unit id="sb403c27badd9ff89">
+  <source>Profile picture for <x id="0" equiv-text="${this.screenName}"/></source>
+<target state="needs-review-translation">Foto de perfil de <x id="0" equiv-text="${this.screenName}"/></target>
+</trans-unit>
+<trans-unit id="s42e1b68d00bfc746">
+  <source>Donate to the archive</source>
+<target state="needs-review-translation">Doe para o Archive</target>
+</trans-unit>
+<trans-unit id="s96668830629e0dfc">
+  <source>Upload</source>
+<target state="needs-review-translation">Enviar</target>
+</trans-unit>
+<trans-unit id="sc75a2ae331b763bb">
+  <source>Save Page Now</source>
+<target state="needs-review-translation">Save Page Now</target>
+</trans-unit>
+<trans-unit id="s9685c7283978ebe0">
+  <source>Capture a web page as it appears now for use as a trusted citation in the future.</source>
+<target state="needs-review-translation">Capture uma página da web como ela aparece agora para usá-la como citação confiável no futuro.</target>
+</trans-unit>
+<trans-unit id="s29d172b434200a59">
+  <source>Enter a URL to save</source>
+<target state="needs-review-translation">Informe um URL para salvar</target>
+</trans-unit>
+<trans-unit id="s33f85f24c0f5f008">
+  <source>Save</source>
+<target state="needs-review-translation">Salvar</target>
+</trans-unit>
+<trans-unit id="sa3f7437027dd0e2e">
+  <source>Please enter a valid web address</source>
+<target state="needs-review-translation">Informe um endereço da web válido</target>
+</trans-unit>
+<trans-unit id="s7b5ffb3b9d69f45d">
+  <source>Mobile Apps</source>
+<target state="needs-review-translation">Aplicativos móveis</target>
+</trans-unit>
+<trans-unit id="sd1c0ded843f222b3">
+  <source>Browser Extensions</source>
+<target state="needs-review-translation">Extensões de navegador</target>
+</trans-unit>
+<trans-unit id="s05f953caf1db7632">
+  <source>Archive-It Subscription</source>
+<target state="needs-review-translation">Assinatura do Archive-It</target>
+</trans-unit>
+<trans-unit id="sb2d5fa10375dab13">
+  <source>Scroll text with audio</source>
+<target state="needs-review-translation">Rolar o texto junto com o áudio</target>
+</trans-unit>
+<trans-unit id="sa135b299b78d517d">
+  <source>[Transcript unavailable]</source>
+<target state="needs-review-translation">[Transcrição indisponível]</target>
+</trans-unit>
+<trans-unit id="sd8729bf51bf12596">
+  <source>List name*</source>
+<target state="needs-review-translation">Nome da lista*</target>
+</trans-unit>
+<trans-unit id="s63d894b1ddb06289">
+  <source>Description</source>
+<target state="needs-review-translation">Descrição</target>
+</trans-unit>
+<trans-unit id="sfc87d0924756aacc">
+  <source>Private list</source>
+<target state="needs-review-translation">Lista privada</target>
+</trans-unit>
+<trans-unit id="sbe10d8b092b75273">
+  <source>The list could not be saved. Please try again.</source>
+<target state="needs-review-translation">Não foi possível salvar a lista. Tente novamente.</target>
+</trans-unit>
+<trans-unit id="sb060188bb28bfa9f">
+  <source>Saving…</source>
+<target state="needs-review-translation">Salvando…</target>
+</trans-unit>
+<trans-unit id="s56090efc526a8ff5">
+  <source>1 trillion</source>
+<target state="needs-review-translation">1 trilhão</target>
+</trans-unit>
+<trans-unit id="h3a575fb6a9704225">
+  <source>Search the history of more than <x id="0" equiv-text="${pagesArchived}&#10;              &lt;a @click=&quot;${this.emitWaybackMachineStatsLinkClicked}&quot; data-event-click-tracking=&quot;TopNav|WaybackMachineStatsLink&quot; href=&quot;https://blog.archive.org/2016/10/23/defining-web-pages-web-sites-and-web-captures/&quot;&gt;"/>web pages<x id="1" equiv-text="&lt;/a&gt;"/>
+              on the Internet.</source>
+<target state="needs-review-translation">Pesquise o histórico de mais de <x id="0" equiv-text="${pagesArchived}&#10;              &lt;a @click=&quot;${this.emitWaybackMachineStatsLinkClicked}&quot; data-event-click-tracking=&quot;TopNav|WaybackMachineStatsLink&quot; href=&quot;https://blog.archive.org/2016/10/23/defining-web-pages-web-sites-and-web-captures/&quot;&gt;"/>páginas da web<x id="1" equiv-text="&lt;/a&gt;"/>
+              na internet.</target>
+</trans-unit>
+<trans-unit id="s5af7506ad5717736">
+  <source>Visit the Wayback Machine</source>
+<target state="needs-review-translation">Visite a Wayback Machine</target>
+</trans-unit>
+<trans-unit id="s4516b91dba2ffe93">
+  <source>Search the Wayback Machine</source>
+<target state="needs-review-translation">Pesquisar na Wayback Machine</target>
+</trans-unit>
+<trans-unit id="sdeef9e88871e5e9b">
+  <source>Enter URL or keywords</source>
+<target state="needs-review-translation">Digite um URL ou palavras-chave</target>
+</trans-unit>
+<trans-unit id="s4b4f605151fa4cda">
+  <source>Left arrow icon</source>
+<target state="needs-review-translation">Ícone de seta para a esquerda</target>
+</trans-unit>
+<trans-unit id="s175316679436f7e1">
+  <source>Internet Archive logo</source>
+<target state="needs-review-translation">Logotipo do Internet Archive</target>
+</trans-unit>
+<trans-unit id="sd4eb63bc051b0cc4">
+  <source>A line drawing of the Internet Archive headquarters building façade.</source>
+<target state="needs-review-translation">Desenho de linhas da fachada da sede do Internet Archive.</target>
+</trans-unit>
+<trans-unit id="s5e8250fb85d64c23">
+  <source>Close</source>
+<target state="needs-review-translation">Fechar</target>
+</trans-unit>
+<trans-unit id="s160b7cc9656b1e74">
+  <source>We couldn't load Google reCAPTCHA, which we use to check card donations. Please allow recaptcha.net and gstatic.com, then reload the page. You can also donate with another payment method.</source>
+</trans-unit>
+</body>
+</file>
+</xliff>
