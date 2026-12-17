@@ -18,7 +18,7 @@ elements implements archive.org's design system: the tokens (colors, type, spaci
 | Foundations, component specs, patterns | [docs/](docs/README.md), which also lists which components follow the system so far |
 | Token values | [tokens/tokens.json](tokens/tokens.json) |
 
-**Using components on a page.** They follow the tokens with no setup. To change one, set its public name, such as `--ia-color-text-link`, on `:root` or any ancestor; a component's own `--ia-theme-*` hooks still win over the tokens. Add the `ia-inverse` class for a dark surface, and set `--ia-unit` to scale sizes. [Design tokens](#design-tokens) has the details. A page can't yet read the tokens in its own CSS: they're private to each component.
+**Using components on a page.** They follow the tokens with no setup. To change one, set its public name, such as `--ia-color-text-link`, on `:root` or any ancestor. The 1.x `--ia-theme-*` color and font hooks still work, after the token's own name, so a page that sets both gets the token; the `--ia-theme-*` size hooks still win over their tokens. Add the `ia-inverse` class for a dark surface, and set `--ia-unit` to scale sizes. [Design tokens](#design-tokens) has the details. A page can't yet read the tokens in its own CSS: they're private to each component.
 
 **Building a component.** Read the tokens as [Design tokens](#design-tokens) describes, preferring the semantic roles (`text`, `surface`, `border`, `action`, `status`) over the palette. A value the tokens don't have becomes a new token in `tokens/tokens.json`: a length goes in a group with a scale flag, and a color the component pairs with another gets that pairing in `src/themes/tokens.node.test.ts`. Write or update the component's spec in [docs/components/](docs/components/).
 
@@ -298,7 +298,7 @@ For styling, our components use a series of rational CSS variable fallbacks to e
 
 The design system's values (colors, type, spacing, radius, sizing, motion and more) are design tokens, defined in [tokens/tokens.json](tokens/tokens.json). It's the source of truth: edit it whenever a design value changes. `pnpm run tokens` generates `src/themes/tokens.ts` and the docs' `tokens.css` from it; `dev`, `build`, `test` and `typecheck` run it first. Never edit the generated files.
 
-`tokenStyles` (`@src/themes/tokens`) declares every token as a private alias on `:host`, named after the token with a trailing `--`. `themeStyles` includes `tokenStyles` and adds the older `--ia-theme-*` defaults, so a component that reads only tokens takes `tokenStyles`, and one that also reads a `--ia-theme-*` default takes `themeStyles`. Put either one in the component's `styles` array; pasting it into a `css` template with `${}` copies the whole token sheet into that component's stylesheet. Read the alias, never the token itself:
+`tokenStyles` (`@src/themes/tokens`) declares every token as a private alias on `:host`, named after the token with a trailing `--`. `themeStyles` includes `tokenStyles` and adds the older `--ia-theme-*` defaults, so a component that reads only tokens takes `tokenStyles`, and one that also reads a `--ia-theme-*` default takes `themeStyles`. Put either one in the component's `styles` array. `themeStyles` is an array, `[tokenStyles, ...]`, so it can't go inside a `css` template, and pasting `tokenStyles` into one with `${}` copies the whole token sheet into that component's stylesheet. Read the alias, never the token itself:
 ```
 color: var(--ia-color-text-primary--);
 padding: var(--ia-space-2--);

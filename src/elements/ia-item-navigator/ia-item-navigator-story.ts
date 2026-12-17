@@ -703,7 +703,7 @@ export class IAItemNavigatorStory extends LitElement {
       }
 
       .demo-loading ia-status-indicator {
-        --ia-theme-primary-text-color: #6cb2ff;
+        --ia-color-text-primary: #6cb2ff;
         width: 64px;
       }
 
