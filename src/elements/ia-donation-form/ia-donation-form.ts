@@ -612,8 +612,8 @@ export class IADonationForm extends LitElement {
         #recaptcha-error {
           margin: 0 0 0.75em;
           padding: 0.6em 0.8em;
-          border: 1px solid var(--color-danger);
-          border-radius: 4px;
+          border: var(--ia-size-border-width--) solid var(--color-danger);
+          border-radius: var(--ia-radius-default--);
           color: var(--color-danger);
           font-size: 0.875em;
           line-height: 1.4;

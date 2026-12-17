@@ -814,7 +814,7 @@ export class IAFeatureFeedback
         }
 
         #comment-button {
-          color: var(--ia-theme-link-color, var(--ia-color-text-link--));
+          color: var(--ia-color-text-link--);
           font-weight: ${commentButtonFontWeight};
           font-size: ${commentButtonFontSize};
         }

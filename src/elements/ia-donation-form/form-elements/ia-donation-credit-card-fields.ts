@@ -123,11 +123,14 @@ export class IADonationCreditCardFields extends LitElement {
           --donation-card-label-font-family--: var(
             --ia-donation-field-label-font-family,
             var(
-              --ia-theme-base-font-family,
-              'Helvetica Neue',
-              Helvetica,
-              Arial,
-              sans-serif
+              --ia-font-family-base,
+              var(
+                --ia-theme-base-font-family,
+                'Helvetica Neue',
+                Helvetica,
+                Arial,
+                sans-serif
+              )
             )
           );
           --donation-card-label-font-size--: var(
@@ -148,11 +151,11 @@ export class IADonationCreditCardFields extends LitElement {
           );
           --donation-card-required-color--: var(
             --ia-donation-badged-input-required-color,
-            var(--ia-theme-color-danger, var(--ia-color-text-danger, #b8161c))
+            var(--ia-color-text-danger, var(--ia-theme-color-danger, #b8161c))
           );
           --donation-card-error-color--: var(
-            --ia-theme-color-danger,
-            var(--ia-color-text-danger, #b8161c)
+            --ia-color-text-danger,
+            var(--ia-theme-color-danger, #b8161c)
           );
         }
 
