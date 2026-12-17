@@ -2,7 +2,7 @@ import { css, html, LitElement, type CSSResultGroup } from 'lit';
 import { query, state } from 'lit/decorators.js';
 import { localized } from '@lit/localize';
 import { customElement } from '@src/utils/custom-element';
-import { StyleInputSettings } from '@demo/story-components/story-styles-settings';
+import type { StyleInputSettings } from '@demo/story-components/story-styles-settings';
 
 import type { IADropdown, OptionInterface } from './ia-dropdown';
 
@@ -150,7 +150,7 @@ export class IADropdownStory extends LitElement {
   }
 
   private get selectedLabel(): string {
-    const match = this.options.find((o) => o.id === this.selectedOption);
+    const match = this.options.find(o => o.id === this.selectedOption);
     return (match?.label as string) ?? 'Select one';
   }
 

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { Aggregation, AggregationSortType, Bucket } from './aggregation';
+import type { Bucket } from './aggregation';
+import { Aggregation, AggregationSortType } from './aggregation';
 
 describe('Aggregation model', () => {
   it('constructs with number buckets by year', () => {

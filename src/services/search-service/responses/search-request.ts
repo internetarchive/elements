@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { SearchRequestParams } from './search-request-params';
+import type { SearchRequestParams } from './search-request-params';
 
 export type RequestKind = 'hits' | 'aggregations' | 'noop';
 

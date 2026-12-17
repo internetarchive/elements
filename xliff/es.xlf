@@ -1319,6 +1319,31 @@
   <source>Toggle <x id="0" equiv-text="${this.optionGroup}"/></source>
 <target>Mostrar u ocultar <x id="0" equiv-text="${this.optionGroup}"/></target>
 </trans-unit>
+<trans-unit id="sd8729bf51bf12596">
+  <source>List name*</source>
+</trans-unit>
+<trans-unit id="s63d894b1ddb06289">
+  <source>Description</source>
+</trans-unit>
+<trans-unit id="sfc87d0924756aacc">
+  <source>Private list</source>
+</trans-unit>
+<trans-unit id="sbe10d8b092b75273">
+  <source>The list could not be saved. Please try again.</source>
+</trans-unit>
+<trans-unit id="sb060188bb28bfa9f">
+  <source>Saving…</source>
+</trans-unit>
+<trans-unit id="s323ad8a647471b2b">
+  <source>Taking longer than usual...</source>
+</trans-unit>
+<trans-unit id="s2c8189544e3ea679">
+  <source>Retry</source>
+</trans-unit>
+<trans-unit id="s160b7cc9656b1e74">
+  <source>We couldn't load Google reCAPTCHA, which we use to check card donations. Please allow recaptcha.net and gstatic.com, then reload the page. You can also donate with another payment method.</source>
+<target>No pudimos cargar Google reCAPTCHA, que usamos para verificar las donaciones con tarjeta. Permite recaptcha.net y gstatic.com y vuelve a cargar la página. También puedes donar con otro método de pago.</target>
+</trans-unit>
 </body>
 </file>
 </xliff>

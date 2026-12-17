@@ -1,4 +1,4 @@
-import { UserImageInfoResponse, UserResponse } from './models/response';
+import type { UserImageInfoResponse, UserResponse } from './models/response';
 import { User } from './models/user';
 
 export function getMockApiResponseFromString(body = '', status = 200) {

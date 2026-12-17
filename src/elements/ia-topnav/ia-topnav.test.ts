@@ -8,8 +8,9 @@ import { html } from 'lit';
 
 import './ia-topnav';
 import { IATopNav } from './ia-topnav';
-import { SignedOutDropdown } from './ia-topnav-signed-out-dropdown';
-import UserMenu from './ia-topnav-user-menu';
+import type { MediaSlider } from './ia-topnav-media-slider';
+import type { SignedOutDropdown } from './ia-topnav-signed-out-dropdown';
+import type UserMenu from './ia-topnav-user-menu';
 import { defaultTopNavConfig } from './data/menus';
 
 import { afterEach, describe, expect, test, vi } from 'vitest';
@@ -177,6 +178,52 @@ describe('<ia-topnav>', () => {
     verifyOpened(el, mediatype);
   });
 
+  test('menu opened from the keyboard takes focus', async () => {
+    const el = await fixture<IATopNav>(html` <ia-topnav></ia-topnav>`);
+
+    el.mediaTypeSelected(
+      new CustomEvent('mediaTypeSelected', {
+        detail: { mediatype: 'images', keyboard: true },
+      }),
+    );
+    await el.updateComplete;
+
+    const slider = el.shadowRoot?.querySelector(
+      'ia-topnav-media-slider',
+    ) as MediaSlider;
+    expect(slider.focusOnSelect).to.be.true;
+  });
+
+  test('menu opened with a mouse does not take focus', async () => {
+    const el = await fixture<IATopNav>(html` <ia-topnav></ia-topnav>`);
+
+    el.mediaTypeSelected(
+      new CustomEvent('mediaTypeSelected', {
+        detail: { mediatype: 'images', keyboard: false },
+      }),
+    );
+    await el.updateComplete;
+
+    const slider = el.shadowRoot?.querySelector(
+      'ia-topnav-media-slider',
+    ) as MediaSlider;
+    expect(slider.focusOnSelect).to.be.false;
+  });
+
+  test('an event with no keyboard flag still takes focus', async () => {
+    const el = await fixture<IATopNav>(html` <ia-topnav></ia-topnav>`);
+
+    el.mediaTypeSelected(
+      new CustomEvent('mediaTypeSelected', { detail: { mediatype: 'images' } }),
+    );
+    await el.updateComplete;
+
+    const slider = el.shadowRoot?.querySelector(
+      'ia-topnav-media-slider',
+    ) as MediaSlider;
+    expect(slider.focusOnSelect).to.be.true;
+  });
+
   test('closes slider when menu closed', async () => {
     const el = await fixture<IATopNav>(html` <ia-topnav></ia-topnav>`);
 
@@ -271,7 +318,7 @@ describe('<ia-topnav>', () => {
         'ia-topnav-media-slider',
         'ia-topnav-desktop-subnav',
       ];
-      componentSelectors.forEach((selector) => {
+      componentSelectors.forEach(selector => {
         const component = el.shadowRoot?.querySelector(selector) as unknown as {
           baseHost: string;
         };
@@ -333,7 +380,7 @@ describe('<ia-topnav>', () => {
       ) as UserMenu;
 
       expect(render).toHaveBeenCalledOnce();
-      const urls = userMenu.menuItems.flat().map((link) => link.url);
+      const urls = userMenu.menuItems.flat().map(link => link.url);
       expect(urls).to.include('https://archive.org/details/@brewster');
     });
 
@@ -347,7 +394,7 @@ describe('<ia-topnav>', () => {
         'ia-topnav-user-menu',
       ) as UserMenu;
 
-      const urls = userMenu.menuItems.flat().map((link) => link.url);
+      const urls = userMenu.menuItems.flat().map(link => link.url);
       expect(urls).to.include('https://archive.org/details/@goody');
     });
   });
@@ -373,7 +420,7 @@ describe('<ia-topnav>', () => {
         'ia-topnav-desktop-subnav',
         'ia-topnav-user-menu',
       ];
-      componentSelectors.forEach((selector) => {
+      componentSelectors.forEach(selector => {
         const component = el.shadowRoot?.querySelector(selector) as unknown as {
           baseHost: string;
         };
@@ -403,7 +450,7 @@ describe('<ia-topnav>', () => {
       ) as UserMenu;
       const mobile = userMenu.menuItems
         .flat()
-        .find((item) => item.class === 'mobile-upload')?.url;
+        .find(item => item.class === 'mobile-upload')?.url;
       return { desktop, mobile };
     };
 
@@ -608,7 +655,7 @@ describe('<ia-topnav>', () => {
       expect(sections.length).to.equal(3);
 
       const uploaderSection = sections[2];
-      expect(uploaderSection.map((link) => link.title)).to.deep.equal([
+      expect(uploaderSection.map(link => link.title)).to.deep.equal([
         'uploader:',
         'up+loader@example.com',
         'user admin',
@@ -630,7 +677,7 @@ describe('<ia-topnav>', () => {
       expect(sections.length).to.equal(3);
 
       const biblioSection = sections[2];
-      expect(biblioSection.map((link) => link.title)).to.deep.equal([
+      expect(biblioSection.map(link => link.title)).to.deep.equal([
         'biblio',
         'bookview',
         'jp2 zip',
@@ -666,7 +713,7 @@ describe('<ia-topnav>', () => {
       const listItems = Array.from(
         userMenu.shadowRoot?.querySelectorAll('li') ?? [],
       );
-      const text = listItems.map((li) => li.textContent?.trim());
+      const text = listItems.map(li => li.textContent?.trim());
       expect(text).to.include('uploader:');
       expect(text).to.include('up+loader@example.com');
       expect(text).to.include('user privs');

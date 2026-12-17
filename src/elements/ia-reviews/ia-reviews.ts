@@ -1,18 +1,11 @@
-import {
-  css,
-  CSSResultGroup,
-  html,
-  HTMLTemplateResult,
-  LitElement,
-  nothing,
-  PropertyValues,
-} from 'lit';
+import type { CSSResultGroup, HTMLTemplateResult, PropertyValues } from 'lit';
+import { css, html, LitElement, nothing } from 'lit';
 import { property, queryAll, state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import { localized, msg, str } from '@lit/localize';
 
 import type { Review } from '@internetarchive/metadata-service';
-import type { RecaptchaManagerInterface } from '@internetarchive/recaptcha-manager';
+import type { RecaptchaManagerInterface } from '@src/services/recaptcha-manager/recaptcha-manager';
 import type { FetchHandlerInterface } from '@internetarchive/fetch-handler';
 
 import '@src/elements/ia-button/ia-button';
@@ -159,7 +152,7 @@ export class IAReviews extends LitElement {
             </div>`
           : nothing}
         ${this.editableCurrentReviewTemplate}
-        ${this.visibleReviews.map((review) => this.renderReview(review))}
+        ${this.visibleReviews.map(review => this.renderReview(review))}
         ${this.showMoreButtonTemplate}
       </div>
     `;
@@ -300,7 +293,7 @@ export class IAReviews extends LitElement {
     let patronsOwnReview: Review | undefined;
     const filteredReviews: Review[] = [];
 
-    this.reviews.forEach((review) => {
+    this.reviews.forEach(review => {
       if (review.reviewer_itemname !== this.submitterItemname) {
         filteredReviews.push(review);
       } else if (!patronsOwnReview) {

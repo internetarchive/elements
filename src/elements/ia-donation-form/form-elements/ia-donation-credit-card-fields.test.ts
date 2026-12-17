@@ -23,7 +23,7 @@ describe('IADonationCreditCardFields', () => {
     const el = await setup();
 
     const labels = Array.from(el.querySelectorAll<HTMLElement>('.field-label'));
-    const labelTexts = labels.map((label) =>
+    const labelTexts = labels.map(label =>
       label.textContent?.replace(/\s+/g, ' ').trim(),
     );
 
@@ -32,7 +32,7 @@ describe('IADonationCreditCardFields', () => {
       'Expiration (MM / YY) *',
       'CVC *',
     ]);
-    labels.forEach((label) => {
+    labels.forEach(label => {
       expect(getComputedStyle(label).position).to.not.equal('absolute');
     });
   });

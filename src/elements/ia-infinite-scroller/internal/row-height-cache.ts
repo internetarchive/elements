@@ -154,7 +154,7 @@ export class RowHeightCache {
     for (const cellIndex of this._cellHeights.keys()) {
       rowsToUpdate.add(Math.floor(cellIndex / this._columnsPerRow));
     }
-    rowsToUpdate.forEach((r) => this.recalculateRowHeight(r));
+    rowsToUpdate.forEach(r => this.recalculateRowHeight(r));
   }
 
   /**

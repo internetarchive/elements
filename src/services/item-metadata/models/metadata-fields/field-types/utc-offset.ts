@@ -2,7 +2,8 @@ import type {
   FieldParserInterface,
   FieldParserRawValue,
 } from '../../../../field-parsers/field-parsers';
-import { MetadataField, MetadataRawValue } from '../metadata-field';
+import type { MetadataRawValue } from '../metadata-field';
+import { MetadataField } from '../metadata-field';
 
 /**
  * A parsed UTC offset. The raw value is encoded as `±HHMM` (e.g. `"-800"` for

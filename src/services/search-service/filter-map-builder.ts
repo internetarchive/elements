@@ -1,4 +1,4 @@
-import { FilterConstraint, FilterMap } from './search-params';
+import type { FilterConstraint, FilterMap } from './search-params';
 
 /** `__proto__` can't be used as a property name on a filter map without reaching into its prototype. */
 const isUnsafeKey = (key: string): boolean => key === '__proto__';

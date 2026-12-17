@@ -30,4 +30,11 @@ describe('legacyArgsAsFetchOptions', () => {
     const fo = legacyArgsAsFetchOptions(options);
     expect(fo).to.equal(options);
   });
+
+  it('recognizes FetchOptions by timeout or shareInFlight alone', () => {
+    const timeout: FetchOptions = { timeout: 100 };
+    const share: FetchOptions = { shareInFlight: true };
+    expect(legacyArgsAsFetchOptions(timeout)).to.equal(timeout);
+    expect(legacyArgsAsFetchOptions(share)).to.equal(share);
+  });
 });

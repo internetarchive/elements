@@ -1,4 +1,9 @@
-import { aTimeout, fixture, fixtureCleanup } from '@open-wc/testing-helpers';
+import {
+  aTimeout,
+  fixture,
+  fixtureCleanup,
+  waitUntil,
+} from '@open-wc/testing-helpers';
 import { LocalCache } from '@internetarchive/local-cache';
 import { SharedResizeObserver } from '@internetarchive/shared-resize-observer';
 import { html } from 'lit';
@@ -55,7 +60,7 @@ afterEach(async () => {
   vi.useRealTimers();
   document.querySelector('modal-manager')?.remove();
   await Promise.all(
-    testIdentifiers.map((id) => localCache.delete(`${id}-loanTime`)),
+    testIdentifiers.map(id => localCache.delete(`${id}-loanTime`)),
   );
 });
 
@@ -971,7 +976,10 @@ describe('autoRenewExpiredLoan', () => {
       }),
     );
 
-    await aTimeout(200);
+    await waitUntil(
+      () => startTokenPollerSpy.mock.calls.length > 0,
+      'the token poller was never restarted after the renewal',
+    );
     await el.updateComplete;
 
     expect(startTokenPollerSpy).toHaveBeenCalledOnce();
@@ -1050,7 +1058,10 @@ describe('autoRenewExpiredLoan', () => {
       }),
     );
 
-    await aTimeout(200);
+    await waitUntil(
+      () => startTokenPollerSpy.mock.calls.length > 0,
+      'the token poller was never restarted after the renewal',
+    );
     await el.updateComplete;
 
     expect(startTokenPollerSpy).toHaveBeenCalledExactlyOnceWith(true);
@@ -1105,7 +1116,10 @@ describe('autoRenewExpiredLoan', () => {
     expect(reloadImagesSpy).toHaveBeenCalled();
 
     await el.updateComplete;
-    await aTimeout(150); // let the 100ms token-poller-restart check run
+    await waitUntil(
+      () => startTokenPollerSpy.mock.calls.length > 0,
+      'the token poller was never restarted after the renewal',
+    );
 
     expect(startTokenPollerSpy).toHaveBeenCalledExactlyOnceWith(true);
   });
@@ -1560,7 +1574,7 @@ describe('Renewal and expiry edge cases', () => {
     await el.updateComplete;
 
     expect(el.primaryActions.length).to.be.greaterThan(0);
-    expect(el.primaryActions.map((a) => a.id)).to.include('browseBook');
+    expect(el.primaryActions.map(a => a.id)).to.include('browseBook');
   });
 
   test('still leaves a rendered action bar untouched when the loan auto-returns', async () => {
@@ -1930,7 +1944,12 @@ describe('create_token failure on a borrowed loan', () => {
       },
     });
     await el.updateComplete;
-    await aTimeout(150);
+    // The poller starts once the element has finished initialising. Tearing
+    // down before then would have nothing to tear down.
+    await waitUntil(
+      () => window.IALendingIntervals.tokenPoller !== 0,
+      'the token poller never started on the borrowed loan',
+    );
     const startSpy = vi.spyOn(el, 'startLoanTokenPoller');
     const showErrorModalSpy = vi
       .spyOn(el, 'showErrorModal')

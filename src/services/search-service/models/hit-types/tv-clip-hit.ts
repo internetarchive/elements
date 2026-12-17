@@ -5,11 +5,9 @@ import type {
   DateField,
   MediaTypeField,
   NumberField,
-} from '../../../item-metadata/item-metadata';
-import {
-  StringField,
   StringListField,
 } from '../../../item-metadata/item-metadata';
+import { StringField } from '../../../item-metadata/item-metadata';
 import { Memoize } from 'typescript-memoize';
 import { SearchMetadata } from '../search-metadata';
 

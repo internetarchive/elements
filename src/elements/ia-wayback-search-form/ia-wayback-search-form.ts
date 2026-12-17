@@ -1,4 +1,5 @@
-import { css, CSSResultGroup, LitElement, html } from 'lit';
+import type { CSSResultGroup } from 'lit';
+import { css, LitElement, html } from 'lit';
 import { property, query } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 
@@ -107,12 +108,9 @@ export class IAWaybackSearchForm extends LitElement {
              its field color; without it, the field takes primary text. */
           --wayback-search-input-text-color--: var(
             --ia-theme-secondary-text-color,
-            var(--ia-theme-primary-text-color, var(--ia-color-text-primary--))
+            var(--ia-color-text-primary--)
           );
-          --wayback-search-input-bg--: var(
-            --ia-theme-secondary-background-color,
-            var(--ia-color-surface-raised--)
-          );
+          --wayback-search-input-bg--: var(--ia-color-surface-raised--);
           /*
            * Darker than the mobile glyph, which follows --iconFill. The topnav
            * declares this alongside its other color knobs. The token covers

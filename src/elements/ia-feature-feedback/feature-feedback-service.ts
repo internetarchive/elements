@@ -87,7 +87,7 @@ export class FeatureFeedbackService implements FeatureFeedbackServiceInterface {
     url.searchParams.append('surveyId', options.surveyIdentifier);
     url.searchParams.append('token', options.recaptchaToken);
     const body = JSON.stringify({
-      surveyResponses: options.responses.map((resp) => ({
+      surveyResponses: options.responses.map(resp => ({
         name: resp.name,
         ...(resp.rating ? { rating: resp.rating } : {}),
         ...(resp.comment ? { comment: resp.comment } : {}),

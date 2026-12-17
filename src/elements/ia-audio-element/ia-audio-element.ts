@@ -112,7 +112,7 @@ export class IAAudioElement extends LitElement {
         @error=${this.handleMediaError}
       >
         ${this.sources.map(
-          (source) =>
+          source =>
             html`<source
               src=${source.url}
               type=${source.mimetype}

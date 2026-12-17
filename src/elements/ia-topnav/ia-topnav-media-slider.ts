@@ -1,13 +1,11 @@
-import { CSSResultGroup, LitElement, PropertyValues, css, html } from 'lit';
+import type { CSSResultGroup, PropertyValues } from 'lit';
+import { LitElement, css, html } from 'lit';
 import './ia-topnav-media-subnav';
 import KeyboardNavigation from './lib/keyboard-navigation';
 import { property } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
-import {
-  IATopNavConfig,
-  IATopNavMenuConfig,
-  TOPNAV_MOBILE_BREAKPOINT,
-} from './models';
+import type { IATopNavConfig, IATopNavMenuConfig } from './models';
+import { TOPNAV_MOBILE_BREAKPOINT } from './models';
 import { buildTopNavMenus, defaultTopNavConfig } from './data/menus';
 import themeStyles from '@src/themes/theme-styles';
 import topnavFocusStyles from './focus-styles';
@@ -19,6 +17,13 @@ export class MediaSlider extends LitElement {
   @property({ type: Boolean }) mediaSliderOpen = false;
   @property({ type: Object }) menus: IATopNavMenuConfig = buildTopNavMenus();
   @property({ type: String }) selectedMenuOption = 'texts';
+
+  /**
+   * Whether a newly selected menu takes focus. The host sets this to false
+   * when the menu was opened with a mouse or touch, so the first tile doesn't
+   * get a focus ring.
+   */
+  @property({ type: Boolean }) focusOnSelect = true;
 
   private previousKeydownListener: // eslint-disable-next-line @typescript-eslint/no-explicit-any
   ((this: HTMLElement, ev: KeyboardEvent) => any) | undefined;
@@ -42,6 +47,7 @@ export class MediaSlider extends LitElement {
         const keyboardNavigation = new KeyboardNavigation(
           container as unknown as HTMLElement,
           this.selectedMenuOption,
+          this.focusOnSelect,
         );
 
         if (this.previousKeydownListener) {

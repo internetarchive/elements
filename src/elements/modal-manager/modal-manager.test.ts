@@ -6,7 +6,8 @@ import {
   fixtureCleanup,
 } from '@open-wc/testing-helpers';
 import { describe, test, expect, afterEach } from 'vitest';
-import { TemplateResult, html } from 'lit';
+import type { TemplateResult } from 'lit';
+import { html } from 'lit';
 
 import { ModalConfig } from './modal-config';
 import type { IAModalManager } from './modal-manager';

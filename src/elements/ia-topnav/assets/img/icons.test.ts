@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { TemplateResult } from 'lit';
+import type { TemplateResult } from 'lit';
 
 import audio from './icon-audio';
 import close from './icon-close';
@@ -42,7 +42,7 @@ describe('the 1.2.1 topnav icon modules', () => {
   });
 
   test('every module default-exports a lit template', () => {
-    [...Object.values(icons), waybackLogo, wordmarkStacked].forEach((icon) => {
+    [...Object.values(icons), waybackLogo, wordmarkStacked].forEach(icon => {
       expect(icon).to.be.instanceOf(Object);
       expect((icon as TemplateResult).strings).to.be.an('array');
     });

@@ -1,11 +1,12 @@
-import { CSSResultGroup, TemplateResult, css, html } from 'lit';
+import type { CSSResultGroup, TemplateResult } from 'lit';
+import { css, html } from 'lit';
 import { property } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 
 import TrackedElement from './tracked-element';
 import donateIcon from '@src/icons/topnav-donate';
 import { formatUrl } from './lib/helpers';
-import { IATopNavLink } from './models';
+import type { IATopNavLink } from './models';
 import themeStyles from '@src/themes/theme-styles';
 import topnavFocusStyles from './focus-styles';
 
@@ -18,7 +19,7 @@ export class DesktopSubnav extends TrackedElement {
     return html`
       <ul>
         ${this.menuItems.map(
-          (link) => html`
+          link => html`
             <li>
               <a
                 class="${(link.key ?? link.title).toLowerCase()}"

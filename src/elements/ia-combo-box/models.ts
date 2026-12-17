@@ -1,4 +1,4 @@
-import { TemplateResult } from 'lit';
+import type { TemplateResult } from 'lit';
 
 /**
  * Represents a single predefined option in a combo box.
@@ -79,7 +79,7 @@ export type IAComboBoxFilterOption =
  * @param keys The list of keys to check
  */
 export function hasAnyOf<T>(map: Map<T, unknown>, keys: T[]): boolean {
-  return keys.some((prop) => map.has(prop));
+  return keys.some(prop => map.has(prop));
 }
 
 /**

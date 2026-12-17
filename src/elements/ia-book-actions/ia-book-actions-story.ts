@@ -199,7 +199,7 @@ const SCENARIOS: Record<string, Scenario> = {
   },
   reading1hr: {
     label: 'Reading a 1 hour loan',
-    status: (loanSeconds) => ({
+    status: loanSeconds => ({
       available_to_browse: true,
       user_has_browsed: true,
       browsingExpired: false,
@@ -268,7 +268,7 @@ const LENDING_ACTIONS = [
  * error modal on every tick.
  */
 const FAILING_ACTIONS = LENDING_ACTIONS.filter(
-  (action) => action !== 'create_token',
+  action => action !== 'create_token',
 );
 
 const FAIL_MESSAGE = 'The demo is set to fail lending requests.';
@@ -294,7 +294,7 @@ interface LogEntry {
 /** The part of the Navigation API the story uses to stop page loads. */
 interface NavigateEventLike extends Event {
   destination: { url: string; sameDocument: boolean };
-  userInitiated: boolean;
+  navigationType: string;
 }
 
 /**
@@ -307,9 +307,13 @@ interface NavigateEventLike extends Event {
  * - `window.archive_analytics` and `window.Sentry` are replaced with versions
  *   that write to the log, and put back afterward.
  * - The loader image is a data URI.
- * - Same-origin page loads the page starts itself (the redirects after a
- *   borrow or return) are cancelled and logged. Loads the reader starts,
- *   like the demo's tabs or a reload, go ahead. Links inside the bar and its
+ * - Same-origin page loads the element starts (the redirects after a
+ *   borrow or return) are cancelled and logged. The element only redirects
+ *   after a click in the bar or a lending request, so the guard is armed for
+ *   a while after either, and a click on a link outside the bar always goes
+ *   ahead, as does back and forward. The guard doesn't read the event's
+ *   userInitiated, which Safari reports backward (false for a link click,
+ *   true for a script's location change). Links inside the bar and its
  *   modals are cancelled on click. Redirects come from the element's own
  *   `location` changes, which only the Navigation API can cancel, so a
  *   browser without it will load the page when a borrow completes.
@@ -356,20 +360,38 @@ export class IABookActionsStory extends LitElement {
 
   private navigationGuard?: (event: Event) => void;
 
+  /** Until when the element may redirect: a borrow posts, then waits 6s. */
+  private guardArmedUntil = 0;
+
+  /** A link outside the bar the reader just clicked, which may load. */
+  private followedLink?: { href: string; at: number };
+
+  private armNavigationGuard(): void {
+    this.guardArmedUntil = performance.now() + 15_000;
+  }
+
   private readonly linkGuard = (event: MouseEvent): void => {
     const path = event.composedPath();
     const inBar = path.some(
-      (target) =>
+      target =>
         target === this.modalManager ||
         (target instanceof HTMLElement &&
           target.localName === 'ia-book-actions'),
     );
-    if (!inBar) return;
-
     const link = path.find(
       (target): target is HTMLAnchorElement =>
         target instanceof HTMLAnchorElement && target.href !== '',
     );
+
+    if (!inBar) {
+      if (!link) return;
+      // Safari fires the navigate event for this click a task or more
+      // later, so it's matched by time rather than cleared right away.
+      this.followedLink = { href: link.href, at: performance.now() };
+      return;
+    }
+
+    this.armNavigationGuard();
     if (!link) return;
 
     event.preventDefault();
@@ -412,6 +434,7 @@ export class IABookActionsStory extends LitElement {
       const action = body instanceof FormData ? String(body.get('action')) : '';
       const identifier = body instanceof FormData ? body.get('identifier') : '';
       const url = typeof request === 'string' ? request : request.url;
+      this.armNavigationGuard();
       this.log(
         'request',
         `POST ${url} action=${action} identifier=${identifier}`,
@@ -433,7 +456,7 @@ export class IABookActionsStory extends LitElement {
       }
 
       if (action === 'renew_loan' || action === 'return_loan') {
-        await new Promise((resolve) => {
+        await new Promise(resolve => {
           setTimeout(resolve, SLOW_ACTION_MS);
         });
       }
@@ -460,7 +483,7 @@ export class IABookActionsStory extends LitElement {
     window.archive_analytics = {
       send_event_no_sampling: (category, action, label, extraParams) => {
         const parts = [category, String(action), label, extraParams]
-          .filter((part) => part !== undefined && part !== '')
+          .filter(part => part !== undefined && part !== '')
           .map(String);
         this.log('analytics', parts.join(' | '));
       },
@@ -468,8 +491,8 @@ export class IABookActionsStory extends LitElement {
 
     this.previousSentry = window.Sentry;
     window.Sentry = {
-      captureMessage: (message) => this.log('sentry', message),
-      captureException: (exception) =>
+      captureMessage: message => this.log('sentry', message),
+      captureException: exception =>
         this.log('sentry', `exception: ${String(exception)}`),
     };
   }
@@ -494,7 +517,7 @@ export class IABookActionsStory extends LitElement {
     // The manager draws its backdrop even when closed, so it stays hidden
     // until a modal opens.
     manager.style.display = 'none';
-    manager.addEventListener('modeChanged', (event) => {
+    manager.addEventListener('modeChanged', event => {
       const { mode } = (event as CustomEvent<{ mode: string }>).detail;
       manager.style.display = mode === 'open' ? 'block' : 'none';
     });
@@ -514,11 +537,23 @@ export class IABookActionsStory extends LitElement {
     if (!navigation) return;
 
     this.navigationGuard = (event: Event) => {
-      const { destination, userInitiated } = event as NavigateEventLike;
-      if (destination.sameDocument || !event.cancelable || userInitiated) {
+      const { destination, navigationType } = event as NavigateEventLike;
+      if (
+        destination.sameDocument ||
+        !event.cancelable ||
+        navigationType === 'traverse'
+      ) {
         return;
       }
       if (new URL(destination.url).origin !== window.location.origin) return;
+      const followed = this.followedLink;
+      if (
+        followed?.href === destination.url &&
+        performance.now() - followed.at < 1000
+      ) {
+        return;
+      }
+      if (performance.now() > this.guardArmedUntil) return;
 
       event.preventDefault();
       this.log('navigation', `Page load to ${destination.url} cancelled`);
@@ -538,7 +573,7 @@ export class IABookActionsStory extends LitElement {
 
   /** Clears the cookies the loan analytics and admin access write. */
   private removeLoanCookies(): void {
-    document.cookie.split(';').forEach((cookie) => {
+    document.cookie.split(';').forEach(cookie => {
       const name = decodeURIComponent(cookie.split('=')[0].trim());
       if (name.startsWith('br-browse-') || name === 'sticky-admin-access') {
         document.cookie = `${encodeURIComponent(name)}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
@@ -645,33 +680,28 @@ export class IABookActionsStory extends LitElement {
         )}
 
         <div slot="demo" class="toolbar">
-          ${this.selectField(
-            'Lending status',
-            this.scenario,
-            SCENARIOS,
-            (v) => {
-              this.scenario = v;
-              this.applyScenario();
-            },
-          )}
+          ${this.selectField('Lending status', this.scenario, SCENARIOS, v => {
+            this.scenario = v;
+            this.applyScenario();
+          })}
           ${this.selectField(
             '1 hour loan length',
             this.loanLength,
             LOAN_LENGTHS,
-            (v) => {
+            v => {
               this.loanLength = v;
               this.applyScenario();
             },
           )}
-          ${this.checkField('Logged in', this.loggedIn, (event) => {
+          ${this.checkField('Logged in', this.loggedIn, event => {
             this.loggedIn = (event.target as HTMLInputElement).checked;
             this.applyScenario();
           })}
-          ${this.checkField('Admin', this.admin, (event) => {
+          ${this.checkField('Admin', this.admin, event => {
             this.admin = (event.target as HTMLInputElement).checked;
             this.applyScenario();
           })}
-          ${this.checkField('Print disabled', this.printDisabled, (event) => {
+          ${this.checkField('Print disabled', this.printDisabled, event => {
             this.printDisabled = (event.target as HTMLInputElement).checked;
             this.applyScenario();
           })}
@@ -691,7 +721,7 @@ export class IABookActionsStory extends LitElement {
             ? html`<p class="empty">Nothing yet. Click an action.</p>`
             : html`<ul>
                 ${this.entries.map(
-                  (entry) =>
+                  entry =>
                     html`<li class=${entry.kind}>
                       <span class="time">${entry.time}</span>
                       <span class="kind">${entry.kind}</span>

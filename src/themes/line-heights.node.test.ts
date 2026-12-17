@@ -46,19 +46,19 @@ function unitLineHeights(text: string): { line: number; value: string }[] {
   return found;
 }
 
-const sources = sourceDirs.flatMap((dir) =>
+const sources = sourceDirs.flatMap(dir =>
   (readdirSync(join(srcDir, dir), { recursive: true }) as string[])
-    .filter((f) => f.endsWith('.ts') && !/\.test\.ts$|-story\.ts$/.test(f))
-    .map((f) => `${dir}/${f}`),
+    .filter(f => f.endsWith('.ts') && !/\.test\.ts$|-story\.ts$/.test(f))
+    .map(f => `${dir}/${f}`),
 );
 
 describe('component line-heights', () => {
   it('are unitless', () => {
-    const offenders = sources.flatMap((file) =>
+    const offenders = sources.flatMap(file =>
       unitLineHeights(readFileSync(join(srcDir, file), 'utf8'))
         .filter(
           ({ value }) =>
-            !allowed.some((a) => a.file === file && a.value === value),
+            !allowed.some(a => a.file === file && a.value === value),
         )
         .map(({ line, value }) => `${file}:${line}: ${value}`),
     );
@@ -66,7 +66,7 @@ describe('component line-heights', () => {
   });
 
   it('finds them in every form it claims to', () => {
-    const found = (css: string) => unitLineHeights(css).map((f) => f.value);
+    const found = (css: string) => unitLineHeights(css).map(f => f.value);
     expect(found('line-height: 1.2em;')).toEqual(['1.2em']);
     expect(found('line-height: 100%;')).toEqual(['100%']);
     expect(found('--x-line-height--: var(\n  --y,\n  1em\n);')).toEqual([

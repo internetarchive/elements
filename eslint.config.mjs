@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import js from '@eslint/js';
 import { FlatCompat } from '@eslint/eslintrc';
 import elementsPlugin from './eslint/index.mjs';
+import { maxLinesPerFunctionSkipCss } from './eslint/max-lines-per-function-skip-css.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -59,8 +60,17 @@ export default [
       '@typescript-eslint/no-unsafe-function-type': 'warn',
       '@typescript-eslint/no-unused-vars': 'warn',
       '@typescript-eslint/no-explicit-any': 'warn',
+      '@typescript-eslint/consistent-type-imports': [
+        'error',
+        {
+          prefer: 'type-imports',
+          fixStyle: 'separate-type-imports',
+          disallowTypeAnnotations: true,
+        },
+      ],
 
       'elements/no-hand-built-download-url': 'error',
+      'elements/no-window-globals': 'error',
 
       'no-restricted-imports': [
         'error',
@@ -89,11 +99,44 @@ export default [
     ],
   },
   {
+    // Complexity limits are warnings, not errors. The quality job counts them
+    // (support/quality.mjs) and holds the total at or below quality-baseline.json.
+    files: ['src/**/*.ts', 'demo/**/*.ts'],
+    ignores: ['**/*.test.ts'],
+    plugins: {
+      local: {
+        rules: { 'max-lines-per-function': maxLinesPerFunctionSkipCss },
+      },
+    },
+    rules: {
+      complexity: ['warn', 15],
+      'max-depth': ['warn', 4],
+      // Blank lines, comments and the inside of a `css` template don't count,
+      // so a long `static get styles()` doesn't trip it. `html` templates do.
+      'max-lines-per-function': 'off',
+      'local/max-lines-per-function': ['warn', { max: 120 }],
+    },
+  },
+  {
     files: ['**/*.test.ts'],
     rules: {
       '@typescript-eslint/no-unused-expressions': 'off',
       'elements/no-hand-built-download-url': 'off',
     },
+  },
+  {
+    // Code ported in before the rule existed. Most of it talks to a third-party
+    // global (Sentry, braintree, paypal, grecaptcha, archive_analytics). Each
+    // entry comes off this list as its window access moves behind an adapter
+    // module or a passed-in dependency. New code isn't added here.
+    files: [
+      'src/elements/ia-book-actions/**/*.ts',
+      'src/elements/ia-donation-form/**/*.ts',
+      'src/services/recaptcha-manager/*.ts',
+      'src/services/lazy-loader-service/lazy-loader-service.test.ts',
+      'src/services/local-cache/local-cache.test.ts',
+    ],
+    rules: { 'elements/no-window-globals': 'off' },
   },
   {
     // The helper is the one place that spells out /download/.

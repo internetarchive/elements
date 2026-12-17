@@ -402,7 +402,7 @@ export class IADonationEditDonation extends LitElement {
 
   private get presetAmountsTemplate(): TemplateResult {
     return html`
-      ${this.amountOptions.map((amount) => {
+      ${this.amountOptions.map(amount => {
         const checked =
           !this.customAmountSelected && amount === this.donationInfo.amount;
 

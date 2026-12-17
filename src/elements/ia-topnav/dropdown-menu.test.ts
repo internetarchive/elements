@@ -44,6 +44,24 @@ describe('<ia-topnav-test-dropdown-menu>', () => {
     expect(style.boxShadow).to.equal('rgb(44, 44, 44) 0px 0px 0px 4px inset');
   });
 
+  test("keeps a row's touch minimum at the fixed target size", async () => {
+    const el = await fixture<DropdownMenu>(component);
+    const coarse = (el.shadowRoot?.adoptedStyleSheets ?? [])
+      .flatMap(sheet => [...sheet.cssRules])
+      .find(
+        (rule): rule is CSSMediaRule =>
+          rule instanceof CSSMediaRule &&
+          rule.conditionText === '(pointer: coarse)',
+      );
+    const row = [...(coarse?.cssRules ?? [])].find(
+      (rule): rule is CSSStyleRule =>
+        rule instanceof CSSStyleRule && rule.selectorText === 'a',
+    );
+    expect(row?.style.getPropertyValue('min-height')).to.equal(
+      'var(--ia-size-target-min--)',
+    );
+  });
+
   test('puts a callout after its label in the wide menu', async () => {
     await page.viewport(1200, 800);
     try {
@@ -55,7 +73,7 @@ describe('<ia-topnav-test-dropdown-menu>', () => {
         ></ia-topnav-test-dropdown-menu>
       `);
       const link = el.shadowRoot?.querySelector('a') as HTMLElement;
-      const label = [...link.childNodes].find((n) =>
+      const label = [...link.childNodes].find(n =>
         n.textContent?.includes('Upload'),
       ) as Text;
       const range = document.createRange();
@@ -64,6 +82,30 @@ describe('<ia-topnav-test-dropdown-menu>', () => {
       expect(callout.getBoundingClientRect().left).to.be.at.least(
         range.getBoundingClientRect().right,
       );
+    } finally {
+      await page.viewport(414, 896);
+    }
+  });
+
+  test('keeps the callout inside the menu box on desktop', async () => {
+    const el = await fixture<DropdownMenu>(component);
+    el.menuItems = [{ url: '/lists', title: 'My lists', key: 'My lists' }];
+    el.config = { ...defaultTopNavConfig, callouts: { 'My lists': 'NEW' } };
+    await el.updateComplete;
+
+    await page.viewport(1280, 800);
+    try {
+      const callout = el.shadowRoot?.querySelector('.callout') as HTMLElement;
+      const nav = el.shadowRoot?.querySelector('nav') as HTMLElement;
+      expect(callout.textContent).to.equal('NEW');
+      expect(getComputedStyle(callout).position).not.to.equal('absolute');
+      for (const open of [false, true]) {
+        el.open = open;
+        await el.updateComplete;
+        expect(callout.getBoundingClientRect().right).to.be.at.most(
+          nav.getBoundingClientRect().right,
+        );
+      }
     } finally {
       await page.viewport(414, 896);
     }

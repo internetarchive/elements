@@ -1,12 +1,5 @@
-import {
-  html,
-  css,
-  LitElement,
-  nothing,
-  HTMLTemplateResult,
-  PropertyValues,
-  CSSResultGroup,
-} from 'lit';
+import type { HTMLTemplateResult, PropertyValues, CSSResultGroup } from 'lit';
+import { html, css, LitElement, nothing } from 'lit';
 import { property, state, query } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import { localized, msg, str } from '@lit/localize';
@@ -14,10 +7,8 @@ import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 
 import DOMPurify from 'dompurify';
 
-import type {
-  RecaptchaManagerInterface,
-  RecaptchaWidgetInterface,
-} from '@internetarchive/recaptcha-manager';
+import type { RecaptchaManagerInterface } from '@src/services/recaptcha-manager/recaptcha-manager';
+import type { RecaptchaWidgetInterface } from '@src/services/recaptcha-manager/recaptcha-widget';
 import '@src/elements/ia-button/ia-button';
 import { Review } from '@internetarchive/metadata-service';
 
@@ -284,7 +275,7 @@ export class IAReviewForm extends LitElement {
         required
       />
       <div class="stars">
-        ${[1, 2, 3, 4, 5].map((num) => this.renderStar(num))}
+        ${[1, 2, 3, 4, 5].map(num => this.renderStar(num))}
         <button
           type="button"
           class="clear-stars-btn"

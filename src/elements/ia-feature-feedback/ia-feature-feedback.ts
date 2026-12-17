@@ -1,12 +1,5 @@
-import {
-  html,
-  css,
-  LitElement,
-  nothing,
-  CSSResultGroup,
-  PropertyValues,
-  TemplateResult,
-} from 'lit';
+import type { CSSResultGroup, PropertyValues, TemplateResult } from 'lit';
+import { html, css, LitElement, nothing } from 'lit';
 import { property, query, state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import { localized, msg } from '@lit/localize';
@@ -821,7 +814,7 @@ export class IAFeatureFeedback
         }
 
         #comment-button {
-          color: var(--ia-theme-link-color, var(--ia-color-text-link--));
+          color: var(--ia-color-text-link--);
           font-weight: ${commentButtonFontWeight};
           font-size: ${commentButtonFontSize};
         }

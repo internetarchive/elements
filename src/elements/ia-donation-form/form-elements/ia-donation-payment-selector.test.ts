@@ -199,7 +199,7 @@ describe('IADonationPaymentSelector', () => {
         changeButton.compareDocumentPosition(slot) &
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).to.be.greaterThan(0);
-      expect(slot.assignedElements().map((node) => node.id)).to.include(
+      expect(slot.assignedElements().map(node => node.id)).to.include(
         'my-card-fields',
       );
     });

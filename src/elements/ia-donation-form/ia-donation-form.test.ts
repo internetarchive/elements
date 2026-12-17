@@ -48,7 +48,7 @@ describe('IADonationForm', () => {
       html`<ia-donation-form></ia-donation-form>`,
     );
     const rule = el
-      .shadowRoot!.adoptedStyleSheets.flatMap((sheet) => [...sheet.cssRules])
+      .shadowRoot!.adoptedStyleSheets.flatMap(sheet => [...sheet.cssRules])
       .find(
         (r): r is CSSStyleRule =>
           r instanceof CSSStyleRule &&
@@ -91,7 +91,7 @@ describe('IADonationForm', () => {
     );
     const sections = () =>
       Array.from(el.shadowRoot!.querySelectorAll('ia-donation-section')).map(
-        (s) => (s as HTMLElement & { sectionBadge: string }).sectionBadge,
+        s => (s as HTMLElement & { sectionBadge: string }).sectionBadge,
       );
 
     // Total (unnumbered), payment, contact, donate
@@ -141,7 +141,7 @@ describe('IADonationForm', () => {
     const innerSlot = wrapper.querySelector<HTMLSlotElement>(
       'slot[name="braintree-hosted-fields"]',
     )!;
-    expect(innerSlot.assignedElements().map((node) => node.id)).to.include(
+    expect(innerSlot.assignedElements().map(node => node.id)).to.include(
       'my-braintree-fields',
     );
   });

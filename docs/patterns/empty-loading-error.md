@@ -63,9 +63,12 @@ renders it. This system has no indicator of its own beyond the lifted `spinner` 
 | Size | `--ia-theme-icon-width` (20px here). offshoot sets `--icon-width: 4rem` (40px) on the home page and details router, 6rem in account settings, and `width: 5rem` in white on the theater and BookReader. In this system a page-level loader is `--ia-size-icon-2xl` (40px) |
 | Mode change | from elements 1.1.3 (offshoot is on 1.1.2, which snaps), the modes cross-fade over 250ms, ease-out: each mode is its own layer, stacked in one grid cell. No fade on first render; none under `prefers-reduced-motion` |
 | Accessible name | the SVG is `role="status"`, named by a `<title>` per state (`loadingTitle`, `successTitle`, `errorTitle`). From 1.1.3 these default to `undefined` and fall back to localized strings (`msg('Loading...')` …); the element is `@localized()` |
+| Slow | from 1.15.0, `slow-after` (ms) shows "Taking longer than usual..." (`slow-message`) under the ring if it is still loading, sets the `slow` attribute and fires `loadingSlow` |
+| Error text, Retry | from 1.15.0, `error-message` shows visible text under the "!", and `retryable` adds a Retry button (`retry-label`) that fires `retryRequested`; the element doesn't change mode itself. Both messages are announced through a polite live region |
 
-It is the "activity indicator" this table calls for. The visible text label this table
-asks for is still the consumer's to add.
+It is the "activity indicator" this table calls for. From 1.15.0 it also draws the
+visible text: the slow note while loading, and the error message and Retry button on
+failure. Before that, the consumer adds them.
 
 ## Empty
 
@@ -128,7 +131,7 @@ Never a bare "No results."
 | --- | --- | --- |
 | Field validation | below the field | `.ia-message--danger`, see [forms.md](forms.md#validation) |
 | Search or collection failed to load | in place of the whole browser | the [placeholder](#no-results-on-a-browse-page) with live's message, a Retry button, and "Error details:" |
-| Region failed to load | in place of the region | inline block with a Retry button |
+| Region failed to load | in place of the region | inline block with a Retry button (`ia-status-indicator`'s `error-message` and `retryable` draw both) |
 | Whole page failed | full page | error shell with navigation intact |
 | Background action failed | toast | `role="alert"`, not auto-dismissed |
 

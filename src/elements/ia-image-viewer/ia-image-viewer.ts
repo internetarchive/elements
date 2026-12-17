@@ -131,21 +131,19 @@ export class IAImageViewer extends LitElement {
   ): number {
     if (changed.has('currentImageName') && this.currentImageName) {
       const requested = this.images.findIndex(
-        (image) => image.name === this.currentImageName,
+        image => image.name === this.currentImageName,
       );
       if (requested >= 0) return requested;
     }
 
     const showing = previousImages?.[this.currentIndex]?.name;
     if (showing) {
-      const stillThere = this.images.findIndex(
-        (image) => image.name === showing,
-      );
+      const stillThere = this.images.findIndex(image => image.name === showing);
       if (stillThere >= 0) return stillThere;
     }
 
     const named = this.currentImageName
-      ? this.images.findIndex((image) => image.name === this.currentImageName)
+      ? this.images.findIndex(image => image.name === this.currentImageName)
       : -1;
     return named >= 0 ? named : 0;
   }
@@ -318,7 +316,7 @@ export class IAImageViewer extends LitElement {
   removeDragSlides(): void {
     const track = this.slideTrack;
     if (!track) return;
-    track.querySelectorAll('[data-drag-slide]').forEach((el) => el.remove());
+    track.querySelectorAll('[data-drag-slide]').forEach(el => el.remove());
     track.classList.remove('dragging');
   }
 

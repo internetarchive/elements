@@ -7,8 +7,10 @@ import { describe, expect, it } from 'vitest';
  * Styles that render outside a shadow root, such as the donation form's
  * light-DOM styles, can't read the private `--ia-x--` aliases, so they read a
  * token by its public name with its value written out as the fallback:
- * `var(--ia-color-text-primary, #2c2c2c)`. Each written-out hex has to match
- * what the token resolves to in tokens/tokens.json.
+ * `var(--ia-color-text-primary, #2c2c2c)`, or with the token's 1.x hook
+ * between them, `var(--ia-color-text-danger, var(--ia-theme-color-danger, #b8161c))`.
+ * Each written-out hex has to match what the token resolves to in
+ * tokens/tokens.json.
  */
 
 type TokenNode = { $value?: unknown; [key: string]: unknown };
@@ -46,22 +48,22 @@ function resolve(path: string, depth = 0): string {
 
 const fullHex = (hex: string) => {
   const h = hex.slice(1).toLowerCase();
-  return `#${h.length === 3 ? [...h].map((c) => c + c).join('') : h}`;
+  return `#${h.length === 3 ? [...h].map(c => c + c).join('') : h}`;
 };
 
 const sourceFiles = (readdirSync(srcDir, { recursive: true }) as string[])
   .filter(
-    (f) =>
+    f =>
       f.endsWith('.ts') &&
       !/\.test\.ts$|-story\.ts$/.test(f) &&
       f !== join('themes', 'tokens.ts'),
   )
-  .map((f) => join(srcDir, f));
+  .map(f => join(srcDir, f));
 
-const fallbacks = sourceFiles.flatMap((file) =>
+const fallbacks = sourceFiles.flatMap(file =>
   [
     ...readFileSync(file, 'utf8').matchAll(
-      /var\(\s*(--ia-[a-z0-9-]+)\s*,\s*(#[0-9a-fA-F]{3,8})\s*\)/g,
+      /var\(\s*(--ia-(?!theme-)[a-z0-9-]+)\s*,\s*(?:var\(\s*--ia-theme-[a-z0-9-]+\s*,\s*)?(#[0-9a-fA-F]{3,8})\s*\)/g,
     ),
   ].map(([, name, hex]) => ({
     where: `${relative(srcDir, file)}: ${name}`,

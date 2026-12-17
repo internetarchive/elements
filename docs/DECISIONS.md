@@ -77,6 +77,7 @@ changes after it are explained in their own PRs.
 | D-60 | [Profile, account settings and login follow offshoot](#d-60) | components |  |
 | D-61 | [Banners go above the topnav; the chrome gains offshoot's footer and loading bar](#d-61) | components |  |
 | D-62 | [The donation amount picker keeps its gold, as its own tokens](#d-62) | components |  |
+| D-63 | [One override chain: tokens honor the --ia-theme-* hooks, and primitives are private](#d-63) | architecture |  |
 
 ---
 
@@ -96,7 +97,7 @@ changes after it are explained in their own PRs.
 
 **Why.** It makes the first commit useful instead of the fiftieth. It also means the guide can be adopted incrementally by team, rather than requiring a coordinated cutover.
 
-**Blast radius.** None on day one — the compatibility block is additive. Color values change (see D-07 to D-11), so components reading --ia-theme-link-color will visibly change.
+**Blast radius.** Visible on day one. The compatibility block keeps every --ia-theme-* name working, but D-07 to D-11 change the link, danger, success and warning colors behind them, so components reading those names change. That's part of why this ships as 2.0.0.
 
 *See:* `tokens/tokens.json`
 
@@ -119,6 +120,26 @@ changes after it are explained in their own PRs.
 **Blast radius.** Nothing changes at the default setting: `--ia-unit` is 1px there, which is what a 10px-root rem gave. A page without the 10px reset no longer gets components 1.6 times too big. At a larger reader setting, elements components grow while offshoot's own px-rooted content doesn't, until offshoot's root becomes 62.5%. ia-topnav's own unit becomes `--ia-unit`, and `--topnavFontSize` is replaced by setting `--ia-unit` on it. A rem value still written into a component, rather than read from a token, keeps assuming the 10px root until it moves onto a token.
 
 *See:* [`foundations/typography.md#sizes-and-the-readers-setting`](foundations/typography.md#sizes-and-the-readers-setting)
+
+---
+
+<a id="d-63"></a>
+
+### D-63 · One override chain: tokens honor the --ia-theme-* hooks, and primitives are private
+
+**Status:** `accepted` · **Area:** architecture
+
+**What's live.** offshoot's theme manager sets 37 `--ia-theme-*` hooks on `:root`, and sets some of `themeStyles`' short names (`--icon-width`, `--padding-sm`, `--primary-text-color` and others) on elements directly. In 1.x every component reads those names through `themeStyles`.
+
+**The conflict.** D-01's compatibility block maps each hook onto a token inside `themeStyles`, but components moved onto the tokens read the token aliases (`--ia-color-text-link--`) and never see the hooks. That makes two override chains: a theme offshoot sets reaches the components that still read `themeStyles` and misses the rest. The token layer also gave every token a public name, palette and scales included, so retuning a palette value would break any page that had overridden it.
+
+**The decision.** One chain. A token that replaces a hook names it in `tokens.json` as `$extensions.ia.legacy`, and its alias reads the token's public name, then the hook, then the default: `--ia-color-text-link--: var(--ia-color-text-link, var(--ia-theme-link-color, …))`. That covers the 23 color and font hooks; the size hooks (button height, icon width and the rest) stay in `themeStyles`. Public override names are `--ia-*`, not `--ia-theme-*`. Primitives, the groups marked `$extensions.ia.tier: "primitive"` (the palette, and the space, type, radius, motion and local z-index scales), build as plain values with no public name; pages override the semantic tokens.
+
+**Why.** Every component honors the same overrides whichever layer it reads, so offshoot's themes keep working across the 2.0 upgrade without a change on its side. Keeping primitives private keeps the public contract to the roles, which can be re-pointed, and leaves the palette and scales free to change. Overriding `--ia-space-2` to 12px would make the name lie anyway; `--ia-unit` already scales every length.
+
+**Blast radius.** None for a page using the 1.x hooks: components moved onto tokens pick them up again. A page that sets a palette or scale value by public name (`--ia-color-palette-navy-700`, `--ia-space-2`) sees no effect; none existed before 2.0. The `--ia-theme-*` hooks are cleaned up later, under their own ticket.
+
+*See:* [`foundations/color.md#the-rule`](foundations/color.md#the-rule), README "Design tokens"
 
 
 ## Typography
@@ -213,7 +234,7 @@ changes after it are explained in their own PRs.
 
 **The conflict.** No scale, so every new component invents a size, and near-duplicates (20/21/22, 35/36, 12/13) accumulate.
 
-**The decision.** 1.1 / 1.2 / 1.4 / 1.6 / 2.0 / 2.4 / 2.8 / 3.6 rem. The two anchors already exist as tokens: 1.4rem is --ia-theme-font-size-standard and 3.6rem is --ia-theme-font-size-lg.
+**The decision.** 11 / 12 / 14 / 16 / 20 / 24 / 28 / 36px. The two anchors already exist as tokens: 14px is --ia-theme-font-size-standard and 36px is --ia-theme-font-size-lg.
 
 **Why.** Building outward from the two declared tokens means the body size — by far the most-used value on the site — does not move at all. Nothing below 11px: the 8px and 9px item-page stats are too small to read and are not preserved.
 
@@ -255,7 +276,7 @@ changes after it are explained in their own PRs.
 
 **The conflict.** 36px on a 375px screen consumes roughly a third of the first viewport for a title the user already knows they clicked.
 
-**The decision.** The `display` role is 3.6rem above lg and 2.8rem below it. `page-title` steps 2.8 → 2.4 the same way.
+**The decision.** The `display` role is 36px above lg and 28px below it. `page-title` steps 28px → 24px the same way.
 
 **Why.** Only the two largest roles step; body text is the same size at every width.
 
@@ -543,7 +564,7 @@ changes after it are explained in their own PRs.
 
 **The conflict.** Layers are assigned locally, so conflicts get resolved by incrementing — which is how you end up at 101.
 
-**The decision.** Page chrome: raised 10, sticky 100, dropdown 200, header 300, overlay 400, modal 500, toast 600, tooltip 700. Layers inside a component use isolation and --ia-z-index-local-1 to -5 (D-50). Nothing in product code sets a raw z-index.
+**The decision.** Page chrome: raised 10, sticky 100, dropdown 200, header 300, overlay 400, modal 500, toast 600, tooltip 700. Layers inside a component use isolation and --ia-z-index-local-1 to -5 (D-50). The goal is that nothing in product code sets a raw z-index; components still do, as D-50 notes.
 
 **Why.** Gaps of 100 leave room to slot a layer in without renumbering. Naming the layers also forces the question of which layer something belongs to, which is usually the real bug.
 
@@ -563,7 +584,7 @@ changes after it are explained in their own PRs.
 
 **The conflict.** The scale exists but was never written down, so odd values creep in around the edges.
 
-**The decision.** 0.5 / 1 / 1.5 / 2 / 3 / 4 / 6 / 8 rem (5–80px). Two densities: comfortable for prose, forms and record pages; compact for facet panels, result grids and metadata tables.
+**The decision.** 5 / 10 / 15 / 20 / 30 / 40 / 60 / 80px. Two densities: comfortable for prose, forms and record pages; compact for facet panels, result grids and metadata tables.
 
 **Why.** Adopting the scale already in use means most of the site already complies. Two densities are needed because a results grid of fifty items and a four-field signup form genuinely should not share a padding value.
 
@@ -603,7 +624,7 @@ changes after it are explained in their own PRs.
 
 **The conflict.** None — this is codifying an existing good decision so that new grids follow it.
 
-**The decision.** repeat(auto-fill, minmax(17rem, 1fr)); 15rem at 880px and below; 12rem at 360px and below. Gap --ia-space-4. No cap: the grid fills the results column. 50 results a page. Column counts in the docs are indicative, not prescriptive.
+**The decision.** repeat(auto-fill, minmax(170px, 1fr)); 150px at 880px and below; 120px at 360px and below. Gap --ia-space-4. No cap: the grid fills the results column. 50 results a page. Column counts in the docs are indicative, not prescriptive.
 
 **Why.** Auto-fill degrades correctly at every width, including the ones nobody tested, and it survives the facet rail appearing and disappearing. The floors are collection-browser's own, so the spec and the live grid lay out the same columns; the gap stays on the spacing scale.
 
@@ -641,15 +662,15 @@ changes after it are explained in their own PRs.
 
 > **Supersedes part of** [D-16 · Named z-index scale in steps of 100](#d-16): the base 0 layer is gone, and a component orders its own layers with isolation and local ordinals.
 
-**What's live.** The tile's info button sets a raw z-index: 1.
+**What's live.** Components set raw z-index values: the tile's info button sets 1, and ia-dropdown, the search bars, ia-topnav and the donation form set their own.
 
 **The conflict.** D-16's bands are for page chrome, but a component that layers its own parts has nowhere to go, so it writes a raw number. A shadow root is not a stacking context, so that number competes with the whole page. D-16 also names `base: 0`, which orders nothing: z-index 0 paints the same as auto.
 
-**The decision.** A component that layers its parts sets `isolation: isolate` on its root and orders them with `--ia-z-index-local-1` to `-5`. The page bands stay for page chrome. `--ia-z-index-base` is removed. verify.mjs fails any stylesheet that sets a raw z-index.
+**The decision.** A component that layers its parts sets `isolation: isolate` on its root and orders them with `--ia-z-index-local-1` to `-5`. The page bands stay for page chrome. `--ia-z-index-base` is removed. Nothing enforces this yet: components still set raw z-index values, and moving them onto the local ordinals is follow-up work.
 
 **Why.** Isolation keeps a component's layers inside it, so its ordinals can't collide with anything outside. The explicit way to create a stacking context is isolation, not z-index 0.
 
-**Blast radius.** Mechanical. One raw value in ia.css.
+**Blast radius.** Mechanical, but wider than the docs: ia-dropdown, the search bars, the donation form and others still set raw z-index values.
 
 *See:* [`foundations/layout.md#layering`](foundations/layout.md#layering)
 
@@ -666,7 +687,7 @@ changes after it are explained in their own PRs.
 
 **The conflict.** Sibling components in the same view have different corner treatments for no reason.
 
-**The decision.** 0.2rem (small objects — checkboxes, tags), 0.4rem (the default — already --ia-theme-button-border-radius and by far the most common live value), 0.8rem (media imagery and large panels: the hero, the segmented track, the search suggestions), pill, circle. A flush edge is written `0`, not a token. No job-named radius tokens: most jobs share 4px, so a role per job would add names without distinguishing anything. Mixed corner sets are built from these, not from new numbers.
+**The decision.** 2px (small objects — checkboxes, tags), 4px (the default — already --ia-theme-button-border-radius and by far the most common live value), 8px (media imagery and large panels: the hero, the segmented track, the search suggestions), pill, circle. A flush edge is written `0`, not a token. No job-named radius tokens: most jobs share 4px, so a role per job would add names without distinguishing anything. Mixed corner sets are built from these, not from new numbers.
 
 **Why.** 4px is already dominant and is what both tile cards actually use, so most of the site already complies. 8px is live on collection thumbnails' images, so it is kept for media imagery and the larger panels.
 
@@ -950,7 +971,7 @@ changes after it are explained in their own PRs.
 
 **The conflict.** An earlier draft of this spec dropped the band and the border for a plain white dialog on a light scrim, which matched nothing the site ships. offshoot is where the site is headed, and every offshoot modal has the band.
 
-**The decision.** Follow offshoot: the header band and a 2px frame in --ia-color-action-primary-fill (--ia-color-action-danger-fill with --danger), a centered white --ia-font-size-xl title, a 24px white close disc with a 44px hit area, a --ia-color-surface-page body, and --ia-radius-default, over the system's 50% black scrim with its 3px blur (offshoot's 90% backdrop is to follow). Three widths: sm 40rem, md 58rem, lg 85rem.
+**The decision.** Follow offshoot: the header band and a 2px frame in --ia-color-action-primary-fill (--ia-color-action-danger-fill with --danger), a centered white --ia-font-size-xl title, a 24px white close disc with a 44px hit area, a --ia-color-surface-page body, and --ia-radius-default, over the system's 50% black scrim with its 3px blur (offshoot's 90% backdrop is to follow). Three widths: sm 400px, md 580px, lg 850px.
 
 **Why.** The band is what an archive.org modal looks like; matching it means a modal built from this spec drops into offshoot unchanged. Values map onto tokens: the band and frame take the action colors (so a destructive modal is the system's red, not #d9534f), the 1.8rem title moves to the scale. The 50rem share and 80rem login widths fold into sm and lg.
 
@@ -1010,7 +1031,7 @@ changes after it are explained in their own PRs.
 
 **The conflict.** 12px is small for the densest primary control on the site, and 17.14px is off the scale. At 180px, 44px touch rows and a larger label leave long facet names almost no room before they truncate.
 
-**The decision.** Label `--ia-font-size-md` in primary text; count `--ia-font-size-sm` in secondary text, tabular, right-aligned. `--ia-font-line-height-normal`. Rail 21rem (210px) above `lg`. Rows are 30px on a fine pointer and 44px on a coarse one (D-17). The hide toggle (the eye) is its own target, between the checkbox and the label, as live places it.
+**The decision.** Label `--ia-font-size-md` in primary text; count `--ia-font-size-sm` in secondary text, tabular, right-aligned. `--ia-font-line-height-normal`. Rail 210px above `lg`. Rows are 30px on a fine pointer and 44px on a coarse one (D-17). The hide toggle (the eye) is its own target, between the checkbox and the label, as live places it.
 
 **Why.** The row's label is its accessible hit area, so a larger label is a larger target as well as easier reading. Beside a row's checkbox, count and exclude toggle, a 14px label gets about 80px at 180px — roughly 11 characters — and about 110px at 210px, roughly 15. 210px is the balance between truncation and the result grid.
 
@@ -1162,7 +1183,7 @@ changes after it are explained in their own PRs.
 
 **The conflict.** The spec drew a rounded viewer inside the page, an overline instead of the icon, inline ghost actions, the metadata in the sidebar, reviews as a full-width row below, a sidebar of unboxed lists with fixed "Download" links, and no description, review list, similar items, or any of the page's other states.
 
-**The decision.** Adopt offshoot's structure and states on the system's tokens: the full-window theater with the player on the 1350px page width; the media-type glyph before the title; `.ia-button--stacked` actions with one pressed look (the soft selected tier) and short labels below lg; offshoot's main-column order with the description in full and the full metadata in a list form of read more (twelve rows); reviews in the main column with the glyph in a gutter and a ghost Add Review; the sidebar's boxes and their contents; similar items as a carousel; and the lending bar, stream-only, log-in, not-found, flag-panel and list-picker states. The system keeps its lg breakpoint and 32rem sidebar.
+**The decision.** Adopt offshoot's structure and states on the system's tokens: the full-window theater with the player on the 1350px page width; the media-type glyph before the title; `.ia-button--stacked` actions with one pressed look (the soft selected tier) and short labels below lg; offshoot's main-column order with the description in full and the full metadata in a list form of read more (twelve rows); reviews in the main column with the glyph in a gutter and a ghost Add Review; the sidebar's boxes and their contents; similar items as a carousel; and the lending bar, stream-only, log-in, not-found, flag-panel and list-picker states. The system keeps its lg breakpoint and 320px sidebar.
 
 **Why.** offshoot's details page is replacing petabox's; the spec describes the page that will ship. Per-action pressed colors and a 200-weight metadata value are the only parts with no counterpart in the system, and they resolve to its selected tier and its two weights.
 

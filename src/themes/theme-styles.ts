@@ -1,9 +1,7 @@
-import { css } from 'lit';
+import { css, type CSSResultGroup } from 'lit';
 import { tokenStyles } from './tokens';
 
-const themeStyles = css`
-  ${tokenStyles}
-
+const baseStyles = css`
   :host {
     /*
     BASE STYLES
@@ -54,23 +52,17 @@ const themeStyles = css`
 
     /*
     ADJUSTABLE STYLES
-    To be adjusted by setting i.e. --ia-theme-link-color at the :root or component level.
+    Colors and the font family follow the tokens: set the token's public name
+    (--ia-color-text-link) at the :root or component level. The token also
+    honors its 1.x hook (--ia-theme-link-color). Sizes are adjusted by their
+    --ia-theme-* hook.
     */
 
     /* Text */
-    --base-font-family: var(
-      --ia-theme-base-font-family,
-      var(--default-font-family)
-    );
-    --primary-text-color: var(
-      --ia-theme-primary-text-color,
-      var(--ia-color-text-primary--)
-    );
-    --secondary-text-color: var(
-      --ia-theme-secondary-text-color,
-      var(--ia-color-text-secondary--)
-    );
-    --link-color: var(--ia-theme-link-color, var(--ia-color-text-link--));
+    --base-font-family: var(--ia-font-family-base--);
+    --primary-text-color: var(--ia-color-text-primary--);
+    --secondary-text-color: var(--ia-color-text-secondary--);
+    --link-color: var(--ia-color-text-link--);
 
     /* Sizing */
     --icon-width: var(--ia-theme-icon-width, var(--default-icon-width));
@@ -119,110 +111,51 @@ const themeStyles = css`
       --ia-theme-icon-transition,
       var(--default-icon-transition)
     );
-    --primary-background-color: var(
-      --ia-theme-primary-background-color,
-      var(--ia-color-surface-page--)
-    );
-    --secondary-background-color: var(
-      --ia-theme-secondary-background-color,
-      var(--ia-color-surface-raised--)
-    );
+    --primary-background-color: var(--ia-color-surface-page--);
+    --secondary-background-color: var(--ia-color-surface-raised--);
 
     /* State colors */
     /* Primary */
-    --primary-cta-fill: var(
-      --ia-theme-primary-cta-fill,
-      var(--ia-color-action-primary-fill--)
-    );
-    --primary-cta-text-color: var(
-      --ia-theme-primary-cta-text-color,
-      var(--ia-color-action-primary-text--)
-    );
-    --primary-cta-border: var(
-      --ia-theme-primary-cta-border,
-      var(--ia-color-action-primary-border--)
-    );
+    --primary-cta-fill: var(--ia-color-action-primary-fill--);
+    --primary-cta-text-color: var(--ia-color-action-primary-text--);
+    --primary-cta-border: var(--ia-color-action-primary-border--);
 
     /* Secondary */
-    --secondary-cta-text-color: var(
-      --ia-theme-secondary-cta-text-color,
-      var(--ia-color-action-secondary-text--)
-    );
-    --secondary-cta-fill: var(
-      --ia-theme-secondary-cta-fill,
-      var(--ia-color-action-secondary-fill--)
-    );
-    --secondary-cta-border: var(
-      --ia-theme-secondary-cta-border,
-      var(--ia-color-action-secondary-border--)
-    );
+    --secondary-cta-text-color: var(--ia-color-action-secondary-text--);
+    --secondary-cta-fill: var(--ia-color-action-secondary-fill--);
+    --secondary-cta-border: var(--ia-color-action-secondary-border--);
 
     /* Danger */
-    --danger-cta-text-color: var(
-      --ia-theme-danger-cta-text-color,
-      var(--ia-color-action-danger-text--)
-    );
-    --danger-cta-fill: var(
-      --ia-theme-danger-cta-fill,
-      var(--ia-color-action-danger-fill--)
-    );
-    --danger-cta-border: var(
-      --ia-theme-danger-cta-border,
-      var(--ia-color-action-danger-border--)
-    );
+    --danger-cta-text-color: var(--ia-color-action-danger-text--);
+    --danger-cta-fill: var(--ia-color-action-danger-fill--);
+    --danger-cta-border: var(--ia-color-action-danger-border--);
 
     /* Warning */
-    --warning-cta-text-color: var(
-      --ia-theme-warning-cta-text-color,
-      var(--ia-color-action-warning-text--)
-    );
-    --warning-cta-fill: var(
-      --ia-theme-warning-cta-fill,
-      var(--ia-color-action-warning-fill--)
-    );
-    --warning-cta-border: var(
-      --ia-theme-warning-cta-border,
-      var(--ia-color-action-warning-border--)
-    );
+    --warning-cta-text-color: var(--ia-color-action-warning-text--);
+    --warning-cta-fill: var(--ia-color-action-warning-fill--);
+    --warning-cta-border: var(--ia-color-action-warning-border--);
 
     /* Donate */
-    --donate-cta-text-color: var(
-      --ia-theme-donate-cta-text-color,
-      var(--ia-color-action-donate-text--)
-    );
-    --donate-cta-fill: var(
-      --ia-theme-donate-cta-fill,
-      var(--ia-color-action-donate-fill--)
-    );
-    --donate-cta-border: var(
-      --ia-theme-donate-cta-border,
-      var(--ia-color-action-donate-border--)
-    );
+    --donate-cta-text-color: var(--ia-color-action-donate-text--);
+    --donate-cta-fill: var(--ia-color-action-donate-fill--);
+    --donate-cta-border: var(--ia-color-action-donate-border--);
 
     /* Disabled */
-    --disabled-cta-text-color: var(
-      --ia-theme-disabled-cta-text-color,
-      var(--ia-color-action-disabled-text--)
-    );
-    --disabled-cta-fill: var(
-      --ia-theme-disabled-cta-fill,
-      var(--ia-color-action-disabled-fill--)
-    );
-    --disabled-cta-border: var(
-      --ia-theme-disabled-cta-border,
-      var(--ia-color-action-disabled-border--)
-    );
+    --disabled-cta-text-color: var(--ia-color-action-disabled-text--);
+    --disabled-cta-fill: var(--ia-color-action-disabled-fill--);
+    --disabled-cta-border: var(--ia-color-action-disabled-border--);
 
     /* Standalone colors */
-    --color-success: var(
-      --ia-theme-color-success,
-      var(--ia-color-status-success--)
-    );
-    --color-danger: var(
-      --ia-theme-color-danger,
-      var(--ia-color-status-danger--)
-    );
+    --color-success: var(--ia-color-status-success--);
+    --color-danger: var(--ia-color-status-danger--);
   }
 `;
+
+/**
+ * The design tokens, then the 1.x names that components still read. Lit
+ * flattens and dedupes nested styles arrays, so a component that also lists
+ * \`tokenStyles\` gets one copy of it.
+ */
+const themeStyles: CSSResultGroup = [tokenStyles, baseStyles];
 
 export default themeStyles;

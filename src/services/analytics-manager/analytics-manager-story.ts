@@ -59,7 +59,7 @@ export class AnalyticsManagerStory extends LitElement {
                   'trackIaxParameter',
                 ] as Method[]
               ).map(
-                (m) =>
+                m =>
                   html`<option value=${m} ?selected=${m === this.method}>
                     ${m}
                   </option>`,

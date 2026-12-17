@@ -5,10 +5,10 @@ import path from 'path';
 // Every page of the demo: the components page, the design system pages beside
 // it, and the screens they frame.
 const pages = [
-  ...readdirSync(__dirname).filter((f) => f.endsWith('.html')),
+  ...readdirSync(__dirname).filter(f => f.endsWith('.html')),
   ...readdirSync(path.resolve(__dirname, 'demo/docs/screens'))
-    .filter((f) => f.endsWith('.html'))
-    .map((f) => `demo/docs/screens/${f}`),
+    .filter(f => f.endsWith('.html'))
+    .map(f => `demo/docs/screens/${f}`),
 ];
 
 // https://vitejs.dev/config/
@@ -26,7 +26,7 @@ export default defineConfig({
     manifest: true,
     rollupOptions: {
       input: Object.fromEntries(
-        pages.map((page) => [
+        pages.map(page => [
           page.replace(/\.html$/, ''),
           path.resolve(__dirname, page),
         ]),

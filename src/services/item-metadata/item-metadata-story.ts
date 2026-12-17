@@ -51,7 +51,7 @@ const MODELED_FIELDS: string[] = Object.getOwnPropertyNames(
   MetadataModel.prototype,
 )
   .filter(
-    (name) =>
+    name =>
       typeof Object.getOwnPropertyDescriptor(MetadataModel.prototype, name)
         ?.get === 'function',
   )
@@ -65,7 +65,7 @@ const isMetadataField = (
 ): value is MetadataFieldInterface<unknown> =>
   typeof value === 'object' && value !== null && 'rawValue' in value;
 
-const prototypeDepth = (constructor: Function): number => {
+const prototypeDepth = (constructor: object): number => {
   let depth = 0;
   for (
     let proto = Object.getPrototypeOf(constructor);
@@ -91,7 +91,7 @@ function fieldTypeName(value: unknown): string {
     )
     .sort(
       ([, a], [, b]) =>
-        prototypeDepth(b as Function) - prototypeDepth(a as Function),
+        prototypeDepth(b as object) - prototypeDepth(a as object),
     );
   return matches[0]?.[0] ?? 'unknown';
 }
@@ -205,7 +205,7 @@ export class ItemMetadataStory extends LitElement {
               </thead>
               <tbody>
                 ${result.rows.map(
-                  (row) =>
+                  row =>
                     html`<tr>
                       <th scope="row">${row.name}</th>
                       <td>${row.type}</td>
@@ -245,7 +245,7 @@ export class ItemMetadataStory extends LitElement {
         raw = json.metadata;
       }
       const metadata = new MetadataModel(raw);
-      const rows: Row[] = MODELED_FIELDS.map((name) => ({
+      const rows: Row[] = MODELED_FIELDS.map(name => ({
         name,
         value: fieldValue(metadata, name),
       }))
@@ -257,7 +257,7 @@ export class ItemMetadataStory extends LitElement {
         }));
       const modeled = modeledRawKeys(raw);
       const unmodeled = Object.keys(raw)
-        .filter((key) => !modeled.has(key))
+        .filter(key => !modeled.has(key))
         .sort();
       this.result = { call, rows, unmodeled };
     } catch (error) {

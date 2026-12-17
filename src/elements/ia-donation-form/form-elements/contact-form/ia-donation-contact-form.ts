@@ -393,11 +393,14 @@ export class IADonationContactForm extends LitElement {
             calc(var(--donation-contact-base-font-size--) * 0.5)
           );
           --donation-contact-field-font-family--: var(
-            --ia-theme-base-font-family,
-            'Helvetica Neue',
-            Helvetica,
-            Arial,
-            sans-serif
+            --ia-font-family-base,
+            var(
+              --ia-theme-base-font-family,
+              'Helvetica Neue',
+              Helvetica,
+              Arial,
+              sans-serif
+            )
           );
           --donation-contact-field-font-size--: var(
             --ia-donation-contact-field-font-size,
@@ -425,11 +428,11 @@ export class IADonationContactForm extends LitElement {
           );
           --donation-contact-required-color--: var(
             --ia-donation-badged-input-required-color,
-            var(--ia-theme-color-danger, var(--ia-color-text-danger, #b8161c))
+            var(--ia-color-text-danger, var(--ia-theme-color-danger, #b8161c))
           );
           --donation-contact-error-color--: var(
-            --ia-theme-color-danger,
-            var(--ia-color-text-danger, #b8161c)
+            --ia-color-text-danger,
+            var(--ia-theme-color-danger, #b8161c)
           );
           --donation-contact-no-icon-field-width--: calc(
             100% - ${noIconSpacerWidth}

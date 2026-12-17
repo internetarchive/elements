@@ -2,7 +2,7 @@ import { fixture } from '@open-wc/testing-helpers';
 import { html } from 'lit';
 import { describe, expect, test, vi } from 'vitest';
 
-import { IAItemNavMenuButton } from './ia-itemnav-menu-button';
+import type { IAItemNavMenuButton } from './ia-itemnav-menu-button';
 import './ia-itemnav-menu-button';
 import list from '@src/icons/list';
 import { iconBox } from '@src/utils/icon-box';
@@ -135,7 +135,7 @@ describe('IAItemNavMenuButton', () => {
     el.addEventListener('menuTypeSelected', listener);
     // Stop the real anchor navigation from reloading the test page; we only
     // care that the component itself didn't hijack the click.
-    el.addEventListener('click', (e) => e.preventDefault());
+    el.addEventListener('click', e => e.preventDefault());
 
     (el.shadowRoot?.querySelector('a.menu-item') as HTMLAnchorElement).click();
 

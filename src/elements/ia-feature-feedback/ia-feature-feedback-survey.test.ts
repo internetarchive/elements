@@ -598,7 +598,7 @@ describe('IAFeatureFeedbackSurvey', () => {
     ): T =>
       questionsSlot
         .assignedElements()
-        .filter((elmt) => 'visible' in elmt && elmt.visible)[index] as T;
+        .filter(elmt => 'visible' in elmt && elmt.visible)[index] as T;
 
     const [q1, q2, q3, q4, q5, q6] = [
       getVisibleSurveyQuestion<IAFeatureFeedbackSurveyVote>(0),

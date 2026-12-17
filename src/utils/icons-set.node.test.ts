@@ -63,8 +63,8 @@ beforeAll(() => {
     stdio: 'pipe',
   });
   sources = readdirSync(join(scratch, 'icons'))
-    .filter((file) => file.endsWith('.svg'))
-    .map((file) => file.slice(0, -'.svg'.length));
+    .filter(file => file.endsWith('.svg'))
+    .map(file => file.slice(0, -'.svg'.length));
 
   const scope = join(scratch, 'node_modules', '@internetarchive');
   mkdirSync(scope, { recursive: true });

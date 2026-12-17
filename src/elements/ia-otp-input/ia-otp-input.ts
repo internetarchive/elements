@@ -1,11 +1,5 @@
-import {
-  html,
-  LitElement,
-  TemplateResult,
-  CSSResultGroup,
-  css,
-  PropertyValues,
-} from 'lit';
+import type { TemplateResult, CSSResultGroup, PropertyValues } from 'lit';
+import { html, LitElement, css } from 'lit';
 import { property, queryAll } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import themeStyles from '@src/themes/theme-styles';
@@ -54,7 +48,7 @@ export class IAOTPInput extends LitElement {
   render(): TemplateResult {
     return html`
       ${[...Array(this.numChars).keys()].map(
-        (i) =>
+        i =>
           html`<input
             id="OTP-input-${i}"
             part="input"
@@ -160,7 +154,7 @@ export class IAOTPInput extends LitElement {
 
     const charsToFill = value
       .split('')
-      .filter((char) => this.allowedChars.test(char))
+      .filter(char => this.allowedChars.test(char))
       .slice(0, this.numChars);
 
     if (!charsToFill || charsToFill.length === 0) return;
@@ -180,14 +174,14 @@ export class IAOTPInput extends LitElement {
 
   /** Clears all inputs and returns focus to first input */
   private clearInputs(): void {
-    this.inputs.forEach((input) => (input.value = ''));
+    this.inputs.forEach(input => (input.value = ''));
     this.inputs[0].focus();
   }
 
   /** Checks whether all inputs are filled and submits if so */
   private submitIfInputsFilled(): void {
     const code: string[] = [];
-    this.inputs.forEach((input) => {
+    this.inputs.forEach(input => {
       if (input.value) code.push(input.value);
     });
 

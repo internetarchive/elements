@@ -1,10 +1,12 @@
+import type {
+  SpeechMusicASREntry,
+  Task,
+} from '../../item-metadata/item-metadata';
 import {
   File,
   Metadata,
   Review,
   runningTask,
-  SpeechMusicASREntry,
-  Task,
 } from '../../item-metadata/item-metadata';
 
 /**

@@ -10,11 +10,14 @@ import {
 import { property, state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import { iconBoxStyles } from '@src/utils/icon-box';
-import { msg } from '@lit/localize';
+import { localized, msg } from '@lit/localize';
 
 import themeStyles from '@src/themes/theme-styles';
 import type { PaymentProvidersInterface } from '../braintree/payment-providers-interface';
 import { applePayLogo, googlePayLogo, paypalLogo, venmoLogo } from '../icons';
+
+/** How long a provider button may wait on its library before it's hidden. */
+const PROVIDER_LOAD_TIMEOUT_MS = 15000;
 
 /** A provider button starts hidden-but-reserved, then shows or disappears once its availability is known. */
 const PaymentButtonMode = {
@@ -38,6 +41,7 @@ type PaymentMode = 'apple' | 'google' | 'venmo' | 'cc' | 'paypal';
  * the donation amount is invalid.
  */
 @customElement('ia-donation-payment-selector')
+@localized()
 export class IADonationPaymentSelector extends LitElement {
   @property({ type: Boolean }) donationInfoValid = true;
 
@@ -176,8 +180,33 @@ export class IADonationPaymentSelector extends LitElement {
     }
   }
 
+  private stalledButtonsTimeout?: ReturnType<typeof setTimeout>;
+
+  disconnectedCallback(): void {
+    clearTimeout(this.stalledButtonsTimeout);
+    super.disconnectedCallback();
+  }
+
   showPaypalButton(): void {
     this.payPalMode = PaymentButtonMode.Available;
+  }
+
+  hidePaypalButton(): void {
+    this.payPalMode = PaymentButtonMode.Unavailable;
+  }
+
+  /**
+   * Hides any button still waiting on its provider after a while, so a
+   * library that never loads doesn't leave an empty box behind. A provider
+   * that reports in later still shows its button.
+   */
+  private hideStalledButtons(): void {
+    const giveUp = (mode: PaymentButtonMode): PaymentButtonMode =>
+      mode === PaymentButtonMode.Loading ? PaymentButtonMode.Unavailable : mode;
+    this.applePayMode = giveUp(this.applePayMode);
+    this.googlePayMode = giveUp(this.googlePayMode);
+    this.venmoMode = giveUp(this.venmoMode);
+    this.payPalMode = giveUp(this.payPalMode);
   }
 
   /** Asks each provider whether this browser can use it, and shows or hides its button. */
@@ -185,41 +214,47 @@ export class IADonationPaymentSelector extends LitElement {
     const providers = this.paymentProviders;
     if (!providers) return;
 
+    clearTimeout(this.stalledButtonsTimeout);
+    this.stalledButtonsTimeout = setTimeout(
+      () => this.hideStalledButtons(),
+      PROVIDER_LOAD_TIMEOUT_MS,
+    );
+
     const mode = (supported: boolean): PaymentButtonMode =>
       supported ? PaymentButtonMode.Available : PaymentButtonMode.Unavailable;
 
     providers.venmoHandler
       .get()
-      .then(async (handler) => {
+      .then(async handler => {
         if (!handler) return false;
         return handler.isBrowserSupported();
       })
-      .then((supported) => {
+      .then(supported => {
         this.venmoMode = mode(supported);
       })
-      .catch((reason) => {
+      .catch(reason => {
         console.error('venmo unavailable', reason);
         this.venmoMode = PaymentButtonMode.Unavailable;
       });
 
     providers.applePayHandler
       .get()
-      .then((handler) => handler.isAvailable())
-      .then((supported) => {
+      .then(handler => handler.isAvailable())
+      .then(supported => {
         this.applePayMode = mode(supported);
       })
-      .catch((reason) => {
+      .catch(reason => {
         console.error('apple pay unavailable', reason);
         this.applePayMode = PaymentButtonMode.Unavailable;
       });
 
     providers.googlePayHandler
       .get()
-      .then((handler) => handler.isBrowserSupported())
-      .then((supported) => {
+      .then(handler => handler.isBrowserSupported())
+      .then(supported => {
         this.googlePayMode = mode(supported);
       })
-      .catch((reason) => {
+      .catch(reason => {
         console.error('google pay unavailable', reason);
         this.googlePayMode = PaymentButtonMode.Unavailable;
       });

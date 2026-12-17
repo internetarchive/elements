@@ -31,7 +31,7 @@ describe('Lazy Loader Service', () => {
       "script[owner='lazyLoaderService']",
     );
     expect(scripts.length).to.equal(1);
-    scripts.forEach((script) => script.remove());
+    scripts.forEach(script => script.remove());
   });
 
   describe('loadBundle', () => {
@@ -196,7 +196,7 @@ describe('Lazy Loader Service', () => {
       let retryFailed = false;
       try {
         await lazyLoader.loadScript({ src: missingScriptUrl });
-      } catch (err) {
+      } catch {
         retryFailed = true;
       }
 

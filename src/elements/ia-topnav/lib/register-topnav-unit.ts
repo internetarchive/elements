@@ -10,7 +10,8 @@
  * loads, so consumers don't need to call it. It's idempotent.
  *
  * Returns `false` where `CSS.registerProperty` isn't supported (Firefox
- * before 128, Safari before 16.4).
+ * before 128, Safari before 16.4). `ia-topnav` then calls
+ * `resolveTopnavUnit` on each connect instead.
  */
 export function registerTopnavUnit(): boolean {
   if (
@@ -37,9 +38,33 @@ export function registerTopnavUnit(): boolean {
 }
 
 /**
- * @deprecated ia-topnav no longer needs this. Every browser elements supports
- * has `CSS.registerProperty`, which `registerTopnavUnit` uses. Does nothing.
+ * Without a registered `--topnavUnit--`, its `calc(1em / 16)` value is just a
+ * stored token stream that gets re-resolved against each descendant's own
+ * font-size at the point it's substituted in, so it compounds under any
+ * container that sets its own font-size. This sets `--topnavUnit--` on the
+ * host as an already-resolved pixel value instead, computed from the host's
+ * own rendered font-size, so there's no `em` left for a descendant to
+ * re-resolve. `ia-topnav` calls it where `registerTopnavUnit` returned
+ * `false`.
  */
-// The parameter stays so existing calls still typecheck.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function applyTopnavUnitFallback(_host: HTMLElement): void {}
+export function resolveTopnavUnit(host: HTMLElement): void {
+  const fontSizePx = parseFloat(getComputedStyle(host).fontSize);
+  if (Number.isNaN(fontSizePx)) return;
+  host.style.setProperty('--topnavUnit--', `${fontSizePx / 16}px`);
+}
+
+let warnedFallback = false;
+
+/**
+ * @deprecated `ia-topnav` applies this itself where it's needed, so there's
+ * no reason to call it. It still works, and warns once.
+ */
+export function applyTopnavUnitFallback(host: HTMLElement): void {
+  if (!warnedFallback) {
+    warnedFallback = true;
+    console.warn(
+      'applyTopnavUnitFallback is deprecated: ia-topnav applies it itself where it is needed.',
+    );
+  }
+  resolveTopnavUnit(host);
+}

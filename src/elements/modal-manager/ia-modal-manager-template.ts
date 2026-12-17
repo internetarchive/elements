@@ -1,4 +1,5 @@
-import { LitElement, html, css, CSSResult, TemplateResult, nothing } from 'lit';
+import type { CSSResult, TemplateResult } from 'lit';
+import { LitElement, html, css, nothing } from 'lit';
 import { property } from 'lit/decorators.js';
 import { localized, msg } from '@lit/localize';
 import { customElement } from '@src/utils/custom-element';
@@ -177,6 +178,9 @@ export class IAModalManagerTemplate extends LitElement {
     const headlineLineHeight = css`var(--modalHeadlineLineHeight, normal)`;
     const messageLineHeight = css`var(--modalMessageLineHeight, normal)`;
 
+    const closeButtonSize = css`var(--modalCloseButtonSize, var(--ia-size-icon-md--))`;
+    const closeButtonOffset = css`var(--modalCloseButtonOffset, var(--ia-space-2--))`;
+
     // tokenStyles is pasted in rather than listed beside this css because
     // this getter's public return type is a single CSSResult.
     return css`
@@ -315,10 +319,10 @@ export class IAModalManagerTemplate extends LitElement {
 
       .close-button {
         position: absolute;
-        right: var(--ia-space-2--);
-        top: var(--ia-space-2--);
-        width: var(--ia-size-icon-md--);
-        height: var(--ia-size-icon-md--);
+        right: ${closeButtonOffset};
+        top: ${closeButtonOffset};
+        width: ${closeButtonSize};
+        height: ${closeButtonSize};
         border-radius: 100%;
         border: 0;
         padding: 0;

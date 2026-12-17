@@ -8,7 +8,9 @@ export const legacyArgsAsFetchOptions = (
   if (
     'requestInit' in options ||
     'retryConfig' in options ||
-    'includeCsrfToken' in options
+    'includeCsrfToken' in options ||
+    'timeout' in options ||
+    'shareInFlight' in options
   ) {
     return options as FetchOptions;
   }

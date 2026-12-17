@@ -1,22 +1,24 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Aggregation } from '../models/aggregation';
-import { SearchResult, HitType } from '../models/hit-types/hit';
+import type { SearchResult, HitType } from '../models/hit-types/hit';
 import { ItemHit } from '../models/hit-types/item-hit';
 import { TextHit } from '../models/hit-types/text-hit';
 import { FavoritedSearchHit } from '../models/hit-types/favorited-search-hit';
 import { WebArchiveHit } from '../models/hit-types/web-archive-hit';
 import { TvClipHit } from '../models/hit-types/tv-clip-hit';
-import { CollectionExtraInfo } from './collection-extra-info';
+import type { CollectionExtraInfo } from './collection-extra-info';
 import type { SearchHitSchema } from './search-hit-schema';
-import { AccountExtraInfo } from './account-extra-info';
-import {
+import type { AccountExtraInfo } from './account-extra-info';
+import type {
   LendingPageElement,
   PageElementMap,
   SearchResponseHits,
-  convertWebArchivesToSearchHits,
-  LENDING_SUB_ELEMENTS,
   WebArchivesPageElement,
   FederatedPageElementName,
+} from './page-elements';
+import {
+  convertWebArchivesToSearchHits,
+  LENDING_SUB_ELEMENTS,
 } from './page-elements';
 import { ExtraInfo } from './extra-info';
 

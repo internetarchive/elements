@@ -2,7 +2,7 @@ import { fixture } from '@open-wc/testing-helpers';
 import { html } from 'lit';
 import { describe, expect, test, vi } from 'vitest';
 
-import { IAItemNavNoTheaterAvailable } from './ia-itemnav-no-theater-available';
+import type { IAItemNavNoTheaterAvailable } from './ia-itemnav-no-theater-available';
 import './ia-itemnav-no-theater-available';
 
 describe('IAItemNavNoTheaterAvailable', () => {

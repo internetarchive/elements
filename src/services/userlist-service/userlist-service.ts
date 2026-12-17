@@ -158,7 +158,7 @@ export class UserListService implements UserListServiceInterface {
     if (members.length === 0) return { success: [] };
 
     const identifiersQuery = `identifier:(${members
-      .map((m) => m.identifier)
+      .map(m => m.identifier)
       .join(' OR ')})`;
 
     const searchResponse = await this.searchService.search(

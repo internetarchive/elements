@@ -1,6 +1,7 @@
-import { createNanoEvents, Unsubscribe } from 'nanoevents';
+import type { Unsubscribe } from 'nanoevents';
+import { createNanoEvents } from 'nanoevents';
 import type { BundleType } from './bundle-type';
-import {
+import type {
   LazyLoaderServiceEvents,
   LazyLoaderServiceInterface,
 } from './lazy-loader-service-interface';
@@ -204,7 +205,7 @@ export class LazyLoaderService implements LazyLoaderServiceInterface {
     script.async = true;
 
     const attributes = options.attributes ?? {};
-    Object.keys(attributes).forEach((key) => {
+    Object.keys(attributes).forEach(key => {
       script.setAttribute(key, attributes[key]);
     });
 

@@ -114,7 +114,7 @@ function toHex(rgb: string): string {
   const channels = rgb.match(/\d+(\.\d+)?/g)?.slice(0, 3) ?? [];
   if (channels.length < 3) return '#000000';
   return `#${channels
-    .map((c) => Math.round(Number(c)).toString(16).padStart(2, '0'))
+    .map(c => Math.round(Number(c)).toString(16).padStart(2, '0'))
     .join('')}`;
 }
 
@@ -138,7 +138,7 @@ export class IAIconGalleryStory extends LitElement {
 
   private get filtered(): GalleryIcon[] {
     const query = this.query.trim().toLowerCase();
-    return galleryIcons.filter((icon) => icon.name.includes(query));
+    return galleryIcons.filter(icon => icon.name.includes(query));
   }
 
   /** What the colour input shows while nothing has been picked. */
@@ -204,7 +204,7 @@ export class IAIconGalleryStory extends LitElement {
           ? html`<p id="empty">No icons match "${this.query.trim()}".</p>`
           : nothing}
         <ul class="grid" style=${styleMap(gridStyles)}>
-          ${icons.map((icon) => this.renderCard(icon))}
+          ${icons.map(icon => this.renderCard(icon))}
         </ul>
       </div>
     `;

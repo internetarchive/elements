@@ -192,9 +192,7 @@ export class IABookActionsCollapsibleActionGroup extends ActionsHandler {
   get renderSecondaryActions() {
     if (!this.secondaryActions.length) return nothing;
 
-    return this.secondaryActions.map((action) =>
-      this.renderActionButton(action),
-    );
+    return this.secondaryActions.map(action => this.renderActionButton(action));
   }
 
   /**
@@ -283,7 +281,7 @@ export class IABookActionsCollapsibleActionGroup extends ActionsHandler {
     return this.primaryActions
       .slice(1)
       .map(
-        (action) =>
+        action =>
           html`<li>${this.renderActionButton(action, this.initialButton)}</li>`,
       );
   }

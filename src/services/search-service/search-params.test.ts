@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { SearchParamURLGenerator } from './search-param-url-generator';
 
-import { FilterConstraint, SearchParams, SortParam } from './search-params';
+import type { SearchParams, SortParam } from './search-params';
+import { FilterConstraint } from './search-params';
 
 describe('SearchParams', () => {
   it('can be instantiated with just a query', async () => {

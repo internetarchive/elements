@@ -25,6 +25,23 @@ export type FetchOptions = {
    * to allow-list that header.
    */
   includeCsrfToken?: boolean;
+  /**
+   * Abort each attempt that takes longer than this many milliseconds. A
+   * timed-out attempt fails with a `TimeoutError` and is retried only if the
+   * retry configuration retries network errors. Unset by default, so a request
+   * waits as long as the browser lets it. The FetchHandler's `requestTimeout`
+   * constructor option supplies a default for requests that don't set one.
+   */
+  timeout?: number;
+  /**
+   * Whether a `GET` for the same URL that is already in flight is shared
+   * instead of started again. Each caller gets its own copy of the response.
+   * Falls back to the FetchHandler's `shareInFlightGets` constructor option,
+   * which is off by default. Requests with their own `AbortSignal` or
+   * `retryConfig`, and `Request` objects, are never shared. Two requests share
+   * only if their URL, credentials, headers and `timeout` match.
+   */
+  shareInFlight?: boolean;
 };
 
 /**
@@ -48,4 +65,21 @@ export type ApiFetchOptions = {
    * to allow-list that header.
    */
   includeCsrfToken?: boolean;
+  /**
+   * Abort each attempt that takes longer than this many milliseconds. A
+   * timed-out attempt fails with a `TimeoutError` and is retried only if the
+   * retry configuration retries network errors. Unset by default, so a request
+   * waits as long as the browser lets it. The FetchHandler's `requestTimeout`
+   * constructor option supplies a default for requests that don't set one.
+   */
+  timeout?: number;
+  /**
+   * Whether a `GET` for the same URL that is already in flight is shared
+   * instead of started again. Each caller gets its own copy of the response.
+   * Falls back to the FetchHandler's `shareInFlightGets` constructor option,
+   * which is off by default. Requests with their own `AbortSignal` or
+   * `retryConfig`, and `Request` objects, are never shared. Two requests share
+   * only if their URL, credentials, headers and `timeout` match.
+   */
+  shareInFlight?: boolean;
 };

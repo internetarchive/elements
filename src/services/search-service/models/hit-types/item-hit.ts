@@ -1,12 +1,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import {
-  BooleanField,
+import type {
   ByteField,
   DateField,
   MediaTypeField,
+  StringListField,
+} from '../../../item-metadata/item-metadata';
+import {
+  BooleanField,
   NumberField,
   StringField,
-  StringListField,
 } from '../../../item-metadata/item-metadata';
 import { SearchReview } from '../../responses/page-elements';
 import { SearchMetadata } from '../search-metadata';

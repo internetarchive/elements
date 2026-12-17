@@ -174,10 +174,10 @@ describe('BraintreeManager', () => {
     const { braintreeManager } = setup();
     const retries: number[] = [];
     const failures: unknown[] = [];
-    braintreeManager.on('paymentProvidersHostedFieldsRetry', (n) =>
+    braintreeManager.on('paymentProvidersHostedFieldsRetry', n =>
       retries.push(n),
     );
-    braintreeManager.on('paymentProvidersHostedFieldsFailed', (e) =>
+    braintreeManager.on('paymentProvidersHostedFieldsFailed', e =>
       failures.push(e),
     );
 

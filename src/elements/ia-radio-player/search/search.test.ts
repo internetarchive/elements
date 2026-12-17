@@ -194,8 +194,8 @@ describe('LocalSearchBackend', () => {
     const ranges = await new LocalSearchBackend(index).getSearchRanges('BA');
 
     // 'bar' at 4, 'baz' at 8, 'bang' at 22.
-    expect(ranges.map((r) => r.startIndex)).to.deep.equal([4, 8, 22]);
-    expect(ranges.every((r) => r.length === 2)).to.be.true;
+    expect(ranges.map(r => r.startIndex)).to.deep.equal([4, 8, 22]);
+    expect(ranges.every(r => r.length === 2)).to.be.true;
   });
 
   test('reports every occurrence, including overlapping ones', async () => {
@@ -207,7 +207,7 @@ describe('LocalSearchBackend', () => {
     const backend = new LocalSearchBackend(new TranscriptIndex(config));
 
     expect(
-      (await backend.getSearchRanges('aa')).map((r) => r.startIndex),
+      (await backend.getSearchRanges('aa')).map(r => r.startIndex),
     ).to.deep.equal([0, 1, 2]);
   });
 
@@ -289,7 +289,7 @@ describe('FullTextSearchBackend', () => {
     const ranges = await backend.getSearchRanges('two');
 
     expect(
-      ranges.map((r) => transcript.substring(r.startIndex, r.endIndex)),
+      ranges.map(r => transcript.substring(r.startIndex, r.endIndex)),
     ).to.deep.equal(['two', 'two']);
   });
 
@@ -365,12 +365,12 @@ describe('SearchHandler', () => {
   test('splits the transcript into matched and unmatched chunks', async () => {
     const chunks = await localHandler().getSearchSeparatedTranscript('baz');
 
-    expect(chunks.map((chunk) => chunk.text)).to.deep.equal([
+    expect(chunks.map(chunk => chunk.text)).to.deep.equal([
       'foo bar ',
       'baz',
       ' boop blop bang boing',
     ]);
-    expect(chunks.map((chunk) => chunk.isSearchMatch)).to.deep.equal([
+    expect(chunks.map(chunk => chunk.isSearchMatch)).to.deep.equal([
       false,
       true,
       false,
@@ -399,13 +399,13 @@ describe('SearchHandler', () => {
     const transcript = await localHandler().search('b');
 
     expect(
-      transcript.searchResults.map((entry) => entry.searchMatchIndex),
+      transcript.searchResults.map(entry => entry.searchMatchIndex),
     ).to.deep.equal([0, 1, 2, 3, 4, 5]);
   });
 
   test('gives every entry a unique id', async () => {
     const transcript = await localHandler().search('baz');
-    const ids = transcript.entries.map((entry) => entry.id);
+    const ids = transcript.entries.map(entry => entry.id);
 
     expect(new Set(ids).size).to.equal(ids.length);
   });
@@ -425,7 +425,7 @@ describe('SearchHandler', () => {
 
   test('rebuilds the unmatched text into its original entries', async () => {
     const transcript = await localHandler().search('blop');
-    const texts = transcript.entries.map((entry) => entry.rawText);
+    const texts = transcript.entries.map(entry => entry.rawText);
 
     expect(texts).to.deep.equal(['foo bar baz', 'boop', 'blop', 'bang boing']);
   });
@@ -444,9 +444,10 @@ describe('SearchHandler', () => {
       'irrelevant',
     );
 
-    expect(
-      transcript.searchResults.map((entry) => entry.rawText),
-    ).to.deep.equal(['baz', 'bang']);
+    expect(transcript.searchResults.map(entry => entry.rawText)).to.deep.equal([
+      'baz',
+      'bang',
+    ]);
   });
 
   test('finds a match in a transcript that opens with no text', async () => {
@@ -458,9 +459,9 @@ describe('SearchHandler', () => {
 
     const transcript = await localHandler(config).search('hello');
 
-    expect(
-      transcript.searchResults.map((entry) => entry.rawText),
-    ).to.deep.equal(['hello']);
+    expect(transcript.searchResults.map(entry => entry.rawText)).to.deep.equal([
+      'hello',
+    ]);
   });
 
   test('gives a match ending on an entry boundary that entry end time', async () => {
@@ -489,12 +490,12 @@ describe('SearchHandler', () => {
     // The backend reports 'aa' at 0, 1 and 2. Only 0 and 2 can both be shown.
     const transcript = await localHandler(config).search('aa');
 
-    expect(transcript.entries.map((entry) => entry.rawText)).to.deep.equal([
+    expect(transcript.entries.map(entry => entry.rawText)).to.deep.equal([
       'aa',
       'aa',
     ]);
     expect(
-      transcript.searchResults.map((entry) => entry.searchMatchIndex),
+      transcript.searchResults.map(entry => entry.searchMatchIndex),
     ).to.deep.equal([0, 1]);
   });
 

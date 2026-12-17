@@ -24,6 +24,8 @@ export interface AnalyticsHelperInterface {
    *     mediaLanguage?: string;
    *     primaryCollection?: string;
    *     page?: string;
+   *     theater?: string;
+   *     detailsVariant?: string;
    *   }} [options]
    * @memberof AnalyticsHelperInterface
    */
@@ -32,6 +34,10 @@ export interface AnalyticsHelperInterface {
     mediaLanguage?: string;
     primaryCollection?: string;
     page?: string;
+    /** The theater that rendered the item, sent as `iaprop_theater`. */
+    theater?: string;
+    /** The theater's A/B variant, sent as `iaprop_detailsVariant`. */
+    detailsVariant?: string;
   }): void;
 }
 
@@ -64,8 +70,12 @@ export class AnalyticsHelpers implements AnalyticsHelperInterface {
     mediaLanguage?: string;
     primaryCollection?: string;
     page?: string;
+    /** The theater that rendered the item, sent as `iaprop_theater`. */
+    theater?: string;
+    /** The theater's A/B variant, sent as `iaprop_detailsVariant`. */
+    detailsVariant?: string;
   }) {
-    const event: Record<string, any> = {};
+    const event: Record<string, unknown> = {};
 
     event.kind = 'pageview';
     event.timediff = (new Date().getTimezoneOffset() / 60) * -1; // *timezone* diff from UTC
@@ -99,6 +109,14 @@ export class AnalyticsHelpers implements AnalyticsHelperInterface {
 
     if (options?.primaryCollection) {
       event.iaprop_primaryCollection = options.primaryCollection;
+    }
+
+    if (options?.theater) {
+      event.iaprop_theater = options.theater;
+    }
+
+    if (options?.detailsVariant) {
+      event.iaprop_detailsVariant = options.detailsVariant;
     }
 
     if (options?.page) {

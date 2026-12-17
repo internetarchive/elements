@@ -1,11 +1,5 @@
-import {
-  css,
-  html,
-  LitElement,
-  nothing,
-  TemplateResult,
-  type CSSResultGroup,
-} from 'lit';
+import type { TemplateResult } from 'lit';
+import { css, html, LitElement, nothing, type CSSResultGroup } from 'lit';
 import { property, queryAll } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import { choose } from 'lit/directives/choose.js';
@@ -24,7 +18,7 @@ export type PropInputSettings<T> = {
 };
 
 export type PropInputData = {
-  settings: PropInputSettings<any>[];
+  settings: PropInputSettings<Record<string, unknown>>[];
 };
 
 export type AppliedProps = {
@@ -72,7 +66,7 @@ export class StoryPropsSettings extends LitElement {
   }
 
   private createDefaultPropInput(
-    settings: PropInputSettings<any>,
+    settings: PropInputSettings<Record<string, unknown>>,
   ): TemplateResult | typeof nothing {
     const inputId = labelToId(settings.label);
 
@@ -94,7 +88,7 @@ export class StoryPropsSettings extends LitElement {
   }
 
   private createRadioPropInput(
-    settings: PropInputSettings<any>,
+    settings: PropInputSettings<Record<string, unknown>>,
   ): TemplateResult | typeof nothing {
     if (settings.inputType !== 'radio' || !settings.radioOptions)
       return nothing;
@@ -106,7 +100,7 @@ export class StoryPropsSettings extends LitElement {
         <td><legend>${settings.label}</legend></td>
         <td>
           ${settings.radioOptions.map(
-            (option) =>
+            option =>
               html`<input
                   type="radio"
                   class="prop-input"
@@ -128,7 +122,7 @@ export class StoryPropsSettings extends LitElement {
   private applyProps() {
     const stringifiedProps: string[] = [];
     const appliedProps: AppliedProps = [];
-    this.propInputs?.forEach((input) => {
+    this.propInputs?.forEach(input => {
       if (
         !input.dataset.prop ||
         !input.value ||
@@ -156,7 +150,7 @@ export class StoryPropsSettings extends LitElement {
       // But leave defaults out of the example — consumers only need to pass
       // what they are actually changing.
       const setting = this.propInputData?.settings.find(
-        (candidate) => candidate.propertyName === propName,
+        candidate => candidate.propertyName === propName,
       );
       if (setting && value === setting.defaultValue) return;
 

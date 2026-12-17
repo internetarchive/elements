@@ -40,7 +40,7 @@ async function send(
 function params(el: AnalyticsManagerStory): Record<string, string> {
   const rows = Array.from(el.shadowRoot!.querySelectorAll('tr'));
   return Object.fromEntries(
-    rows.map((row) => [
+    rows.map(row => [
       row.querySelector('th')!.textContent!,
       row.querySelector('td')!.textContent!,
     ]),

@@ -44,7 +44,7 @@ const translated = [
 
 const templates = {
   ...Object.fromEntries(
-    translated.map((source) => [generateMsgId(source, false), pseudo(source)]),
+    translated.map(source => [generateMsgId(source, false), pseudo(source)]),
   ),
   [generateMsgId(['New feature: ', ''], false)]: str`xx New feature: ${0}`,
 };
@@ -61,7 +61,7 @@ function mediaButtonLabels(menu: MediaMenu): string[] {
   return [
     ...(menu.shadowRoot?.querySelectorAll('ia-topnav-media-button') ?? []),
   ]
-    .map((button) =>
+    .map(button =>
       button.shadowRoot?.querySelector('.label')?.textContent?.trim(),
     )
     .filter((label): label is string => !!label);
@@ -72,7 +72,7 @@ async function settle(el: HTMLElement & { updateComplete: Promise<unknown> }) {
   const children = el.shadowRoot?.querySelectorAll('*') ?? [];
   await Promise.all(
     [...children].map(
-      (child) =>
+      child =>
         (child as Partial<{ updateComplete: Promise<unknown> }>).updateComplete,
     ),
   );
@@ -165,7 +165,7 @@ describe('topnav live locale switch', () => {
       topnav.shadowRoot?.querySelector<DesktopSubnav>(
         'ia-topnav-desktop-subnav',
       );
-    const titles = () => subnav()?.menuItems.map((link) => link.title) ?? [];
+    const titles = () => subnav()?.menuItems.map(link => link.title) ?? [];
     expect(titles()).toContain('About');
 
     await setLocale('xx');
@@ -178,8 +178,8 @@ describe('topnav live locale switch', () => {
   test('translated menu links keep their English key', async () => {
     await setLocale('xx');
     const menus = buildTopNavMenus();
-    const about = menus.more.links.find((link) => link.key === 'About');
-    const myLists = menus.user.find((link) => link.key === 'My lists');
+    const about = menus.more.links.find(link => link.key === 'About');
+    const myLists = menus.user.find(link => link.key === 'My lists');
 
     expect(about?.title).toBe(pseudo('About'));
     expect(myLists?.title).toBe(pseudo('My lists'));
@@ -206,7 +206,7 @@ describe('topnav live locale switch', () => {
       ></ia-topnav-more-slider>`,
     );
     const about = [...(slider.shadowRoot?.querySelectorAll('a') ?? [])].find(
-      (a) => a.textContent?.includes(pseudo('About')),
+      a => a.textContent?.includes(pseudo('About')),
     );
 
     expect(about?.dataset.eventClickTracking).toBe('TopNav|NavMoreAbout');
@@ -238,7 +238,7 @@ describe('topnav live locale switch', () => {
         ></ia-topnav-media-subnav>`,
       );
       const link = [...(subnav.shadowRoot?.querySelectorAll('a') ?? [])].find(
-        (a) => a.textContent?.includes('All Audio'),
+        a => a.textContent?.includes('All Audio'),
       );
       return {
         text: link?.textContent?.trim(),

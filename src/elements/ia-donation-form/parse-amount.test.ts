@@ -36,7 +36,7 @@ describe('parseAmount', () => {
     ',5',
     '10,5,5',
     '1 000',
-  ])('%s is not an amount', (typed) => {
+  ])('%s is not an amount', typed => {
     expect(parseAmount(typed)).to.be.NaN;
   });
 });

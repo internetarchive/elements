@@ -1,12 +1,5 @@
-import {
-  html,
-  css,
-  LitElement,
-  nothing,
-  TemplateResult,
-  PropertyValues,
-  CSSResultGroup,
-} from 'lit';
+import type { TemplateResult, PropertyValues, CSSResultGroup } from 'lit';
+import { html, css, LitElement, nothing } from 'lit';
 import { property, query, queryAssignedElements } from 'lit/decorators.js';
 import { when } from 'lit/directives/when.js';
 import { localized, msg, str } from '@lit/localize';
@@ -138,7 +131,7 @@ export class IADropdown extends LitElement {
 
   async firstUpdated(): Promise<void> {
     // Wait for the next tick to ensure that the dropdown is in the DOM
-    await new Promise((resolve) => {
+    await new Promise(resolve => {
       setTimeout(resolve, 0);
     });
 
@@ -266,13 +259,10 @@ export class IADropdown extends LitElement {
     const { url = undefined, id } = availableOption;
     let component;
     const selected = this.selectedOption === id ? 'selected' : '';
-    // The option's padding sits on its first element, so a plain-text label
-    // gets an element of its own; otherwise it would run flush to the edge.
-    const isText = typeof availableOption.label === 'string';
-    const label = isText
-      ? html`<span class="option-text">${availableOption.label}</span>`
-      : availableOption.label;
-    const optionClass = isText ? 'text-option' : nothing;
+    const { label } = availableOption;
+    // The option's padding sits on its first element. A plain-text label has
+    // none, so the button or link carries the padding itself (.text-option).
+    const optionClass = typeof label === 'string' ? 'text-option' : nothing;
 
     if (url) {
       component = html`<a
@@ -318,7 +308,7 @@ export class IADropdown extends LitElement {
 
     // Otherwise, exclude the selected option
     return this.options.filter(
-      (option) => this.selectedOption !== (option as OptionInterface).id,
+      option => this.selectedOption !== (option as OptionInterface).id,
     );
   }
 
@@ -407,7 +397,7 @@ export class IADropdown extends LitElement {
     if (this.isCustomList) {
       return html`<slot name="list"></slot>`;
     }
-    return html`${this.availableOptions.map((o) => this.renderOption(o))}`;
+    return html`${this.availableOptions.map(o => this.renderOption(o))}`;
   }
 
   /**
@@ -848,21 +838,16 @@ export class IADropdown extends LitElement {
           text-align: ${dropdownTextAlign};
         }
 
-        /* A plain-text option's inset is its text's alone. A host's
-           --dropdownItemButtonPadding sets it, as it did when the text had
-           no element of its own; otherwise the option padding applies. */
+        /* A plain-text option has no element of its own, so its button or
+           link takes the padding: a host's --dropdownItemButtonPadding, or
+           else the option padding. A grid, not the flex box the rule above
+           makes a first child, so --dropdownTextAlign places the text while
+           it stays centered vertically. */
         #dropdown-main li > .text-option {
-          padding: 0;
-        }
-
-        /* A grid, not the flex box the rule above makes it: its one item
-           stretches across the row, so the option's text-align
-           (--dropdownTextAlign) places the text, while it stays centered
-           vertically. */
-        #dropdown-main li > * > .option-text {
           display: grid;
           justify-content: stretch;
           align-items: center;
+          box-sizing: border-box;
           padding: var(
             --dropdownItemButtonPadding,
             var(--dropdownItemPaddingTop, 5px)

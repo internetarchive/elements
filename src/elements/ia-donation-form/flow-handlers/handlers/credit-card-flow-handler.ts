@@ -178,7 +178,7 @@ export class CreditCardFlowHandler implements CreditCardFlowHandlerInterface {
         ]);
         break;
       case 'HOSTED_FIELDS_FIELDS_INVALID':
-        Object.keys(error.details.invalidFields).forEach((key) => {
+        Object.keys(error.details.invalidFields).forEach(key => {
           handler.markFieldErrors([key as HostedFieldName]);
         });
         break;

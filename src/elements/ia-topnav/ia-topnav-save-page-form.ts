@@ -1,8 +1,10 @@
-import { CSSResultGroup, css, html } from 'lit';
+import type { CSSResultGroup } from 'lit';
+import { css, html } from 'lit';
 import TrackedElement from './tracked-element';
 import { property, state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
-import { IATopNavConfig, TOPNAV_MOBILE_BREAKPOINT } from './models';
+import type { IATopNavConfig } from './models';
+import { TOPNAV_MOBILE_BREAKPOINT } from './models';
 import { defaultTopNavConfig } from './data/menus';
 import themeStyles from '@src/themes/theme-styles';
 import { localized, msg } from '@lit/localize';

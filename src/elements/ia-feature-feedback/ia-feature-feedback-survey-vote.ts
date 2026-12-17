@@ -1,22 +1,15 @@
-import {
-  html,
-  css,
-  nothing,
-  CSSResultGroup,
-  TemplateResult,
-  LitElement,
-  PropertyValues,
-} from 'lit';
+import type { CSSResultGroup, TemplateResult, PropertyValues } from 'lit';
+import { html, css, nothing, LitElement } from 'lit';
 import { property, query } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import { classMap } from 'lit/directives/class-map.js';
 import { localized, msg } from '@lit/localize';
-import {
+import type {
   IASurveyQuestionInterface,
   IASurveyQuestionResponse,
   Vote,
 } from './models';
-import { IAFeatureFeedbackSurveyComment } from './ia-feature-feedback-survey-comment';
+import type { IAFeatureFeedbackSurveyComment } from './ia-feature-feedback-survey-comment';
 
 import { thumbsUp } from './assets/img/thumb-up';
 import { thumbsDown } from './assets/img/thumb-down';

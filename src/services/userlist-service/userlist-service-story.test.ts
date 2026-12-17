@@ -95,7 +95,7 @@ describe('userlist-service story', () => {
       ...story.shadowRoot!.querySelectorAll<HTMLOptionElement>(
         'select[name="method"] option',
       ),
-    ].map((o) => o.value);
+    ].map(o => o.value);
 
     expect(options).to.deep.equal([
       'fetchListsForUser',
@@ -118,7 +118,7 @@ describe('userlist-service story', () => {
         ...story.shadowRoot!.querySelectorAll<
           HTMLInputElement | HTMLSelectElement
         >('input, select:not([name="method"], [name="source"])'),
-      ].map((i) => i.name);
+      ].map(i => i.name);
 
     expect(names()).to.deep.equal(['userId']);
     await run('createList');
@@ -392,7 +392,7 @@ describe('userlist-service story', () => {
 
       const options = [
         ...story.shadowRoot!.querySelectorAll('select[name="method"] option'),
-      ].map((o) => (o as HTMLOptionElement).value);
+      ].map(o => (o as HTMLOptionElement).value);
       expect(options).to.deep.equal([
         'fetchListsForUser',
         'fetchList',

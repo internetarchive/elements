@@ -17,7 +17,7 @@ import { EnumField, EnumParser } from './metadata-fields/field-types/enum';
 import { AspectRatioField } from './metadata-fields/field-types/aspect-ratio';
 import { UtcOffsetField } from './metadata-fields/field-types/utc-offset';
 import { TunerField } from './metadata-fields/field-types/tuner';
-import { MetadataRawValue } from './metadata-fields/metadata-field';
+import type { MetadataRawValue } from './metadata-fields/metadata-field';
 import { mapField } from './map-field';
 
 /** Allowed values for the `reviews-allowed` item metadata field. */
@@ -124,7 +124,7 @@ export class Metadata {
     | undefined {
     return mapField(
       this.rawMetadata,
-      (raw) => new EnumField<BookReaderDefaults>(raw, bookReaderDefaultsParser),
+      raw => new EnumField<BookReaderDefaults>(raw, bookReaderDefaultsParser),
       'bookreader-defaults',
     );
   }
@@ -393,7 +393,7 @@ export class Metadata {
   @Memoize() get color(): EnumField<Color> | undefined {
     return mapField(
       this.rawMetadata,
-      (raw) => new EnumField<Color>(raw, colorParser),
+      raw => new EnumField<Color>(raw, colorParser),
       'color',
     );
   }
@@ -892,7 +892,7 @@ export class Metadata {
   @Memoize() get reviews_allowed(): EnumField<ReviewsAllowed> | undefined {
     return mapField(
       this.rawMetadata,
-      (raw) => new EnumField<ReviewsAllowed>(raw, reviewsAllowedParser),
+      raw => new EnumField<ReviewsAllowed>(raw, reviewsAllowedParser),
       'reviews-allowed',
     );
   }
@@ -999,7 +999,7 @@ export class Metadata {
   @Memoize() get sound(): EnumField<Sound> | undefined {
     return mapField(
       this.rawMetadata,
-      (raw) => new EnumField<Sound>(raw, soundParser),
+      raw => new EnumField<Sound>(raw, soundParser),
       'sound',
     );
   }
@@ -1175,7 +1175,7 @@ export class Metadata {
     Ctor: new (raw: MetadataRawValue) => F,
     ...keys: string[]
   ): F | undefined {
-    return mapField(this.rawMetadata, (raw) => new Ctor(raw), ...keys);
+    return mapField(this.rawMetadata, raw => new Ctor(raw), ...keys);
   }
 
   /* eslint-disable-next-line @typescript-eslint/no-explicit-any */

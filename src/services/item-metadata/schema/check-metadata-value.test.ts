@@ -75,13 +75,13 @@ describe('isRecommendedDateFormat', () => {
     'ca 1888',
     '[n.d.]',
     '1977-05-08 20:00:00',
-  ])('recommends %s', (value) => {
+  ])('recommends %s', value => {
     expect(isRecommendedDateFormat(value)).toBe(true);
   });
 
   it.each(['1977-13', 'May 8, 1977', '1970s', 'someday'])(
     "doesn't recommend %s",
-    (value) => {
+    value => {
       expect(isRecommendedDateFormat(value)).toBe(false);
     },
   );

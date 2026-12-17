@@ -1,5 +1,5 @@
-import { BundleType } from './bundle-type';
-import { Unsubscribe } from 'nanoevents';
+import type { BundleType } from './bundle-type';
+import type { Unsubscribe } from 'nanoevents';
 
 export interface LazyLoaderServiceEvents {
   scriptLoadRetried: (src: string, retryNumber: number) => void;

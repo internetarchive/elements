@@ -1,11 +1,5 @@
-import {
-  CSSResultGroup,
-  LitElement,
-  PropertyValues,
-  css,
-  html,
-  nothing,
-} from 'lit';
+import type { CSSResultGroup, PropertyValues } from 'lit';
+import { LitElement, css, html, nothing } from 'lit';
 import { property, query, state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import { LOCALE_STATUS_EVENT } from '@lit/localize';
@@ -14,21 +8,24 @@ import { buildTopNavMenus, defaultTopNavConfig } from './data/menus';
 import './ia-topnav-desktop-subnav';
 import './dropdown-menu';
 import './ia-topnav-media-slider';
-import {
+import type {
   IATopNavConfig,
   IATopNavMenuConfig,
   IATopNavSecondIdentitySlotMode,
-  TOPNAV_MOBILE_BREAKPOINT,
 } from './models';
+import { TOPNAV_MOBILE_BREAKPOINT } from './models';
 import './ia-topnav-primary-nav';
 import type { PrimaryNav } from './ia-topnav-primary-nav';
 import './ia-topnav-signed-out-dropdown';
 import './ia-topnav-user-menu';
 import themeStyles from '@src/themes/theme-styles';
 import topnavFocusStyles from './focus-styles';
-import { registerTopnavUnit } from './lib/register-topnav-unit';
+import {
+  registerTopnavUnit,
+  resolveTopnavUnit,
+} from './lib/register-topnav-unit';
 
-registerTopnavUnit();
+const topnavUnitRegistered = registerTopnavUnit();
 
 @customElement('ia-topnav')
 export class IATopNav extends LitElement {
@@ -77,6 +74,9 @@ export class IATopNav extends LitElement {
 
   @property({ type: String }) selectedMenuOption = '';
 
+  /** False when the open media menu was opened with a mouse or touch. */
+  @state() private focusMediaMenuOnSelect = true;
+
   @property({ type: String }) username: string = '';
 
   @property({ type: String }) userProfileImagePath =
@@ -115,6 +115,11 @@ export class IATopNav extends LitElement {
     window.addEventListener(LOCALE_STATUS_EVENT, this.boundHandleLocaleStatus);
     document.addEventListener('keydown', this.boundHandleKeydown);
     document.addEventListener('click', this.boundHandleClick);
+    // Only matters on a browser without CSS.registerProperty. Reads the
+    // font-size this connect resolved to, so a later change to
+    // --topnavFontSize on an already-connected instance won't move it again.
+    // That's an accepted limitation on those older browsers.
+    if (!topnavUnitRegistered) resolveTopnavUnit(this);
   }
 
   disconnectedCallback() {
@@ -176,6 +181,7 @@ export class IATopNav extends LitElement {
           .config=${this.sliderConfig}
           .selectedMenuOption=${this.selectedMenuOption}
           .mediaSliderOpen=${this.mediaSliderOpen}
+          .focusOnSelect=${this.focusMediaMenuOnSelect}
           .menus=${this.menus}
           tabindex="${this.mediaSliderOpen ? '1' : '-1'}"
           @focusToOtherMenuItem=${(e: CustomEvent) =>
@@ -292,6 +298,7 @@ export class IATopNav extends LitElement {
       this.closeMediaSlider();
       return;
     }
+    this.focusMediaMenuOnSelect = e.detail.keyboard !== false;
     this.selectedMenuOption = e.detail.mediatype;
     this.openMediaSlider();
   }

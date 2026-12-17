@@ -2,7 +2,7 @@ import { fixture } from '@open-wc/testing-helpers';
 import { html } from 'lit';
 import './ia-topnav-user-menu';
 import { buildTopNavMenus } from './data/menus';
-import UserMenu from './ia-topnav-user-menu';
+import type UserMenu from './ia-topnav-user-menu';
 
 import { describe, expect, test } from 'vitest';
 const component = html`<ia-topnav-user-menu></ia-topnav-user-menu>`;

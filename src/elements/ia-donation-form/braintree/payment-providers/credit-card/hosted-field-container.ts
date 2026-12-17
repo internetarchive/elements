@@ -52,14 +52,14 @@ export class HostedFieldContainer implements HostedFieldContainerInterface {
   }
 
   markFieldErrors(fields: HostedFieldName[]): void {
-    fields.forEach((field) => {
+    fields.forEach(field => {
       const input = this.fieldFor(field);
       (input.parentElement as ErrorMarkable).error = true;
     });
   }
 
   removeFieldErrors(fields: HostedFieldName[]): void {
-    fields.forEach((field) => {
+    fields.forEach(field => {
       const input = this.fieldFor(field);
       (input.parentElement as ErrorMarkable).error = false;
     });
@@ -78,7 +78,7 @@ export class HostedFieldContainer implements HostedFieldContainerInterface {
 
   resetHostedFields(): void {
     const elements = [this.number, this.cvv, this.expirationDate];
-    elements.forEach((element) => {
+    elements.forEach(element => {
       while (element.firstChild) {
         element.firstChild.remove();
       }

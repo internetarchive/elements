@@ -15,8 +15,12 @@
  * Every rem in this stylesheet assumes 1rem = 10px. archive.org declares this
  * on its own pages; declaring it here too means the stylesheet renders at the
  * right size anywhere else — a preview, a prototype, a design tool.
+ *
+ * --ia-unit is 0.1rem to match: 1px at the default font size, growing with
+ * the reader's setting as the rem values here do, so the token lengths in
+ * tokens.css scale with them.
  */
-html { font-size: 62.5%; }
+html { font-size: 62.5%; --ia-unit: 0.1rem; }
 
 /* Every size in the components is a border-box size. archive.org gets this
    from Bootstrap 3; declared here so it holds anywhere else. */
