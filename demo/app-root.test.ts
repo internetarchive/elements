@@ -1,5 +1,13 @@
 import { fixture, fixtureCleanup, waitUntil } from '@open-wc/testing-helpers';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+  vi,
+} from 'vitest';
 import { html } from 'lit';
 
 // The demo's stylesheet, applied only by the tests that need the real layout.
@@ -107,6 +115,14 @@ function stubNarrowViewport(narrow: boolean) {
   };
 }
 
+// The same story modules the demo loads, so a test can wait on the loads
+// themselves.
+const storyLoaders = import.meta.glob([
+  '../src/elements/**/*-story.ts',
+  '../src/labs/**/*-story.ts',
+  '../src/services/**/*-story.ts',
+]);
+
 /**
  * Waits for every story to have settled and the page to have grown past the
  * viewport, then parks the scroll at the top with the spy marking the first
@@ -114,16 +130,17 @@ function stubNarrowViewport(narrow: boolean) {
  *
  * Each story requests an update as it lands, and any still in flight would
  * rebuild the scroll spy on its own, hiding whether the thing under test
- * rebuilt it. A story that fails to import keeps a message too, so this waits
- * on the console as much as on the clock. The timeout covers loading all the
- * modules cold, which is what happens when one of these tests runs on its own
- * or on a loaded CI runner, and stays under the browser test timeout.
+ * rebuilt it. How long the modules take to load depends on the machine, and
+ * on a cold dev server on a loaded CI runner it varies a lot. So they're
+ * loaded once up front, in a hook, and a story that fails to import fails
+ * there with its own error. By the time a test gets here the app only needs a
+ * turn or two to render them.
  */
 async function settleScrollSpy(el: AppRoot, firstId: string) {
   await waitUntil(
     () => el.querySelectorAll('.ia-story-message').length === 0,
-    'the stories never all settled; check the console for one that failed to import',
-    { timeout: 12_000 },
+    'the stories loaded but the demo is still showing a loading message',
+    { timeout: 5_000 },
   );
   await el.updateComplete;
 
@@ -197,6 +214,10 @@ function applyDemoCss(): () => void {
 }
 
 describe('AppRoot', () => {
+  beforeAll(async () => {
+    await Promise.all(Object.values(storyLoaders).map(load => load()));
+  });
+
   // The desktop layout unless a test says otherwise, since the test browser's
   // own width would otherwise decide which layout every test gets.
   beforeEach(() => {
