@@ -18,6 +18,11 @@ const CACHING_ALIASES: Record<string, string> = {
 };
 
 /**
+ * Page types the page production service rejects a scope param on.
+ */
+const PAGE_TYPES_WITHOUT_SCOPE: string[] = ['item_details', 'account_details'];
+
+/**
  * An abstract base class for search backends.
  */
 export abstract class BaseSearchBackend implements SearchBackendInterface {
@@ -112,7 +117,24 @@ export abstract class BaseSearchBackend implements SearchBackendInterface {
     },
   ): Promise<Result<any, SearchServiceError>> {
     const finalUrl = new URL(url);
-    if (this.requestScope) {
+    // The page production service rejects a scope param on item and account
+    // details requests. Scope is a search concept that doesn't apply to loading
+    // one item or account. A scope baked into the base URL or service path
+    // swallows the start of the real query string, so page_type is also read
+    // from the raw query.
+    const rawQueryPageType = /[?&]page_type=([^&]*)/.exec(finalUrl.search)?.[1];
+    const requestPageTypes = [
+      finalUrl.searchParams.get('page_type'),
+      rawQueryPageType,
+    ];
+    const rejectsScope = requestPageTypes.some(
+      pageType =>
+        typeof pageType === 'string' &&
+        PAGE_TYPES_WITHOUT_SCOPE.includes(pageType),
+    );
+    if (rejectsScope) {
+      finalUrl.searchParams.delete('scope');
+    } else if (this.requestScope) {
       finalUrl.searchParams.set('scope', this.requestScope);
     }
 

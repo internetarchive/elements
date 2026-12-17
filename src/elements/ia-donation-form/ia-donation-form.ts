@@ -3,6 +3,7 @@ import {
   css,
   html,
   LitElement,
+  nothing,
   type CSSResultGroup,
   type PropertyValues,
   type TemplateResult,
@@ -10,7 +11,7 @@ import {
 import { property, query, state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import { iconBoxStyles } from '@src/utils/icon-box';
-import { msg } from '@lit/localize';
+import { localized, msg } from '@lit/localize';
 
 import themeStyles from '@src/themes/theme-styles';
 import type { BraintreeManagerInterface } from './braintree/braintree-manager-interface';
@@ -50,6 +51,7 @@ import './form-elements/ia-donation-total-amount';
  * renders and emits events.
  */
 @customElement('ia-donation-form')
+@localized()
 export class IADonationForm extends LitElement {
   @property({ type: Object }) braintreeManager?: BraintreeManagerInterface;
 
@@ -74,6 +76,9 @@ export class IADonationForm extends LitElement {
   frequencySelectionMode: EditDonationFrequencySelectionMode =
     EditDonationFrequencySelectionMode.Button;
 
+  /** True when recaptcha couldn't load, so a card payment can't be verified */
+  @property({ type: Boolean }) recaptchaUnavailable = false;
+
   @state() private creditCardVisible = false;
 
   @state() private contactFormVisible = false;
@@ -83,6 +88,8 @@ export class IADonationForm extends LitElement {
   @state() private selectedPaymentProvider?: PaymentProvider;
 
   @query('#contactFormSection') contactFormSection?: IADonationSection;
+
+  @query('#recaptcha-error') private recaptchaError?: HTMLElement;
 
   @query('ia-donation-header') donationFormHeader!: IADonationHeader;
 
@@ -211,6 +218,13 @@ export class IADonationForm extends LitElement {
         .sectionBadge=${`${this.paymentSelectorNumberingStart + 2}`}
       >
         <slot name="recaptcha"></slot>
+        ${this.recaptchaUnavailable
+          ? html`<p id="recaptcha-error" role="alert" tabindex="-1">
+              ${msg(
+                "We couldn't load Google reCAPTCHA, which we use to check card donations. Please allow recaptcha.net and gstatic.com, then reload the page. You can also donate with another payment method.",
+              )}
+            </p>`
+          : nothing}
         <button id="donate-button" @click=${this.donateClicked}>
           ${msg('Donate')}
         </button>
@@ -333,6 +347,14 @@ export class IADonationForm extends LitElement {
       return;
     }
 
+    if (
+      this.recaptchaUnavailable &&
+      this.selectedPaymentProvider === PaymentProvider.CreditCard
+    ) {
+      this.recaptchaError?.focus();
+      return;
+    }
+
     const contactInfo = this.contactForm.donorContactInfo;
 
     switch (this.selectedPaymentProvider) {
@@ -418,10 +440,16 @@ export class IADonationForm extends LitElement {
       return;
     }
     this.paypalButtonNeedsRender = false;
-    if (this.donationInfo) {
-      await this.paymentFlowHandlers?.paypalHandler?.renderPayPalButton(
-        this.donationInfo,
-      );
+    try {
+      if (this.donationInfo) {
+        await this.paymentFlowHandlers?.paypalHandler?.renderPayPalButton(
+          this.donationInfo,
+        );
+      }
+    } catch (error) {
+      console.error('paypal unavailable', error);
+      this.paymentSelector.hidePaypalButton();
+      return;
     }
     this.paymentSelector.showPaypalButton();
   }
@@ -579,6 +607,16 @@ export class IADonationForm extends LitElement {
 
         .hidden {
           display: none;
+        }
+
+        #recaptcha-error {
+          margin: 0 0 0.75em;
+          padding: 0.6em 0.8em;
+          border: 1px solid var(--color-danger);
+          border-radius: 4px;
+          color: var(--color-danger);
+          font-size: 0.875em;
+          line-height: 1.4;
         }
 
         .secure-process-note {

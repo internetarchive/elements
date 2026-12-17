@@ -75,7 +75,7 @@ export class AnalyticsHelpers implements AnalyticsHelperInterface {
     /** The theater's A/B variant, sent as `iaprop_detailsVariant`. */
     detailsVariant?: string;
   }) {
-    const event: Record<string, any> = {};
+    const event: Record<string, unknown> = {};
 
     event.kind = 'pageview';
     event.timediff = (new Date().getTimezoneOffset() / 60) * -1; // *timezone* diff from UTC

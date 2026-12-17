@@ -1,11 +1,68 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { MockGrecaptcha } from './mock-grecaptcha.test-helper';
+import { RecaptchaLoadError } from './recaptcha-library';
 import { RecaptchaManager } from './recaptcha-manager';
 import { MockLazyLoaderService } from './mock-lazy-loader.test-helper';
 
 const mockLazyLoader = new MockLazyLoaderService();
 
 describe('ReCaptcha Management', () => {
+  afterEach(() => {
+    delete (window as unknown as { grecaptcha?: unknown }).grecaptcha;
+    document
+      .querySelectorAll('[id^="recaptchaManager-"]')
+      .forEach(el => el.remove());
+  });
+
+  describe('widget options', () => {
+    const make = (): RecaptchaManager =>
+      new RecaptchaManager({
+        lazyLoader: mockLazyLoader,
+        grecaptchaLibrary: new MockGrecaptcha({ mode: 'success' }),
+        defaultSiteKey: '123',
+      });
+
+    it('applies the zIndex option to the container', async () => {
+      await make().getRecaptchaWidget({ recaptchaParams: { zIndex: 99 } });
+      const container = document.getElementById(
+        'recaptchaManager-123-0',
+      ) as HTMLElement;
+      expect(container.style.zIndex).to.equal('99');
+    });
+
+    it('defaults the container zIndex to 10', async () => {
+      await make().getRecaptchaWidget();
+      expect(
+        document.getElementById('recaptchaManager-123')?.style.zIndex,
+      ).to.equal('10');
+    });
+
+    it('makes a separate widget for different params on the same site key', async () => {
+      const manager = make();
+      const plain = await manager.getRecaptchaWidget();
+      const badge = await manager.getRecaptchaWidget({
+        recaptchaParams: { badge: 'inline' },
+      });
+      const badgeAgain = await manager.getRecaptchaWidget({
+        recaptchaParams: { badge: 'inline' },
+      });
+      expect(badge).to.not.equal(plain);
+      expect(badgeAgain).to.equal(badge);
+    });
+
+    it('rejects with a RecaptchaLoadError when the script fails to load', async () => {
+      const lazyLoader = new MockLazyLoaderService();
+      lazyLoader.loadScript = (): Promise<void> =>
+        Promise.reject(new Error('blocked'));
+      const manager = new RecaptchaManager({
+        lazyLoader,
+        defaultSiteKey: '123',
+      });
+      const error = await manager.getRecaptchaWidget().catch(e => e);
+      expect(error).to.be.instanceOf(RecaptchaLoadError);
+    });
+  });
+
   describe('ReCaptcha Manager', () => {
     it('can return recaptchas', async () => {
       const mockGrecaptcha = new MockGrecaptcha({
@@ -62,8 +119,7 @@ describe('ReCaptcha Management', () => {
         window.grecaptcha = new MockGrecaptcha({
           mode: 'success',
         }) as unknown as typeof window.grecaptcha;
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (window as any).grecaptchaLoadedCallback();
+        window.grecaptchaLoadedCallback?.();
       });
 
       const recaptchaManager = new RecaptchaManager({

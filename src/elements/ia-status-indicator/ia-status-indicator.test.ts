@@ -1,4 +1,4 @@
-import { fixture } from '@open-wc/testing-helpers';
+import { fixture, waitUntil } from '@open-wc/testing-helpers';
 import axe from 'axe-core';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { html } from 'lit';
@@ -443,6 +443,9 @@ describe('IA Status Indicator', () => {
     /** Long enough for the fade to be well under way but nowhere near done */
     const MID_FADE_MS = 60;
 
+    /** Mirrors the element's own fade length */
+    const FADE_DURATION_MS = 250;
+
     /** The layers drawing something. The rest sit empty until they're needed. */
     const layers = (el: IAStatusIndicator) =>
       Array.from(el.shadowRoot?.querySelectorAll('.layer') ?? [])
@@ -452,15 +455,49 @@ describe('IA Status Indicator', () => {
           opacity: Number(getComputedStyle(l).opacity),
         }));
 
+    /** Every layer's opacity transition that is running or held */
+    const fades = (el: IAStatusIndicator) =>
+      Array.from(el.shadowRoot?.querySelectorAll('.layer') ?? [])
+        .flatMap(layer => layer.getAnimations())
+        .filter(
+          a => a instanceof CSSTransition && a.transitionProperty === 'opacity',
+        );
+
+    /**
+     * Parks every fade at `ms` into its run, so the opacities read back are
+     * the same on a slow machine as on a fast one. Asking for the animations
+     * is what makes the browser start the transitions the last change set up.
+     */
+    function holdFades(el: IAStatusIndicator, ms: number) {
+      const held = fades(el);
+      for (const fade of held) {
+        fade.pause();
+        fade.currentTime = ms;
+      }
+      expect(held.length, 'a mode change should start fades').to.be.above(0);
+    }
+
+    /** Runs the fade timers out and puts every layer at its final opacity */
+    function finishFades(el: IAStatusIndicator) {
+      vi.advanceTimersByTime(FADE_DURATION_MS);
+      for (const fade of fades(el)) fade.finish();
+    }
+
+    /** The fade timers are the clock under test, so the test owns them */
     async function mounted(mode: string): Promise<IAStatusIndicator> {
       const el = await fixture<IAStatusIndicator>(
         html`<ia-status-indicator mode=${mode}></ia-status-indicator>`,
       );
       await settle(el);
       // the element is allowed to animate only after its first render
-      await new Promise(resolve => setTimeout(resolve, 300));
+      await waitUntil(() => el.shadowRoot?.querySelector('.layers.animate'));
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       return el;
     }
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
 
     test('does not fade in when it first appears', async () => {
       const el = await fixture<IAStatusIndicator>(
@@ -477,7 +514,7 @@ describe('IA Status Indicator', () => {
 
       el.mode = 'success';
       await el.updateComplete;
-      await new Promise(resolve => setTimeout(resolve, MID_FADE_MS));
+      holdFades(el, MID_FADE_MS);
 
       const [outgoing, incoming] = layers(el);
       expect(outgoing.outgoing, 'the old mode is still on screen').to.be.true;
@@ -495,7 +532,8 @@ describe('IA Status Indicator', () => {
 
       el.mode = 'success';
       await el.updateComplete;
-      await new Promise(resolve => setTimeout(resolve, 400));
+      finishFades(el);
+      await el.updateComplete;
 
       expect(layers(el)).to.eql([{ outgoing: false, opacity: 1 }]);
       expect(
@@ -528,9 +566,12 @@ describe('IA Status Indicator', () => {
 
       el.mode = 'success';
       await el.updateComplete;
-      await new Promise(resolve => setTimeout(resolve, MID_FADE_MS));
+      holdFades(el, MID_FADE_MS);
       el.mode = 'loading';
       await el.updateComplete;
+      // a reversed fade starts from where the old one had got to, so its first
+      // instant is the opacity the layer was showing
+      holdFades(el, 0);
 
       // going back mid-fade turns both fades around from where they got to,
       // rather than snapping them to their end values
@@ -563,14 +604,14 @@ describe('IA Status Indicator', () => {
 
       el.mode = 'success';
       await el.updateComplete;
-      await new Promise(resolve => setTimeout(resolve, MID_FADE_MS));
+      holdFades(el, MID_FADE_MS);
       const successLayer = el.shadowRoot?.querySelector('.success-indicator')
         ?.parentElement as HTMLElement;
       const before = Number(getComputedStyle(successLayer).opacity);
 
       el.mode = 'error';
       await el.updateComplete;
-      await new Promise(resolve => requestAnimationFrame(resolve));
+      holdFades(el, 0);
 
       // the half faded in layer fades back out from where it got to, rather
       // than snapping to nothing
@@ -589,7 +630,8 @@ describe('IA Status Indicator', () => {
       await el.updateComplete;
       el.mode = 'error';
       await el.updateComplete;
-      await new Promise(resolve => setTimeout(resolve, 400));
+      finishFades(el);
+      await el.updateComplete;
 
       expect(layers(el)).to.eql([{ outgoing: false, opacity: 1 }]);
       expect(el.shadowRoot?.querySelector('.error-icon')).to.exist;

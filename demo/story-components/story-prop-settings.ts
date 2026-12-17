@@ -18,7 +18,7 @@ export type PropInputSettings<T> = {
 };
 
 export type PropInputData = {
-  settings: PropInputSettings<any>[];
+  settings: PropInputSettings<Record<string, unknown>>[];
 };
 
 export type AppliedProps = {
@@ -66,7 +66,7 @@ export class StoryPropsSettings extends LitElement {
   }
 
   private createDefaultPropInput(
-    settings: PropInputSettings<any>,
+    settings: PropInputSettings<Record<string, unknown>>,
   ): TemplateResult | typeof nothing {
     const inputId = labelToId(settings.label);
 
@@ -88,7 +88,7 @@ export class StoryPropsSettings extends LitElement {
   }
 
   private createRadioPropInput(
-    settings: PropInputSettings<any>,
+    settings: PropInputSettings<Record<string, unknown>>,
   ): TemplateResult | typeof nothing {
     if (settings.inputType !== 'radio' || !settings.radioOptions)
       return nothing;
