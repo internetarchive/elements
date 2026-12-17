@@ -220,10 +220,19 @@ if (looser.length) {
   );
 }
 
+let blocked = false;
 const baseRef = process.env.BASE_REF;
 if (baseRef) {
   const base = baseBaseline(baseRef);
   if (base) {
+    const raised = Object.keys(METRICS).filter((k) => baseline[k] > base[k]);
+    if (raised.length) {
+      out.push(
+        `Blocking: this PR raised the baseline for ${raised.map((k) => METRICS[k]).join(', ')}. Bring ${BASELINE} back to ${baseRef}'s numbers or lower.`,
+        '',
+      );
+      blocked = true;
+    }
     const improved = Object.keys(METRICS).filter((k) => baseline[k] < base[k]);
     const pending = looser.filter((k) => metrics[k] < base[k]);
     if (improved.length) {
@@ -258,4 +267,4 @@ console.log(text);
 if (process.env.GITHUB_STEP_SUMMARY) {
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, text + '\n');
 }
-process.exit(worse.length || looser.length ? 1 : 0);
+process.exit(worse.length || looser.length || blocked ? 1 : 0);
