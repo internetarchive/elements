@@ -1,0 +1,1371 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff version="1.2" xmlns="urn:oasis:names:tc:xliff:document:1.2">
+<file target-language="zh-Hans" source-language="en" original="lit-localize-inputs" datatype="plaintext">
+<body>
+<trans-unit id="s52ef4d6b672b62c0">
+  <source>Borrow</source>
+<target state="needs-review-translation">借阅</target>
+</trans-unit>
+<trans-unit id="s172b0b0a12f9358f">
+  <source>Return now</source>
+<target state="needs-review-translation">立即归还</target>
+</trans-unit>
+<trans-unit id="s11b14f26438518cb">
+  <source>Borrow for 14 days</source>
+<target state="needs-review-translation">借阅14天</target>
+</trans-unit>
+<trans-unit id="s012c5cc405931f66">
+  <source>Log In and Borrow</source>
+<target state="needs-review-translation">登录并借阅</target>
+</trans-unit>
+<trans-unit id="s4c29bd07ebc9434d">
+  <source>Leave Waitlist</source>
+<target state="needs-review-translation">退出等候名单</target>
+</trans-unit>
+<trans-unit id="sa28e46550c1f7944">
+  <source>Log In and Join Waitlist</source>
+<target state="needs-review-translation">登录并加入等候名单</target>
+</trans-unit>
+<trans-unit id="sb63af8d690996e7e">
+  <source>Join Waitlist</source>
+<target state="needs-review-translation">加入等候名单</target>
+</trans-unit>
+<trans-unit id="sdc730817e541df59">
+  <source>Purchase at </source>
+<target state="needs-review-translation">购买于 </target>
+</trans-unit>
+<trans-unit id="sb7700696be07efa2">
+  <source>Purchase</source>
+<target state="needs-review-translation">购买</target>
+</trans-unit>
+<trans-unit id="sd9008e684baf1398">
+  <source>Print Disability Access</source>
+<target state="needs-review-translation">阅读障碍者访问</target>
+</trans-unit>
+<trans-unit id="s410d71a46d13cc16">
+  <source>Admin Access</source>
+<target state="needs-review-translation">管理员访问</target>
+</trans-unit>
+<trans-unit id="s688daa759e945c22">
+  <source>You have administrative privileges to read this book</source>
+<target state="needs-review-translation">您拥有阅读此书的管理权限</target>
+</trans-unit>
+<trans-unit id="se6c270748158596f">
+  <source>← Exit admin access mode</source>
+<target state="needs-review-translation">← 退出管理员访问模式</target>
+</trans-unit>
+<trans-unit id="sa16545f1d31aa41c">
+  <source>← Exit print-disabled access mode</source>
+<target state="needs-review-translation">← 退出阅读障碍者访问模式</target>
+</trans-unit>
+<trans-unit id="sa26fcfc36653fc8a">
+  <source>Borrow Unavailable</source>
+<target state="needs-review-translation">无法借阅</target>
+</trans-unit>
+<trans-unit id="s0df7149186ba4294">
+  <source>Renews automatically with continued use.</source>
+<target state="needs-review-translation">持续使用将自动续借。</target>
+</trans-unit>
+<trans-unit id="s7e764be002eb7fa2">
+  <source>This book can be borrowed for 14 days.</source>
+<target state="needs-review-translation">本书可借阅14天。</target>
+</trans-unit>
+<trans-unit id="s138e076972a77b48">
+  <source>Book available to patrons with print disabilities.</source>
+<target state="needs-review-translation">本书面向有阅读障碍的读者开放。</target>
+</trans-unit>
+<trans-unit id="s20bbc5fad9b8fbd2">
+  <source>A waitlist is available.</source>
+<target state="needs-review-translation">可加入等候名单。</target>
+</trans-unit>
+<trans-unit id="s3d14b1dc76186864">
+  <source>You have administrative privileges to read this book.</source>
+<target state="needs-review-translation">您拥有阅读此书的管理权限。</target>
+</trans-unit>
+<trans-unit id="se3fb837768fb6b3c">
+  <source>You are at the top of the waitlist for this book.</source>
+<target state="needs-review-translation">您在本书等候名单的首位。</target>
+</trans-unit>
+<trans-unit id="saff513a4afeafcdc">
+  <source>Another patron is using this book. Please check back later.</source>
+<target state="needs-review-translation">其他读者正在使用本书，请稍后再试。</target>
+</trans-unit>
+<trans-unit id="s69af696079c513be">
+  <source>You are eligible for print-disabled access.</source>
+<target state="needs-review-translation">您符合阅读障碍者访问的资格。</target>
+</trans-unit>
+<trans-unit id="sf98c6ac129596eb3">
+  <source>You are on the waitlist for this book.</source>
+<target state="needs-review-translation">您已在本书的等候名单中。</target>
+</trans-unit>
+<trans-unit id="s2dd03bf35bad462e">
+  <source>This book is not available at this time.</source>
+<target state="needs-review-translation">本书目前不可用。</target>
+</trans-unit>
+<trans-unit id="se5557e3a50f196bc">
+  <source>Your loan of this book has <x id="0" equiv-text="${lendingStatus.daysLeftOnLoan}"/> days left.</source>
+<target state="needs-review-translation">您对本书的借阅还剩<x id="0" equiv-text="${lendingStatus.daysLeftOnLoan}"/>天。</target>
+</trans-unit>
+<trans-unit id="s40f3e855fa65e69d">
+  <source>Get more info on borrowing from The Lending Library</source>
+<target state="needs-review-translation">了解更多关于从借阅图书馆借书的信息</target>
+</trans-unit>
+<trans-unit id="s986e9457d8b6a74b">
+  <source>Are you still there?</source>
+<target state="needs-review-translation">您还在吗？</target>
+</trans-unit>
+<trans-unit id="s5cdea4c084c27089">
+  <source>Okay</source>
+<target state="needs-review-translation">好的</target>
+</trans-unit>
+<trans-unit id="s720c7a567a295376">
+  <source>This book has been returned due to inactivity.</source>
+<target state="needs-review-translation">由于长时间未操作，本书已归还。</target>
+</trans-unit>
+<trans-unit id="s222808c8c605b67f">
+  <source>Due to inactivity, this book was returned, and someone else has now borrowed it. Please try again later.</source>
+<target state="needs-review-translation">由于长时间未操作，本书已归还，现已被其他人借走。请稍后再试。</target>
+</trans-unit>
+<trans-unit id="sfc1e95d30bec94d6">
+  <source>Lending error</source>
+<target state="needs-review-translation">借阅错误</target>
+</trans-unit>
+<trans-unit id="sb4f1dffbb6be6302">
+  <source>Clear</source>
+<target state="needs-review-translation">清除</target>
+</trans-unit>
+<trans-unit id="s370e44cc8c6c311b">
+  <source>Toggle options</source>
+<target state="needs-review-translation">切换选项</target>
+</trans-unit>
+<trans-unit id="s7505401da0a6d6f7">
+  <source>No matching options</source>
+<target state="needs-review-translation">没有匹配的选项</target>
+</trans-unit>
+<trans-unit id="sa034673b5a3c355c">
+  <source>A value is required</source>
+<target state="needs-review-translation">此项为必填</target>
+</trans-unit>
+<trans-unit id="s21f68e65dbf5b5a4">
+  <source>Processing...</source>
+<target state="needs-review-translation">处理中...</target>
+</trans-unit>
+<trans-unit id="s98ce2bd73b910e5b">
+  <source>Thank You!</source>
+<target state="needs-review-translation">谢谢！</target>
+</trans-unit>
+<trans-unit id="s7d0148b99f987f74">
+  <source>Processing error</source>
+<target state="needs-review-translation">处理错误</target>
+</trans-unit>
+<trans-unit id="s13653e99bba87d4c">
+  <source>There's been a problem completing your donation.</source>
+<target state="needs-review-translation">完成您的捐款时出现问题。</target>
+</trans-unit>
+<trans-unit id="sc78e631879dc2f68">
+  <source>Confirm monthly donation</source>
+<target state="needs-review-translation">确认每月捐款</target>
+</trans-unit>
+<trans-unit id="s905d744ee89b8d4a">
+  <source>Donation received</source>
+<target state="needs-review-translation">已收到捐款</target>
+</trans-unit>
+<trans-unit id="s1a48fb64b48125fe">
+  <source>Payment failed</source>
+<target state="needs-review-translation">付款失败</target>
+</trans-unit>
+<trans-unit id="sa01aedf1499a36cc">
+  <source>Recaptcha failure</source>
+<target state="needs-review-translation">reCAPTCHA 验证失败</target>
+</trans-unit>
+<trans-unit id="sb7f183a3569b99fb">
+  <source>Error setting up monthly donation</source>
+<target state="needs-review-translation">设置每月捐款时出错</target>
+</trans-unit>
+<trans-unit id="s166eb3ac954fd902">
+  <source>Error restoring donation session</source>
+<target state="needs-review-translation">恢复捐款会话时出错</target>
+</trans-unit>
+<trans-unit id="s034029ce33a61b25">
+  <source>Error setting up the donation</source>
+<target state="needs-review-translation">设置捐款时出错</target>
+</trans-unit>
+<trans-unit id="sfb976f2d07677d66">
+  <source>There was a problem loading your donation information. Please try again.</source>
+<target state="needs-review-translation">加载您的捐款信息时出现问题。请重试。</target>
+</trans-unit>
+<trans-unit id="seb6e0a8569e9575c">
+  <source>Please enter any missing or invalid contact information below</source>
+<target state="needs-review-translation">请在下方填写缺失或无效的联系信息</target>
+</trans-unit>
+<trans-unit id="sf968a1b8e11a61db">
+  <source>Enter at least two characters</source>
+<target state="needs-review-translation">请至少输入两个字符</target>
+</trans-unit>
+<trans-unit id="sd235a81aa694050f">
+  <source>Enter at least four characters</source>
+<target state="needs-review-translation">请至少输入四个字符</target>
+</trans-unit>
+<trans-unit id="s47114b888d97214a">
+  <source>Enter a valid 5 or 9 digit zip/postal code</source>
+<target state="needs-review-translation">请输入有效的5位或9位邮政编码</target>
+</trans-unit>
+<trans-unit id="sd1f44f1a8bc20e67">
+  <source>Email</source>
+<target state="needs-review-translation">电子邮件</target>
+</trans-unit>
+<trans-unit id="sab459038e3c6bcb8">
+  <source>First name</source>
+<target state="needs-review-translation">名</target>
+</trans-unit>
+<trans-unit id="s6e8059179423bfa0">
+  <source>Last name</source>
+<target state="needs-review-translation">姓</target>
+</trans-unit>
+<trans-unit id="sfcdd8e672c75b713">
+  <source>Address</source>
+<target state="needs-review-translation">地址</target>
+</trans-unit>
+<trans-unit id="s2468b69d10791c82">
+  <source>City</source>
+<target state="needs-review-translation">城市</target>
+</trans-unit>
+<trans-unit id="s9d0e8f5c7db6fe95">
+  <source>State / Province</source>
+<target state="needs-review-translation">州/省</target>
+</trans-unit>
+<trans-unit id="s5ea489a0498fdc5d">
+  <source>Zip / Postal Code</source>
+<target state="needs-review-translation">邮政编码</target>
+</trans-unit>
+<trans-unit id="s9cf7402fe920f7d1">
+  <source>Country</source>
+<target state="needs-review-translation">国家/地区</target>
+</trans-unit>
+<trans-unit id="s6c3fcbcd9ddba028">
+  <source>Card Number</source>
+<target state="needs-review-translation">卡号</target>
+</trans-unit>
+<trans-unit id="s086b3b099bb311f2">
+  <source>Expiration (MM / YY)</source>
+<target state="needs-review-translation">有效期（月 / 年）</target>
+</trans-unit>
+<trans-unit id="s0b4bfc19aa153afd">
+  <source>CVC</source>
+<target state="needs-review-translation">CVC</target>
+</trans-unit>
+<trans-unit id="s1d32bf0a660906de">
+  <source>Choose an amount (USD)</source>
+<target state="needs-review-translation">选择金额（美元）</target>
+</trans-unit>
+<trans-unit id="sac40746f1d52bde5">
+  <source>Choose a frequency</source>
+<target state="needs-review-translation">选择捐款频率</target>
+</trans-unit>
+<trans-unit id="saec17a4cb0379720">
+  <source>Make this monthly</source>
+<target state="needs-review-translation">设为每月捐款</target>
+</trans-unit>
+<trans-unit id="sf69331efcae8e012">
+  <source>I'll generously add <x id="0" equiv-text="${feeAmountString}"/> to cover fees.</source>
+<target state="needs-review-translation">我愿额外捐出<x id="0" equiv-text="${feeAmountString}"/>以支付手续费。</target>
+</trans-unit>
+<trans-unit id="sd197802fd037edfc">
+  <source>One time</source>
+<target state="needs-review-translation">一次性</target>
+</trans-unit>
+<trans-unit id="s046a35bfdd88a596">
+  <source>Monthly</source>
+<target state="needs-review-translation">每月</target>
+</trans-unit>
+<trans-unit id="s2ef68d75fe033dd0">
+  <source>Custom: $</source>
+<target state="needs-review-translation">自定义：$</target>
+</trans-unit>
+<trans-unit id="s342e7501fb2c77b6">
+  <source>Custom amount in dollars</source>
+<target state="needs-review-translation">自定义金额（美元）</target>
+</trans-unit>
+<trans-unit id="h8c1c54b7ac1ca52b">
+  <source>
+          To make a donation of $10,000 or more, please contact our philanthropy
+          department at
+          <x id="0" equiv-text="&lt;a href=&quot;mailto:donations@archive.org&quot;&gt;"/>donations@archive.org<x id="1" equiv-text="&lt;/a&gt;&#10;        "/></source>
+<target state="needs-review-translation">
+          如需捐款10,000美元或以上，请联系我们的慈善部门：
+          <x id="0" equiv-text="&lt;a href=&quot;mailto:donations@archive.org&quot;&gt;"/>donations@archive.org<x id="1" equiv-text="&lt;/a&gt;&#10;        "/></target>
+</trans-unit>
+<trans-unit id="s6090e7072ddb0872">
+  <source>Please select an amount (minimum $1)</source>
+<target state="needs-review-translation">请选择金额（最低1美元）</target>
+</trans-unit>
+<trans-unit id="se185c2430b4347ba">
+  <source>Please enter a valid donation amount</source>
+<target state="needs-review-translation">请输入有效的捐款金额</target>
+</trans-unit>
+<trans-unit id="s23f5e19870334f0d">
+  <source>Pay with Apple Pay</source>
+<target state="needs-review-translation">使用 Apple Pay 支付</target>
+</trans-unit>
+<trans-unit id="s9b304ef58dd8be08">
+  <source>Pay with Google Pay</source>
+<target state="needs-review-translation">使用 Google Pay 支付</target>
+</trans-unit>
+<trans-unit id="sd3796671b94fe0d6">
+  <source>Pay with Venmo</source>
+<target state="needs-review-translation">使用 Venmo 支付</target>
+</trans-unit>
+<trans-unit id="s505636e8ede55f02">
+  <source>Pay with PayPal</source>
+<target state="needs-review-translation">使用 PayPal 支付</target>
+</trans-unit>
+<trans-unit id="s49d9f0805e17f262">
+  <source>Credit Card</source>
+<target state="needs-review-translation">信用卡</target>
+</trans-unit>
+<trans-unit id="s50bf30bd981c33ac">
+  <source>Change payment method</source>
+<target state="needs-review-translation">更改支付方式</target>
+</trans-unit>
+<trans-unit id="s33c70c33d00ddccd">
+  <source>Edit this amount</source>
+<target state="needs-review-translation">修改此金额</target>
+</trans-unit>
+<trans-unit id="sf14e9ba96f59f306">
+  <source><x id="0" equiv-text="${displayAmount}"/> Monthly Donation</source>
+<target state="needs-review-translation">每月捐款<x id="0" equiv-text="${displayAmount}"/></target>
+</trans-unit>
+<trans-unit id="s0611b8fbefc5f32d">
+  <source><x id="0" equiv-text="${displayAmount}"/> Donation</source>
+<target state="needs-review-translation">捐款<x id="0" equiv-text="${displayAmount}"/></target>
+</trans-unit>
+<trans-unit id="s381d9645b95c884a">
+  <source>Total: <x id="0" equiv-text="${amount}"/>/month</source>
+<target state="needs-review-translation">总计：<x id="0" equiv-text="${amount}"/>/月</target>
+</trans-unit>
+<trans-unit id="s27ca7d4da1a0def3">
+  <source>Total: <x id="0" equiv-text="${amount}"/></source>
+<target state="needs-review-translation">总计：<x id="0" equiv-text="${amount}"/></target>
+</trans-unit>
+<trans-unit id="s66df49b292a11e4e">
+  <source>Choose a payment method</source>
+<target state="needs-review-translation">选择支付方式</target>
+</trans-unit>
+<trans-unit id="se91c884c087015e5">
+  <source>Help us stay in touch</source>
+<target state="needs-review-translation">让我们保持联系</target>
+</trans-unit>
+<trans-unit id="sdea174e3fec92e07">
+  <source>Enter contact information</source>
+<target state="needs-review-translation">输入联系信息</target>
+</trans-unit>
+<trans-unit id="s474f9b2aff4c2eea">
+  <source>Donate</source>
+<target state="needs-review-translation">捐款</target>
+</trans-unit>
+<trans-unit id="s8bf765946a155e41">
+  <source>Your payment will be securely processed</source>
+<target state="needs-review-translation">您的付款将被安全处理</target>
+</trans-unit>
+<trans-unit id="s374cfbe25c1f1d77">
+  <source>Please enter contact info.</source>
+<target state="needs-review-translation">请输入联系信息。</target>
+</trans-unit>
+<trans-unit id="s7990abec2352a07c">
+  <source>Please enter a valid donation amount.</source>
+<target state="needs-review-translation">请输入有效的捐款金额。</target>
+</trans-unit>
+<trans-unit id="h33a6ec5964686e4c">
+  <source>
+      <x id="0" equiv-text="&lt;p&gt;"/>
+        You are about to make a <x id="1" equiv-text="&lt;b&gt;${this.donationType}&lt;/b&gt;"/> donation of
+        <x id="2" equiv-text="&lt;b&gt;${this.formattedAmount} ${this.currencyType}&lt;/b&gt;"/> to the Internet
+        Archive.
+      <x id="3" equiv-text="&lt;/p&gt;&#10;    "/></source>
+<target state="needs-review-translation">
+      <x id="0" equiv-text="&lt;p&gt;"/>
+        您即将向 Internet Archive 进行<x id="1" equiv-text="&lt;b&gt;${this.donationType}&lt;/b&gt;"/>捐款，
+        金额为<x id="2" equiv-text="&lt;b&gt;${this.formattedAmount} ${this.currencyType}&lt;/b&gt;"/>。
+      <x id="3" equiv-text="&lt;/p&gt;&#10;    "/></target>
+</trans-unit>
+<trans-unit id="h88dff80333b0962c">
+  <source>
+      <x id="0" equiv-text="&lt;p&gt;"/>
+        You are about to begin making <x id="1" equiv-text="&lt;b&gt;"/>monthly<x id="2" equiv-text="&lt;/b&gt;"/> donations of
+        <x id="3" equiv-text="&lt;b&gt;${this.formattedAmount} ${this.currencyType}&lt;/b&gt;"/> to the Internet
+        Archive. (Your first recurring contribution will be next month.)
+      <x id="4" equiv-text="&lt;/p&gt;&#10;    "/></source>
+<target state="needs-review-translation">
+      <x id="0" equiv-text="&lt;p&gt;"/>
+        您即将开始每月向 Internet Archive 捐款，<x id="1" equiv-text="&lt;b&gt;"/>每月<x id="2" equiv-text="&lt;/b&gt;"/>
+        <x id="3" equiv-text="&lt;b&gt;${this.formattedAmount} ${this.currencyType}&lt;/b&gt;"/>。（您的首次定期捐款将在下个月。）
+      <x id="4" equiv-text="&lt;/p&gt;&#10;    "/></target>
+</trans-unit>
+<trans-unit id="sd5cbf9fee1a51a18">
+  <source>Start monthly donation</source>
+<target state="needs-review-translation">开始每月捐款</target>
+</trans-unit>
+<trans-unit id="s7a557cf86155eb44">
+  <source>Complete donation</source>
+<target state="needs-review-translation">完成捐款</target>
+</trans-unit>
+<trans-unit id="s2ceb11be2290bb1b">
+  <source>Cancel</source>
+<target state="needs-review-translation">取消</target>
+</trans-unit>
+<trans-unit id="s73b125aabf2a94c7">
+  <source>Questions?</source>
+<target state="needs-review-translation">有疑问？</target>
+</trans-unit>
+<trans-unit id="s9b24633aab387054">
+  <source>Thank you for donating!</source>
+<target state="needs-review-translation">感谢您的捐款！</target>
+</trans-unit>
+<trans-unit id="s81ecf2d4386b8e84">
+  <source>Continue</source>
+<target state="needs-review-translation">继续</target>
+</trans-unit>
+<trans-unit id="s08b05407b5565ca4">
+  <source>or</source>
+<target state="needs-review-translation">或</target>
+</trans-unit>
+<trans-unit id="s9dd749c8150240f4">
+  <source>Join our Monthly Giving Circle</source>
+<target state="needs-review-translation">加入我们的每月捐款圈</target>
+</trans-unit>
+<trans-unit id="sf3e47ad58cd9b595">
+  <source>Monthly support helps us reliably plan for the future.</source>
+<target state="needs-review-translation">每月的支持帮助我们可靠地规划未来。</target>
+</trans-unit>
+<trans-unit id="s4f6204a02028e1af">
+  <source>Enter your monthly amount</source>
+<target state="needs-review-translation">输入每月金额</target>
+</trans-unit>
+<trans-unit id="s0d1c47fc7b3a6e5e">
+  <source>Monthly amount in dollars</source>
+<target state="needs-review-translation">每月金额（美元）</target>
+</trans-unit>
+<trans-unit id="sa5639b33fec73666">
+  <source>YES, I'll donate monthly</source>
+<target state="needs-review-translation">是的，我愿每月捐款</target>
+</trans-unit>
+<trans-unit id="s699a20db8d8f8202">
+  <source>Please enter a valid amount.</source>
+<target state="needs-review-translation">请输入有效的金额。</target>
+</trans-unit>
+<trans-unit id="h1b6c0f4149e6b703">
+  <source>
+        To make a donation of $10,000 or more, please contact our philanthropy
+        department at
+        <x id="0" equiv-text="&lt;a href=&quot;mailto:donations@archive.org&quot;&gt;"/>donations@archive.org<x id="1" equiv-text="&lt;/a&gt;&#10;      "/></source>
+<target state="needs-review-translation">
+        如需捐款10,000美元或以上，请联系我们的慈善部门：
+        <x id="0" equiv-text="&lt;a href=&quot;mailto:donations@archive.org&quot;&gt;"/>donations@archive.org<x id="1" equiv-text="&lt;/a&gt;&#10;      "/></target>
+</trans-unit>
+<trans-unit id="sc51197ca5353dfb5">
+  <source>The minimum donation amount is $1.</source>
+<target state="needs-review-translation">最低捐款金额为1美元。</target>
+</trans-unit>
+<trans-unit id="sd222d8e77bf686be">
+  <source>Donation progress</source>
+<target state="needs-review-translation">捐款进度</target>
+</trans-unit>
+<trans-unit id="s024bc438a3564697">
+  <source>We’ve reached our goal!</source>
+<target state="needs-review-translation">我们已达成目标！</target>
+</trans-unit>
+<trans-unit id="s9f9915672429b6d3">
+  <source>We’ve almost reached our goal!</source>
+<target state="needs-review-translation">我们即将达成目标！</target>
+</trans-unit>
+<trans-unit id="sa097aca70d016c5c">
+  <source><x id="0" equiv-text="${this.goalAmountDisplayValue}"/> goal</source>
+<target state="needs-review-translation"><x id="0" equiv-text="${this.goalAmountDisplayValue}"/>目标</target>
+</trans-unit>
+<trans-unit id="s28c608536b2744cf">
+  <source>search category</source>
+<target state="needs-review-translation">搜索类别</target>
+</trans-unit>
+<trans-unit id="s5d929ff1619ac0c9">
+  <source>Search</source>
+<target state="needs-review-translation">搜索</target>
+</trans-unit>
+<trans-unit id="sd4089915c0f14c1e">
+  <source>Clear search query</source>
+<target state="needs-review-translation">清除搜索词</target>
+</trans-unit>
+<trans-unit id="s7655667379814b36">
+  <source>Search the Archive. Filters and Advanced Search available below.</source>
+<target state="needs-review-translation">搜索 Archive。下方提供筛选和高级搜索。</target>
+</trans-unit>
+<trans-unit id="s3aa2789183447d53">
+  <source>Toggle <x id="0" equiv-text="${this.optionGroup}"/></source>
+<target state="needs-review-translation">切换<x id="0" equiv-text="${this.optionGroup}"/></target>
+</trans-unit>
+<trans-unit id="s5f4586bc1e2740e6">
+  <source>Clear search</source>
+<target state="needs-review-translation">清除搜索</target>
+</trans-unit>
+<trans-unit id="s1587aa01e9bb42c6">
+  <source>Toggle quick search</source>
+<target state="needs-review-translation">切换快速搜索</target>
+</trans-unit>
+<trans-unit id="sdc12d4d35420eeb7">
+  <source>Comments</source>
+<target state="needs-review-translation">评论</target>
+</trans-unit>
+<trans-unit id="sb29384601143c842">
+  <source>Comments (optional)</source>
+<target state="needs-review-translation">评论（选填）</target>
+</trans-unit>
+<trans-unit id="se97f65ed39f494fa">
+  <source>A comment is required.</source>
+<target state="needs-review-translation">请填写评论。</target>
+</trans-unit>
+<trans-unit id="s7ead88e363e0f5da">
+  <source>Vote up</source>
+<target state="needs-review-translation">赞</target>
+</trans-unit>
+<trans-unit id="s45306040485b177b">
+  <source>Vote down</source>
+<target state="needs-review-translation">踩</target>
+</trans-unit>
+<trans-unit id="sb0759bcce7ad2b84">
+  <source>Submit feedback</source>
+<target state="needs-review-translation">提交反馈</target>
+</trans-unit>
+<trans-unit id="se7c56a68f0ecf6e9">
+  <source>Submitting...</source>
+<target state="needs-review-translation">提交中...</target>
+</trans-unit>
+<trans-unit id="se67b8c9591861e7a">
+  <source>Please respond to the indicated questions.</source>
+<target state="needs-review-translation">请回答标出的问题。</target>
+</trans-unit>
+<trans-unit id="sd1b2ab20551dfe55">
+  <source>There was an error submitting your feedback.</source>
+<target state="needs-review-translation">提交反馈时出错。</target>
+</trans-unit>
+<trans-unit id="sbb588bb505779122">
+  <source>Feedback</source>
+<target state="needs-review-translation">反馈</target>
+</trans-unit>
+<trans-unit id="s5e2e9d5a6f7e69c3">
+  <source>Error: </source>
+<target state="needs-review-translation">错误：</target>
+</trans-unit>
+<trans-unit id="sadf335447d992ca0">
+  <source>Feedback Survey</source>
+<target state="needs-review-translation">反馈调查</target>
+</trans-unit>
+<trans-unit id="sa0b562a796b69487">
+  <source>Beta</source>
+<target state="needs-review-translation">测试版</target>
+</trans-unit>
+<trans-unit id="s1b2081893dc26d5a">
+  <source>Leave a comment</source>
+<target state="needs-review-translation">发表评论</target>
+</trans-unit>
+<trans-unit id="s3d634633eebc2fd8">
+  <source>Please select a vote.</source>
+<target state="needs-review-translation">请选择赞或踩。</target>
+</trans-unit>
+<trans-unit id="sef8fe7093f5298c7">
+  <source>Do you find this feature useful?</source>
+<target state="needs-review-translation">您觉得这个功能有用吗？</target>
+</trans-unit>
+<trans-unit id="s0661ae8e65d136c7">
+  <source>Image <x id="0" equiv-text="${this.currentIndex + 1}"/> of <x id="1" equiv-text="${this.images.length}"/></source>
+<target state="needs-review-translation">第<x id="0" equiv-text="${this.currentIndex + 1}"/>张，共<x id="1" equiv-text="${this.images.length}"/>张</target>
+</trans-unit>
+<trans-unit id="sfcae9f83f7f25e25">
+  <source>Previous image</source>
+<target state="needs-review-translation">上一张图片</target>
+</trans-unit>
+<trans-unit id="se645d473fbdc4705">
+  <source>Next image</source>
+<target state="needs-review-translation">下一张图片</target>
+</trans-unit>
+<trans-unit id="s290adadea9c2979c">
+  <source>This image could not be loaded.</source>
+<target state="needs-review-translation">无法加载此图片。</target>
+</trans-unit>
+<trans-unit id="s13c406cbcde6b73f">
+  <source>The code entered is invalid or expired</source>
+<target state="needs-review-translation">输入的代码无效或已过期</target>
+</trans-unit>
+<trans-unit id="sfe786d22e4310635">
+  <source>Emailing...</source>
+<target state="needs-review-translation">发送中...</target>
+</trans-unit>
+<trans-unit id="s7cc651d6e80f42f9">
+  <source>Email me another code</source>
+<target state="needs-review-translation">再给我发送一个代码</target>
+</trans-unit>
+<trans-unit id="sbfbc77dc3543556f">
+  <source>Previous section</source>
+<target state="needs-review-translation">上一节</target>
+</trans-unit>
+<trans-unit id="s7ad0c46f2280e6b7">
+  <source>Skip back ten seconds</source>
+<target state="needs-review-translation">后退十秒</target>
+</trans-unit>
+<trans-unit id="s061cc20e3432dead">
+  <source>Pause</source>
+<target state="needs-review-translation">暂停</target>
+</trans-unit>
+<trans-unit id="scd105819b5a10243">
+  <source>Play</source>
+<target state="needs-review-translation">播放</target>
+</trans-unit>
+<trans-unit id="s872b27cf7155f325">
+  <source>Skip ahead ten seconds</source>
+<target state="needs-review-translation">快进十秒</target>
+</trans-unit>
+<trans-unit id="s8744f82be5bc754f">
+  <source>Next section</source>
+<target state="needs-review-translation">下一节</target>
+</trans-unit>
+<trans-unit id="s6aa79ab2e0656795">
+  <source>Playback speed, currently <x id="0" equiv-text="${this.playbackRate}"/></source>
+<target state="needs-review-translation">播放速度，当前为<x id="0" equiv-text="${this.playbackRate}"/></target>
+</trans-unit>
+<trans-unit id="s4e3bb79d82e09ea4">
+  <source>Volume, currently <x id="0" equiv-text="${this.volumePercent}"/> percent</source>
+<target state="needs-review-translation">音量，当前为百分之<x id="0" equiv-text="${this.volumePercent}"/></target>
+</trans-unit>
+<trans-unit id="sb9b90dd7e5256784">
+  <source>Collection logo</source>
+<target state="needs-review-translation">合集标志</target>
+</trans-unit>
+<trans-unit id="sc13705f8a93d185e">
+  <source>Searching the transcript</source>
+<target state="needs-review-translation">正在搜索文字记录</target>
+</trans-unit>
+<trans-unit id="s4c25f08d080da5fa">
+  <source>No search results.</source>
+<target state="needs-review-translation">没有搜索结果。</target>
+</trans-unit>
+<trans-unit id="s82fc0d7c4b5d5189">
+  <source><x id="0" equiv-text="${count}"/> search results</source>
+<target state="needs-review-translation"><x id="0" equiv-text="${count}"/>条搜索结果</target>
+</trans-unit>
+<trans-unit id="sac330cdfd2a92c75">
+  <source>Previous search result</source>
+<target state="needs-review-translation">上一个搜索结果</target>
+</trans-unit>
+<trans-unit id="s78fa9c8370847255">
+  <source>Next search result</source>
+<target state="needs-review-translation">下一个搜索结果</target>
+</trans-unit>
+<trans-unit id="s1c9c386a1a79feef">
+  <source>Search result <x id="0" equiv-text="${position}"/> of <x id="1" equiv-text="${total}"/></source>
+<target state="needs-review-translation">第<x id="0" equiv-text="${position}"/>条搜索结果，共<x id="1" equiv-text="${total}"/>条</target>
+</trans-unit>
+<trans-unit id="sdaf8f9ac7bb549e0">
+  <source>Could not validate review. Please try again later.</source>
+<target state="needs-review-translation">无法验证评论。请稍后再试。</target>
+</trans-unit>
+<trans-unit id="s4390700f23a6fae7">
+  <source>There's been a temporary error. Please wait a moment and try again.</source>
+<target state="needs-review-translation">出现临时错误。请稍等片刻后重试。</target>
+</trans-unit>
+<trans-unit id="h0c767c6fc1ce6768">
+  <source>This site is protected by reCAPTCHA and the Google
+            <x id="0" equiv-text="&lt;a target=&quot;_blank&quot; class=&quot;inline-link&quot; href=&quot;https://policies.google.com/privacy&quot;&gt;"/>Privacy Policy<x id="1" equiv-text="&lt;/a&gt;"/>
+            and
+            <x id="2" equiv-text="&lt;a target=&quot;_blank&quot; class=&quot;inline-link&quot; href=&quot;https://policies.google.com/terms&quot;&gt;"/>Terms of Service<x id="3" equiv-text="&lt;/a&gt;"/>
+            apply.</source>
+<target state="needs-review-translation">本网站受 reCAPTCHA 保护，适用 Google
+            <x id="0" equiv-text="&lt;a target=&quot;_blank&quot; class=&quot;inline-link&quot; href=&quot;https://policies.google.com/privacy&quot;&gt;"/>隐私政策<x id="1" equiv-text="&lt;/a&gt;"/>
+            和
+            <x id="2" equiv-text="&lt;a target=&quot;_blank&quot; class=&quot;inline-link&quot; href=&quot;https://policies.google.com/terms&quot;&gt;"/>服务条款<x id="3" equiv-text="&lt;/a&gt;"/>。</target>
+</trans-unit>
+<trans-unit id="s44465964dcedadd7">
+  <source>Rating (optional)</source>
+<target state="needs-review-translation">评分（选填）</target>
+</trans-unit>
+<trans-unit id="sbbc53e0e54d7946f">
+  <source>Subject</source>
+<target state="needs-review-translation">主题</target>
+</trans-unit>
+<trans-unit id="sea1e2d4024d78a64">
+  <source>Subject may only have <x id="0" equiv-text="${this.maxSubjectLength}"/> characters</source>
+<target state="needs-review-translation">主题最多只能有<x id="0" equiv-text="${this.maxSubjectLength}"/>个字符</target>
+</trans-unit>
+<trans-unit id="sfc53e352afbca881">
+  <source>Review</source>
+<target state="needs-review-translation">评论</target>
+</trans-unit>
+<trans-unit id="s6dd98c57b8238d56">
+  <source>Review may only have <x id="0" equiv-text="${this.maxBodyLength}"/> characters</source>
+<target state="needs-review-translation">评论最多只能有<x id="0" equiv-text="${this.maxBodyLength}"/>个字符</target>
+</trans-unit>
+<trans-unit id="s80aec501701151a7">
+  <source>Submit review</source>
+<target state="needs-review-translation">提交评论</target>
+</trans-unit>
+<trans-unit id="sa54fa4ecaec5db1c">
+  <source>Rate 1 star</source>
+<target state="needs-review-translation">评1星</target>
+</trans-unit>
+<trans-unit id="s7d5f6727f21c7274">
+  <source>Rate <x id="0" equiv-text="${num}"/> stars</source>
+<target state="needs-review-translation">评<x id="0" equiv-text="${num}"/>星</target>
+</trans-unit>
+<trans-unit id="sc2a242918e324eb7">
+  <source>Clear rating</source>
+<target state="needs-review-translation">清除评分</target>
+</trans-unit>
+<trans-unit id="sc221faca1ecb4aee">
+  <source>Anonymous</source>
+<target state="needs-review-translation">匿名</target>
+</trans-unit>
+<trans-unit id="sdf3f9c8baa5e155a">
+  <source>This review cannot be displayed at this time.</source>
+<target state="needs-review-translation">此评论目前无法显示。</target>
+</trans-unit>
+<trans-unit id="sa79693645604876a">
+  <source>Delete this review</source>
+<target state="needs-review-translation">删除此评论</target>
+</trans-unit>
+<trans-unit id="s7490a67887716f40">
+  <source>Reviewer:</source>
+<target state="needs-review-translation">评论者：</target>
+</trans-unit>
+<trans-unit id="s16d30d35e7b7ea3d">
+  <source>Subject: </source>
+<target state="needs-review-translation">主题：</target>
+</trans-unit>
+<trans-unit id="sd01d6e9b9f301ee6">
+  <source>More...</source>
+<target state="needs-review-translation">更多...</target>
+</trans-unit>
+<trans-unit id="se8494f6d60c7926c">
+  <source>...Less</source>
+<target state="needs-review-translation">...收起</target>
+</trans-unit>
+<trans-unit id="sebb2ea0d482f0cdc">
+  <source><x id="0" equiv-text="${this.review.stars}"/> out of 5 stars</source>
+<target state="needs-review-translation"><x id="0" equiv-text="${this.review.stars}"/>星（满分5星）</target>
+</trans-unit>
+<trans-unit id="sbfae5d5b8978baef">
+  <source><x id="0" equiv-text="${prettyDate}"/> (edited)</source>
+<target state="needs-review-translation"><x id="0" equiv-text="${prettyDate}"/>（已编辑）</target>
+</trans-unit>
+<trans-unit id="saeac976b4240bcc3">
+  <source>Are you sure you want to delete this review?</source>
+<target state="needs-review-translation">确定要删除此评论吗？</target>
+</trans-unit>
+<trans-unit id="se1968d56aba3b3cb">
+  <source>This review has been queued for deletion.</source>
+<target state="needs-review-translation">此评论已排队等待删除。</target>
+</trans-unit>
+<trans-unit id="sd1f0ff839e37b1ec">
+  <source>Sorry, we were unable to delete this review.</source>
+<target state="needs-review-translation">抱歉，我们无法删除此评论。</target>
+</trans-unit>
+<trans-unit id="s556715ca21d28f73">
+  <source>Reviews can no longer be added to this item.</source>
+<target state="needs-review-translation">无法再为此项目添加评论。</target>
+</trans-unit>
+<trans-unit id="s52ec579f2c5c9d2c">
+  <source>Reviews have been disabled for this item.</source>
+<target state="needs-review-translation">此项目已禁用评论。</target>
+</trans-unit>
+<trans-unit id="sde4e809e2411f660">
+  <source>Reviews cannot be added to this item.</source>
+<target state="needs-review-translation">无法为此项目添加评论。</target>
+</trans-unit>
+<trans-unit id="s00b50a47c6e7c741">
+  <source>There are no reviews yet.</source>
+<target state="needs-review-translation">暂无评论。</target>
+</trans-unit>
+<trans-unit id="he787c4ac48d02309">
+  <source>
+          Be the first one to
+          <x id="0" equiv-text="&lt;ia-button mode=&quot;link&quot; class=&quot;no-reviews-btn&quot; @click=&quot;${this.addEditReview}&quot;&gt;"/>
+            write a review<x id="1" equiv-text="&lt;/ia-button&gt;"/>.
+        </source>
+<target state="needs-review-translation">
+          成为第一个
+          <x id="0" equiv-text="&lt;ia-button mode=&quot;link&quot; class=&quot;no-reviews-btn&quot; @click=&quot;${this.addEditReview}&quot;&gt;"/>
+            撰写评论的人<x id="1" equiv-text="&lt;/ia-button&gt;"/>。
+        </target>
+</trans-unit>
+<trans-unit id="sa5c2a4b46a1df9dc">
+  <source>Show 1 more review</source>
+<target state="needs-review-translation">再显示1条评论</target>
+</trans-unit>
+<trans-unit id="s5625502dc647f9c2">
+  <source>Show <x id="0" equiv-text="${hiddenCount}"/> more reviews</source>
+<target state="needs-review-translation">再显示<x id="0" equiv-text="${hiddenCount}"/>条评论</target>
+</trans-unit>
+<trans-unit id="sb094ddadb5f59b64">
+  <source>Sorry, something went wrong. Please try again later.</source>
+<target state="needs-review-translation">抱歉，出现问题。请稍后再试。</target>
+</trans-unit>
+<trans-unit id="se9d11cd23b249157">
+  <source>Playback position</source>
+<target state="needs-review-translation">播放位置</target>
+</trans-unit>
+<trans-unit id="s323ad8a647471b2b">
+  <source>Taking longer than usual...</source>
+<target state="needs-review-translation">耗时比平时长...</target>
+</trans-unit>
+<trans-unit id="s2c8189544e3ea679">
+  <source>Retry</source>
+<target state="needs-review-translation">重试</target>
+</trans-unit>
+<trans-unit id="s49730f3d5751a433">
+  <source>Loading...</source>
+<target state="needs-review-translation">加载中...</target>
+</trans-unit>
+<trans-unit id="s92a0d19a28995530">
+  <source>Success</source>
+<target state="needs-review-translation">成功</target>
+</trans-unit>
+<trans-unit id="s5f343a43e7ea9f91">
+  <source>Error</source>
+<target state="needs-review-translation">错误</target>
+</trans-unit>
+<trans-unit id="s59cf1fbcdc399828">
+  <source>Internet Archive Audio</source>
+<target state="needs-review-translation">Internet Archive 音频</target>
+</trans-unit>
+<trans-unit id="s65bc1235f931dffe">
+  <source>Librivox Free Audio</source>
+<target state="needs-review-translation">Librivox 免费音频</target>
+</trans-unit>
+<trans-unit id="sf83e224f6ca4ab56">
+  <source>All Audio</source>
+<target state="needs-review-translation">全部音频</target>
+</trans-unit>
+<trans-unit id="s4fb0256f87608aa0">
+  <source>Old Time Radio</source>
+<target state="needs-review-translation">老式广播</target>
+</trans-unit>
+<trans-unit id="sd668719bc2732027">
+  <source>78 RPMs and Cylinder Recordings</source>
+<target state="needs-review-translation">78转唱片和蜡筒录音</target>
+</trans-unit>
+<trans-unit id="s279a1cb9fb49e0ae">
+  <source>Audio Books &amp; Poetry</source>
+<target state="needs-review-translation">有声书与诗歌</target>
+</trans-unit>
+<trans-unit id="s2a9bcd426303fc90">
+  <source>Computers, Technology and Science</source>
+<target state="needs-review-translation">计算机、技术与科学</target>
+</trans-unit>
+<trans-unit id="s28073688bdd0dbda">
+  <source>Music, Arts &amp; Culture</source>
+<target state="needs-review-translation">音乐、艺术与文化</target>
+</trans-unit>
+<trans-unit id="s64f9c1bad74946c3">
+  <source>News &amp; Public Affairs</source>
+<target state="needs-review-translation">新闻与公共事务</target>
+</trans-unit>
+<trans-unit id="s2285e16155e3ac53">
+  <source>Spirituality &amp; Religion</source>
+<target state="needs-review-translation">灵性与宗教</target>
+</trans-unit>
+<trans-unit id="s168e676da3739030">
+  <source>Podcasts</source>
+<target state="needs-review-translation">播客</target>
+</trans-unit>
+<trans-unit id="sa6623b14511dc879">
+  <source>Radio News Archive</source>
+<target state="needs-review-translation">广播新闻档案</target>
+</trans-unit>
+<trans-unit id="sfc8531b2fd0f31cb">
+  <source>Images</source>
+<target state="needs-review-translation">图片</target>
+</trans-unit>
+<trans-unit id="saeb95e79a3695c8e">
+  <source>All Images</source>
+<target state="needs-review-translation">全部图片</target>
+</trans-unit>
+<trans-unit id="s8a51ce04b439b345">
+  <source>Cover Art</source>
+<target state="needs-review-translation">封面艺术</target>
+</trans-unit>
+<trans-unit id="sd7bfa7f3a37bdfe5">
+  <source>Solar System Collection</source>
+<target state="needs-review-translation">太阳系合集</target>
+</trans-unit>
+<trans-unit id="s0487f33d9ddaabde">
+  <source>About</source>
+<target state="needs-review-translation">关于</target>
+</trans-unit>
+<trans-unit id="sec9bb1a7c11e8e91">
+  <source>Blog</source>
+<target state="needs-review-translation">博客</target>
+</trans-unit>
+<trans-unit id="sc265a3e29e1206e4">
+  <source>Events</source>
+<target state="needs-review-translation">活动</target>
+</trans-unit>
+<trans-unit id="s199f5853f4e718f7">
+  <source>Projects</source>
+<target state="needs-review-translation">项目</target>
+</trans-unit>
+<trans-unit id="s352719d86112de9a">
+  <source>Help</source>
+<target state="needs-review-translation">帮助</target>
+</trans-unit>
+<trans-unit id="s87bae2710b2492c3">
+  <source>Contact</source>
+<target state="needs-review-translation">联系我们</target>
+</trans-unit>
+<trans-unit id="s6c470eea2ab4e3bd">
+  <source>Jobs</source>
+<target state="needs-review-translation">招聘</target>
+</trans-unit>
+<trans-unit id="s0062d29dab02c851">
+  <source>Volunteer</source>
+<target state="needs-review-translation">志愿者</target>
+</trans-unit>
+<trans-unit id="sfec0c302ab140e30">
+  <source>Software</source>
+<target state="needs-review-translation">软件</target>
+</trans-unit>
+<trans-unit id="sc6638fa941d4a799">
+  <source>All Software</source>
+<target state="needs-review-translation">全部软件</target>
+</trans-unit>
+<trans-unit id="sc7d4a8127c2e3efa">
+  <source>Old School Emulation</source>
+<target state="needs-review-translation">经典模拟器</target>
+</trans-unit>
+<trans-unit id="s4689b7cdaddbea62">
+  <source>Historical Software</source>
+<target state="needs-review-translation">历史软件</target>
+</trans-unit>
+<trans-unit id="s1da24b6ee60b5fbb">
+  <source>Classic PC Games</source>
+<target state="needs-review-translation">经典PC游戏</target>
+</trans-unit>
+<trans-unit id="s4bf3b6fee15645cb">
+  <source>Software Library</source>
+<target state="needs-review-translation">软件库</target>
+</trans-unit>
+<trans-unit id="s978df2676f48193e">
+  <source>Vintage Software</source>
+<target state="needs-review-translation">复古软件</target>
+</trans-unit>
+<trans-unit id="sdcf8e54b1fe2bc7a">
+  <source>CD-ROM Software</source>
+<target state="needs-review-translation">光盘软件</target>
+</trans-unit>
+<trans-unit id="s58d327244ac97208">
+  <source>Software Sites</source>
+<target state="needs-review-translation">软件网站</target>
+</trans-unit>
+<trans-unit id="s6aa68996f76e4bbc">
+  <source>Shareware CD-ROMs</source>
+<target state="needs-review-translation">共享软件光盘</target>
+</trans-unit>
+<trans-unit id="s6bc72525c0e62ae1">
+  <source>CD-ROM Images</source>
+<target state="needs-review-translation">光盘镜像</target>
+</trans-unit>
+<trans-unit id="s2b6c26aeeab12877">
+  <source>Texts</source>
+<target state="needs-review-translation">文本</target>
+</trans-unit>
+<trans-unit id="s3fae46211841614c">
+  <source>American Libraries</source>
+<target state="needs-review-translation">美国图书馆</target>
+</trans-unit>
+<trans-unit id="sce10b7d19c6929c8">
+  <source>All Texts</source>
+<target state="needs-review-translation">全部文本</target>
+</trans-unit>
+<trans-unit id="s7a0df7f5f36a2b4f">
+  <source>Smithsonian Libraries</source>
+<target state="needs-review-translation">史密森尼图书馆</target>
+</trans-unit>
+<trans-unit id="sb2099d48346487ee">
+  <source>Genealogy</source>
+<target state="needs-review-translation">家谱</target>
+</trans-unit>
+<trans-unit id="sd178927e06d04343">
+  <source>Canadian Libraries</source>
+<target state="needs-review-translation">加拿大图书馆</target>
+</trans-unit>
+<trans-unit id="s4224adab4a0675c7">
+  <source>Children's Library</source>
+<target state="needs-review-translation">儿童图书馆</target>
+</trans-unit>
+<trans-unit id="s0ad8488e8c739ac8">
+  <source>Books by Language</source>
+<target state="needs-review-translation">按语言分类的图书</target>
+</trans-unit>
+<trans-unit id="s780116f0df578c44">
+  <source>Government Documents</source>
+<target state="needs-review-translation">政府文件</target>
+</trans-unit>
+<trans-unit id="s47aac8be0e7ec366">
+  <source>Explore the Collections</source>
+<target state="needs-review-translation">探索合集</target>
+</trans-unit>
+<trans-unit id="s0763aeb5be71575a">
+  <source>Learn More</source>
+<target state="needs-review-translation">了解更多</target>
+</trans-unit>
+<trans-unit id="sd05f09cf5bfd683a">
+  <source>Build Collections</source>
+<target state="needs-review-translation">创建合集</target>
+</trans-unit>
+<trans-unit id="s85186a61e0d55bac">
+  <source>Video</source>
+<target state="needs-review-translation">视频</target>
+</trans-unit>
+<trans-unit id="sb692bfe5f5127e8e">
+  <source>TV News</source>
+<target state="needs-review-translation">电视新闻</target>
+</trans-unit>
+<trans-unit id="s6a28135fd904ef81">
+  <source>Understanding 9/11</source>
+<target state="needs-review-translation">了解9/11</target>
+</trans-unit>
+<trans-unit id="s3490c3d5b9d69cb7">
+  <source>All Video</source>
+<target state="needs-review-translation">全部视频</target>
+</trans-unit>
+<trans-unit id="sb862224137da29e2">
+  <source>Animation &amp; Cartoons</source>
+<target state="needs-review-translation">动画与卡通</target>
+</trans-unit>
+<trans-unit id="s49405ed700c83682">
+  <source>Arts &amp; Music</source>
+<target state="needs-review-translation">艺术与音乐</target>
+</trans-unit>
+<trans-unit id="s2508631e3b9797d7">
+  <source>Computers &amp; Technology</source>
+<target state="needs-review-translation">计算机与技术</target>
+</trans-unit>
+<trans-unit id="s3e0762b095cc36d3">
+  <source>Cultural &amp; Academic Films</source>
+<target state="needs-review-translation">文化与学术影片</target>
+</trans-unit>
+<trans-unit id="s075787b0e573bf1b">
+  <source>Ephemeral Films</source>
+<target state="needs-review-translation">短期实用影片</target>
+</trans-unit>
+<trans-unit id="s507316d0c3463394">
+  <source>Movies</source>
+<target state="needs-review-translation">电影</target>
+</trans-unit>
+<trans-unit id="see0450cbd700e6ba">
+  <source>Sports Videos</source>
+<target state="needs-review-translation">体育视频</target>
+</trans-unit>
+<trans-unit id="s40e8795372723a11">
+  <source>Television</source>
+<target state="needs-review-translation">电视</target>
+</trans-unit>
+<trans-unit id="sb6ac25024a3a921e">
+  <source>Videogame Videos</source>
+<target state="needs-review-translation">电子游戏视频</target>
+</trans-unit>
+<trans-unit id="s8322598786398a12">
+  <source>Vlogs</source>
+<target state="needs-review-translation">视频博客</target>
+</trans-unit>
+<trans-unit id="s758a924a77ed65b4">
+  <source>Youth Media</source>
+<target state="needs-review-translation">青少年媒体</target>
+</trans-unit>
+<trans-unit id="s98ca282a5c48dd63">
+  <source>Upload files</source>
+<target state="needs-review-translation">上传文件</target>
+</trans-unit>
+<trans-unit id="s2e568cab855a6039">
+  <source>My uploads</source>
+<target state="needs-review-translation">我的上传</target>
+</trans-unit>
+<trans-unit id="s41dcd6f6de2708cc">
+  <source>My loans</source>
+<target state="needs-review-translation">我的借阅</target>
+</trans-unit>
+<trans-unit id="s8f1dff5d47459b5e">
+  <source>My favorites</source>
+<target state="needs-review-translation">我的收藏</target>
+</trans-unit>
+<trans-unit id="sd194992b9da80b72">
+  <source>My lists</source>
+<target state="needs-review-translation">我的列表</target>
+</trans-unit>
+<trans-unit id="s4b71f2218c4c60ea">
+  <source>My collections</source>
+<target state="needs-review-translation">我的合集</target>
+</trans-unit>
+<trans-unit id="s45eac9685577cd7c">
+  <source>My web archives</source>
+<target state="needs-review-translation">我的网页存档</target>
+</trans-unit>
+<trans-unit id="se85a9ddb91124b39">
+  <source>Account settings</source>
+<target state="needs-review-translation">账户设置</target>
+</trans-unit>
+<trans-unit id="s9fda4232f5e1876a">
+  <source>Get help</source>
+<target state="needs-review-translation">获取帮助</target>
+</trans-unit>
+<trans-unit id="sb64127e4e4f0b575">
+  <source>Log out</source>
+<target state="needs-review-translation">退出登录</target>
+</trans-unit>
+<trans-unit id="s690b2f9382a10be8">
+  <source>Sign up for free</source>
+<target state="needs-review-translation">免费注册</target>
+</trans-unit>
+<trans-unit id="scb04435672ac5410">
+  <source>Log in</source>
+<target state="needs-review-translation">登录</target>
+</trans-unit>
+<trans-unit id="sb245d6bc5a8222a1">
+  <source>New feature: <x id="0" equiv-text="${link.title}"/></source>
+<target state="needs-review-translation">新功能：<x id="0" equiv-text="${link.title}"/></target>
+</trans-unit>
+<trans-unit id="sbb07c2ef5540e509">
+  <source>Hamburger icon</source>
+<target state="needs-review-translation">汉堡图标</target>
+</trans-unit>
+<trans-unit id="see47b0d5c2bde611">
+  <source>An icon used to represent a menu that can be toggled by interacting with this icon.</source>
+<target state="needs-review-translation">用于表示可通过点击切换的菜单的图标。</target>
+</trans-unit>
+<trans-unit id="s90beeb82c65e3e93">
+  <source>Toggle login menu</source>
+<target state="needs-review-translation">切换登录菜单</target>
+</trans-unit>
+<trans-unit id="s5e6b698a2ec87331">
+  <source>Sign up</source>
+<target state="needs-review-translation">注册</target>
+</trans-unit>
+<trans-unit id="sab374637600f308b">
+  <source>Collapse web menu</source>
+<target state="needs-review-translation">收起网页菜单</target>
+</trans-unit>
+<trans-unit id="sbc14998d19ab6135">
+  <source>Collapse texts menu</source>
+<target state="needs-review-translation">收起文本菜单</target>
+</trans-unit>
+<trans-unit id="s625f3f5137d0ecf4">
+  <source>Collapse video menu</source>
+<target state="needs-review-translation">收起视频菜单</target>
+</trans-unit>
+<trans-unit id="se4bf1a427e335c33">
+  <source>Collapse audio menu</source>
+<target state="needs-review-translation">收起音频菜单</target>
+</trans-unit>
+<trans-unit id="sd1a57731992ef9de">
+  <source>Collapse software menu</source>
+<target state="needs-review-translation">收起软件菜单</target>
+</trans-unit>
+<trans-unit id="sfb133bd827ddb573">
+  <source>Collapse images menu</source>
+<target state="needs-review-translation">收起图片菜单</target>
+</trans-unit>
+<trans-unit id="s41949acc8ac2662c">
+  <source>Collapse donate menu</source>
+<target state="needs-review-translation">收起捐款菜单</target>
+</trans-unit>
+<trans-unit id="s0d9123092a6e53ee">
+  <source>Collapse more menu</source>
+<target state="needs-review-translation">收起更多菜单</target>
+</trans-unit>
+<trans-unit id="s1bd91cc836b03da6">
+  <source>Expand web menu</source>
+<target state="needs-review-translation">展开网页菜单</target>
+</trans-unit>
+<trans-unit id="sf5faeb6f5f81f770">
+  <source>Expand texts menu</source>
+<target state="needs-review-translation">展开文本菜单</target>
+</trans-unit>
+<trans-unit id="s336625050fe041cd">
+  <source>Expand video menu</source>
+<target state="needs-review-translation">展开视频菜单</target>
+</trans-unit>
+<trans-unit id="se1c6b46716e251e2">
+  <source>Expand audio menu</source>
+<target state="needs-review-translation">展开音频菜单</target>
+</trans-unit>
+<trans-unit id="s3e91ed6c4e27e761">
+  <source>Expand software menu</source>
+<target state="needs-review-translation">展开软件菜单</target>
+</trans-unit>
+<trans-unit id="s960a9f0f02c98ec4">
+  <source>Expand images menu</source>
+<target state="needs-review-translation">展开图片菜单</target>
+</trans-unit>
+<trans-unit id="sf5825d3794060687">
+  <source>Expand donate menu</source>
+<target state="needs-review-translation">展开捐款菜单</target>
+</trans-unit>
+<trans-unit id="sd5e6745b56fd2df5">
+  <source>Expand more menu</source>
+<target state="needs-review-translation">展开更多菜单</target>
+</trans-unit>
+<trans-unit id="sa59d43fac3473a7d">
+  <source>Collapse menu</source>
+<target state="needs-review-translation">收起菜单</target>
+</trans-unit>
+<trans-unit id="sa5004f54cf712724">
+  <source>Expand menu</source>
+<target state="needs-review-translation">展开菜单</target>
+</trans-unit>
+<trans-unit id="s08e6bd98452e6bb9">
+  <source>Audio</source>
+<target state="needs-review-translation">音频</target>
+</trans-unit>
+<trans-unit id="s37a9e8aec5713460">
+  <source>More</source>
+<target state="needs-review-translation">更多</target>
+</trans-unit>
+<trans-unit id="s6a0bcbce56a9c0fb">
+  <source>Featured</source>
+<target state="needs-review-translation">精选</target>
+</trans-unit>
+<trans-unit id="s6d02dc19e21eb49c">
+  <source>Top</source>
+<target state="needs-review-translation">热门</target>
+</trans-unit>
+<trans-unit id="s1a3f802a4059859b">
+  <source>Close main menu</source>
+<target state="needs-review-translation">关闭主菜单</target>
+</trans-unit>
+<trans-unit id="s13b59015dc837b71">
+  <source>Open main menu</source>
+<target state="needs-review-translation">打开主菜单</target>
+</trans-unit>
+<trans-unit id="sb8b7458cf38d2bb2">
+  <source>Go home</source>
+<target state="needs-review-translation">返回首页</target>
+</trans-unit>
+<trans-unit id="sefbe887e4c1066f5">
+  <source>Close user menu</source>
+<target state="needs-review-translation">关闭用户菜单</target>
+</trans-unit>
+<trans-unit id="s40bad4f49bbf9037">
+  <source>Expand user menu</source>
+<target state="needs-review-translation">展开用户菜单</target>
+</trans-unit>
+<trans-unit id="sb403c27badd9ff89">
+  <source>Profile picture for <x id="0" equiv-text="${this.screenName}"/></source>
+<target state="needs-review-translation"><x id="0" equiv-text="${this.screenName}"/>的头像</target>
+</trans-unit>
+<trans-unit id="s42e1b68d00bfc746">
+  <source>Donate to the archive</source>
+<target state="needs-review-translation">向 Archive 捐款</target>
+</trans-unit>
+<trans-unit id="s96668830629e0dfc">
+  <source>Upload</source>
+<target state="needs-review-translation">上传</target>
+</trans-unit>
+<trans-unit id="sc75a2ae331b763bb">
+  <source>Save Page Now</source>
+<target state="needs-review-translation">Save Page Now</target>
+</trans-unit>
+<trans-unit id="s9685c7283978ebe0">
+  <source>Capture a web page as it appears now for use as a trusted citation in the future.</source>
+<target state="needs-review-translation">捕获网页当前的样子，作为日后可信的引用来源。</target>
+</trans-unit>
+<trans-unit id="s29d172b434200a59">
+  <source>Enter a URL to save</source>
+<target state="needs-review-translation">输入要保存的网址</target>
+</trans-unit>
+<trans-unit id="s33f85f24c0f5f008">
+  <source>Save</source>
+<target state="needs-review-translation">保存</target>
+</trans-unit>
+<trans-unit id="sa3f7437027dd0e2e">
+  <source>Please enter a valid web address</source>
+<target state="needs-review-translation">请输入有效的网址</target>
+</trans-unit>
+<trans-unit id="s7b5ffb3b9d69f45d">
+  <source>Mobile Apps</source>
+<target state="needs-review-translation">移动应用</target>
+</trans-unit>
+<trans-unit id="sd1c0ded843f222b3">
+  <source>Browser Extensions</source>
+<target state="needs-review-translation">浏览器扩展</target>
+</trans-unit>
+<trans-unit id="s05f953caf1db7632">
+  <source>Archive-It Subscription</source>
+<target state="needs-review-translation">Archive-It 订阅</target>
+</trans-unit>
+<trans-unit id="sb2d5fa10375dab13">
+  <source>Scroll text with audio</source>
+<target state="needs-review-translation">文本随音频滚动</target>
+</trans-unit>
+<trans-unit id="sa135b299b78d517d">
+  <source>[Transcript unavailable]</source>
+<target state="needs-review-translation">[无文字记录]</target>
+</trans-unit>
+<trans-unit id="sd8729bf51bf12596">
+  <source>List name*</source>
+<target state="needs-review-translation">列表名称*</target>
+</trans-unit>
+<trans-unit id="s63d894b1ddb06289">
+  <source>Description</source>
+<target state="needs-review-translation">描述</target>
+</trans-unit>
+<trans-unit id="sfc87d0924756aacc">
+  <source>Private list</source>
+<target state="needs-review-translation">私人列表</target>
+</trans-unit>
+<trans-unit id="sbe10d8b092b75273">
+  <source>The list could not be saved. Please try again.</source>
+<target state="needs-review-translation">无法保存列表。请重试。</target>
+</trans-unit>
+<trans-unit id="sb060188bb28bfa9f">
+  <source>Saving…</source>
+<target state="needs-review-translation">保存中…</target>
+</trans-unit>
+<trans-unit id="s56090efc526a8ff5">
+  <source>1 trillion</source>
+<target state="needs-review-translation">1万亿</target>
+</trans-unit>
+<trans-unit id="h3a575fb6a9704225">
+  <source>Search the history of more than <x id="0" equiv-text="${pagesArchived}&#10;              &lt;a @click=&quot;${this.emitWaybackMachineStatsLinkClicked}&quot; data-event-click-tracking=&quot;TopNav|WaybackMachineStatsLink&quot; href=&quot;https://blog.archive.org/2016/10/23/defining-web-pages-web-sites-and-web-captures/&quot;&gt;"/>web pages<x id="1" equiv-text="&lt;/a&gt;"/>
+              on the Internet.</source>
+<target state="needs-review-translation">搜索互联网上超过<x id="0" equiv-text="${pagesArchived}&#10;              &lt;a @click=&quot;${this.emitWaybackMachineStatsLinkClicked}&quot; data-event-click-tracking=&quot;TopNav|WaybackMachineStatsLink&quot; href=&quot;https://blog.archive.org/2016/10/23/defining-web-pages-web-sites-and-web-captures/&quot;&gt;"/>个网页<x id="1" equiv-text="&lt;/a&gt;"/>
+              的历史记录。</target>
+</trans-unit>
+<trans-unit id="s5af7506ad5717736">
+  <source>Visit the Wayback Machine</source>
+<target state="needs-review-translation">访问 Wayback Machine</target>
+</trans-unit>
+<trans-unit id="s4516b91dba2ffe93">
+  <source>Search the Wayback Machine</source>
+<target state="needs-review-translation">搜索 Wayback Machine</target>
+</trans-unit>
+<trans-unit id="sdeef9e88871e5e9b">
+  <source>Enter URL or keywords</source>
+<target state="needs-review-translation">输入网址或关键词</target>
+</trans-unit>
+<trans-unit id="s4b4f605151fa4cda">
+  <source>Left arrow icon</source>
+<target state="needs-review-translation">左箭头图标</target>
+</trans-unit>
+<trans-unit id="s175316679436f7e1">
+  <source>Internet Archive logo</source>
+<target state="needs-review-translation">Internet Archive 标志</target>
+</trans-unit>
+<trans-unit id="sd4eb63bc051b0cc4">
+  <source>A line drawing of the Internet Archive headquarters building façade.</source>
+<target state="needs-review-translation">Internet Archive 总部大楼外观的线描图。</target>
+</trans-unit>
+<trans-unit id="s5e8250fb85d64c23">
+  <source>Close</source>
+<target state="needs-review-translation">关闭</target>
+</trans-unit>
+<trans-unit id="s160b7cc9656b1e74">
+  <source>We couldn't load Google reCAPTCHA, which we use to check card donations. Please allow recaptcha.net and gstatic.com, then reload the page. You can also donate with another payment method.</source>
+</trans-unit>
+</body>
+</file>
+</xliff>

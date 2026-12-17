@@ -122,6 +122,18 @@ pnpm install
 pnpm run dev
 ```
 
+### Code quality
+
+CI's `quality` job holds a few numbers (lint warnings, `any`, `@ts-ignore`,
+`eslint-disable`, duplication) at or below `quality-baseline.json`. A PR can't
+make one worse, and each PR should improve at least one. When a number improves,
+run `pnpm run quality:baseline` and commit the new baseline. `pnpm run quality`
+checks it locally.
+
+`max-lines-per-function` (120) skips blank lines, comments and the inside of a
+`css` template, so a long `static get styles()` doesn't count. A long `html`
+template still does. The rule is `eslint/max-lines-per-function-skip-css.mjs`.
+
 ## Versioning and Publishing
 
 ### Prerelease Version
@@ -285,11 +297,17 @@ The design system's values (colors, type, spacing, radius, sizing, motion and mo
 color: var(--ia-color-text-primary--);
 padding: var(--ia-space-2--);
 ```
-A page overrides a token by setting its public name, e.g. `--ia-color-text-link`, on `:root` or any ancestor. Setting a palette value such as `--ia-color-palette-navy-700` changes every role that points at it. Use the semantic roles (`text`, `surface`, `border`, `action`, `status`, ...) in components, not the palette.
+A page overrides a semantic token by setting its public name, e.g. `--ia-color-text-link`, on `:root` or any ancestor. Primitives have no public name: the groups marked `$extensions.ia.tier: "primitive"` (the palette and the numeric scales for space, type, radius, motion and local z-index) build as plain values, so setting `--ia-color-palette-navy-700` or `--ia-space-2` on a page changes nothing. Override the semantic role instead, and use the semantic roles (`text`, `surface`, `border`, `action`, `status`, ...) in components, not the palette. A subgroup or token can opt back out with `"tier": "semantic"`.
+
+The 1.x `--ia-theme-*` color and font hooks still work. A token that replaces one names it in `$extensions.ia.legacy`, and its alias reads the token's public name first, then the hook, then the default:
+```
+--ia-color-text-link--: var(--ia-color-text-link, var(--ia-theme-link-color, var(--ia-color-palette-blue-600--)));
+```
+New overrides use the `--ia-*` names. The `--ia-theme-*` hooks for sizes (button height, icon width and the rest) stay in `themeStyles`.
 
 For a dark surface, add the `ia-inverse` class, either inside the shadow root or on the element itself. It re-points the text, border, focus, surface, hover and selected aliases to values that clear contrast on dark backgrounds. It reaches only that element's own shadow root: a nested elements component sets its aliases afresh, so it needs the class too.
 
-Length tokens are px at the browser's default font size. Each group of lengths in `tokens/tokens.json` sets `$extensions.ia.scale`: `true` builds as `calc(N * var(--ia-unit, 1px))`, `false` as plain px, and a length outside either fails the build. A length in a scaling group has to be a single px value. `src/themes/build-tokens.node.test.ts` covers each of these checks. `src/themes/tokens.node.test.ts` checks every color pairing the system recommends against its WCAG contrast minimum, so a token change that breaks one fails the tests.
+Length tokens are px at the browser's default font size. Each group of lengths in `tokens/tokens.json` sets `$extensions.ia.scale`: `true` builds as `calc(N * var(--ia-unit, 1px))`, `false` as plain px, and a length outside either fails the build. A length in a scaling group has to be a single px value. `src/themes/build-tokens.node.test.ts` covers each of these checks, and the tier and legacy rules. `src/themes/tokens.node.test.ts` checks every color pairing the system recommends against its WCAG contrast minimum, so a token change that breaks one fails the tests.
 
 #### Setting up styles
 

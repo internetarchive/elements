@@ -4,7 +4,6 @@ import { keyed } from 'lit/directives/keyed.js';
 import { customElement } from '@src/utils/custom-element';
 
 import '@demo/story-template';
-import { tagFromHash } from '@demo/element-hash';
 import type { PropInputSettings } from '@demo/story-components/story-prop-settings';
 import type { StyleInputSettings } from '@demo/story-components/story-styles-settings';
 
@@ -332,8 +331,7 @@ export class IABookActionsStory extends LitElement {
 
   @state() private failRequests = false;
 
-  @state() private archiveFontSize =
-    tagFromHash(window.location.hash) === 'ia-book-actions';
+  @state() private archiveFontSize = false;
 
   @state() private entries: LogEntry[] = [];
 
@@ -750,8 +748,7 @@ export class IABookActionsStory extends LitElement {
             fail. create_token still succeeds, since it repeats for as long as a
             loan is active. archive.org font size, under the settings, sets the
             page's root font size to 10px, which the bar is built for. It
-            applies to the whole demo page, so it's on by default only when this
-            element is the one being viewed.
+            applies to the whole demo page, so it's off by default.
           </p>
           <p>
             Pass a <code>fetchHandler</code> to the bar to control how it

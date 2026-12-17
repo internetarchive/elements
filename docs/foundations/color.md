@@ -243,10 +243,16 @@ Live values that no role points at, kept so a live name can still be traced to a
 (`#d9534f`, the old danger fill). New code never uses them. A value is
 deleted once nothing on the live site declares it.
 
-The `--ia-theme-*` hooks in `src/themes/theme-styles.ts` stay as the compatibility layer
-for consumers ([D-01](../DECISIONS.md#d-01)): they map the names archive.org's components
-read today onto the new roles, and a name goes once its consumers read `--ia-*` directly.
-New components read `--ia-*` tokens and don't add new `--ia-theme-*` hooks.
+Palette values are private ([D-63](../DECISIONS.md#d-63)): they have no public name, so a
+page can't override `--ia-color-palette-gray-600`. It overrides the role instead,
+`--ia-color-text-secondary`.
+
+The 1.x `--ia-theme-*` color hooks stay as the compatibility layer for consumers
+([D-01](../DECISIONS.md#d-01), [D-63](../DECISIONS.md#d-63)). Each role that replaces a hook
+reads it after its own public name, so `--ia-theme-link-color` still sets
+`--ia-color-text-link` unless the page sets the new name too. A hook goes once its
+consumers set `--ia-*` directly. New components read `--ia-*` tokens and don't add new
+`--ia-theme-*` hooks.
 
 ## Brand
 
