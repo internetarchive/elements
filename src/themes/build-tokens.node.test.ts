@@ -127,6 +127,30 @@ describe('build-tokens', () => {
     expect(stderr).toContain('color.odd: tier is "primitive" or "semantic"');
   });
 
+  it('fails on an unknown tier on a group', () => {
+    const { status, stderr } = build(t => {
+      t.color['odd'] = {
+        $extensions: { ia: { tier: 'primative' } },
+        one: { $value: '#000000' },
+      };
+    });
+    expect(status).not.toBe(0);
+    expect(stderr).toContain('color.odd: tier is "primitive" or "semantic"');
+  });
+
+  it('fails on a legacy hook on a group', () => {
+    const { status, stderr } = build(t => {
+      t.color['odd'] = {
+        $extensions: { ia: { legacy: '--ia-theme-odd' } },
+        one: { $value: '#000000' },
+      };
+    });
+    expect(status).not.toBe(0);
+    expect(stderr).toContain(
+      "color.odd is a group, so it can't take a legacy hook",
+    );
+  });
+
   it('fails on a px length that is not a single value in a scale group', () => {
     const { status, stderr } = build(t => {
       t.space['inset-x'] = { $value: '0 30px' };
