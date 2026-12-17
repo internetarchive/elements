@@ -73,6 +73,9 @@ export class IATopNav extends LitElement {
 
   @property({ type: String }) selectedMenuOption = '';
 
+  /** False when the open media menu was opened with a mouse or touch. */
+  @state() private focusMediaMenuOnSelect = true;
+
   @property({ type: String }) username: string = '';
 
   @property({ type: String }) userProfileImagePath =
@@ -178,6 +181,7 @@ export class IATopNav extends LitElement {
           .config=${this.sliderConfig}
           .selectedMenuOption=${this.selectedMenuOption}
           .mediaSliderOpen=${this.mediaSliderOpen}
+          .focusOnSelect=${this.focusMediaMenuOnSelect}
           .menus=${this.menus}
           tabindex="${this.mediaSliderOpen ? '1' : '-1'}"
           @focusToOtherMenuItem=${(e: CustomEvent) =>
@@ -294,6 +298,7 @@ export class IATopNav extends LitElement {
       this.closeMediaSlider();
       return;
     }
+    this.focusMediaMenuOnSelect = e.detail.keyboard !== false;
     this.selectedMenuOption = e.detail.mediatype;
     this.openMediaSlider();
   }

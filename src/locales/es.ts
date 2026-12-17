@@ -80,6 +80,7 @@ export const templates = {
   s13b59015dc837b71: `Abrir el menú principal`,
   s13c406cbcde6b73f: `El código introducido no es válido o ha caducado`,
   s1587aa01e9bb42c6: `Mostrar u ocultar la búsqueda rápida`,
+  s160b7cc9656b1e74: `No pudimos cargar Google reCAPTCHA, que usamos para verificar las donaciones con tarjeta. Permite recaptcha.net y gstatic.com y vuelve a cargar la página. También puedes donar con otro método de pago.`,
   s166eb3ac954fd902: `Error al restaurar la sesión de donación`,
   s168e676da3739030: `Pódcast`,
   s16d30d35e7b7ea3d: `Asunto: `,

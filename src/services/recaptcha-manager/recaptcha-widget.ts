@@ -39,13 +39,18 @@ export class RecaptchaWidget implements RecaptchaWidgetInterface {
     config: {
       siteKey: string;
       grecaptchaLibrary: ReCaptchaV2.ReCaptcha;
+      /** The id of the container the widget renders into. Defaults to one per site key. */
+      containerId?: string;
     },
     widgetConfig?: RecaptchaWidgetConfig,
   ) {
     this.siteKey = config.siteKey;
     this.grecaptchaLibrary = config.grecaptchaLibrary;
 
-    const container = this.createContainer();
+    const container = this.createContainer(
+      config.containerId ?? `recaptchaManager-${this.siteKey}`,
+      widgetConfig?.zIndex,
+    );
     this.setup(container, widgetConfig);
   }
 
@@ -110,8 +115,7 @@ export class RecaptchaWidget implements RecaptchaWidgetInterface {
     });
   }
 
-  private createContainer(zIndex?: number): HTMLElement {
-    const elementId = `recaptchaManager-${this.siteKey}`;
+  private createContainer(elementId: string, zIndex?: number): HTMLElement {
     let element: HTMLElement | null = document.getElementById(elementId);
     if (!element) {
       element = document.createElement('div');

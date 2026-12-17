@@ -8,14 +8,19 @@ export default class KeyboardNavigation {
    * Constructor for the KeyboardNavigation class.
    * @param {HTMLElement} elementsContainer - The container element that holds the focusable elements.
    * @param {string} menuOption - The type of menu option ('web' or 'usermenu').
+   * @param {boolean} focusFirst - Whether to move focus to the first element on creation. Pass false when the menu was opened with a pointer, so no focus ring is painted.
    */
-  constructor(elementsContainer: HTMLElement, menuOption: string) {
+  constructor(
+    elementsContainer: HTMLElement,
+    menuOption: string,
+    focusFirst = true,
+  ) {
     this.elementsContainer = elementsContainer;
     this.menuOption = menuOption;
     this.focusableElements = this.getFocusableElements();
     this.focusedIndex = 0; // always start from first element
 
-    if (menuOption !== 'search') {
+    if (focusFirst && menuOption !== 'search') {
       this.focusableElements[this.focusedIndex]?.focus();
     }
     this.handleKeyDown = this.handleKeyDown.bind(this);

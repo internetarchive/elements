@@ -8,7 +8,6 @@ import './ia-feature-feedback-survey';
 import type { PropInputSettings } from '@demo/story-components/story-prop-settings';
 import type { StyleInputSettings } from '@demo/story-components/story-styles-settings';
 import '@demo/story-template';
-import { tagFromHash } from '@demo/element-hash';
 
 import type { IAFeatureFeedback } from './ia-feature-feedback';
 import type { FeatureFeedbackServiceInterface } from './feature-feedback-service';
@@ -89,12 +88,10 @@ export class IAFeatureFeedbackStory extends LitElement {
   @state() private submissionLog: string[] = [];
 
   /**
-   * Matches archive.org's root font size. On by default only when feature
-   * feedback is the element being viewed, since the root size applies to the
-   * whole demo page and would shrink every other story in the all-elements view.
+   * Matches archive.org's root font size. Off by default, since the root size
+   * applies to the whole demo page.
    */
-  @state() private archiveFontSize =
-    tagFromHash(window.location.hash) === 'ia-feature-feedback';
+  @state() private archiveFontSize = false;
 
   private rootFontSizeBefore?: string;
 
@@ -273,8 +270,7 @@ export class IAFeatureFeedbackStory extends LitElement {
           <p class="hint">
             archive.org root font size sets the page's root font size to 10px,
             which the widgets are built for. It applies to the whole demo page,
-            so it's on by default only when feature feedback is the element
-            being viewed.
+            so it's off by default.
           </p>
         </div>
 
