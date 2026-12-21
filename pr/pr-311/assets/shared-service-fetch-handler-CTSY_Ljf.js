@@ -1,0 +1,1 @@
+import{F as o,b as c}from"./fetch-handler-CpXBIJfO.js";let r;const n=()=>(r??=new o({searchParams:"?",shareInFlightGets:!0}),r),f=(t,a,e)=>{const s=(e.method??"GET").toUpperCase()==="GET";return t.fetch(a,{requestInit:e,...!s&&{retryConfig:c.noRetry}})};export{f,n as g};
