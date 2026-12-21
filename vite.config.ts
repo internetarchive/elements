@@ -103,7 +103,11 @@ export default defineConfig({
         test: {
           name: 'node',
           environment: 'node',
-          include: ['src/**/*.node.test.ts', 'eslint/**/*.node.test.ts'],
+          include: [
+            'src/**/*.node.test.ts',
+            'eslint/**/*.node.test.ts',
+            'support/**/*.node.test.ts',
+          ],
           exclude,
         },
       },
