@@ -1,6 +1,7 @@
 import { css, html, LitElement, type CSSResultGroup } from 'lit';
 import { state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
+import { downloadUrl } from '@src/utils/download-url/download-url';
 
 import './ia-image-viewer';
 import type { ImageViewerImage } from './models';
@@ -34,28 +35,45 @@ const BROKEN_IMAGE: ImageViewerImage = {
   url: 'https://example.invalid/missing.jpg',
 };
 
+/**
+ * A real 1.7 MB scan, fetched from archive.org, for seeing a large image
+ * appear while it is still downloading. Unlike the placeholders it needs the
+ * network. Throttle it in DevTools to slow the download down.
+ */
+const LARGE_IMAGE: ImageViewerImage = {
+  name: '392663.jpg',
+  title: 'Title plate of The Loves and Jealousies of Juno (Met Museum)',
+  url: downloadUrl(
+    'mma_title_plate_of_the_loves_and_jealousies_of_juno_392663',
+    '392663.jpg',
+  ),
+};
+
 @customElement('ia-image-viewer-story')
 export class IAImageViewerStory extends LitElement {
   @state() private includeBroken = false;
 
   @state() private singleImage = false;
 
+  @state() private largeImage = false;
+
   @state() private lastEvent = '';
 
   /**
-   * The three lists are built once rather than per render, so toggling a
-   * setting is the only thing that changes what the viewer is handed. Building
-   * them in the getter would hand over a new array every time the event log
-   * updates.
+   * The lists are built once rather than per render, so toggling a setting is
+   * the only thing that changes what the viewer is handed. Building them in
+   * the getter would hand over a new array every time the event log updates.
    */
   private static readonly IMAGE_SETS = {
     default: DEMO_IMAGES,
     withBroken: [DEMO_IMAGES[0], BROKEN_IMAGE, ...DEMO_IMAGES.slice(1)],
     single: [DEMO_IMAGES[0]],
+    large: [LARGE_IMAGE, ...DEMO_IMAGES],
   };
 
   private get images(): ImageViewerImage[] {
     const sets = IAImageViewerStory.IMAGE_SETS;
+    if (this.largeImage) return sets.large;
     if (this.singleImage) return sets.single;
     return this.includeBroken ? sets.withBroken : sets.default;
   }
@@ -97,7 +115,10 @@ export class IAImageViewerStory extends LitElement {
     this.lastEvent = `imageLoadFailed → ${e.detail.image.name}`;
   }
 
-  private toggleRow(label: string, key: 'includeBroken' | 'singleImage') {
+  private toggleRow(
+    label: string,
+    key: 'includeBroken' | 'singleImage' | 'largeImage',
+  ) {
     return html`
       <tr>
         <td>${label}</td>
@@ -136,11 +157,20 @@ export class IAImageViewerStory extends LitElement {
           <table>
             ${this.toggleRow('Include a broken image', 'includeBroken')}
             ${this.toggleRow('Single image (no controls)', 'singleImage')}
+            ${this.toggleRow(
+              'Large image (1.7 MB, from archive.org)',
+              'largeImage',
+            )}
           </table>
           <p class="hint">
             Arrow keys navigate, and so does a horizontal trackpad swipe. Narrow
             the demo below 890px to move the buttons under the image. Turn on
             Reduce Motion in your OS to see navigation land without animating.
+          </p>
+          <p class="hint">
+            To watch a large image appear before it finishes downloading, turn
+            on "Large image", then in DevTools disable the cache and throttle
+            the network to 3G.
           </p>
         </div>
 
