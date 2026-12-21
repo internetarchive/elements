@@ -32,23 +32,45 @@ export class IAImageViewerSlide extends LitElement {
 
   @state() private loaded = false;
 
+  /**
+   * True once the browser knows the image's size and can start painting it.
+   * For a very large file that can be long before `load` fires, so the image
+   * is shown from this point rather than held back until the whole file is in.
+   */
+  @state() private visible = false;
+
   @state() private failed = false;
+
+  /** The pending frame of the size watch, if one is running. */
+  private sizeWatchFrame?: number;
 
   protected willUpdate(changed: PropertyValues): void {
     if (changed.has('image')) {
       this.loaded = false;
+      this.visible = false;
       this.failed = false;
+      this.stopSizeWatch();
     }
   }
 
   protected updated(): void {
     this.checkAlreadyResolved();
+    this.startSizeWatch();
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.stopSizeWatch();
   }
 
   render(): TemplateResult | typeof nothing {
     if (!this.image) return nothing;
 
-    const imageClasses = { 'main-image': true, loaded: this.loaded };
+    const imageClasses = {
+      'main-image': true,
+      loaded: this.loaded,
+      visible: this.visible || this.loaded,
+    };
     const linkClasses = { 'image-link': true, failed: this.failed };
 
     return html`
@@ -98,14 +120,47 @@ export class IAImageViewerSlide extends LitElement {
   private markLoaded = (): void => {
     this.loaded = true;
     this.failed = false;
+    this.stopSizeWatch();
     this.report('imageLoaded');
   };
 
   private markFailed = (): void => {
     this.loaded = false;
+    this.visible = false;
     this.failed = true;
+    this.stopSizeWatch();
     this.report('imageFailed');
   };
+
+  /**
+   * Watches for the moment the image's size is known (`naturalWidth` > 0),
+   * which is when the browser can start painting it. There is no event for
+   * that, so this checks once per frame until it happens, or until the image
+   * loads or fails, which end the watch.
+   */
+  private startSizeWatch(): void {
+    if (this.sizeWatchFrame !== undefined) return;
+    if (!this.image || this.visible || this.loaded || this.failed) return;
+
+    const check = (): void => {
+      this.sizeWatchFrame = undefined;
+      const img = this.imageElement;
+      if (!img || this.visible || this.loaded || this.failed) return;
+      if (img.naturalWidth > 0) {
+        this.visible = true;
+        return;
+      }
+      this.sizeWatchFrame = requestAnimationFrame(check);
+    };
+    this.sizeWatchFrame = requestAnimationFrame(check);
+  }
+
+  private stopSizeWatch(): void {
+    if (this.sizeWatchFrame !== undefined) {
+      cancelAnimationFrame(this.sizeWatchFrame);
+    }
+    this.sizeWatchFrame = undefined;
+  }
 
   /**
    * Tells the viewer what happened to this image, so it can pass failures on
@@ -170,11 +225,11 @@ export class IAImageViewerSlide extends LitElement {
           user-select: none;
         }
 
-        .main-image.loaded {
+        .main-image.visible {
           opacity: 1;
         }
 
-        .main-image.loaded + .loading-spinner,
+        .main-image.visible + .loading-spinner,
         .image-link.failed .loading-spinner {
           display: none;
         }

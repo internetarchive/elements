@@ -700,6 +700,89 @@ describe('IAImageViewer', () => {
     });
   });
 
+  describe('images still downloading', () => {
+    // The test server sends a whole 1x1 GIF and then holds the response open,
+    // like a very large file partway through: the size is known and the image
+    // can be painted, but `load` never fires.
+    const stillDownloading: ImageViewerImage[] = [
+      { name: 'big.gif', url: '/__test__/never-finishes.gif' },
+    ];
+
+    async function viewerStillDownloading(): Promise<IAImageViewer> {
+      return fixture<IAImageViewer>(
+        html`<ia-image-viewer .images=${stillDownloading}></ia-image-viewer>`,
+      );
+    }
+
+    const mainImage = (el: IAImageViewer): HTMLImageElement =>
+      querySlide<HTMLImageElement>(el, '.main-image')!;
+
+    async function untilVisible(el: IAImageViewer): Promise<void> {
+      await vi.waitFor(() => {
+        expect(mainImage(el).classList.contains('visible')).toBe(true);
+      });
+    }
+
+    test('starts hidden behind the spinner', async () => {
+      const el = await viewerWith(1);
+      expect(querySlide(el, '.main-image.visible')).to.not.exist;
+      const spinner = querySlide<HTMLElement>(el, '.loading-spinner')!;
+      expect(getComputedStyle(spinner).display).not.toBe('none');
+    });
+
+    test('shows the image once its size is known, before the download ends', async () => {
+      const el = await viewerStillDownloading();
+      await untilVisible(el);
+
+      const img = mainImage(el);
+      expect(img.complete).toBe(false);
+      expect(img.naturalWidth).toBeGreaterThan(0);
+      expect(img.classList.contains('loaded')).toBe(false);
+      // Waits out the 0.2s fade-in.
+      await vi.waitFor(() => expect(getComputedStyle(img).opacity).toBe('1'));
+      const spinner = querySlide<HTMLElement>(el, '.loading-spinner')!;
+      expect(getComputedStyle(spinner).display).toBe('none');
+    });
+
+    test('does not report the image as loaded until it is', async () => {
+      const el = await viewerStillDownloading();
+      const loaded = vi.fn();
+      el.addEventListener('imageLoaded', loaded);
+
+      await untilVisible(el);
+
+      expect(loaded).not.toHaveBeenCalled();
+    });
+
+    test('hides it again if the download then fails', async () => {
+      const el = await viewerStillDownloading();
+      await untilVisible(el);
+
+      await failImage(el, 'big.gif');
+
+      expect(querySlide(el, '.main-image.visible')).to.not.exist;
+      expect(querySlide(el, '.image-failed')).to.exist;
+    });
+
+    test('starts the next image set hidden again', async () => {
+      const el = await viewerStillDownloading();
+      await untilVisible(el);
+
+      el.images = makeImages(1);
+      await settle(el);
+
+      expect(querySlide(el, '.main-image.visible')).to.not.exist;
+    });
+
+    test('still shows an image that loads in full', async () => {
+      const el = await viewerWith(1);
+      querySlide(el, '.main-image')?.dispatchEvent(new Event('load'));
+      await settle(el);
+
+      expect(querySlide(el, '.main-image.loaded.visible')).to.exist;
+    });
+  });
+
   describe('accessibility', () => {
     test('announces the current image in a live region', async () => {
       const el = await viewerWith(3);
