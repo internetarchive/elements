@@ -56,3 +56,4 @@ export function customElement(tagName: string) {
     else define();
   };
 }
+export const probe10404 = (x: any) => x; // eslint-disable-line
