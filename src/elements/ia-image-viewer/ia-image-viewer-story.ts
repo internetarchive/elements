@@ -249,18 +249,20 @@ export class IAImageViewerStory extends LitElement {
         height: 400px;
       }
 
+      /* 14px, the same as the settings table and the viewer's counter. */
       .image-choice {
         margin: 0 0 0.8rem;
-        font-size: 1.4rem;
+        font-size: 0.875rem;
       }
 
       .image-choice .hint {
         margin: 0.4rem 0 0;
+        font-size: inherit;
       }
 
       .size-note {
         margin: 0.8rem 0 0;
-        font-size: 1.4rem;
+        font-size: 0.875rem;
       }
 
       .event-log {
