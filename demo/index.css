@@ -86,15 +86,16 @@ app-root {
 }
 
 /* Styled as a button, since it swaps the whole view rather than jumping to an
-   anchor like the element links below it do. */
+   anchor like the element links below it do. Always filled, so the way back
+   to every element stands out whichever view you're on. */
 #ia-all-link {
   display: block;
   margin: 0 1rem 0.75rem;
   padding: 0.4rem 0.75rem;
-  border: 1px solid #bbb;
+  border: 1px solid #194880;
   border-radius: 4px;
-  background: #fff;
-  color: #213547;
+  background: #194880;
+  color: #fff;
   font-size: 0.8rem;
   font-weight: 600;
   text-align: center;
@@ -106,9 +107,9 @@ app-root {
 }
 
 #ia-all-link:hover {
-  background: #f0f0f0;
-  border-color: #767676;
-  color: #213547;
+  background: #0f3361;
+  border-color: #0f3361;
+  color: #fff;
 }
 
 #ia-sidebar h2 {
@@ -453,9 +454,10 @@ app-root {
   align-items: center;
   justify-content: center;
   margin: 4px 16px 0;
-  border: 1px solid #bbb;
+  border: 1px solid #194880;
   border-radius: 4px;
-  color: #213547;
+  background: #194880;
+  color: #fff;
   font-size: 14px;
   font-weight: 600;
 }
@@ -483,8 +485,8 @@ app-root {
 }
 
 /* Sits in the content column rather than in the sidebar, so it is still on
-   screen to press once the sidebar is hidden. Borrows the look of
-   #ia-all-link, so the demo's two controls read as a pair. */
+   screen to press once the sidebar is hidden. Borrows the size and shape of
+   #ia-all-link. */
 #ia-nav-toggle {
   flex-shrink: 0;
   padding: 0.4rem 0.75rem;
