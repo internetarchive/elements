@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { FetchOptions } from './fetch-options';
 import { FetchHandler, IaFetchHandler } from './fetch-handler';
 import { MockFetchRetrier } from './test-helpers/mock-fetch-retrier.test-helper';
+import { FetchRetrier } from './fetch-retry/fetch-retrier';
+import { DefaultRetryConfiguration } from './fetch-retry/configuration/default-retry-configuration';
 import { NoRetryConfiguration } from './fetch-retry/configuration/no-retry-configuration';
 
 describe('Fetch Handler', () => {
@@ -696,6 +698,33 @@ describe('Fetch Handler', () => {
         'rejected',
       ]);
       expect(fetchRetry.mock.calls.length).to.equal(1);
+    });
+    it('retries once for every caller sharing the request', async () => {
+      const fetchBackup = window.fetch;
+      let attempts = 0;
+      window.fetch = async () => {
+        attempts++;
+        return attempts === 1
+          ? new Response('{}', { status: 503 })
+          : new Response('{ "ok": true }');
+      };
+      try {
+        const handler = new FetchHandler({
+          fetchRetrier: new FetchRetrier({
+            retryConfig: new DefaultRetryConfiguration({ maxRetries: 1 }),
+          }),
+          searchParams: '',
+          shareInFlightGets: true,
+        });
+        const results = await Promise.all([
+          handler.fetchApiResponse('https://foo.org/a'),
+          handler.fetchApiResponse('https://foo.org/a'),
+        ]);
+        expect(results).to.deep.equal([{ ok: true }, { ok: true }]);
+        expect(attempts).to.equal(2);
+      } finally {
+        window.fetch = fetchBackup;
+      }
     });
   });
 });

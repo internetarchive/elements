@@ -14,6 +14,19 @@ import { FederatedSearchBackend } from './search-backend/federated-search-backen
 import { DefaultSearchBackend } from './search-backend/default-search-backend';
 import { Memoize } from 'typescript-memoize';
 
+const handlerIds = new WeakMap<object, number>();
+let handlerCount = 0;
+
+/** A stable number per handler object, so backends built with different handlers aren't mixed up */
+const handlerIdFor = (handler: object): number => {
+  let id = handlerIds.get(handler);
+  if (id === undefined) {
+    id = ++handlerCount;
+    handlerIds.set(handler, id);
+  }
+  return id;
+};
+
 /**
  * The Search Service is responsible for taking the raw response provided by
  * the Search Backend and modeling it as a `SearchResponse` object.
@@ -69,8 +82,10 @@ export class SearchService implements SearchServiceInterface {
       verbose = false,
       scope = '',
       baseUrl = '',
+      fetchHandler,
     } = options;
-    return `${type};${includeCredentials};${verbose};${scope};${baseUrl}`;
+    const handlerId = fetchHandler ? handlerIdFor(fetchHandler) : 0;
+    return `${type};${includeCredentials};${verbose};${scope};${baseUrl};${handlerId}`;
   })
   static getBackendForSearchType(
     type: SearchType,

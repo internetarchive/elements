@@ -1,3 +1,5 @@
+import type { FetchHandlerInterface } from '../../fetch-handler/fetch-handler-interface';
+
 /**
  * Options that can be passed to a search backend constructor
  */
@@ -38,4 +40,10 @@ export interface SearchBackendOptionsInterface {
    * Whether the full response details should be logged for every response
    */
   verbose?: boolean;
+
+  /**
+   * The fetch handler requests go through. Defaults to a shared one that
+   * retries transient failures and shares identical in-flight `GET`s.
+   */
+  fetchHandler?: FetchHandlerInterface;
 }

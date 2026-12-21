@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { DefaultMetadataBackend } from './default-metadata-backend';
 import { MetadataServiceErrorType } from '../metadata-service-error';
 
@@ -271,5 +271,74 @@ describe('DefaultMetadataBackend writeMetadata', () => {
     await backend.writeMetadata('foo', 'metadata', []);
 
     expect(requestUrl).to.equal('https://archive.org/metadata/foo');
+  });
+});
+
+describe('DefaultMetadataBackend fetch handler', () => {
+  let fetchBackup: typeof window.fetch;
+  let calls: { url: string; init?: RequestInit }[];
+
+  beforeEach(() => {
+    fetchBackup = window.fetch;
+    calls = [];
+    window.fetch = async (url: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({ url: String(url), init });
+      await new Promise(r => setTimeout(r, 0));
+      return new Response('{ "metadata": {} }');
+    };
+  });
+
+  afterEach(() => {
+    window.fetch = fetchBackup;
+  });
+
+  it('makes one network call for concurrent requests for the same item', async () => {
+    const backend = new DefaultMetadataBackend();
+    const [a, b] = await Promise.all([
+      backend.fetchMetadata('foo'),
+      backend.fetchMetadata('foo'),
+    ]);
+    expect(calls.length).to.equal(1);
+    expect(a.success?.metadata).to.deep.equal({});
+    expect(b.success?.metadata).to.deep.equal({});
+  });
+
+  it('makes a call per item', async () => {
+    const backend = new DefaultMetadataBackend();
+    await Promise.all([
+      backend.fetchMetadata('foo'),
+      backend.fetchMetadata('bar'),
+    ]);
+    expect(calls.length).to.equal(2);
+  });
+
+  it('never shares or retries a write', async () => {
+    let attempts = 0;
+    window.fetch = async () => {
+      attempts++;
+      return new Response('{ "error": "boom" }', { status: 503 });
+    };
+    const backend = new DefaultMetadataBackend();
+    const patch = [{ op: 'add' as const, path: '/title', value: 'x' }];
+    await Promise.all([
+      backend.writeMetadata('foo', 'metadata', patch),
+      backend.writeMetadata('foo', 'metadata', patch),
+    ]);
+    expect(attempts).to.equal(2);
+  });
+
+  it('sends requests through a handler it is given', async () => {
+    const fetch = vi.fn(async () => new Response('{ "metadata": {} }'));
+    const backend = new DefaultMetadataBackend({
+      fetchHandler: {
+        fetch,
+        fetchApiResponse: vi.fn(),
+        fetchApiPathResponse: vi.fn(),
+        fetchIAApiResponse: vi.fn(),
+      },
+    });
+    await backend.fetchMetadata('foo');
+    expect(fetch.mock.calls.length).to.equal(1);
+    expect(calls.length).to.equal(0);
   });
 });

@@ -7,6 +7,11 @@ import {
   SearchServiceErrorType,
 } from '../search-service-error';
 import type { SearchBackendOptionsInterface } from './search-backend-options';
+import type { FetchHandlerInterface } from '../../fetch-handler/fetch-handler-interface';
+import {
+  fetchForService,
+  getSharedServiceFetchHandler,
+} from '../../fetch-handler/shared-service-fetch-handler';
 
 /**
  * Map from URL aliases for caching strategies to the corresponding PPS flags
@@ -42,8 +47,11 @@ export abstract class BaseSearchBackend implements SearchBackendInterface {
 
   protected debuggingEnabled?: boolean;
 
+  protected fetchHandler: FetchHandlerInterface;
+
   constructor(options?: SearchBackendOptionsInterface) {
     this.baseUrl = options?.baseUrl ?? 'archive.org';
+    this.fetchHandler = options?.fetchHandler ?? getSharedServiceFetchHandler();
 
     if (options?.includeCredentials !== undefined) {
       this.includeCredentials = options.includeCredentials;
@@ -148,7 +156,11 @@ export abstract class BaseSearchBackend implements SearchBackendInterface {
       const fetchOptions = options?.requestOptions ?? {
         credentials: this.includeCredentials ? 'include' : 'same-origin',
       };
-      response = await fetch(finalUrl.href, fetchOptions);
+      response = await fetchForService(
+        this.fetchHandler,
+        finalUrl.href,
+        fetchOptions,
+      );
     } catch (err) {
       const message =
         err instanceof Error
