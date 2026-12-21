@@ -36,18 +36,25 @@ const BROKEN_IMAGE: ImageViewerImage = {
 };
 
 /**
- * A real 1.7 MB scan, fetched from archive.org, for seeing a large image
- * appear while it is still downloading. Unlike the placeholders it needs the
- * network. Throttle it in DevTools to slow the download down.
+ * Real archive.org scans, a large one and a small one, for comparing how each
+ * appears while it downloads. Unlike the placeholders they need the network.
+ * Throttle it in DevTools to slow the downloads down.
  */
-const LARGE_IMAGE: ImageViewerImage = {
-  name: '392663.jpg',
-  title: 'Title plate of The Loves and Jealousies of Juno (Met Museum)',
-  url: downloadUrl(
-    'mma_title_plate_of_the_loves_and_jealousies_of_juno_392663',
-    '392663.jpg',
-  ),
-};
+const REAL_IMAGES: ImageViewerImage[] = [
+  {
+    name: '392663.jpg',
+    title: 'Large: 1.7 MB scan (Met Museum)',
+    url: downloadUrl(
+      'mma_title_plate_of_the_loves_and_jealousies_of_juno_392663',
+      '392663.jpg',
+    ),
+  },
+  {
+    name: '447373.jpg',
+    title: 'Small: 125 KB scan (Met Museum)',
+    url: downloadUrl('mma_tile_447373', '447373.jpg'),
+  },
+];
 
 @customElement('ia-image-viewer-story')
 export class IAImageViewerStory extends LitElement {
@@ -55,7 +62,7 @@ export class IAImageViewerStory extends LitElement {
 
   @state() private singleImage = false;
 
-  @state() private largeImage = false;
+  @state() private realImages = false;
 
   @state() private lastEvent = '';
 
@@ -68,15 +75,16 @@ export class IAImageViewerStory extends LitElement {
     default: DEMO_IMAGES,
     withBroken: [DEMO_IMAGES[0], BROKEN_IMAGE, ...DEMO_IMAGES.slice(1)],
     single: [DEMO_IMAGES[0]],
-    // On its own, so turning it on always lands on it. Next to the others the
-    // viewer would stay on the image it was showing and preload this one in
-    // the background, so it would be finished by the time anyone got to it.
-    large: [LARGE_IMAGE],
+    // Kept apart from the placeholders, so turning it on always opens on the
+    // large image. Mixed in with them, the viewer would stay on the image it
+    // was showing and preload the large one in the background, so it would be
+    // finished by the time anyone got to it.
+    real: REAL_IMAGES,
   };
 
   private get images(): ImageViewerImage[] {
     const sets = IAImageViewerStory.IMAGE_SETS;
-    if (this.largeImage) return sets.large;
+    if (this.realImages) return sets.real;
     if (this.singleImage) return sets.single;
     return this.includeBroken ? sets.withBroken : sets.default;
   }
@@ -120,7 +128,7 @@ export class IAImageViewerStory extends LitElement {
 
   private toggleRow(
     label: string,
-    key: 'includeBroken' | 'singleImage' | 'largeImage',
+    key: 'includeBroken' | 'singleImage' | 'realImages',
   ) {
     return html`
       <tr>
@@ -161,8 +169,8 @@ export class IAImageViewerStory extends LitElement {
             ${this.toggleRow('Include a broken image', 'includeBroken')}
             ${this.toggleRow('Single image (no controls)', 'singleImage')}
             ${this.toggleRow(
-              'Large image (1.7 MB, from archive.org)',
-              'largeImage',
+              'Large and small images (from archive.org)',
+              'realImages',
             )}
           </table>
           <p class="hint">
@@ -171,9 +179,10 @@ export class IAImageViewerStory extends LitElement {
             Reduce Motion in your OS to see navigation land without animating.
           </p>
           <p class="hint">
-            To watch a large image appear before it finishes downloading, turn
-            on "Large image", then in DevTools disable the cache and throttle
-            the network to 3G.
+            To watch an image appear before it finishes downloading, in DevTools
+            disable the cache and throttle the network to 3G, then turn on
+            "Large and small images". It opens on the large image (1.7 MB). The
+            next one is the small image (125 KB).
           </p>
         </div>
 
