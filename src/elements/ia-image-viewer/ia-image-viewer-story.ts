@@ -1,4 +1,4 @@
-import { css, html, LitElement, type CSSResultGroup } from 'lit';
+import { css, html, LitElement, nothing, type CSSResultGroup } from 'lit';
 import { state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import { downloadUrl } from '@src/utils/download-url/download-url';
@@ -56,6 +56,13 @@ const REAL_IMAGES: ImageViewerImage[] = [
   },
 ];
 
+/** The note shown under the viewer while each real image is on screen. */
+const SIZE_NOTES: Record<string, string> = {
+  '392663.jpg':
+    'Large image: 1.7 MB (2104 × 2784). On a slow connection it draws in while it downloads.',
+  '447373.jpg': 'Small image: 125 KB (975 × 635).',
+};
+
 @customElement('ia-image-viewer-story')
 export class IAImageViewerStory extends LitElement {
   @state() private includeBroken = false;
@@ -65,6 +72,9 @@ export class IAImageViewerStory extends LitElement {
   @state() private realImages = false;
 
   @state() private lastEvent = '';
+
+  /** The image the viewer last reported landing on. */
+  @state() private showingName = '';
 
   /**
    * The lists are built once rather than per render, so toggling a setting is
@@ -119,7 +129,21 @@ export class IAImageViewerStory extends LitElement {
   }
 
   private onImageChanged(e: CustomEvent): void {
+    this.showingName = e.detail.image.name;
     this.lastEvent = `imageChanged → ${e.detail.image.name} (index ${e.detail.index})`;
+  }
+
+  /**
+   * The size note for the image on screen, if it has one. `imageChanged` only
+   * fires after navigating, so a new list falls back to its first image, which
+   * is where the viewer opens it.
+   */
+  private get sizeNote(): string | undefined {
+    const images = this.images;
+    const showing = images.some(image => image.name === this.showingName)
+      ? this.showingName
+      : images[0]?.name;
+    return showing ? SIZE_NOTES[showing] : undefined;
   }
 
   private onImageLoadFailed(e: CustomEvent): void {
@@ -139,6 +163,8 @@ export class IAImageViewerStory extends LitElement {
             .checked=${this[key]}
             @change=${() => {
               this[key] = !this[key];
+              // A new list opens on its first image, without an imageChanged.
+              this.showingName = '';
             }}
           />
         </td>
@@ -161,6 +187,9 @@ export class IAImageViewerStory extends LitElement {
               @imageLoadFailed=${this.onImageLoadFailed}
             ></ia-image-viewer>
           </div>
+          ${this.sizeNote
+            ? html`<p class="size-note">${this.sizeNote}</p>`
+            : nothing}
           <p class="event-log">${this.lastEvent || 'No events yet.'}</p>
         </div>
 
@@ -215,6 +244,11 @@ export class IAImageViewerStory extends LitElement {
       .stage {
         background: #222;
         height: 400px;
+      }
+
+      .size-note {
+        margin: 0.8rem 0 0;
+        font-size: 1.4rem;
       }
 
       .event-log {
