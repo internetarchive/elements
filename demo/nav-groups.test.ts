@@ -30,15 +30,16 @@ describe('groupEntries', () => {
     ]);
   });
 
-  test('sorts a group by name, not by tag or by the list’s order', () => {
+  test('sorts a group by tag, not by name or by the list’s order', () => {
+    // The names sort the other way, so this tells the two apart.
     const zebra = entry('ia-aardvark', 'Zebra');
     const apple = entry('ia-zoo', 'Apple');
-    const result = groupEntries([zebra, apple], {
-      Things: ['ia-aardvark', 'ia-zoo'],
+    const result = groupEntries([apple, zebra], {
+      Things: ['ia-zoo', 'ia-aardvark'],
     });
-    expect(result[0].entries.map(e => e.name)).to.deep.equal([
-      'Apple',
-      'Zebra',
+    expect(result[0].entries.map(e => e.tag)).to.deep.equal([
+      'ia-aardvark',
+      'ia-zoo',
     ]);
   });
 
@@ -56,7 +57,7 @@ describe('groupEntries', () => {
     ]);
   });
 
-  test('without groups, gives one unnamed list sorted by name', () => {
+  test('without groups, gives one unnamed list sorted by tag', () => {
     expect(shape(groupEntries([icon, button]))).to.deep.equal([
       [undefined, ['ia-button', 'ia-icon']],
     ]);

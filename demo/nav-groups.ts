@@ -1,7 +1,7 @@
 /**
  * Which group each element and service sits in on the demo's nav, by what it
  * is rather than which part of the site it was built for. A group's order
- * here is its order in the nav; the entries inside it are sorted by name.
+ * here is its order in the nav; the entries inside it are sorted by tag.
  *
  * A new element needs adding here. Until it is, it still shows, at the end
  * under "Other", and the demo's tests fail to say so.
@@ -75,24 +75,25 @@ export interface NavGroup<T> {
 
 /**
  * Splits entries into the groups given, in the groups' order, each sorted by
- * name. Entries no group lists go last under "Other", and a group with no
- * entries is left out. With no groups, everything is one unnamed group.
+ * tag, which is what each nav entry leads with. Entries no group lists go last
+ * under "Other", and a group with no entries is left out. With no groups,
+ * everything is one unnamed group.
  */
-export function groupEntries<T extends { tag: string; name: string }>(
+export function groupEntries<T extends { tag: string }>(
   entries: readonly T[],
   groups?: Readonly<Record<string, readonly string[]>>,
 ): NavGroup<T>[] {
-  const byName = (a: T, b: T) => a.name.localeCompare(b.name);
-  if (!groups) return [{ entries: [...entries].sort(byName) }];
+  const byTag = (a: T, b: T) => a.tag.localeCompare(b.tag);
+  if (!groups) return [{ entries: [...entries].sort(byTag) }];
 
   const listed = new Set(Object.values(groups).flat());
   const result: NavGroup<T>[] = Object.entries(groups).map(([name, tags]) => ({
     name,
-    entries: entries.filter(e => tags.includes(e.tag)).sort(byName),
+    entries: entries.filter(e => tags.includes(e.tag)).sort(byTag),
   }));
   result.push({
     name: OTHER_GROUP,
-    entries: entries.filter(e => !listed.has(e.tag)).sort(byName),
+    entries: entries.filter(e => !listed.has(e.tag)).sort(byTag),
   });
   return result.filter(group => group.entries.length > 0);
 }

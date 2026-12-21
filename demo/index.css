@@ -89,7 +89,7 @@ app-root {
    anchor like the element links below it do. */
 #ia-all-link {
   display: block;
-  margin: 0 1rem 1.5rem;
+  margin: 0 1rem 0.75rem;
   padding: 0.4rem 0.75rem;
   border: 1px solid #bbb;
   border-radius: 4px;
@@ -362,6 +362,53 @@ app-root {
   border-radius: 6px;
   font-family: inherit;
   font-size: 16px;
+}
+
+/* Category / A–Z: small and grey, since it's a reading preference rather
+   than navigation. The active choice is marked by weight and an underline,
+   not the fill the current view uses. */
+.ia-sort-switch {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  margin: 0 1rem 1.5rem;
+  color: #767676;
+  font-size: 0.75rem;
+}
+
+.ia-sort-btn {
+  padding: 0.1rem 0;
+  border: none;
+  background: none;
+  color: #555;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ia-sort-btn:hover {
+  color: #213547;
+  text-decoration: underline;
+}
+
+.ia-sort-btn.ia-sort-active {
+  color: #213547;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+/* In the picker, px and 44px tap targets like the rest of the sheet. */
+.ia-picker-sheet .ia-sort-switch {
+  align-items: center;
+  margin: 0 16px 4px;
+  font-size: 14px;
+}
+
+.ia-picker-sheet .ia-sort-btn {
+  min-height: 44px;
+  padding: 0 6px;
 }
 
 .ia-picker-list {

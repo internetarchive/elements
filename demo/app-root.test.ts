@@ -16,6 +16,7 @@ import demoCss from './index.css?raw';
 import type { AppRoot } from './app-root';
 import { NARROW_VIEWPORT, NAV_TIERS } from './app-root';
 import { ELEMENT_GROUPS, OTHER_GROUP, SERVICE_GROUPS } from './nav-groups';
+import { NAV_SORT_KEY } from './nav-sort';
 import './app-root';
 import {
   type DemoLocale,
@@ -1239,6 +1240,231 @@ describe('AppRoot', () => {
     });
   });
 
+  describe('sort switch', () => {
+    beforeEach(() => window.localStorage.removeItem(NAV_SORT_KEY));
+    // Unmocked first, since one test blocks storage and this runs before the
+    // outer afterEach that would otherwise restore it.
+    afterEach(() => {
+      vi.restoreAllMocks();
+      window.localStorage.removeItem(NAV_SORT_KEY);
+    });
+
+    const sortButton = (scope: ParentNode, sort: 'category' | 'alpha') =>
+      scope.querySelector(
+        `.ia-sort-btn[data-sort="${sort}"]`,
+      ) as HTMLButtonElement;
+
+    const pressed = (scope: ParentNode) =>
+      Array.from(scope.querySelectorAll('.ia-sort-btn')).map(
+        b => `${b.textContent?.trim()} ${b.getAttribute('aria-pressed')}`,
+      );
+
+    async function sortBy(
+      el: AppRoot,
+      scope: ParentNode,
+      sort: 'category' | 'alpha',
+    ) {
+      sortButton(scope, sort).click();
+      await el.updateComplete;
+    }
+
+    /** Each sidebar section's tags, in order, keyed by its heading. */
+    const sidebarTags = (el: AppRoot) =>
+      Array.from(sidebar(el).querySelectorAll('h2')).map(h2 => {
+        const tags: string[] = [];
+        let node = h2.nextElementSibling;
+        while (node && node.tagName !== 'H2') {
+          node
+            .querySelectorAll('.ia-elem-link')
+            .forEach(a => tags.push((a.getAttribute('href') ?? '').slice(6)));
+          node = node.nextElementSibling;
+        }
+        return [h2.textContent, tags] as const;
+      });
+
+    test('starts in categories, with that button pressed', async () => {
+      const el = await appRoot();
+
+      expect(pressed(sidebar(el))).to.deep.equal([
+        'Category true',
+        'A–Z false',
+      ]);
+      expect(sidebar(el).querySelectorAll('h3').length).to.be.greaterThan(0);
+    });
+
+    test('A–Z lists each section by tag with no group headings', async () => {
+      const el = await appRoot();
+      await sortBy(el, sidebar(el), 'alpha');
+
+      expect(pressed(sidebar(el))).to.deep.equal([
+        'Category false',
+        'A–Z true',
+      ]);
+      expect(sidebar(el).querySelectorAll('h3').length).to.equal(0);
+      const sections = sidebarTags(el);
+      // Still split into the same sections, each one plainly alphabetical.
+      expect(sections.map(([heading]) => heading)).to.deep.equal([
+        'Production-Ready',
+        'Labs 🧪',
+        'Services',
+      ]);
+      for (const [heading, tags] of sections) {
+        expect(tags, heading ?? '').to.deep.equal(
+          [...tags].sort((a, b) => a.localeCompare(b)),
+        );
+      }
+      // Grouped, Actions leads with ia-book-actions; A–Z starts at the top
+      // of the alphabet instead.
+      expect(sections[0][1][0]).to.equal('ia-audio-element');
+    });
+
+    test('puts the page in the same order as the sidebar either way', async () => {
+      const el = await appRoot();
+      const navOrder = () =>
+        Array.from(sidebar(el).querySelectorAll('.ia-elem-link')).map(a =>
+          (a.getAttribute('href') ?? '').slice(1),
+        );
+      const grouped = anchorIds(el);
+      expect(grouped).to.deep.equal(navOrder());
+
+      await sortBy(el, sidebar(el), 'alpha');
+      expect(anchorIds(el)).to.deep.equal(navOrder());
+      expect(anchorIds(el), 'the sort changed nothing').to.not.deep.equal(
+        grouped,
+      );
+    });
+
+    test('moves each story rather than rebuilding it', async () => {
+      const el = await appRoot();
+      await waitUntil(
+        () => el.querySelector('ia-button-story'),
+        '<ia-button-story> was never rendered',
+        { timeout: 5000 },
+      );
+      const story = el.querySelector('ia-button-story');
+
+      await sortBy(el, sidebar(el), 'alpha');
+      expect(el.querySelector('ia-button-story')).to.equal(story);
+    });
+
+    test('remembers A–Z, and forgets the choice going back', async () => {
+      const el = await appRoot();
+      await sortBy(el, sidebar(el), 'alpha');
+      expect(window.localStorage.getItem(NAV_SORT_KEY)).to.equal('alpha');
+      fixtureCleanup();
+
+      const again = await appRoot();
+      expect(pressed(sidebar(again))[1]).to.equal('A–Z true');
+      await sortBy(again, sidebar(again), 'category');
+      expect(window.localStorage.getItem(NAV_SORT_KEY)).to.equal(null);
+    });
+
+    test('ignores a remembered value it does not know', async () => {
+      window.localStorage.setItem(NAV_SORT_KEY, 'by-colour');
+      const el = await appRoot();
+
+      expect(pressed(sidebar(el))[0]).to.equal('Category true');
+    });
+
+    test('still sorts when storage is blocked', async () => {
+      const blocked = () => {
+        throw new DOMException('blocked', 'SecurityError');
+      };
+      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
+      vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(blocked);
+      const el = await appRoot();
+
+      await sortBy(el, sidebar(el), 'alpha');
+      expect(pressed(sidebar(el))[1]).to.equal('A–Z true');
+      expect(sidebar(el).querySelectorAll('h3').length).to.equal(0);
+    });
+
+    test('keeps the element being read in view when the page reorders', async () => {
+      const removeCss = applyDemoCss();
+      try {
+        const el = await appRoot();
+        const firstId = anchorIds(el)[0];
+        await settleScrollSpy(el, firstId);
+        // Part way down, where the two orders put different elements.
+        scrollToAnchor(el, 'elem-ia-reviews');
+        await waitUntil(
+          () => inViewHref(el) !== `#${firstId}`,
+          'the scroll spy never moved off the first element',
+        );
+        const reading = inViewHref(el) as string;
+        const before = anchorIds(el).indexOf(reading.slice(1));
+
+        await sortBy(el, sidebar(el), 'alpha');
+        expect(
+          anchorIds(el).indexOf(reading.slice(1)),
+          'this element sits at the same place in both orders, so it proves nothing',
+        ).to.not.equal(before);
+        await waitUntil(
+          () => inViewHref(el) === reading,
+          `after sorting, the scroll spy marked ${inViewHref(el)}, not ${reading}`,
+        );
+        // Where a jump to it would put it: the top, less the anchor's own
+        // scroll margin.
+        const anchor = el.querySelector(reading) as HTMLElement;
+        const margin = parseFloat(getComputedStyle(anchor).scrollMarginTop);
+        expect(
+          Math.abs(anchor.getBoundingClientRect().top - margin),
+          `${reading} isn't at the top`,
+        ).to.be.below(2);
+      } finally {
+        removeCss();
+      }
+    });
+
+    test('the phone picker has the switch and follows it', async () => {
+      stubNarrowViewport(true);
+      const el = await appRoot();
+      await openPicker(el);
+      const sheet = picker(el);
+
+      expect(pressed(sheet)).to.deep.equal(['Category true', 'A–Z false']);
+      expect(sheet.querySelectorAll('h4').length).to.be.greaterThan(0);
+
+      await sortBy(el, sheet, 'alpha');
+      expect(sheet.querySelectorAll('h4').length).to.equal(0);
+      expect(picker(el).open, 'sorting closed the picker').to.be.true;
+    });
+
+    test('the phone arrows step in A–Z order', async () => {
+      window.localStorage.setItem(NAV_SORT_KEY, 'alpha');
+      stubNarrowViewport(true);
+      const el = await appRoot();
+      const [first, second] = entryIds(el);
+      // A–Z opens on the first tag alphabetically, not the first group's.
+      expect(first).to.equal('elem-ia-audio-element');
+
+      barButton(el, 'next').click();
+      await waitUntil(
+        () => window.location.hash === `#${second}`,
+        'the next arrow never moved the hash',
+      );
+      expect(second).to.equal('elem-ia-book-actions');
+    });
+
+    test('the picker filter works in A–Z too', async () => {
+      window.localStorage.setItem(NAV_SORT_KEY, 'alpha');
+      stubNarrowViewport(true);
+      const el = await appRoot();
+      await openPicker(el);
+      const search = el.querySelector('#ia-picker-search') as HTMLInputElement;
+
+      search.value = 'otp';
+      search.dispatchEvent(new Event('input'));
+      await el.updateComplete;
+      expect(
+        pickerEntries(el).map(link =>
+          link.querySelector('.ia-entry-name')?.textContent?.trim(),
+        ),
+      ).to.deep.equal(['OTP form', 'OTP input']);
+    });
+  });
+
   describe('sidebar resize', () => {
     const WIDTH_KEY = 'ia-elements-demo-sidebar-width';
 
@@ -1475,14 +1701,14 @@ describe('AppRoot', () => {
 });
 
 describe('nav groups', () => {
-  const tags = NAV_TIERS.flatMap(tier =>
+  const tags = NAV_TIERS.category.flatMap(tier =>
     tier.groups.flatMap(group => group.entries.map(e => e.tag)),
   );
 
   test('puts every element and service in a named group', () => {
     // An entry under Other is one nobody has placed yet: add it to
     // ELEMENT_GROUPS or SERVICE_GROUPS in nav-groups.ts.
-    const unplaced = NAV_TIERS.flatMap(tier =>
+    const unplaced = NAV_TIERS.category.flatMap(tier =>
       tier.groups
         .filter(group => group.name === OTHER_GROUP)
         .flatMap(group => group.entries.map(e => e.tag)),
