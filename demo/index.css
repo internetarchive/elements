@@ -1,5 +1,5 @@
 :root {
-  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
 
@@ -139,8 +139,7 @@ app-root {
   margin-top: 0;
 }
 
-.ia-nav-list,
-.ia-pick-list {
+.ia-entry-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -287,13 +286,12 @@ app-root {
   border-right: 1px solid #e3e3e3;
   background: none;
   color: #213547;
-  font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
 
-.ia-bar-tag {
+.ia-bar-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

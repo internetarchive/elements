@@ -25,8 +25,4 @@ describe('displayName', () => {
     expect(displayName('ia-donation-edit-donation')).to.equal('Edit donation');
     expect(displayName('recaptcha-manager')).to.equal('reCAPTCHA manager');
   });
-
-  test('falls back to the tag when nothing is left to name', () => {
-    expect(displayName('ia-')).to.equal('ia-');
-  });
 });

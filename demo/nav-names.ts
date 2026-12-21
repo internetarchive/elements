@@ -22,8 +22,6 @@ const NAME_OVERRIDES: Record<string, string> = {
 export function displayName(tag: string): string {
   const override = NAME_OVERRIDES[tag];
   if (override) return override;
-  const words = tag.replace(/^ia-/, '').split('-').filter(Boolean);
-  if (!words.length) return tag;
-  const name = words.join(' ');
+  const name = tag.replace(/^ia-/, '').replaceAll('-', ' ');
   return name.charAt(0).toUpperCase() + name.slice(1);
 }

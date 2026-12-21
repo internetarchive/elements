@@ -85,15 +85,14 @@ export function groupEntries<T extends { tag: string; name: string }>(
   const byName = (a: T, b: T) => a.name.localeCompare(b.name);
   if (!groups) return [{ entries: [...entries].sort(byName) }];
 
-  const placed = new Set<T>();
-  const result: NavGroup<T>[] = Object.entries(groups).map(([name, tags]) => {
-    const members = entries.filter(e => tags.includes(e.tag) && !placed.has(e));
-    members.forEach(e => placed.add(e));
-    return { name, entries: members.sort(byName) };
-  });
+  const listed = new Set(Object.values(groups).flat());
+  const result: NavGroup<T>[] = Object.entries(groups).map(([name, tags]) => ({
+    name,
+    entries: entries.filter(e => tags.includes(e.tag)).sort(byName),
+  }));
   result.push({
     name: OTHER_GROUP,
-    entries: entries.filter(e => !placed.has(e)).sort(byName),
+    entries: entries.filter(e => !listed.has(e.tag)).sort(byName),
   });
   return result.filter(group => group.entries.length > 0);
 }

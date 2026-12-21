@@ -1,6 +1,7 @@
 import { html, LitElement, nothing, type TemplateResult } from 'lit';
 import { query, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
+import { html as staticHtml, literal } from 'lit/static-html.js';
 import { customElement } from '@src/utils/custom-element';
 // unsafeHTML is needed to render dynamic custom-element tag names;
 // Lit's html`` tag cannot render variable tag names directly.
@@ -47,22 +48,21 @@ interface StoryEntry {
 
 type LoadState = 'loading' | 'loaded' | 'error';
 
-const storyEntries: StoryEntry[] = Object.keys(storyLoaders)
-  .map(path => {
-    const parts = path.split('/');
-    const filename = parts[parts.length - 1]; // e.g. "ia-button-story.ts"
-    const tag = filename.replace(/-story\.ts$/, '');
-    return {
-      tag,
-      name: displayName(tag),
-      storyTag: `${tag}-story`,
-      id: `${HASH_PREFIX}${tag}`,
-      labs: path.includes('/src/labs/'),
-      service: path.includes('/src/services/'),
-      load: storyLoaders[path],
-    };
-  })
-  .sort((a, b) => a.name.localeCompare(b.name));
+// Unsorted: groupEntries orders each group by name.
+const storyEntries: StoryEntry[] = Object.keys(storyLoaders).map(path => {
+  const parts = path.split('/');
+  const filename = parts[parts.length - 1]; // e.g. "ia-button-story.ts"
+  const tag = filename.replace(/-story\.ts$/, '');
+  return {
+    tag,
+    name: displayName(tag),
+    storyTag: `${tag}-story`,
+    id: `${HASH_PREFIX}${tag}`,
+    labs: path.includes('/src/labs/'),
+    service: path.includes('/src/services/'),
+    load: storyLoaders[path],
+  };
+});
 
 /** One of the nav's top-level sections, split into groups of entries. */
 interface NavTier {
@@ -184,9 +184,9 @@ function writeSidebarWidth(width: number) {
  * tag, or the name of its group, so "media" lists every media element. Empty
  * groups and tiers are dropped so no heading sits over nothing.
  */
-function filterTiers(filter: string): NavTier[] {
+function filterTiers(filter: string): readonly NavTier[] {
   const needle = filter.trim().toLowerCase();
-  if (!needle) return [...NAV_TIERS];
+  if (!needle) return NAV_TIERS;
   const matches = (entry: StoryEntry) =>
     entry.tag.includes(needle) || entry.name.toLowerCase().includes(needle);
   return NAV_TIERS.map(tier => ({
@@ -664,7 +664,12 @@ export class AppRoot extends LitElement {
         class="${className} ${marked ? markClass : ''}"
         aria-current="${marked ? markAria : 'false'}"
       >
-        <code class="ia-entry-tag">&lt;${entry.tag}&gt;</code>
+        <code class="ia-entry-tag"
+          ><span aria-hidden="true">&lt;</span>${entry.tag}<span
+            aria-hidden="true"
+            >&gt;</span
+          ></code
+        >
         <span class="ia-entry-name">${entry.name}</span>
       </a>
     `;
@@ -720,9 +725,7 @@ export class AppRoot extends LitElement {
         ${NAV_TIERS.map(
           tier => html`
             <h2>${tier.heading}</h2>
-            ${tier.groups.map(group =>
-              this._renderNavGroup(group, 'h3', 'ia-nav-list', link),
-            )}
+            ${tier.groups.map(group => this._renderNavGroup(group, 'h3', link))}
           `,
         )}
       </nav>
@@ -737,17 +740,12 @@ export class AppRoot extends LitElement {
   private _renderNavGroup(
     group: NavGroup<StoryEntry>,
     level: 'h3' | 'h4',
-    listClass: string,
     link: (entry: StoryEntry) => TemplateResult,
   ) {
-    const heading = group.name
-      ? level === 'h3'
-        ? html`<h3>${group.name}</h3>`
-        : html`<h4>${group.name}</h4>`
-      : nothing;
+    const tag = level === 'h3' ? literal`h3` : literal`h4`;
     return html`
-      ${heading}
-      <ul class="${listClass}">
+      ${group.name ? staticHtml`<${tag}>${group.name}</${tag}>` : nothing}
+      <ul class="ia-entry-list">
         ${group.entries.map(entry => html`<li>${link(entry)}</li>`)}
       </ul>
     `;
@@ -816,7 +814,7 @@ export class AppRoot extends LitElement {
           aria-controls="ia-picker"
           @click="${this._openPicker}"
         >
-          <span class="ia-bar-tag"
+          <span class="ia-bar-label"
             >${this._focused ? this._focused.name : 'All elements'}</span
           >
           <span aria-hidden="true">▾</span>
@@ -889,7 +887,7 @@ export class AppRoot extends LitElement {
               tier => html`
                 <h3>${tier.heading}</h3>
                 ${tier.groups.map(group =>
-                  this._renderNavGroup(group, 'h4', 'ia-pick-list', link),
+                  this._renderNavGroup(group, 'h4', link),
                 )}
               `,
             )}

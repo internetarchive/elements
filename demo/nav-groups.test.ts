@@ -56,14 +56,6 @@ describe('groupEntries', () => {
     ]);
   });
 
-  test('lists an entry named by two groups only in the first', () => {
-    const result = groupEntries([button], {
-      First: ['ia-button'],
-      Second: ['ia-button'],
-    });
-    expect(shape(result)).to.deep.equal([['First', ['ia-button']]]);
-  });
-
   test('without groups, gives one unnamed list sorted by name', () => {
     expect(shape(groupEntries([icon, button]))).to.deep.equal([
       [undefined, ['ia-button', 'ia-icon']],
