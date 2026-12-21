@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { DefaultSearchBackend } from './default-search-backend';
+import { getSharedServiceFetchHandler } from '../../fetch-handler/shared-service-fetch-handler';
 import {
   SearchServiceError,
   SearchServiceErrorType,
@@ -478,5 +479,105 @@ describe('DefaultSearchBackend', () => {
     console.log = logBackup;
     url.searchParams.delete('verbose');
     window.history.replaceState({}, '', url.toString());
+  });
+});
+
+describe('DefaultSearchBackend fetch handler', () => {
+  let fetchBackup: typeof window.fetch;
+  let calls: { url: string; init?: RequestInit }[];
+
+  beforeEach(() => {
+    fetchBackup = window.fetch;
+    calls = [];
+    window.fetch = async (url: RequestInfo | URL, init?: RequestInit) => {
+      calls.push({ url: String(url), init });
+      await new Promise(r => setTimeout(r, 0));
+      return new Response('{ "foo": "bar" }');
+    };
+  });
+
+  afterEach(() => {
+    window.fetch = fetchBackup;
+  });
+
+  it('makes one network call for concurrent identical searches', async () => {
+    const backend = new DefaultSearchBackend();
+    const [a, b] = await Promise.all([
+      backend.performSearch({ query: 'foo' }),
+      backend.performSearch({ query: 'foo' }),
+    ]);
+    expect(calls.length).to.equal(1);
+    expect(a.success?.foo).to.equal('bar');
+    expect(b.success?.foo).to.equal('bar');
+  });
+
+  it('makes a call per search when the params differ', async () => {
+    const backend = new DefaultSearchBackend();
+    await Promise.all([
+      backend.performSearch({ query: 'foo' }),
+      backend.performSearch({ query: 'bar' }),
+    ]);
+    expect(calls.length).to.equal(2);
+  });
+
+  it('never shares a POST document fetch', async () => {
+    const backend = new DefaultSearchBackend();
+    const params = {
+      pageType: 'client_document_fetch' as const,
+      identifiers: ['a'],
+    };
+    await Promise.all([
+      backend.performSearch(params),
+      backend.performSearch(params),
+    ]);
+    expect(calls.length).to.equal(2);
+  });
+
+  it('sends requests through a handler it is given', async () => {
+    const fetch = vi.fn(async () => new Response('{ "foo": "baz" }'));
+    const backend = new DefaultSearchBackend({
+      fetchHandler: {
+        fetch,
+        fetchApiResponse: vi.fn(),
+        fetchApiPathResponse: vi.fn(),
+        fetchIAApiResponse: vi.fn(),
+      },
+    });
+    const result = await backend.performSearch({ query: 'foo' });
+    expect(fetch.mock.calls.length).to.equal(1);
+    expect(calls.length).to.equal(0);
+    expect(result.success?.foo).to.equal('baz');
+  });
+
+  it('does not add reCache to the request URL on a reCache page', async () => {
+    const original = window.location.href;
+    window.history.replaceState({}, '', '?reCache=1');
+    try {
+      const backend = new DefaultSearchBackend({
+        fetchHandler: getSharedServiceFetchHandler(),
+      });
+      await backend.performSearch({ query: 'foo' });
+      const sent = new URL(calls[0].url);
+      expect(sent.searchParams.has('reCache')).to.equal(false);
+      expect(sent.searchParams.get('caching')).to.equal(
+        JSON.stringify({ recompute: true }),
+      );
+    } finally {
+      window.history.replaceState({}, '', original);
+    }
+  });
+
+  it('does not retry a POST document fetch', async () => {
+    let attempts = 0;
+    window.fetch = async () => {
+      attempts++;
+      return new Response('{}', { status: 503 });
+    };
+    const backend = new DefaultSearchBackend();
+    await backend.performSearch({
+      pageType: 'client_document_fetch',
+      identifiers: ['a'],
+    });
+    expect(attempts).to.equal(1);
   });
 });

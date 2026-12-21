@@ -6,6 +6,11 @@ import {
 } from '../metadata-service-error';
 import type { MetadataBackendInterface } from './metadata-backend-interface';
 import type { MetadataPatchOperation } from '../metadata-patch';
+import type { FetchHandlerInterface } from '../../fetch-handler/fetch-handler-interface';
+import {
+  fetchForService,
+  getSharedServiceFetchHandler,
+} from '../../fetch-handler/shared-service-fetch-handler';
 
 /**
  * The DefaultSearchBackend performs a `window.fetch` request to archive.org
@@ -17,12 +22,20 @@ export class DefaultMetadataBackend implements MetadataBackendInterface {
 
   private requestScope?: string;
 
+  private fetchHandler: FetchHandlerInterface;
+
   constructor(options?: {
     baseUrl?: string;
     includeCredentials?: boolean;
     scope?: string;
+    /**
+     * The fetch handler requests go through. Defaults to a shared one that
+     * retries transient failures and shares identical in-flight `GET`s.
+     */
+    fetchHandler?: FetchHandlerInterface;
   }) {
     this.baseUrl = options?.baseUrl ?? 'archive.org';
+    this.fetchHandler = options?.fetchHandler ?? getSharedServiceFetchHandler();
 
     if (options?.includeCredentials !== undefined) {
       this.includeCredentials = options.includeCredentials;
@@ -150,7 +163,7 @@ export class DefaultMetadataBackend implements MetadataBackendInterface {
       const fetchOptions = options?.requestOptions ?? {
         credentials: this.includeCredentials ? 'include' : 'same-origin',
       };
-      response = await fetch(finalUrl.href, fetchOptions);
+      response = await this.send(finalUrl.href, fetchOptions);
     } catch (err) {
       const message =
         err instanceof Error
@@ -193,6 +206,11 @@ export class DefaultMetadataBackend implements MetadataBackendInterface {
         message,
       );
     }
+  }
+
+  /** Sends a request through the fetch handler: a GET is retried and shared, a write is one attempt. */
+  private send(url: string, requestInit: RequestInit): Promise<Response> {
+    return fetchForService(this.fetchHandler, url, requestInit);
   }
 
   private getErrorResult(

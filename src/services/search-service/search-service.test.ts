@@ -208,3 +208,23 @@ describe('SearchService', () => {
     });
   });
 });
+
+describe('SearchService backend memoization with fetch handlers', () => {
+  const handler = () => ({
+    fetch: vi.fn(),
+    fetchApiResponse: vi.fn(),
+    fetchApiPathResponse: vi.fn(),
+    fetchIAApiResponse: vi.fn(),
+  });
+
+  it('reuses a backend for the same handler and not across handlers', () => {
+    const a = handler();
+    const b = handler();
+    const get = (fetchHandler: ReturnType<typeof handler>) =>
+      SearchService.getBackendForSearchType(SearchType.METADATA, {
+        fetchHandler,
+      });
+    expect(get(a)).to.equal(get(a));
+    expect(get(a)).not.to.equal(get(b));
+  });
+});
