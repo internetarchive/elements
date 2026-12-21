@@ -31,6 +31,32 @@ describe('addedLinesByFile', () => {
   });
 });
 
+describe('addedLinesByFile edge cases', () => {
+  test('an added line that looks like a file header stays content', () => {
+    const tricky = [
+      'diff --git a/src/b.ts b/src/b.ts',
+      '--- a/src/b.ts',
+      '+++ b/src/b.ts',
+      '@@ -1 +1,2 @@',
+      ' keep',
+      '+++ not a header',
+    ].join('\n');
+    const added = addedLinesByFile(tricky);
+    expect([...added.keys()]).toEqual(['src/b.ts']);
+    expect([...(added.get('src/b.ts') ?? [])]).toEqual([2]);
+  });
+
+  test('drops the tab git adds after paths with spaces', () => {
+    const spaced = [
+      'diff --git a/src/a b.ts b/src/a b.ts',
+      '+++ b/src/a b.ts\t',
+      '@@ -0,0 +1 @@',
+      '+x',
+    ].join('\n');
+    expect(addedLinesByFile(spaced).has('src/a b.ts')).toBe(true);
+  });
+});
+
 describe('annotation', () => {
   test('escapes characters that are workflow command syntax', () => {
     expect(

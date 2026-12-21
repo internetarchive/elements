@@ -218,7 +218,14 @@ function findingsOf(eslint, files) {
 function annotate(baseRef, eslint, files) {
   let diff;
   try {
-    diff = sh('git', ['diff', '--unified=0', `origin/${baseRef}`, 'HEAD']);
+    diff = sh('git', [
+      '-c',
+      'core.quotepath=off',
+      'diff',
+      '--unified=0',
+      `origin/${baseRef}`,
+      'HEAD',
+    ]);
   } catch {
     return 0;
   }
@@ -282,6 +289,8 @@ if (looser.length) {
 let blocked = false;
 const baseRef = process.env.BASE_REF;
 if (baseRef) {
+  // The checkout is shallow, so the base branch has to be fetched before it can be diffed.
+  const base = baseBaseline(baseRef);
   const omitted = annotate(baseRef, eslint, files);
   if (omitted > 0) {
     out.push(
@@ -289,7 +298,6 @@ if (baseRef) {
       '',
     );
   }
-  const base = baseBaseline(baseRef);
   if (base) {
     const raised = Object.keys(METRICS).filter(k => baseline[k] > base[k]);
     if (raised.length) {

@@ -10,14 +10,18 @@ export const MAX_ANNOTATIONS = 10;
 export function addedLinesByFile(diff) {
   const byFile = new Map();
   let lines = null;
+  let inHunk = false;
   let next = 0;
   for (const line of diff.split('\n')) {
     if (line.startsWith('diff --git ')) {
       lines = null;
-    } else if (line.startsWith('+++ ')) {
+      inHunk = false;
+    } else if (!inHunk && line.startsWith('+++ ')) {
       lines = line === '+++ /dev/null' ? null : new Set();
-      if (lines) byFile.set(line.slice(6), lines);
+      // git adds a trailing tab after paths that contain spaces.
+      if (lines) byFile.set(line.slice(6).replace(/\t$/, ''), lines);
     } else {
+      if (line.startsWith('@@')) inHunk = true;
       const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line);
       if (hunk) next = Number(hunk[1]);
       else if (lines && line.startsWith('+')) lines.add(next++);
