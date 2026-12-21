@@ -7,6 +7,13 @@ import { customElement } from '@src/utils/custom-element';
 import { unsafeHTML } from 'lit/directives/unsafe-html.js';
 
 import { HASH_PREFIX, tagFromHash } from './element-hash';
+import { displayName } from './nav-names';
+import {
+  ELEMENT_GROUPS,
+  groupEntries,
+  type NavGroup,
+  SERVICE_GROUPS,
+} from './nav-groups';
 import {
   type DemoLocale,
   getLocale,
@@ -26,6 +33,8 @@ const storyLoaders = import.meta.glob([
 interface StoryEntry {
   /** The component's tag name, e.g. `ia-button`. */
   tag: string;
+  /** What people see the element called, e.g. `Button`. */
+  name: string;
   /** The story wrapper's tag name, e.g. `ia-button-story`. */
   storyTag: string;
   /** Anchor id and hash fragment, e.g. `elem-ia-button`. */
@@ -45,6 +54,7 @@ const storyEntries: StoryEntry[] = Object.keys(storyLoaders)
     const tag = filename.replace(/-story\.ts$/, '');
     return {
       tag,
+      name: displayName(tag),
       storyTag: `${tag}-story`,
       id: `${HASH_PREFIX}${tag}`,
       labs: path.includes('/src/labs/'),
@@ -52,13 +62,52 @@ const storyEntries: StoryEntry[] = Object.keys(storyLoaders)
       load: storyLoaders[path],
     };
   })
-  .sort((a, b) => a.tag.localeCompare(b.tag));
+  .sort((a, b) => a.name.localeCompare(b.name));
 
-const productionEntries = storyEntries.filter(e => !e.labs && !e.service);
-const labsEntries = storyEntries.filter(e => e.labs);
-const serviceEntries = storyEntries.filter(e => e.service);
-// Document order in the all-elements view, which the scroll spy relies on.
-const ALL_ENTRIES = [...productionEntries, ...labsEntries, ...serviceEntries];
+/** One of the nav's top-level sections, split into groups of entries. */
+interface NavTier {
+  /** Its heading in the nav and the picker. */
+  heading: string;
+  /** Its heading over its stories in the all-elements view. */
+  contentHeading: string;
+  groups: NavGroup<StoryEntry>[];
+}
+
+/**
+ * The nav's sections, in order. Production elements and services are split
+ * into groups by what they are; Labs is short enough to stay one list.
+ */
+export const NAV_TIERS: readonly NavTier[] = [
+  {
+    heading: 'Production-Ready',
+    contentHeading: 'Production-Ready Elements',
+    groups: groupEntries(
+      storyEntries.filter(e => !e.labs && !e.service),
+      ELEMENT_GROUPS,
+    ),
+  },
+  {
+    heading: 'Labs 🧪',
+    contentHeading: 'Labs Elements',
+    groups: groupEntries(storyEntries.filter(e => e.labs)),
+  },
+  {
+    heading: 'Services',
+    contentHeading: 'Services',
+    groups: groupEntries(
+      storyEntries.filter(e => e.service),
+      SERVICE_GROUPS,
+    ),
+  },
+];
+
+function tierEntries(tier: NavTier): StoryEntry[] {
+  return tier.groups.flatMap(group => group.entries);
+}
+
+// Document order in the all-elements view, which the scroll spy relies on,
+// and the order the phone layout's arrows step through. Both follow the nav.
+const ALL_ENTRIES = NAV_TIERS.flatMap(tierEntries);
 // How much of the top of the viewport an anchor has to reach to be the one
 // the scroll spy marks.
 const ACTIVE_BAND_PERCENT = 30;
@@ -128,6 +177,29 @@ function writeSidebarWidth(width: number) {
   } catch {
     // Not remembering is fine.
   }
+}
+
+/**
+ * The nav narrowed to what the picker's filter matches: an entry's name, its
+ * tag, or the name of its group, so "media" lists every media element. Empty
+ * groups and tiers are dropped so no heading sits over nothing.
+ */
+function filterTiers(filter: string): NavTier[] {
+  const needle = filter.trim().toLowerCase();
+  if (!needle) return [...NAV_TIERS];
+  const matches = (entry: StoryEntry) =>
+    entry.tag.includes(needle) || entry.name.toLowerCase().includes(needle);
+  return NAV_TIERS.map(tier => ({
+    ...tier,
+    groups: tier.groups
+      .map(group => ({
+        ...group,
+        entries: group.name?.toLowerCase().includes(needle)
+          ? group.entries
+          : group.entries.filter(matches),
+      }))
+      .filter(group => group.entries.length > 0),
+  })).filter(tier => tier.groups.length > 0);
 }
 
 function isNarrowViewport(): boolean {
@@ -591,8 +663,10 @@ export class AppRoot extends LitElement {
         href="#${entry.id}"
         class="${className} ${marked ? markClass : ''}"
         aria-current="${marked ? markAria : 'false'}"
-        >&lt;${entry.tag}&gt;</a
       >
+        <code class="ia-entry-tag">&lt;${entry.tag}&gt;</code>
+        <span class="ia-entry-name">${entry.name}</span>
+      </a>
     `;
   }
 
@@ -635,7 +709,7 @@ export class AppRoot extends LitElement {
       this._renderEntryLink(entry, 'ia-elem-link');
 
     return html`
-      <nav id="ia-sidebar" ?hidden="${!this._navOpen}">
+      <nav id="ia-sidebar" aria-label="Elements" ?hidden="${!this._navOpen}">
         <a
           id="ia-all-link"
           href="#"
@@ -643,14 +717,39 @@ export class AppRoot extends LitElement {
           aria-current="${showingAll ? 'page' : 'false'}"
           >Show All Elements</a
         >
-        <h2>Production-Ready</h2>
-        ${productionEntries.map(link)}
-        <h2>Labs 🧪</h2>
-        ${labsEntries.map(link)}
-        <h2>Services</h2>
-        ${serviceEntries.map(link)}
+        ${NAV_TIERS.map(
+          tier => html`
+            <h2>${tier.heading}</h2>
+            ${tier.groups.map(group =>
+              this._renderNavGroup(group, 'h3', 'ia-nav-list', link),
+            )}
+          `,
+        )}
       </nav>
       ${this._navOpen ? this._renderResizer() : nothing}
+    `;
+  }
+
+  /**
+   * One group's entries as a list, under its own heading when it has a name.
+   * The sidebar and the picker nest their headings at different levels.
+   */
+  private _renderNavGroup(
+    group: NavGroup<StoryEntry>,
+    level: 'h3' | 'h4',
+    listClass: string,
+    link: (entry: StoryEntry) => TemplateResult,
+  ) {
+    const heading = group.name
+      ? level === 'h3'
+        ? html`<h3>${group.name}</h3>`
+        : html`<h4>${group.name}</h4>`
+      : nothing;
+    return html`
+      ${heading}
+      <ul class="${listClass}">
+        ${group.entries.map(entry => html`<li>${link(entry)}</li>`)}
+      </ul>
     `;
   }
 
@@ -691,7 +790,7 @@ export class AppRoot extends LitElement {
   private _renderBar(): TemplateResult {
     const back = this._neighbour(-1);
     const forward = this._neighbour(1);
-    const current = this._focused?.tag ?? 'all elements';
+    const current = this._focused?.name ?? 'all elements';
     // aria-disabled rather than disabled, so an arrow that has just reached
     // the end keeps the focus it was pressed with instead of dropping it.
     return html`
@@ -701,7 +800,7 @@ export class AppRoot extends LitElement {
           class="ia-bar-step"
           type="button"
           aria-label="${back
-            ? `Previous element: ${back.tag}`
+            ? `Previous element: ${back.name}`
             : 'Previous element'}"
           aria-disabled="${back ? 'false' : 'true'}"
           @click="${this._stepBack}"
@@ -718,7 +817,7 @@ export class AppRoot extends LitElement {
           @click="${this._openPicker}"
         >
           <span class="ia-bar-tag"
-            >${this._focused ? `<${this._focused.tag}>` : 'All elements'}</span
+            >${this._focused ? this._focused.name : 'All elements'}</span
           >
           <span aria-hidden="true">▾</span>
         </button>
@@ -727,7 +826,7 @@ export class AppRoot extends LitElement {
           class="ia-bar-step"
           type="button"
           aria-label="${forward
-            ? `Next element: ${forward.tag}`
+            ? `Next element: ${forward.name}`
             : 'Next element'}"
           aria-disabled="${forward ? 'false' : 'true'}"
           @click="${this._stepForward}"
@@ -745,19 +844,9 @@ export class AppRoot extends LitElement {
    * open and closes it on Escape.
    */
   private _renderPicker(): TemplateResult {
-    const filter = this._pickerFilter.trim().toLowerCase();
-    const matches = (entry: StoryEntry) => entry.tag.includes(filter);
-    const production = productionEntries.filter(matches);
-    const labs = labsEntries.filter(matches);
-    const services = serviceEntries.filter(matches);
+    const tiers = filterTiers(this._pickerFilter);
     const showingAll = !this._focused;
-    const group = (heading: string, entries: StoryEntry[]) =>
-      entries.length
-        ? html`
-            <h3>${heading}</h3>
-            ${entries.map(entry => this._renderEntryLink(entry, 'ia-pick'))}
-          `
-        : nothing;
+    const link = (entry: StoryEntry) => this._renderEntryLink(entry, 'ia-pick');
 
     return html`
       <dialog
@@ -781,8 +870,8 @@ export class AppRoot extends LitElement {
           <input
             id="ia-picker-search"
             type="search"
-            placeholder="Filter by tag"
-            aria-label="Filter elements by tag"
+            placeholder="Filter by name or tag"
+            aria-label="Filter elements by name or tag"
             autocomplete="off"
             autocapitalize="none"
             spellcheck="false"
@@ -796,9 +885,15 @@ export class AppRoot extends LitElement {
               aria-current="${showingAll ? 'page' : 'false'}"
               >Show all elements</a
             >
-            ${group('Production-Ready', production)} ${group('Labs 🧪', labs)}
-            ${group('Services', services)}
-            ${production.length + labs.length + services.length === 0
+            ${tiers.map(
+              tier => html`
+                <h3>${tier.heading}</h3>
+                ${tier.groups.map(group =>
+                  this._renderNavGroup(group, 'h4', 'ia-pick-list', link),
+                )}
+              `,
+            )}
+            ${tiers.length === 0
               ? html`<p class="ia-picker-empty">No elements match.</p>`
               : nothing}
           </div>
@@ -821,13 +916,16 @@ export class AppRoot extends LitElement {
   }
 
   private _renderAll(): TemplateResult {
+    // No group headings here: each story already heads itself with an <h2>,
+    // so a group heading would sit at the wrong level. The stories still come
+    // in the nav's order, which the scroll spy relies on.
     return html`
-      <h2>Production-Ready Elements</h2>
-      ${productionEntries.map(e => this._renderStory(e))}
-      <h2>Labs Elements</h2>
-      ${labsEntries.map(e => this._renderStory(e))}
-      <h2>Services</h2>
-      ${serviceEntries.map(e => this._renderStory(e))}
+      ${NAV_TIERS.map(
+        tier => html`
+          <h2>${tier.contentHeading}</h2>
+          ${tierEntries(tier).map(e => this._renderStory(e))}
+        `,
+      )}
     `;
   }
 

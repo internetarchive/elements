@@ -14,7 +14,8 @@ import { html } from 'lit';
 import demoCss from './index.css?raw';
 
 import type { AppRoot } from './app-root';
-import { NARROW_VIEWPORT } from './app-root';
+import { NARROW_VIEWPORT, NAV_TIERS } from './app-root';
+import { ELEMENT_GROUPS, OTHER_GROUP, SERVICE_GROUPS } from './nav-groups';
 import './app-root';
 import {
   type DemoLocale,
@@ -305,6 +306,84 @@ describe('AppRoot', () => {
       expect(ids.indexOf('elem-field-parsers')).to.be.greaterThan(
         ids.indexOf('elem-ia-button'),
       );
+    });
+
+    test('splits each section of the sidebar into named groups', async () => {
+      const el = await appRoot();
+
+      // Each heading in document order, so the nesting shows: a section's
+      // groups come under it, and Labs, with one entry, isn't split up.
+      const headings = Array.from(sidebar(el).querySelectorAll('h2, h3')).map(
+        h => `${h.tagName} ${h.textContent?.trim()}`,
+      );
+      expect(headings).to.deep.equal([
+        'H2 Production-Ready',
+        ...Object.keys(ELEMENT_GROUPS).map(name => `H3 ${name}`),
+        'H2 Labs 🧪',
+        'H2 Services',
+        ...Object.keys(SERVICE_GROUPS).map(name => `H3 ${name}`),
+      ]);
+    });
+
+    test('lists each group’s entries under its heading, by name', async () => {
+      const el = await appRoot();
+
+      const media = Array.from(sidebar(el).querySelectorAll('h3')).find(
+        h => h.textContent?.trim() === 'Media',
+      );
+      const list = media?.nextElementSibling;
+      expect(list?.tagName).to.equal('UL');
+      const names = Array.from(
+        list?.querySelectorAll('li > a .ia-entry-name') ?? [],
+      ).map(name => name.textContent?.trim());
+      expect(names).to.deep.equal([
+        'Audio element',
+        'Image viewer',
+        'Playback controls',
+        'Radio player',
+        'Scrubber bar',
+        'Transcript view',
+        'Waveform progress',
+      ]);
+    });
+
+    test('labels the sidebar and keeps every element link in a list', async () => {
+      const el = await appRoot();
+
+      expect(sidebar(el).getAttribute('aria-label')).to.equal('Elements');
+      const links = sidebar(el).querySelectorAll('.ia-elem-link');
+      expect(links.length).to.be.greaterThan(0);
+      for (const link of links) {
+        expect(link.parentElement?.tagName, link.textContent ?? '').to.equal(
+          'LI',
+        );
+      }
+    });
+
+    test('shows each element by its tag with a readable name', async () => {
+      const el = await appRoot();
+      const entry = (tag: string) => {
+        const link = sidebar(el).querySelector(`a[href="#elem-${tag}"]`);
+        return [
+          link?.querySelector('.ia-entry-tag')?.textContent?.trim(),
+          link?.querySelector('.ia-entry-name')?.textContent?.trim(),
+        ];
+      };
+
+      expect(entry('ia-otp-input')).to.deep.equal([
+        '<ia-otp-input>',
+        'OTP input',
+      ]);
+      expect(entry('ia-button')).to.deep.equal(['<ia-button>', 'Button']);
+    });
+
+    test('lays the stories out in the same order as the sidebar', async () => {
+      const el = await appRoot();
+
+      const navOrder = Array.from(
+        sidebar(el).querySelectorAll('.ia-elem-link'),
+      ).map(a => (a.getAttribute('href') ?? '').slice(1));
+      expect(anchorIds(el)).to.deep.equal(navOrder);
     });
 
     test('falls back to every element when the hash names an unknown one', async () => {
@@ -870,7 +949,7 @@ describe('AppRoot', () => {
       const el = await appRoot();
 
       expect(barButton(el, 'name').getAttribute('aria-label')).to.equal(
-        'Choose element, current: ia-button',
+        'Choose element, current: Button',
       );
     });
 
@@ -944,23 +1023,42 @@ describe('AppRoot', () => {
       expect(picker(el).open).to.be.true;
     });
 
-    test('filters the list by tag as you type', async () => {
+    test('filters the list by name or tag as you type', async () => {
       stubNarrowViewport(true);
       const el = await appRoot();
       await openPicker(el);
       const search = el.querySelector('#ia-picker-search') as HTMLInputElement;
+      const filterTo = async (value: string) => {
+        search.value = value;
+        search.dispatchEvent(new Event('input'));
+        await el.updateComplete;
+      };
+      const pickedNames = () =>
+        pickerEntries(el).map(link =>
+          link.querySelector('.ia-entry-name')?.textContent?.trim(),
+        );
+      const headings = () =>
+        Array.from(el.querySelectorAll('#ia-picker h3, #ia-picker h4')).map(
+          h => `${h.tagName} ${h.textContent?.trim()}`,
+        );
 
-      search.value = 'OTP';
-      search.dispatchEvent(new Event('input'));
-      await el.updateComplete;
-      expect(
-        pickerEntries(el).map(link => link.textContent?.trim()),
-      ).to.deep.equal(['<ia-otp-form>', '<ia-otp-input>']);
-      // A group with nothing left in it drops its heading too.
-      const headings = Array.from(el.querySelectorAll('#ia-picker h3')).map(h =>
-        h.textContent?.trim(),
-      );
-      expect(headings).to.deep.equal(['Production-Ready']);
+      await filterTo('OTP');
+      expect(pickedNames()).to.deep.equal(['OTP input', 'OTP form']);
+      // A group or section with nothing left in it drops its heading too.
+      expect(headings()).to.deep.equal([
+        'H3 Production-Ready',
+        'H4 Inputs',
+        'H4 Forms',
+      ]);
+
+      // The tag works too, for anyone who knows the element by it.
+      await filterTo('ia-sr-only');
+      expect(pickedNames()).to.deep.equal(['Screen-reader-only text']);
+
+      // So does a group's name, which brings the whole group.
+      await filterTo('media');
+      expect(pickedNames()).to.have.length(ELEMENT_GROUPS.Media.length);
+      expect(headings()).to.deep.equal(['H3 Production-Ready', 'H4 Media']);
 
       search.value = 'no-such-element';
       search.dispatchEvent(new Event('input'));
@@ -1373,5 +1471,30 @@ describe('AppRoot', () => {
       const narrow = await appRoot();
       expect(resizer(narrow)).to.not.exist;
     });
+  });
+});
+
+describe('nav groups', () => {
+  const tags = NAV_TIERS.flatMap(tier =>
+    tier.groups.flatMap(group => group.entries.map(e => e.tag)),
+  );
+
+  test('puts every element and service in a named group', () => {
+    // An entry under Other is one nobody has placed yet: add it to
+    // ELEMENT_GROUPS or SERVICE_GROUPS in nav-groups.ts.
+    const unplaced = NAV_TIERS.flatMap(tier =>
+      tier.groups
+        .filter(group => group.name === OTHER_GROUP)
+        .flatMap(group => group.entries.map(e => e.tag)),
+    );
+    expect(unplaced).to.deep.equal([]);
+  });
+
+  test('names only tags that have a story, each once', () => {
+    const listed = [ELEMENT_GROUPS, SERVICE_GROUPS].flatMap(groups =>
+      Object.values(groups).flat(),
+    );
+    expect(listed.filter(tag => !tags.includes(tag))).to.deep.equal([]);
+    expect(listed.length).to.equal(new Set(listed).size);
   });
 });
