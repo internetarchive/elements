@@ -150,10 +150,13 @@ export class IAImageViewerStory extends LitElement {
     this.lastEvent = `imageLoadFailed → ${e.detail.image.name}`;
   }
 
-  private toggleRow(
-    label: string,
-    key: 'includeBroken' | 'singleImage' | 'realImages',
-  ) {
+  private toggle(key: 'includeBroken' | 'singleImage' | 'realImages'): void {
+    this[key] = !this[key];
+    // A new list opens on its first image, without an imageChanged.
+    this.showingName = '';
+  }
+
+  private toggleRow(label: string, key: 'includeBroken' | 'singleImage') {
     return html`
       <tr>
         <td>${label}</td>
@@ -161,11 +164,7 @@ export class IAImageViewerStory extends LitElement {
           <input
             type="checkbox"
             .checked=${this[key]}
-            @change=${() => {
-              this[key] = !this[key];
-              // A new list opens on its first image, without an imageChanged.
-              this.showingName = '';
-            }}
+            @change=${() => this.toggle(key)}
           />
         </td>
       </tr>
@@ -180,6 +179,20 @@ export class IAImageViewerStory extends LitElement {
         .styleInputData=${this.styleInputData}
       >
         <div slot="demo">
+          <div class="image-choice">
+            <label>
+              <input
+                type="checkbox"
+                .checked=${this.realImages}
+                @change=${() => this.toggle('realImages')}
+              />
+              Large and small images (from archive.org)
+            </label>
+            <p class="hint">
+              To watch the large one draw in while it downloads, first disable
+              the cache in DevTools and throttle the network to 3G.
+            </p>
+          </div>
           <div class="stage">
             <ia-image-viewer
               .images=${this.images}
@@ -197,21 +210,11 @@ export class IAImageViewerStory extends LitElement {
           <table>
             ${this.toggleRow('Include a broken image', 'includeBroken')}
             ${this.toggleRow('Single image (no controls)', 'singleImage')}
-            ${this.toggleRow(
-              'Large and small images (from archive.org)',
-              'realImages',
-            )}
           </table>
           <p class="hint">
             Arrow keys navigate, and so does a horizontal trackpad swipe. Narrow
             the demo below 890px to move the buttons under the image. Turn on
             Reduce Motion in your OS to see navigation land without animating.
-          </p>
-          <p class="hint">
-            To watch an image appear before it finishes downloading, in DevTools
-            disable the cache and throttle the network to 3G, then turn on
-            "Large and small images". It opens on the large image (1.7 MB). The
-            next one is the small image (125 KB).
           </p>
         </div>
 
@@ -244,6 +247,15 @@ export class IAImageViewerStory extends LitElement {
       .stage {
         background: #222;
         height: 400px;
+      }
+
+      .image-choice {
+        margin: 0 0 0.8rem;
+        font-size: 1.4rem;
+      }
+
+      .image-choice .hint {
+        margin: 0.4rem 0 0;
       }
 
       .size-note {
