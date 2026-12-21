@@ -68,7 +68,10 @@ export class IAImageViewerStory extends LitElement {
     default: DEMO_IMAGES,
     withBroken: [DEMO_IMAGES[0], BROKEN_IMAGE, ...DEMO_IMAGES.slice(1)],
     single: [DEMO_IMAGES[0]],
-    large: [LARGE_IMAGE, ...DEMO_IMAGES],
+    // On its own, so turning it on always lands on it. Next to the others the
+    // viewer would stay on the image it was showing and preload this one in
+    // the background, so it would be finished by the time anyone got to it.
+    large: [LARGE_IMAGE],
   };
 
   private get images(): ImageViewerImage[] {
