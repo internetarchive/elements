@@ -774,6 +774,59 @@ describe('IAImageViewer', () => {
       expect(querySlide(el, '.main-image.visible')).to.not.exist;
     });
 
+    // A browser keeps painting an <img>'s old picture after its `src` changes,
+    // until the new file is fully in, and Firefox keeps reporting the old size
+    // too. So a slide the viewer reuses for a new image must not reuse the
+    // <img>, or the old picture would show captioned as the new one.
+    describe('when the viewer reuses the slide for another image', () => {
+      // An image the browser has asked for but has received none of yet.
+      const notStarted: ImageViewerImage = {
+        name: 'next.gif',
+        url: '/__test__/never-starts.gif',
+      };
+
+      /** Lets a few frames pass, so the size watch gets its chances to run. */
+      async function someFrames(): Promise<void> {
+        for (let i = 0; i < 10; i++) {
+          await new Promise(resolve => requestAnimationFrame(resolve));
+        }
+      }
+
+      test('jumping to an image by name gives it a fresh, hidden <img>', async () => {
+        const el = await fixture<IAImageViewer>(
+          html`<ia-image-viewer
+            .images=${[...stillDownloading, notStarted]}
+          ></ia-image-viewer>`,
+        );
+        await untilVisible(el);
+        const before = mainImage(el);
+
+        // The way offshoot moves the viewer, through `currentImageName`.
+        el.currentImageName = 'next.gif';
+        await settle(el);
+        await someFrames();
+
+        const after = mainImage(el);
+        expect(after.dataset.imageName).toBe('next.gif');
+        expect(after).not.toBe(before);
+        expect(after.classList.contains('visible')).toBe(false);
+      });
+
+      test('a new image set gives its first image a fresh, hidden <img>', async () => {
+        const el = await viewerStillDownloading();
+        await untilVisible(el);
+        const before = mainImage(el);
+
+        el.images = [notStarted];
+        await settle(el);
+        await someFrames();
+
+        const after = mainImage(el);
+        expect(after).not.toBe(before);
+        expect(after.classList.contains('visible')).toBe(false);
+      });
+    });
+
     test('still shows an image that loads in full', async () => {
       const el = await viewerWith(1);
       querySlide(el, '.main-image')?.dispatchEvent(new Event('load'));

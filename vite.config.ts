@@ -40,6 +40,9 @@ function failOnceScript(): Plugin {
  * looks partway through: the browser knows the image's size and can paint it,
  * but `load` never fires. The response is closed after a while so a stray
  * request can't keep the test server from shutting down.
+ *
+ * Also adds `/__test__/never-starts.gif`, which holds the response open before
+ * sending any of the image.
  */
 function neverFinishesImage(): Plugin {
   const gif = Buffer.from(
@@ -54,6 +57,16 @@ function neverFinishesImage(): Plugin {
         res.setHeader('Content-Length', String(gif.length + 1_000_000));
         res.setHeader('Cache-Control', 'no-store');
         res.write(gif);
+        const timer = setTimeout(() => res.destroy(), 30_000);
+        req.on('close', () => clearTimeout(timer));
+      });
+      // The same, but holding the response open before any of the image has
+      // been sent: an image the browser has started on but can't paint yet.
+      server.middlewares.use('/__test__/never-starts.gif', (req, res) => {
+        res.setHeader('Content-Type', 'image/gif');
+        res.setHeader('Content-Length', String(gif.length + 1_000_000));
+        res.setHeader('Cache-Control', 'no-store');
+        res.flushHeaders();
         const timer = setTimeout(() => res.destroy(), 30_000);
         req.on('close', () => clearTimeout(timer));
       });

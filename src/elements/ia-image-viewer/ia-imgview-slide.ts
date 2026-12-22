@@ -10,6 +10,7 @@ import {
 import { property, query, state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import { classMap } from 'lit/directives/class-map.js';
+import { keyed } from 'lit/directives/keyed.js';
 import { localized, msg } from '@lit/localize';
 
 import themeStyles from '@src/themes/theme-styles';
@@ -63,6 +64,13 @@ export class IAImageViewerSlide extends LitElement {
     this.stopSizeWatch();
   }
 
+  /**
+   * Each image URL gets its own `<img>`. When the viewer reuses this slide for
+   * another image, changing an existing `<img>`'s `src` would keep the old
+   * picture on screen until the new file had fully downloaded (and in Firefox
+   * keep reporting the old size), so the size watch would show the old picture
+   * as the new image.
+   */
   render(): TemplateResult | typeof nothing {
     if (!this.image) return nothing;
 
@@ -81,15 +89,18 @@ export class IAImageViewerSlide extends LitElement {
         rel="noopener noreferrer"
         @click=${this.onClick}
       >
-        <img
-          class=${classMap(imageClasses)}
-          src=${this.image.url}
-          alt=${this.image.title ?? this.image.name}
-          data-image-name=${this.image.name}
-          draggable="false"
-          @load=${this.markLoaded}
-          @error=${this.markFailed}
-        />
+        ${keyed(
+          this.image.url,
+          html`<img
+            class=${classMap(imageClasses)}
+            src=${this.image.url}
+            alt=${this.image.title ?? this.image.name}
+            data-image-name=${this.image.name}
+            draggable="false"
+            @load=${this.markLoaded}
+            @error=${this.markFailed}
+          />`,
+        )}
         <div class="loading-spinner"></div>
         ${this.failed
           ? html`<p class="image-failed">
