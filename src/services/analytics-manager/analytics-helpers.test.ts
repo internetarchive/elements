@@ -94,4 +94,20 @@ describe('AnalyticsHelper', () => {
       );
     });
   });
+
+  describe('trackPageView loggedIn', () => {
+    it('sends logged_in=1 when loggedIn is true', () => {
+      const manager = new MockAnalyticsManager();
+      new AnalyticsHelpers(manager).trackPageView({ loggedIn: true });
+      expect(manager.sendPingValues?.logged_in).to.equal(1);
+    });
+
+    it('sends no logged_in when loggedIn is false or missing', () => {
+      const manager = new MockAnalyticsManager();
+      new AnalyticsHelpers(manager).trackPageView({ loggedIn: false });
+      expect(manager.sendPingValues).to.not.have.property('logged_in');
+      new AnalyticsHelpers(manager).trackPageView();
+      expect(manager.sendPingValues).to.not.have.property('logged_in');
+    });
+  });
 });

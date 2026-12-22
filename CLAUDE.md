@@ -23,8 +23,9 @@ that root.
 
 Design tokens live in `tokens/tokens.json`, the source of truth for colors, type,
 spacing and the rest. `src/themes/tokens.ts` is generated from it and gitignored;
-components read tokens as private aliases (`var(--ia-color-text-primary--)`) via
-`themeStyles`. See README "Design tokens".
+components read tokens as aliases (`var(--ia-color-text-primary--)`) via
+`themeStyles`, which includes `tokenStyles`. `tokenStyles` is also published as
+`@internetarchive/elements/themes/tokens`. See README "Design tokens".
 
 Every component, new or ported, takes its colors and sizes from the tokens: snap
 a value to the nearest token in the role that fits, and keep the component's own

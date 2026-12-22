@@ -135,17 +135,19 @@ app-root {
 }
 
 /* Styled as a button, since it swaps the whole view rather than jumping to an
-   anchor like the element links below it do. */
+   anchor like the element links below it do. Always filled, so the way back
+   to every element stands out whichever view you're on. */
 #ia-all-link {
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: var(--ia-size-control-sm);
-  margin: 0 0 var(--ia-space-4);
-  border: var(--ia-border-control);
+  margin: 0 0 var(--ia-space-2);
+  border: var(--ia-size-border-width) solid
+    var(--ia-color-action-primary-border);
   border-radius: var(--ia-radius-default);
-  background-color: var(--ia-color-surface-raised);
-  color: var(--ia-color-text-primary);
+  background-color: var(--ia-color-action-primary-fill);
+  color: var(--ia-color-action-primary-text);
   font-size: var(--ia-font-size-md);
   text-align: center;
   text-decoration: none;
@@ -172,18 +174,58 @@ app-root {
   margin-top: 0;
 }
 
+/* A group within a section: quieter than the section heading above it, and
+   lined up with the entries it heads. */
+#ia-sidebar h3 {
+  font-size: var(--ia-font-size-sm);
+  font-weight: var(--ia-font-weight-bold);
+  color: var(--ia-color-text-primary);
+  padding: 0 var(--ia-space-2);
+  margin: var(--ia-space-2) 0 var(--ia-space-1);
+}
+
+#ia-sidebar h2 + h3 {
+  margin-top: 0;
+}
+
+.ia-entry-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
 #ia-sidebar .ia-elem-link {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  justify-content: center;
   min-height: var(--ia-size-control-sm);
-  padding: 0 var(--ia-space-2);
+  padding: var(--ia-space-1) var(--ia-space-2);
   border-radius: var(--ia-radius-default);
   color: var(--ia-color-text-secondary);
   font-size: var(--ia-font-size-md);
   text-decoration: none;
+}
+
+/* Each entry is its tag, which is what developers look for, with a readable
+   name under it. Each line cuts off on its own, so a long tag doesn't push
+   the name out of sight. */
+.ia-entry-tag,
+.ia-entry-name {
+  display: block;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.ia-entry-tag {
+  font-family: var(--ia-font-family-mono);
+  font-size: 0.9em;
+}
+
+/* Quieter than the tag by its size alone, and inheriting the row's color so
+   it stays legible on the filled row that marks the current view. */
+.ia-entry-name {
+  font-size: 0.85em;
 }
 
 #ia-sidebar .ia-elem-link:hover {
@@ -299,13 +341,12 @@ app-root {
   border-right: var(--ia-border-divider);
   background: none;
   color: var(--ia-color-text-primary);
-  font-family: var(--ia-font-family-mono);
   font-size: 14px;
   font-weight: var(--ia-font-weight-bold);
   cursor: pointer;
 }
 
-.ia-bar-tag {
+.ia-bar-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -378,6 +419,53 @@ app-root {
   font-size: 16px;
 }
 
+/* Category / A–Z: small and grey, since it's a reading preference rather
+   than navigation. The active choice is marked by weight and an underline,
+   not the fill the current view uses. */
+.ia-sort-switch {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ia-space-1);
+  margin: 0 var(--ia-space-2) var(--ia-space-4);
+  color: var(--ia-color-text-secondary);
+  font-size: var(--ia-font-size-sm);
+}
+
+.ia-sort-btn {
+  padding: var(--ia-space-1) 0;
+  border: none;
+  background: none;
+  color: var(--ia-color-text-secondary);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ia-sort-btn:hover {
+  color: var(--ia-color-text-primary);
+  text-decoration: underline;
+}
+
+.ia-sort-btn.ia-sort-active {
+  color: var(--ia-color-text-primary);
+  font-weight: var(--ia-font-weight-bold);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+/* In the picker, px and 44px tap targets like the rest of the sheet. */
+.ia-picker-sheet .ia-sort-switch {
+  align-items: center;
+  margin: 0 16px 4px;
+  font-size: 14px;
+}
+
+.ia-picker-sheet .ia-sort-btn {
+  min-height: 44px;
+  padding: 0 6px;
+}
+
 .ia-picker-list {
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -394,23 +482,35 @@ app-root {
   text-transform: uppercase;
 }
 
+.ia-picker-list h4 {
+  margin: 12px 0 0;
+  padding: 0 16px;
+  color: var(--ia-color-text-primary);
+  font-size: 13px;
+  font-weight: var(--ia-font-weight-bold);
+}
+
 .ia-pick {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  justify-content: center;
   min-height: 44px;
   box-sizing: border-box;
-  padding: 0 16px;
+  padding: 4px 16px;
   color: var(--ia-color-text-secondary);
   font-size: 15px;
   text-decoration: none;
 }
 
 .ia-pick-all {
+  align-items: center;
   justify-content: center;
   margin: 4px 16px 0;
-  border: var(--ia-border-control);
+  border: var(--ia-size-border-width) solid
+    var(--ia-color-action-primary-border);
   border-radius: var(--ia-radius-default);
-  color: var(--ia-color-text-primary);
+  background-color: var(--ia-color-action-primary-fill);
+  color: var(--ia-color-action-primary-text);
   font-size: 14px;
 }
 
