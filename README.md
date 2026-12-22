@@ -12,6 +12,8 @@ screens, icons and stress tests. The docs behind it are in [docs/](docs/README.m
 
 elements implements archive.org's design system: the tokens (colors, type, spacing, sizes, motion), the foundations they come from, a spec for each component, and page-level patterns. Components target **WCAG 2.2 level AA**; [accessibility.md](docs/foundations/accessibility.md) has the rules.
 
+Until 2.0, the elements don't follow the tokens yet: they move onto them in 2.0, and [docs/README.md](docs/README.md#which-components-follow-it) lists which do. The tokens themselves are published now; see [Using the tokens outside elements](#using-the-tokens-outside-elements).
+
 | Part | Where |
 | --- | --- |
 | See it rendered | The [demo](https://internetarchive.github.io/elements)'s Principles, Foundations, Specs, Screens, Icons and Playground tabs |
