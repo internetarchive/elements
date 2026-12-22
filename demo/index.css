@@ -153,11 +153,10 @@ app-root {
   text-decoration: none;
 }
 
-#ia-all-link:hover {
-  background-image: linear-gradient(
-    var(--ia-color-hover-overlay),
-    var(--ia-color-hover-overlay)
-  );
+/* A filled control darkens on hover, as the primary button does. */
+#ia-all-link:hover,
+.ia-pick-all:hover {
+  filter: brightness(0.88);
 }
 
 #ia-sidebar h2 {
@@ -217,7 +216,11 @@ app-root {
   text-overflow: ellipsis;
 }
 
+/* The page base draws `code` as a chip. Here the tag sits on the row's own
+   fill, so it stays legible on the selected row. */
 .ia-entry-tag {
+  padding: 0;
+  background: none;
   font-family: var(--ia-font-family-mono);
   font-size: 0.9em;
 }
