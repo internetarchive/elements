@@ -9,15 +9,15 @@ rather than repeating them, so it stays current.
 
 ## Where your contribution goes
 
-| You have…                                        | Do this                                                                                                                      |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| A bug, or something missing                      | [Open an issue](https://github.com/internetarchive/elements/issues/new).                                                     |
-| An idea you're not sure about yet                | [Start a discussion](https://github.com/internetarchive/elements/discussions).                                               |
-| A new component                                  | Build it in `src/labs/`. See [New components start in labs](#new-components-start-in-labs).                                  |
-| Code with no UI (an API client, a parser)        | Add it to `src/services/`. See the README's [Adding a Service](README.md#adding-a-service).                                  |
-| An icon                                          | Add an SVG to `icons/`. See the README's [Icons](README.md#icons).                                                           |
-| A color, size or font value components can share | Add it to `src/themes/theme-styles.ts`. See the README's [Creating a new theme style](README.md#creating-a-new-theme-style). |
-| An existing `@internetarchive` package           | Port it in. See CLAUDE.md's [Migrating a package in](CLAUDE.md#migrating-a-package-in).                                      |
+| You have…                                        | Do this                                                                                                                                    |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| A bug, or something missing                      | [Open an issue](https://github.com/internetarchive/elements/issues/new).                                                                   |
+| An idea you're not sure about yet                | [Start a discussion](https://github.com/internetarchive/elements/discussions).                                                             |
+| A new component                                  | Build it in `src/labs/`. See [New components start in labs](#new-components-start-in-labs).                                                |
+| Code with no UI (an API client, a parser)        | Add it to `src/services/`. See the README's [Adding a Service](README.md#adding-a-service).                                                |
+| An icon                                          | Add an SVG to `icons/`. A logo that keeps its own colors is also listed in `icons/.multicolor`. See the README's [Icons](README.md#icons). |
+| A color, size or font value components can share | Add it to `src/themes/theme-styles.ts`. See the README's [Creating a new theme style](README.md#creating-a-new-theme-style).               |
+| An existing `@internetarchive` package           | Port it in. See CLAUDE.md's [Migrating a package in](CLAUDE.md#migrating-a-package-in).                                                    |
 
 ## New components start in labs
 
@@ -64,7 +64,14 @@ Setup is in the README's [Development](README.md#development) section. In short:
   remove or rename exports, props, attributes, events, CSS custom properties or
   tag names. Deprecate them instead. See CLAUDE.md's
   [Backwards compatibility](CLAUDE.md#backwards-compatibility).
-- **Write tests** for what you add, next to the code (`ia-foobar.test.ts`).
+- **Write tests** that describe what a person or consumer can do with what you
+  added. They run in a real browser (vitest with Chromium) and sit next to the
+  code (`ia-foobar.test.ts`).
+- **Accessible is the floor.** Use the element that means what it does
+  (`<button>` to act, `<a href>` to go somewhere, labels, landmarks) before
+  adding ARIA. Every control works with the keyboard, shows focus, and has an
+  accessible name. `axe-core` is already a dev dependency if you want an
+  automated check.
 - **Never run `npm publish`.** Releases go out only through the GitHub Release
   workflow, which maintainers run. See CLAUDE.md's [Publishing](CLAUDE.md#publishing).
 

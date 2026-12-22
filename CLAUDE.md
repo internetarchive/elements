@@ -56,6 +56,8 @@ Try really hard to keep every change backwards compatible. Consumers
   "Migrating a package in").
 - **A real breaking change needs a major version and the team's sign-off.**
   Release notes call out any type-level change, even a small one.
+- **`src/labs/` is experimental and exempt** until a component graduates to
+  `src/elements/` (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## Publishing
 
