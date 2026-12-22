@@ -20,14 +20,16 @@ font-size setting through `--ia-unit` (`src/themes/unit.ts`).
 
 Design tokens live in `tokens/tokens.json`, the source of truth for colors, type,
 spacing and the rest. `src/themes/tokens.ts` is generated from it and gitignored;
-components read tokens as private aliases (`var(--ia-color-text-primary--)`) via
-`tokenStyles`. See README "Design tokens".
+components read tokens as aliases (`var(--ia-color-text-primary--)`) via
+`tokenStyles`, which is also published as `@internetarchive/elements/themes/tokens`.
+See README "Design tokens".
 
-Every component, new or ported, takes its colors and sizes from the tokens: snap
+Until 2.0, only a new component takes its colors and sizes from the tokens: snap
 a value to the nearest token in the role that fits, and keep the component's own
 custom properties as hooks in front of the token. A literal that stays needs a
 comment saying why (SVG artwork, a third-party iframe, a layout width no scale
-covers).
+covers). Don't move an existing component onto the tokens before 2.0: that
+changes how it looks, and it's what the WEBDEV-9043 stack does.
 
 CI runs `lint`, `typecheck`, `test` and `quality` as separate jobs. Nothing but `typecheck`
 checks types: vitest transpiles without checking and eslint isn't type-aware

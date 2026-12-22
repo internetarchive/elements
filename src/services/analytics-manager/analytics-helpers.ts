@@ -26,6 +26,7 @@ export interface AnalyticsHelperInterface {
    *     page?: string;
    *     theater?: string;
    *     detailsVariant?: string;
+   *     loggedIn?: boolean;
    *   }} [options]
    * @memberof AnalyticsHelperInterface
    */
@@ -38,6 +39,8 @@ export interface AnalyticsHelperInterface {
     theater?: string;
     /** The theater's A/B variant, sent as `iaprop_detailsVariant`. */
     detailsVariant?: string;
+    /** Sent as `logged_in=1` when true, like petabox's pageview. */
+    loggedIn?: boolean;
   }): void;
 }
 
@@ -74,6 +77,8 @@ export class AnalyticsHelpers implements AnalyticsHelperInterface {
     theater?: string;
     /** The theater's A/B variant, sent as `iaprop_detailsVariant`. */
     detailsVariant?: string;
+    /** Sent as `logged_in=1` when true, like petabox's pageview. */
+    loggedIn?: boolean;
   }) {
     const event: Record<string, unknown> = {};
 
@@ -117,6 +122,10 @@ export class AnalyticsHelpers implements AnalyticsHelperInterface {
 
     if (options?.detailsVariant) {
       event.iaprop_detailsVariant = options.detailsVariant;
+    }
+
+    if (options?.loggedIn) {
+      event.logged_in = 1;
     }
 
     if (options?.page) {
