@@ -7,7 +7,7 @@ import { loadRecaptchaLibrary } from '@src/services/recaptcha-manager/recaptcha-
 import { HostingEnvironment } from './hosting-environment';
 
 /** How long to wait for the recaptcha library before giving up on it. */
-export const RECAPTCHA_LOAD_TIMEOUT_MS = 20000;
+export const RECAPTCHA_LOAD_TIMEOUT_MS = 10000;
 
 export interface PaymentClientsInterface {
   braintreeClient: PromisedSingleton<typeof braintree.client>;
