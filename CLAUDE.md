@@ -2,7 +2,8 @@
 
 A web component library from the Internet Archive, published as
 `@internetarchive/elements`. See [README.md](README.md) for installation, usage,
-adding a component, styling, and the component inventory.
+adding a component, styling, and the component inventory. Point outside
+contributors to [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Node 24+ and pnpm 12+. Use pnpm, never npm or yarn.
 
