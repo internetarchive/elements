@@ -26,12 +26,11 @@ components read tokens as aliases (`var(--ia-color-text-primary--)`) via
 `themeStyles`, which includes `tokenStyles`. `tokenStyles` is also published as
 `@internetarchive/elements/themes/tokens`. See README "Design tokens".
 
-Until 2.0, only a new component takes its colors and sizes from the tokens: snap
+Every component, new or ported, takes its colors and sizes from the tokens: snap
 a value to the nearest token in the role that fits, and keep the component's own
 custom properties as hooks in front of the token. A literal that stays needs a
 comment saying why (SVG artwork, a third-party iframe, a layout width no scale
-covers). Don't move an existing component onto the tokens before 2.0: that
-changes how it looks, and it's what the WEBDEV-9043 stack does.
+covers).
 
 The design system's docs are in `docs/`, and the demo's pages for them (every
 `*.html` at the root besides `index.html`, plus `demo/docs/`) are demo-only. See
