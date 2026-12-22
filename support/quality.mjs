@@ -9,6 +9,8 @@
 // On a PR, set BASE_REF to the PR's base branch. The summary then says whether
 // the PR improved at least one metric (goal met), which is non-blocking.
 // The summary is written to $GITHUB_STEP_SUMMARY when set, and always to stdout.
+// BASE_REF also turns on `::warning` annotations for the findings on lines the
+// PR adds (support/quality-annotations.mjs). They never change the exit code.
 
 import { execFileSync } from 'node:child_process';
 import {
@@ -20,6 +22,8 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+
+import { addedLinesByFile, annotationsFor } from './quality-annotations.mjs';
 
 const BASELINE = 'quality-baseline.json';
 
@@ -40,14 +44,14 @@ const sh = (cmd, args, opts = {}) =>
     ...opts,
   });
 
-const isGenerated = (f) =>
+const isGenerated = f =>
   (f.startsWith('src/locales/') && !f.endsWith('.test.ts')) ||
   f.startsWith('src/icons/');
 
 function trackedTsFiles() {
   return sh('git', ['ls-files', '*.ts'])
     .split('\n')
-    .filter((f) => f && !f.endsWith('.d.ts') && !isGenerated(f));
+    .filter(f => f && !f.endsWith('.d.ts') && !isGenerated(f));
 }
 
 function runEslint() {
@@ -112,13 +116,12 @@ function measure() {
   const eslint = runEslint();
   const files = trackedTsFiles();
   const loose = countLoose(files);
-  const sum = (key) => eslint.reduce((n, f) => n + f[key], 0);
+  const sum = key => eslint.reduce((n, f) => n + f[key], 0);
   const anyTypes = eslint.reduce(
     (n, f) =>
       n +
-      f.messages.filter(
-        (m) => m.ruleId === '@typescript-eslint/no-explicit-any',
-      ).length,
+      f.messages.filter(m => m.ruleId === '@typescript-eslint/no-explicit-any')
+        .length,
     0,
   );
   const metrics = {
@@ -129,7 +132,7 @@ function measure() {
     eslintDisables: loose.eslintDisables,
     duplicationPercent: duplication(),
   };
-  return { metrics, eslint, loose };
+  return { metrics, eslint, loose, files };
 }
 
 function changedFiles(baseRef) {
@@ -171,8 +174,71 @@ function easyWins(eslint, loose, changed) {
   return wins.slice(0, 5);
 }
 
+// Every ESLint warning or error, plus ts directives and eslint-disable
+// comments, as `{ file, line, rule, message }`.
+function findingsOf(eslint, files) {
+  const root = process.cwd() + path.sep;
+  const found = [];
+  for (const f of eslint) {
+    for (const m of f.messages) {
+      found.push({
+        file: f.filePath.replace(root, ''),
+        line: m.line ?? 1,
+        rule: m.ruleId ?? 'eslint',
+        message: m.message,
+      });
+    }
+  }
+  for (const file of files) {
+    readFileSync(file, 'utf8')
+      .split('\n')
+      .forEach((text, i) => {
+        if (/@ts-(ignore|expect-error|nocheck)\b/.test(text)) {
+          found.push({
+            file,
+            line: i + 1,
+            rule: 'ts-directive',
+            message: 'New @ts-ignore / @ts-expect-error / @ts-nocheck comment.',
+          });
+        }
+        if (/eslint-disable/.test(text)) {
+          found.push({
+            file,
+            line: i + 1,
+            rule: 'eslint-disable',
+            message: 'New eslint-disable comment.',
+          });
+        }
+      });
+  }
+  return found;
+}
+
+// Prints the annotations and returns how many more findings there were.
+function annotate(baseRef, eslint, files) {
+  let diff;
+  try {
+    diff = sh('git', [
+      '-c',
+      'core.quotepath=off',
+      'diff',
+      '--unified=0',
+      `origin/${baseRef}`,
+      'HEAD',
+    ]);
+  } catch {
+    return 0;
+  }
+  const { lines, omitted } = annotationsFor(
+    findingsOf(eslint, files),
+    addedLinesByFile(diff),
+  );
+  for (const line of lines) console.log(line);
+  return omitted;
+}
+
 const update = process.argv.includes('--update');
-const { metrics, eslint, loose } = measure();
+const { metrics, eslint, loose, files } = measure();
 
 if (update) {
   writeFileSync(BASELINE, JSON.stringify(metrics, null, 2) + '\n');
@@ -209,13 +275,13 @@ const out = [
 
 if (worse.length) {
   out.push(
-    `Blocking: ${worse.map((k) => METRICS[k]).join(', ')} got worse than the baseline. Bring it back to the baseline or lower.`,
+    `Blocking: ${worse.map(k => METRICS[k]).join(', ')} got worse than the baseline. Bring it back to the baseline or lower.`,
     '',
   );
 }
 if (looser.length) {
   out.push(
-    `Blocking: ${looser.map((k) => METRICS[k]).join(', ')} improved but ${BASELINE} wasn't updated. Run \`pnpm run quality:baseline\` and commit the result.`,
+    `Blocking: ${looser.map(k => METRICS[k]).join(', ')} improved but ${BASELINE} wasn't updated. Run \`pnpm run quality:baseline\` and commit the result.`,
     '',
   );
 }
@@ -223,26 +289,34 @@ if (looser.length) {
 let blocked = false;
 const baseRef = process.env.BASE_REF;
 if (baseRef) {
+  // The checkout is shallow, so the base branch has to be fetched before it can be diffed.
   const base = baseBaseline(baseRef);
+  const omitted = annotate(baseRef, eslint, files);
+  if (omitted > 0) {
+    out.push(
+      `${omitted} more findings on lines this PR adds aren't annotated (GitHub shows 10 per step).`,
+      '',
+    );
+  }
   if (base) {
-    const raised = Object.keys(METRICS).filter((k) => baseline[k] > base[k]);
+    const raised = Object.keys(METRICS).filter(k => baseline[k] > base[k]);
     if (raised.length) {
       out.push(
-        `Blocking: this PR raised the baseline for ${raised.map((k) => METRICS[k]).join(', ')}. Bring ${BASELINE} back to ${baseRef}'s numbers or lower.`,
+        `Blocking: this PR raised the baseline for ${raised.map(k => METRICS[k]).join(', ')}. Bring ${BASELINE} back to ${baseRef}'s numbers or lower.`,
         '',
       );
       blocked = true;
     }
-    const improved = Object.keys(METRICS).filter((k) => baseline[k] < base[k]);
-    const pending = looser.filter((k) => metrics[k] < base[k]);
+    const improved = Object.keys(METRICS).filter(k => baseline[k] < base[k]);
+    const pending = looser.filter(k => metrics[k] < base[k]);
     if (improved.length) {
       out.push(
-        `Goal met: this PR improved ${improved.map((k) => METRICS[k]).join(', ')}.`,
+        `Goal met: this PR improved ${improved.map(k => METRICS[k]).join(', ')}.`,
         '',
       );
     } else if (pending.length && !worse.length) {
       out.push(
-        `This PR improved ${pending.map((k) => METRICS[k]).join(', ')}. It only needs the baseline update above to meet the goal.`,
+        `This PR improved ${pending.map(k => METRICS[k]).join(', ')}. It only needs the baseline update above to meet the goal.`,
         '',
       );
     } else {
@@ -254,7 +328,7 @@ if (baseRef) {
       if (wins.length) {
         out.push(
           'Easy wins in files this PR already touches:',
-          ...wins.map((w) => `- ${w}`),
+          ...wins.map(w => `- ${w}`),
           '',
         );
       }
