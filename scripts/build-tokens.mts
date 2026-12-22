@@ -1,8 +1,8 @@
 /**
  * Builds `src/themes/tokens.ts` from the design tokens in `tokens/tokens.json`.
  *
- * The module's `tokenStyles` declares one private alias per token on `:host`,
- * named like the token with a trailing `--`:
+ * The module's `tokenStyles` declares one alias per token on `:host`, named
+ * like the token with a trailing `--`:
  *
  *   --ia-color-text-primary--: var(--ia-color-text-primary, var(--ia-color-palette-gray-850--));
  *
@@ -17,10 +17,13 @@
  *   --ia-color-text-link--: var(--ia-color-text-link, var(--ia-theme-link-color, var(--ia-color-palette-blue-600--)));
  *
  * A group marked `$extensions.ia.tier: "primitive"` (the palette and the
- * numeric scales) is private: its alias is the bare value, with no public name
- * to override, so the palette and scales can be retuned without breaking a
+ * numeric scales) can't be overridden: its alias is the bare value, with no
+ * public name, so the palette and scales can be retuned without breaking a
  * page. A subgroup or token marked `"semantic"` opts back out. Pages override
  * the semantic tokens that point at primitives.
+ *
+ * The module is published as `@internetarchive/elements/themes/tokens`. Its
+ * JSDoc, written below, says which aliases a consumer may read.
  *
  * It also writes `demo/docs/assets/tokens.css`, the same tokens under their
  * public names on `:root`, for the demo's documentation pages and `ia.css`.
@@ -252,13 +255,24 @@ const module = `${HEADER}import { css } from 'lit';
 import './unit';
 
 /**
- * Every design token as a private alias on \`:host\`, e.g.
- * \`var(--ia-color-text-primary--)\`. Set the public name
- * (\`--ia-color-text-primary\`) on the page to override a semantic token; the
- * 1.x \`--ia-theme-*\` hooks still apply beneath it. Primitives (the palette and
- * the numeric scales) have no public name. Lengths that scale
- * are multiples of \`--ia-unit\`, which \`./unit\` sets from the user's default
- * font size.
+ * Every design token as an alias on \`:host\`, named like the token with a
+ * trailing \`--\`, e.g. \`var(--ia-color-text-primary--)\`. Put it in a
+ * component's \`styles\` array.
+ *
+ * Read the semantic aliases and the scale aliases (space, font size, weight
+ * and line height, radius, motion). Their names are stable; their values can
+ * be retuned. The palette (\`--ia-color-palette-*--\`), legacy color
+ * (\`--ia-color-legacy-*--\`) and local z-index (\`--ia-z-index-local-*--\`)
+ * aliases are internal and can be renamed or removed.
+ *
+ * Set the public name (\`--ia-color-text-primary\`) on the page to override a
+ * semantic token; the 1.x \`--ia-theme-*\` hooks still apply beneath it.
+ * Primitives (the palette and the numeric scales) have no public name.
+ *
+ * Lengths that scale are multiples of \`--ia-unit\`. Importing this module
+ * imports \`./unit\`, which sets \`--ia-unit\` from the user's default font
+ * size: it adds a hidden probe element to \`<html>\`, a ResizeObserver on it
+ * and one adopted stylesheet on the document.
  *
  * Inside a shadow root, \`.ia-inverse\` re-points the text, border, focus,
  * focus band, surface, hover and selected aliases for a dark surface; \`:host(.ia-inverse)\` does
