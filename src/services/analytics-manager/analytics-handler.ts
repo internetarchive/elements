@@ -64,6 +64,7 @@ export interface AnalyticsHandlerInterface {
    *     page?: string;
    *     theater?: string;
    *     detailsVariant?: string;
+   *     loggedIn?: boolean;
    *   }} [options]
    * @memberof AnalyticsHelperInterface
    */
@@ -77,6 +78,8 @@ export interface AnalyticsHandlerInterface {
     theater?: string;
     /** The theater's A/B variant, sent as `iaprop_detailsVariant`. */
     detailsVariant?: string;
+    /** Sent as `logged_in=1` when true, like petabox's pageview. */
+    loggedIn?: boolean;
   }): void;
 }
 
@@ -136,6 +139,8 @@ export class AnalyticsHandler implements AnalyticsHandlerInterface {
     theater?: string;
     /** The theater's A/B variant, sent as `iaprop_detailsVariant`. */
     detailsVariant?: string;
+    /** Sent as `logged_in=1` when true, like petabox's pageview. */
+    loggedIn?: boolean;
   }): void {
     this.analyticsHelpers?.trackPageView(options);
   }
