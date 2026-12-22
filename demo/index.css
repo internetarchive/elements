@@ -86,15 +86,16 @@ app-root {
 }
 
 /* Styled as a button, since it swaps the whole view rather than jumping to an
-   anchor like the element links below it do. */
+   anchor like the element links below it do. Always filled, so the way back
+   to every element stands out whichever view you're on. */
 #ia-all-link {
   display: block;
-  margin: 0 1rem 1.5rem;
+  margin: 0 1rem 0.75rem;
   padding: 0.4rem 0.75rem;
-  border: 1px solid #bbb;
+  border: 1px solid #194880;
   border-radius: 4px;
-  background: #fff;
-  color: #213547;
+  background: #194880;
+  color: #fff;
   font-size: 0.8rem;
   font-weight: 600;
   text-align: center;
@@ -106,9 +107,9 @@ app-root {
 }
 
 #ia-all-link:hover {
-  background: #f0f0f0;
-  border-color: #767676;
-  color: #213547;
+  background: #0f3361;
+  border-color: #0f3361;
+  color: #fff;
 }
 
 #ia-sidebar h2 {
@@ -125,6 +126,26 @@ app-root {
   margin-top: 0;
 }
 
+/* A group within a section: quieter than the section heading above it, and
+   lined up with the entries it heads. */
+#ia-sidebar h3 {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #213547;
+  padding: 0 1rem;
+  margin: 0.9rem 0 0.2rem;
+}
+
+#ia-sidebar h2 + h3 {
+  margin-top: 0;
+}
+
+.ia-entry-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
 #ia-sidebar .ia-elem-link {
   display: block;
   font-size: 0.82rem;
@@ -137,9 +158,29 @@ app-root {
     background 0.1s,
     color 0.1s,
     border-color 0.1s;
+}
+
+/* Each entry is its tag, which is what developers look for, with a readable
+   name under it. Each line cuts off on its own, so a long tag doesn't push
+   the name out of sight. */
+.ia-entry-tag,
+.ia-entry-name {
+  display: block;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.ia-entry-tag {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+}
+
+/* Quieter than the tag, and inheriting the row's color so it stays legible on
+   the filled row that marks the current view. */
+.ia-entry-name {
+  font-size: 0.85em;
+  opacity: 0.75;
 }
 
 #ia-sidebar .ia-elem-link:hover {
@@ -246,13 +287,12 @@ app-root {
   border-right: 1px solid #e3e3e3;
   background: none;
   color: #213547;
-  font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
 
-.ia-bar-tag {
+.ia-bar-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -325,6 +365,53 @@ app-root {
   font-size: 16px;
 }
 
+/* Category / A–Z: small and grey, since it's a reading preference rather
+   than navigation. The active choice is marked by weight and an underline,
+   not the fill the current view uses. */
+.ia-sort-switch {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  margin: 0 1rem 1.5rem;
+  color: #767676;
+  font-size: 0.75rem;
+}
+
+.ia-sort-btn {
+  padding: 0.1rem 0;
+  border: none;
+  background: none;
+  color: #555;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ia-sort-btn:hover {
+  color: #213547;
+  text-decoration: underline;
+}
+
+.ia-sort-btn.ia-sort-active {
+  color: #213547;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+/* In the picker, px and 44px tap targets like the rest of the sheet. */
+.ia-picker-sheet .ia-sort-switch {
+  align-items: center;
+  margin: 0 16px 4px;
+  font-size: 14px;
+}
+
+.ia-picker-sheet .ia-sort-btn {
+  min-height: 44px;
+  padding: 0 6px;
+}
+
 .ia-picker-list {
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -341,12 +428,21 @@ app-root {
   text-transform: uppercase;
 }
 
+.ia-picker-list h4 {
+  margin: 12px 0 0;
+  padding: 0 16px;
+  color: #213547;
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .ia-pick {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  justify-content: center;
   min-height: 44px;
   box-sizing: border-box;
-  padding: 0 16px;
+  padding: 4px 16px;
   border-left: 3px solid transparent;
   color: #444;
   font-size: 15px;
@@ -355,11 +451,13 @@ app-root {
 }
 
 .ia-pick-all {
+  align-items: center;
   justify-content: center;
   margin: 4px 16px 0;
-  border: 1px solid #bbb;
+  border: 1px solid #194880;
   border-radius: 4px;
-  color: #213547;
+  background: #194880;
+  color: #fff;
   font-size: 14px;
   font-weight: 600;
 }
@@ -387,8 +485,8 @@ app-root {
 }
 
 /* Sits in the content column rather than in the sidebar, so it is still on
-   screen to press once the sidebar is hidden. Borrows the look of
-   #ia-all-link, so the demo's two controls read as a pair. */
+   screen to press once the sidebar is hidden. Borrows the size and shape of
+   #ia-all-link. */
 #ia-nav-toggle {
   flex-shrink: 0;
   padding: 0.4rem 0.75rem;
