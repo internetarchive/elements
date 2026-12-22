@@ -231,6 +231,10 @@ code, .doc-mono {
   background-color: var(--ia-color-surface-sunken);
   padding: 0.1em 0.4em;
   border-radius: var(--ia-radius-sm);
+  /* A long path or token name has no spaces to break at, so on a phone it
+     would push the page wider than the screen. break-word, not anywhere: it
+     leaves a table's columns at their full width, to scroll in .doc-scroll. */
+  overflow-wrap: break-word;
 }
 
 /* -------------------------------------------------------------- panel --- */
