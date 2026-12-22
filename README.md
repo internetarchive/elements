@@ -292,7 +292,7 @@ For styling, our components use a series of rational CSS variable fallbacks to e
 
 The design system's values (colors, type, spacing, radius, sizing, motion and more) are design tokens, defined in [tokens/tokens.json](tokens/tokens.json). It's the source of truth: edit it whenever a design value changes. `pnpm run tokens` generates `src/themes/tokens.ts` and the docs' `tokens.css` from it; `dev`, `build`, `test` and `typecheck` run it first. Never edit the generated files.
 
-`tokenStyles` (`@src/themes/tokens`) declares every token as a private alias on `:host`, named after the token with a trailing `--`. Put it in the component's `styles` array; pasting it into a `css` template with `${}` copies the whole token sheet into that component's stylesheet. Read the alias, never the token itself:
+`tokenStyles` (`@src/themes/tokens`) declares every token as an alias on `:host`, named after the token with a trailing `--`. Put it in the component's `styles` array; pasting it into a `css` template with `${}` copies the whole token sheet into that component's stylesheet. Read the alias, never the token itself:
 ```
 color: var(--ia-color-text-primary--);
 padding: var(--ia-space-2--);
@@ -308,6 +308,22 @@ New overrides use the `--ia-*` names. The `--ia-theme-*` hooks for sizes (button
 For a dark surface, add the `ia-inverse` class, either inside the shadow root or on the element itself. It re-points the text, border, focus, surface, hover and selected aliases to values that clear contrast on dark backgrounds. It reaches only that element's own shadow root: a nested elements component sets its aliases afresh, so it needs the class too.
 
 Length tokens are px at the browser's default font size. Each group of lengths in `tokens/tokens.json` sets `$extensions.ia.scale`: `true` builds as `calc(N * var(--ia-unit, 1px))`, `false` as plain px, and a length outside either fails the build. A length in a scaling group has to be a single px value. `src/themes/build-tokens.node.test.ts` covers each of these checks, and the tier and legacy rules. `src/themes/tokens.node.test.ts` checks every color pairing the system recommends against its WCAG contrast minimum, so a token change that breaks one fails the tests.
+
+##### Using the tokens outside elements
+
+`tokenStyles` is published, so a Lit component in another package can use the same tokens:
+```
+import { tokenStyles } from '@internetarchive/elements/themes/tokens';
+...
+static styles = [tokenStyles, css`...`];
+```
+
+- **Read** the semantic aliases and the scale aliases (space, font size, weight and line height, radius, motion). Their names are stable. Their values can be retuned in a minor release.
+- **Don't read** the palette (`--ia-color-palette-*--`), legacy color (`--ia-color-legacy-*--`) or local z-index (`--ia-z-index-local-*--`) aliases. They're internal and can be renamed or removed.
+- **Override** semantic tokens only, by their public names.
+- Importing the module sets `--ia-unit` for the page: it adds a hidden probe element to `<html>`, a ResizeObserver on it and one adopted stylesheet.
+
+Until 2.0, the elements in this package don't read the tokens: they take their colors and sizes from `themeStyles`, described below. Setting `--ia-color-text-link` on a page changes the components that include `tokenStyles` and leaves the shipped elements as they are. They move onto the tokens in 2.0.
 
 #### Setting up styles
 

@@ -211,6 +211,10 @@ Before `ia-button` upgrades, a server-rendered one is an unstyled inline element
 `ia-button:not(:defined)` in the page's blocking stylesheet so it takes its final box on
 first paint — see [the component contract](README.md#before-it-upgrades).
 
+Until 2.0, `ia-button` covers part of this spec: it has no `size` property and no
+`ghost` or `donate` mode. The three sizes and those two intents exist only in the
+reference CSS.
+
 Its size comes from `--ia-theme-button-width` (default `fit-content`) and
 `--ia-theme-button-height`. Setting `width` on the element does nothing to the button
 inside it. `ia.css` sizes the element itself from `--ia-theme-button-width`, so a
