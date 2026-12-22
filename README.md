@@ -12,7 +12,7 @@ screens, icons and stress tests. The docs behind it are in [docs/](docs/README.m
 
 elements implements archive.org's design system: the tokens (colors, type, spacing, sizes, motion), the foundations they come from, a spec for each component, and page-level patterns. Components target **WCAG 2.2 level AA**; [accessibility.md](docs/foundations/accessibility.md) has the rules.
 
-Until 2.0, the elements don't follow the tokens yet: they move onto them in 2.0, and [docs/README.md](docs/README.md#which-components-follow-it) lists which do. The tokens themselves are published now; see [Using the tokens outside elements](#using-the-tokens-outside-elements).
+The tokens are published for other packages too; see [Using the tokens outside elements](#using-the-tokens-outside-elements).
 
 | Part | Where |
 | --- | --- |
@@ -330,8 +330,6 @@ static styles = [tokenStyles, css`...`];
 - **Don't read** the palette (`--ia-color-palette-*--`), legacy color (`--ia-color-legacy-*--`) or local z-index (`--ia-z-index-local-*--`) aliases. They're internal and can be renamed or removed.
 - **Override** semantic tokens only, by their public names.
 - Importing the module sets `--ia-unit` for the page: it adds a hidden probe element to `<html>`, a ResizeObserver on it and one adopted stylesheet.
-
-Until 2.0, the elements in this package don't read the tokens: they take their colors and sizes from `themeStyles`, described below. Setting `--ia-color-text-link` on a page changes the components that include `tokenStyles` and leaves the shipped elements as they are. They move onto the tokens in 2.0.
 
 #### Setting up styles
 
