@@ -1,0 +1,1 @@
+import{h as t,j as i,A as n,p as o}from"./index-CowXw5e8.js";const a=t(class extends i{constructor(){super(...arguments),this.key=n}render(r,e){return this.key=r,e}update(r,[e,s]){return e!==this.key&&(o(r),this.key=e),s}});export{a as i};
