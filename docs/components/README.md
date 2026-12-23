@@ -81,13 +81,14 @@ bare English literal.
 A server-rendered custom element is an unknown inline element until its JavaScript runs,
 so it renders at the wrong size and then jumps. Style the undefined element in the page's
 render-blocking stylesheet — not in the component — so it takes its final box on first
-paint:
+paint. The page has no token set unless it sets one, so each `var()` carries the token's
+value as its fallback:
 
 ```css
 ia-button:not(:defined) {
   display: inline-flex;
-  min-block-size: var(--ia-size-control-md);
-  padding-inline: var(--ia-space-6);
+  min-block-size: var(--ia-size-control-md, 36px);
+  padding-inline: var(--ia-space-6, 30px);
   visibility: hidden;   /* reserve the box, hide the unstyled label */
 }
 ```
