@@ -82,8 +82,8 @@ prevent regressions:
 1. **Check against the surface the color is actually on**, not against white. `#4b64ff`
    passes on white at 4.60:1 and fails on the `#fbfbfd` page background at 4.45:1 and
    the `#f1f1f4` sunken surface at 4.08:1. Most of archive.org is not white.
-2. **Run the checker.** `src/themes/tokens.node.test.ts` covers all 99 recommended
-   pairings and exits non-zero on failure. Add new roles to it in the same commit.
+2. **Run the checker.** `src/themes/tokens.node.test.ts` covers every recommended
+   pairing and exits non-zero on failure. Add new roles to it in the same commit.
 
 Minimums: 4.5:1 normal text · 3:1 text ≥24px or ≥18.66px bold · 3:1 UI component
 boundaries and focus indicators · disabled controls exempt.
