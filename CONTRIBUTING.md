@@ -50,7 +50,8 @@ From then on, the backwards-compatibility rules apply to it.
 Setup is in the README's [Development](README.md#development) section. In short:
 
 - **Use pnpm**, never npm or yarn. Node 24+ and pnpm 12+.
-- **Run the checks CI runs:**
+- **Run the checks.** CI runs these on every pull request, but nothing runs
+  them for you before you push:
 
   ```zsh
   pnpm run lint
@@ -58,8 +59,6 @@ Setup is in the README's [Development](README.md#development) section. In short:
   pnpm run test
   pnpm run quality
   ```
-
-  Lint and tests don't check types. Only `typecheck` does, so don't skip it.
 
 - **Don't make the quality numbers worse.** The `quality` job fails if any number
   in `quality-baseline.json` gets worse. Try to improve at least one. See
