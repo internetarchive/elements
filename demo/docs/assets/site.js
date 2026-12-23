@@ -249,9 +249,13 @@ const relLuminance = rgb => {
   return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
 };
 
-export function contrast(a, b) {
+function exactContrast(a, b) {
   const [l1, l2] = [relLuminance(toRgb(a)), relLuminance(toRgb(b))];
-  return Math.round(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)) * 100) / 100;
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+export function contrast(a, b) {
+  return Math.round(exactContrast(a, b) * 100) / 100;
 }
 
 export function hexOf(value) {
@@ -259,17 +263,20 @@ export function hexOf(value) {
 }
 
 export function ratioBadge(fg, bg, min = 4.5) {
-  const r = contrast(fg, bg);
-  const pass = r >= min;
+  // Judged on the exact ratio. A near miss is shown rounded down, so a failing
+  // 4.495 reads 4.49 against a 4.5 minimum, not 4.50.
+  const exact = exactContrast(fg, bg);
+  const pass = exact >= min;
+  const rounded = contrast(fg, bg);
+  const shown = !pass && rounded >= min ? Math.floor(exact * 100) / 100 : rounded;
   return `<span class="doc-ratio doc-ratio--${pass ? 'pass' : 'fail'}">` +
-         `${icon(pass ? 'check' : 'alert', { size: 'sm' })} ${r.toFixed(2)}:1</span>`;
+         `${icon(pass ? 'check' : 'alert', { size: 'sm' })} ${shown.toFixed(2)}:1</span>`;
 }
 
 /* ------------------------------------------------------------- icons --- */
 
 /*
- * The icon set is lifted from archive.org, not redrawn — see
- * assets/icons.js, generated in the style guide repo by tools/make-icons.mjs.
+ * The icon set is lifted from archive.org, not redrawn — see icons.js.
  * Icons render through the DOM from an allowlist of shapes, so no markup from
  * the site is ever injected, and every glyph inherits currentColor.
  */
