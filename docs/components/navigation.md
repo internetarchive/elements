@@ -93,7 +93,7 @@ The reference implementation is `.ia-topnav` in `demo/docs/assets/ia.css`, demon
 the components page. It queries its own width rather than the viewport, so it collapses
 at the `lg` value wherever it is placed.
 
-**The logo** is lifted from the live topnav by `tools/make-brand.mjs` — the building-façade
+**The logo** is lifted from the live topnav — the building-façade
 mark and the wordmark, 10px apart, 132×30 — and ships as standalone SVG in two colorways
 (`demo/docs/assets/brand/ia-logo-white.svg` for dark chrome, `-dark` for light surfaces). It is a
 brand asset, not part of the icon set: it draws with `<mask>` and `<use>`, which the icon
