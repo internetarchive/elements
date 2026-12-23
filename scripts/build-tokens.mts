@@ -143,6 +143,11 @@ function* walk(
     const ext = token.$extensions?.ia ?? {};
     checkExtension([...path, key].join('.'), ext);
     if ('$value' in token) {
+      if (ext.scale !== undefined) {
+        fail(
+          `${[...path, key].join('.')} is a token; the scale flag goes on its group`,
+        );
+      }
       yield {
         path: [...path, key],
         value: String(token.$value),
@@ -184,20 +189,26 @@ const known = new Set(tokens.map(t => cssName(t.path)));
 
 /*
  * Tokens that reach themselves through their references would become aliases
- * that point at each other, which CSS computes to nothing.
+ * that point at each other, which CSS computes to nothing. References are
+ * followed by CSS name, the way resolveRefs matches them.
  */
 const references = new Map(
   tokens.map(t => [
-    t.path.join('.'),
-    [...t.value.matchAll(/\{([^}]+)\}/g)].map(match => match[1]),
+    cssName(t.path),
+    [...t.value.matchAll(/\{([^}]+)\}/g)].map(match =>
+      cssName(match[1].split('.')),
+    ),
   ]),
 );
+const dotted = new Map(tokens.map(t => [cssName(t.path), t.path.join('.')]));
 const visited = new Map<string, 'open' | 'closed'>();
 function checkCycle(name: string, trail: string[] = []): void {
   if (visited.get(name) === 'closed') return;
   if (visited.get(name) === 'open') {
     const cycle = [...trail.slice(trail.indexOf(name)), name];
-    fail(`${cycle.join(' -> ')} is a cycle of references`);
+    fail(
+      `${cycle.map(n => dotted.get(n)).join(' -> ')} is a cycle of references`,
+    );
   }
   visited.set(name, 'open');
   for (const reference of references.get(name) ?? []) {
@@ -326,11 +337,13 @@ import './unit';
  * size: it adds a hidden probe element to \`<html>\`, a ResizeObserver on it
  * and one adopted stylesheet on the document.
  *
- * Inside a shadow root, \`.ia-inverse\` re-points the primary, secondary and
- * link text aliases and the border, focus, focus band, surface, hover and
- * selected aliases for a dark surface; \`:host(.ia-inverse)\` does the same
- * for the whole element. The danger, disabled and status colors stay as they
- * are, chosen for light surfaces.
+ * Inside a shadow root, \`.ia-inverse\` re-points these aliases for a dark
+ * surface: the primary, secondary and link text; the default and strong
+ * borders and the control, card, divider and table borders; the focus ring
+ * and band; the page and raised surfaces; the hover overlay; and the soft
+ * selected tier. \`:host(.ia-inverse)\` does the same for the whole element.
+ * Every other alias keeps its value, including the danger, disabled and
+ * status colors, which are chosen for light surfaces.
  */
 export const tokenStyles = css\`
   :host {

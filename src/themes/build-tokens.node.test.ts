@@ -149,6 +149,29 @@ describe('build-tokens', () => {
     );
   });
 
+  it('fails on a reference that names its own token another way', () => {
+    const { status, stderr } = build(t => {
+      t.color['loop'] = { one: { $value: '{color.loop-one}' } };
+    });
+    expect(status).not.toBe(0);
+    expect(stderr).toContain(
+      'color.loop.one -> color.loop.one is a cycle of references',
+    );
+  });
+
+  it('fails on a scale flag on a single token', () => {
+    const { status, stderr } = build(t => {
+      t.color['sized'] = {
+        $value: '#000000',
+        $extensions: { ia: { scale: false } },
+      };
+    });
+    expect(status).not.toBe(0);
+    expect(stderr).toContain(
+      'color.sized is a token; the scale flag goes on its group',
+    );
+  });
+
   it('fails on a misspelled extension key', () => {
     const { status, stderr } = build(t => {
       t.color['hooked'] = {
