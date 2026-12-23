@@ -7,6 +7,9 @@ This guide says where things go and what a pull request needs. The details live
 in [README.md](README.md) and [CLAUDE.md](CLAUDE.md), and this page links to them
 rather than repeating them, so it stays current.
 
+If you're a coding agent, read [CLAUDE.md](CLAUDE.md) too. It has the full rules
+this page summarizes.
+
 ## Where your contribution goes
 
 | You have…                                        | Do this                                                                                                                                    |
@@ -23,11 +26,11 @@ rather than repeating them, so it stays current.
 
 `src/labs/` is where components live while they're in development. Follow the
 README's [Adding a Component](README.md#adding-a-component) for the directory
-layout, naming, story, styling and localization. Set `labs` on the story's
-`story-template` so the demo lists it under "Labs 🧪" and shows the
-`@internetarchive/elements/labs/...` import path.
+layout, naming, story, styling and localization. The demo lists anything in
+`src/labs/` under "Labs 🧪". Set `labs` on the story's `story-template` so its
+usage example shows the `@internetarchive/elements/labs/...` import path.
 
-Consumers can already install a labs component, from
+Consumers can install a labs component from
 `@internetarchive/elements/labs/<tag>/<tag>`. Labs is experimental, so the
 backwards-compatibility rules below don't cover it: a labs component can change
 or move in any release.
@@ -35,9 +38,10 @@ or move in any release.
 A maintainer decides when a component is stable enough to graduate to
 `src/elements/`. To graduate it:
 
-1. Move its directory from `src/labs/` to `src/elements/`.
-2. Remove `labs` from its story, so it lists under "Production-Ready" and its
-   import path loses the `/labs` segment.
+1. Move its directory from `src/labs/` to `src/elements/`. The demo then lists
+   it under "Production-Ready".
+2. Remove `labs` from its story, so its usage example drops the `/labs` segment
+   from the import path.
 
 From then on, the backwards-compatibility rules apply to it.
 
@@ -55,7 +59,7 @@ Setup is in the README's [Development](README.md#development) section. In short:
   pnpm run quality
   ```
 
-  Only `typecheck` checks types, so run it before you push.
+  Lint and tests don't check types. Only `typecheck` does, so don't skip it.
 
 - **Don't make the quality numbers worse.** The `quality` job fails if any number
   in `quality-baseline.json` gets worse. Try to improve at least one. See
