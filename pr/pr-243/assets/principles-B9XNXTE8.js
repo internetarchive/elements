@@ -1,4 +1,4 @@
-import"./modulepreload-polyfill-B5Qt9EMX.js";import{r as g,i as f,g as h,j as v,B as b,y,E as w,M as k}from"./site-DSToqawG.js";/* empty css             */const D=`# Principles
+import"./modulepreload-polyfill-B5Qt9EMX.js";import{r as g,i as f,g as h,j as v,B as b,y,E as w,M as k}from"./site-Df1wI32-.js";/* empty css             */const D=`# Principles
 
 What the interface is going for, and where it has to choose. Each principle comes with a
 case where both directions are reasonable and the principle tips the decision — most of them
@@ -123,4 +123,4 @@ The conflicts that keep coming up, and how they are resolved so far.
       <h3 class="ia-type-section">${c(t.title)}</h3>
       ${a}
     </article>`}).join(""),document.getElementById("tension-body").innerHTML=d(l).map(t=>{if(!t.startsWith("|"))return p(t);const[a,,...r]=t.split(`
-`);return y(m(a),r.map(m))}).join("")}location.hash&&document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+`);return y(m(a),r.map(m))}).join("")}try{location.hash&&document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView()}catch{}
