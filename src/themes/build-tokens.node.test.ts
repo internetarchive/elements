@@ -127,6 +127,75 @@ describe('build-tokens', () => {
     expect(stderr).toContain('color.odd: tier is "primitive" or "semantic"');
   });
 
+  it('fails on tokens that reference each other', () => {
+    const { status, stderr } = build(t => {
+      t.color['loop-a'] = { $value: '{color.loop-b}' };
+      t.color['loop-b'] = { $value: '{color.loop-c}' };
+      t.color['loop-c'] = { $value: '{color.loop-a}' };
+    });
+    expect(status).not.toBe(0);
+    expect(stderr).toContain(
+      'color.loop-a -> color.loop-b -> color.loop-c -> color.loop-a is a cycle of references',
+    );
+  });
+
+  it('fails on a token that references itself', () => {
+    const { status, stderr } = build(t => {
+      t.color['loop'] = { $value: '{color.loop}' };
+    });
+    expect(status).not.toBe(0);
+    expect(stderr).toContain(
+      'color.loop -> color.loop is a cycle of references',
+    );
+  });
+
+  it('fails on a reference that names its own token another way', () => {
+    const { status, stderr } = build(t => {
+      t.color['loop'] = { one: { $value: '{color.loop-one}' } };
+    });
+    expect(status).not.toBe(0);
+    expect(stderr).toContain(
+      'color.loop.one -> color.loop.one is a cycle of references',
+    );
+  });
+
+  it('fails on a scale flag on a single token', () => {
+    const { status, stderr } = build(t => {
+      t.color['sized'] = {
+        $value: '#000000',
+        $extensions: { ia: { scale: false } },
+      };
+    });
+    expect(status).not.toBe(0);
+    expect(stderr).toContain(
+      'color.sized is a token; the scale flag goes on its group',
+    );
+  });
+
+  it('fails on a misspelled extension key', () => {
+    const { status, stderr } = build(t => {
+      t.color['hooked'] = {
+        $value: '#000000',
+        $extensions: { ia: { legacey: '--ia-theme-hooked' } },
+      };
+    });
+    expect(status).not.toBe(0);
+    expect(stderr).toContain(
+      'color.hooked: "legacey" is not an $extensions.ia key',
+    );
+  });
+
+  it('fails on a scale flag that is not a boolean', () => {
+    const { status, stderr } = build(t => {
+      t.color['sized'] = {
+        $extensions: { ia: { scale: 'false' } },
+        one: { $value: '4px' },
+      };
+    });
+    expect(status).not.toBe(0);
+    expect(stderr).toContain('color.sized: scale is true or false');
+  });
+
   it('fails on an unknown tier on a group', () => {
     const { status, stderr } = build(t => {
       t.color['odd'] = {
