@@ -1,9 +1,9 @@
 /* ===========================================================================
  * archive.org design system — reference component implementation
  *
- * Every component specified in ../../components/*.md, implemented using only
- * ../../tokens/tokens.css. This is what the spec site renders, so the demos
- * cannot drift from the documentation.
+ * Every component specified in docs/components/*.md, implemented using only
+ * the generated tokens.css beside this file. This is what the Specs, Screens
+ * and Playground pages render, so they cannot drift from the documentation.
  *
  * Requires tokens.css. Sets html { font-size: 62.5% } and border-box sizing
  * itself, so it renders at the right size wherever it is used.
@@ -270,7 +270,16 @@ ia-button { inline-size: var(--ia-theme-button-width); }
 }
 .ia-button__short { display: none; }
 @media (max-width: 889px) {
-  .ia-button--stacked .ia-button__long { display: none; }
+  /* Clipped, not display: none. The long label is the button's name at every
+     width, and the short one is aria-hidden. */
+  .ia-button--stacked .ia-button__long {
+    position: absolute;
+    inline-size: 1px; block-size: 1px;
+    margin: -1px; padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   .ia-button--stacked .ia-button__short { display: inline; }
 }
 /* A control that always sits over media carries its own lift. */
