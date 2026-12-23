@@ -13,6 +13,17 @@ components and the system they implement live together.
 The tokens themselves are in [tokens/tokens.json](../tokens/tokens.json); see the
 README's [Design tokens](../README.md#design-tokens) section.
 
+## Reading the CSS in these docs
+
+The CSS in these docs names a token plainly: `var(--ia-space-6)`. That is how the
+reference stylesheet, `demo/docs/assets/ia.css`, reads it, on a page that loads the
+demo's generated `tokens.css`, which sets every token on `:root`. Elsewhere:
+
+- **In a component,** read the alias from `tokenStyles`: `var(--ia-space-6--)`. The
+  palette and the scales have no plain name there.
+- **On a page of your own,** the only plain names that exist are the ones the page
+  sets. The package ships no page stylesheet, so give each `var()` a fallback.
+
 ## In the demo
 
 The demo renders the system next to the elements, as tabs:
