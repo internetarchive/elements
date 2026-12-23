@@ -1,5 +1,6 @@
-import { css, CSSResultGroup, html, LitElement, TemplateResult } from 'lit';
-import { customElement } from '@src/util/custom-element';
+import type { CSSResultGroup, TemplateResult } from 'lit';
+import { css, html, LitElement } from 'lit';
+import { customElement } from '@src/utils/custom-element';
 
 import themeStyles from '@src/themes/theme-styles';
 

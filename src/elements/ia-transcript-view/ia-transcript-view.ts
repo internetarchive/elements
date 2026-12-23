@@ -8,9 +8,9 @@ import {
   type TemplateResult,
 } from 'lit';
 import { property, query, state } from 'lit/decorators.js';
-import { customElement } from '@src/util/custom-element';
+import { customElement } from '@src/utils/custom-element';
 import { ifDefined } from 'lit/directives/if-defined.js';
-import { msg } from '@lit/localize';
+import { localized, msg } from '@lit/localize';
 
 import { formatDuration } from './duration-formatter';
 import type { TranscriptConfig, TranscriptEntryConfig } from './models';
@@ -37,6 +37,7 @@ const SCROLL_DURATION_SECONDS = 1;
  * listener scrolls by hand, and picks the job back up once they've stopped.
  */
 @customElement('ia-transcript-view')
+@localized()
 export class IATranscriptView extends LitElement {
   /** The transcript to render */
   @property({ type: Object }) config?: TranscriptConfig;
@@ -93,7 +94,7 @@ export class IATranscriptView extends LitElement {
 
           <div class="col">
             ${this.autoScrollButtonTemplate}
-            ${this.transcriptEntries.map((entry) =>
+            ${this.transcriptEntries.map(entry =>
               this.transcriptEntryTemplate(entry),
             )}
           </div>
@@ -154,7 +155,7 @@ export class IATranscriptView extends LitElement {
     entry: TranscriptEntryConfig,
   ): TemplateResult {
     const isActive = this.currentEntries.some(
-      (currentEntry) => currentEntry.id === entry.id,
+      currentEntry => currentEntry.id === entry.id,
     );
 
     return html`
@@ -239,8 +240,7 @@ export class IATranscriptView extends LitElement {
     if (entries.length === 0) return;
 
     const activeEntries = entries.filter(
-      (entry) =>
-        this.currentTime >= entry.start && this.currentTime <= entry.end,
+      entry => this.currentTime >= entry.start && this.currentTime <= entry.end,
     );
 
     if (IATranscriptView.entryArraysMatch(activeEntries, this.currentEntries)) {
@@ -257,8 +257,8 @@ export class IATranscriptView extends LitElement {
   ): boolean {
     if (a.length !== b.length) return false;
 
-    const aIds = a.map((entry) => entry.id).sort((x, y) => x - y);
-    const bIds = b.map((entry) => entry.id).sort((x, y) => x - y);
+    const aIds = a.map(entry => entry.id).sort((x, y) => x - y);
+    const bIds = b.map(entry => entry.id).sort((x, y) => x - y);
 
     return aIds.every((id, index) => bIds[index] === id);
   }

@@ -127,7 +127,7 @@ export class FullTextSearchResponseValue {
   constructor(payload: RawValue) {
     this.numFound = payload.numFound;
     this.start = payload.start;
-    this.docs = payload.docs.map((doc) => new FullTextSearchResponseDoc(doc));
+    this.docs = payload.docs.map(doc => new FullTextSearchResponseDoc(doc));
 
     Object.entries(payload.highlighting ?? {}).forEach(([key, value]) => {
       this.highlighting[key] = new FullTextSearchResponseValueHighlighting(

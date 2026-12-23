@@ -14,9 +14,47 @@ pnpm run lint       # eslint + prettier --check
 pnpm run typecheck  # tsc --noEmit
 ```
 
-CI runs `lint`, `typecheck` and `test` as separate jobs. Nothing but `typecheck`
+CI runs `lint`, `typecheck`, `test` and `quality` as separate jobs. Nothing but `typecheck`
 checks types: vitest transpiles without checking and eslint isn't type-aware
 here, so run it before pushing rather than finding out from the PR.
+
+## Code quality
+
+The `quality` CI job measures ESLint errors and warnings (including complexity
+and function-size limits), explicit `any`, `@ts-ignore`-style directives,
+`eslint-disable` comments and duplicated lines. The numbers live in
+`quality-baseline.json`. Run it locally with `pnpm run quality`.
+
+- A PR can't make any number worse. That fails the job.
+- Leave each PR a bit better: improve at least one number, even by one. The job
+  summary says whether the goal was met and lists a few easy wins in the files
+  you touched. Missing the goal doesn't block the PR.
+- When a number improves, run `pnpm run quality:baseline` and commit the new
+  `quality-baseline.json` in the same PR. The job also fails if the baseline is
+  looser than the code, so it only ever tightens.
+
+## Backwards compatibility
+
+Try really hard to keep every change backwards compatible. Consumers
+(offshoot, collection-browser, petabox, the iaux repos) take this package with a
+`^1.x` range and don't get to review what a minor release changes.
+
+- **Within a major version, changes are additive only.** A new field on a type
+  the library returns is fine. A new required field on a type consumers build
+  (mocks, object literals) and a new required method on an interface consumers
+  implement both break their typecheck. Make them optional, or put them on a new
+  interface that extends the old one. 1.6.0 added `patchMetadata` and
+  `updateMetadataField` to `MetadataServiceInterface` and broke every
+  implementer. 1.6.1 moved them to `MetadataWritableServiceInterface`.
+- **Don't remove or rename exports, props, attributes, events, CSS custom
+  properties or tag names.** Deprecate them instead: add a JSDoc `@deprecated`,
+  log a console warning where that makes sense, and keep them working.
+- **Check the consumers before a release.** Look for anything the change breaks
+  in offshoot, collection-browser, petabox `ia-reviews` and the iaux repos.
+  A prerelease installed in the real consumer is the best check (see
+  "Migrating a package in").
+- **A real breaking change needs a major version and the team's sign-off.**
+  Release notes call out any type-level change, even a small one.
 
 ## Publishing
 
@@ -140,7 +178,7 @@ registry, the published tarball (`npm pack @internetarchive/<pkg>@<version>`),
 which needs no clone at all.
 
 Re-derive the element from the upstream source and re-apply the elements-specific
-changes on top (tag and class rename, `customElement` from `@src/util/custom-element`,
+changes on top (tag and class rename, `customElement` from `@src/utils/custom-element`,
 shared types into `models.ts`, elements' own `ia-status-indicator` in place of a
 standalone one). Hand-patching an older copy forward loses things quietly. Where
 upstream has already fixed a bug you also hit, take upstream's fix: that's what the

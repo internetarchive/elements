@@ -1,22 +1,19 @@
-import {
-  css,
-  html,
-  LitElement,
-  TemplateResult,
-  nothing,
-  type CSSResultGroup,
-} from 'lit';
+import type { TemplateResult } from 'lit';
+import { css, html, LitElement, nothing, type CSSResultGroup } from 'lit';
 import { property, state, query } from 'lit/decorators.js';
-import { customElement } from '@src/util/custom-element';
+import { customElement } from '@src/utils/custom-element';
 import { classMap } from 'lit/directives/class-map.js';
 import themeStyles from '@src/themes/theme-styles';
 
-import { ellipsesIcon } from './icons';
+import ellipsesIcon from '@src/icons/ellipses';
+import { iconBox, iconBoxStyles } from '@src/utils/icon-box';
 import './ia-itemnav-menu-slider';
 import './ia-itemnav-no-theater-available';
+import '@src/elements/ia-status-indicator/ia-status-indicator';
+import type { MediaTypeIcon } from '@src/elements/ia-status-indicator/ia-status-indicator';
 import type { IAItemNavMenuSlider } from './ia-itemnav-menu-slider';
 
-import {
+import type {
   ToggleSideMenuOpenEvent,
   ToggleSidePanelOpenEvent,
   SetSideMenuContentsEvent,
@@ -24,7 +21,7 @@ import {
   LoadingStateUpdatedEvent,
   ManageFullscreenEvent,
 } from './interfaces/event-interfaces';
-import {
+import type {
   MenuProviderInterface,
   MenuShortcutInterface,
   MenuId,
@@ -64,16 +61,24 @@ export class IAItemNavigator extends LitElement {
 
   /**
    * Whether the slotted theater is ready. While false the reader stays
-   * hidden and the frame is empty.
+   * hidden and the `loading` slot shows in its place.
    *
-   * The navigator used to fill that gap with its own spinner, but a shell
-   * shouldn't decide what loading looks like — and its glyph and fullscreen
-   * caption were branding a consumer couldn't override. An indicator returns
-   * once WEBDEV-8951 moves the shared status indicators into elements, so the
-   * navigator can use that one instead of carrying its own.
+   * The slot's default is the shared `ia-status-indicator` with a "Loading
+   * viewer" caption, showing the `mediatype` glyph once that's known. A shell
+   * shouldn't decide what loading looks like, so a consumer replaces the whole
+   * thing by slotting its own content, e.g. an indicator with its own
+   * `slot="icon"` glyph.
    */
   @property({ type: Boolean, reflect: true, attribute: true }) loaded: boolean =
     false;
+
+  /**
+   * The item's glyph for the default loading indicator. Until it's known, or
+   * when it has no glyph, the indicator shows its dots. These are icon names,
+   * so a consumer translates archive.org values first (e.g. `movies` ->
+   * `video`).
+   */
+  @property({ type: String }) mediatype?: MediaTypeIcon;
 
   /**
    * Set for the render where the drawer opens straight to a panel, so the
@@ -110,10 +115,39 @@ export class IAItemNavigator extends LitElement {
         ></slot>
         <div class="menu-and-reader">
           ${this.shouldRenderMenu ? this.renderSideMenu : nothing}
-          <div id="reader" class=${displayReaderClass}>
+          <div
+            id="reader"
+            class=${displayReaderClass}
+            aria-busy=${this.loaded ? nothing : 'true'}
+          >
             ${this.renderViewport}
           </div>
+          ${this.loaded ? nothing : this.loadingArea}
         </div>
+      </div>
+    `;
+  }
+
+  /**
+   * Stands in for the reader until it loads. The caption is hidden from
+   * assistive tech because the indicator already announces the same words
+   * through its `role="status"` title.
+   *
+   * Only the reader is marked `aria-busy` while it loads. On the frame it
+   * would also cover the still-usable rail and this area, and could hold back
+   * the status announcement.
+   */
+  get loadingArea(): TemplateResult {
+    return html`
+      <div class="loading-area">
+        <slot name="loading">
+          <ia-status-indicator
+            mode="loading"
+            loadingTitle="Loading viewer"
+            .mediatype=${this.mediatype}
+          ></ia-status-indicator>
+          <p class="loading-caption" aria-hidden="true">Loading viewer</p>
+        </slot>
       </div>
     `;
   }
@@ -245,7 +279,7 @@ export class IAItemNavigator extends LitElement {
         aria-expanded=${this.menuOpened}
         aria-controls="menu"
       >
-        ${ellipsesIcon}
+        ${iconBox(ellipsesIcon)}
       </button>
     `;
   }
@@ -347,6 +381,7 @@ export class IAItemNavigator extends LitElement {
 
     return [
       themeStyles,
+      iconBoxStyles,
       css`
         :host {
           --item-navigator-menu-width--: var(
@@ -367,6 +402,10 @@ export class IAItemNavigator extends LitElement {
           );
           /* Every glyph is square, so one knob sizes both axes. */
           --item-navigator-icon-size--: var(--item-navigator-icon-size, 2.4em);
+          --item-navigator-loading-indicator-width--: var(
+            --item-navigator-loading-indicator-width,
+            5em
+          );
           /* Icons follow the adjustable text color by default. */
           --item-navigator-icon-color--: var(
             --item-navigator-icon-color,
@@ -496,11 +535,28 @@ export class IAItemNavigator extends LitElement {
         }
 
         nav .minimized button.toggle-menu > * {
-          border: 2px solid var(--item-navigator-icon-color--);
+          /* The border only reserves the ring's geometry. The glyph fills the
+             border box and the ring itself isn't drawn. */
+          border: 2px solid transparent;
           border-radius: ${iconSize};
           width: ${iconSize};
           height: ${iconSize};
           margin: auto;
+        }
+
+        /* The glyph fills the ring's border box, so it is as large as the ring
+           it sits in rather than the smaller box inside the border, and is
+           clipped to the ring's rounded corners. */
+        nav .minimized button.toggle-menu > .ia-icon {
+          position: relative;
+          clip-path: inset(0 round ${iconSize});
+        }
+
+        nav .minimized button.toggle-menu > .ia-icon > svg {
+          position: absolute;
+          inset: -2px;
+          width: calc(100% + 4px);
+          height: calc(100% + 4px);
         }
 
         /* The rail is a list for assistive tech; strip the list chrome so it
@@ -518,16 +574,57 @@ export class IAItemNavigator extends LitElement {
           height: ${iconSize};
         }
 
-        /* Our glyphs are masked spans: the mask supplies the shape, this
-           supplies the paint. */
-        span.ia-icon {
-          background-color: var(--item-navigator-icon-color--);
+        /* Our glyphs paint with currentColor, so this supplies the paint. */
+        .ia-icon {
+          color: var(--item-navigator-icon-color--);
         }
 
         /* Host-supplied icons may still be inline svg, so keep theming those
            the original way. */
         .ia-icon .fill-color {
           fill: var(--item-navigator-icon-color--);
+        }
+
+        /* Fills the space the hidden reader would take, centering its content.
+           It moves with the drawer the same way the reader does (see the
+           shift and overlay rules below), so it stays centered on the theater. */
+        .loading-area {
+          flex: 1;
+          box-sizing: border-box;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          text-align: center;
+          transition:
+            width ${transitionTiming} ease-out,
+            margin-left ${transitionTiming} ease-out;
+        }
+
+        /* The generic slot rules above stretch the slot's children to its
+           height. Inside the shadow root those children are only the default
+           indicator and caption (light-DOM content slotted in by a consumer
+           isn't matched), so this undoes the stretch on the default. */
+        .loading-area slot {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 1em;
+        }
+
+        .loading-area slot * {
+          height: auto;
+        }
+
+        /* The default ring follows the navigator's icon color knob. */
+        .loading-area ia-status-indicator {
+          --ia-theme-primary-text-color: var(--item-navigator-icon-color--);
+          width: var(--item-navigator-loading-indicator-width--);
+        }
+
+        .loading-caption {
+          margin: 0;
+          font-size: 1.6em;
+          color: var(--item-navigator-text-color, var(--true-white));
         }
 
         #menu {
@@ -573,7 +670,8 @@ export class IAItemNavigator extends LitElement {
          * transitioned, so it snaps away on open — letting the reader box track
          * the drawer's edge exactly during the shift, rather than trailing it.
          */
-        .has-menu:not(.open) #reader > * {
+        .has-menu:not(.open) #reader > *,
+        .has-menu:not(.open) .loading-area {
           box-sizing: border-box;
           padding-left: ${menuMargin};
         }
@@ -594,7 +692,8 @@ export class IAItemNavigator extends LitElement {
         }
 
         /* Shift: the drawer pushes the theater aside. */
-        .open #reader {
+        .open #reader,
+        .open .loading-area {
           width: calc(100% - ${subnavWidth});
           margin-left: ${subnavWidth};
         }
@@ -605,7 +704,8 @@ export class IAItemNavigator extends LitElement {
          * tracks resizes instantly instead of easing behind them.
          */
         @container navframe (max-width: 600px) {
-          .open #reader {
+          .open #reader,
+          .open .loading-area {
             width: 100%;
             margin-left: 0;
             transition: none;

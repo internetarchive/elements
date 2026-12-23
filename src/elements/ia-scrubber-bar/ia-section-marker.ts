@@ -6,12 +6,12 @@ import {
   type TemplateResult,
 } from 'lit';
 import { property } from 'lit/decorators.js';
-import { customElement } from '@src/util/custom-element';
+import { customElement } from '@src/utils/custom-element';
 
 import { SectionMarkerMode } from './models';
 
-import nextSectionIcon from './assets/next-section-marker';
-import previousSectionIcon from './assets/previous-section-marker';
+import nextSectionIcon from '@src/icons/scrubber-next-section';
+import previousSectionIcon from '@src/icons/scrubber-previous-section';
 
 /**
  * A single section boundary drawn on the scrubber bar.
@@ -63,6 +63,11 @@ export class IASectionMarker extends LitElement {
         display: flex;
         justify-content: center;
         height: 100%;
+      }
+
+      .arrow svg {
+        width: 8px;
+        height: 10px;
       }
 
       .arrow {

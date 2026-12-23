@@ -14,7 +14,7 @@ jobs:
 
     steps:
     - uses: actions/checkout@v6
-    - uses: pnpm/action-setup@v4
+    - uses: pnpm/action-setup@v6
     - uses: actions/setup-node@v6
       with:
         node-version: 24
@@ -26,6 +26,30 @@ jobs:
     - name: Lint
       run: pnpm run lint
 
+  # Holds each quality number at or below quality-baseline.json, so a PR can't
+  # make lint warnings, `any` types, suppressions or duplication worse. It also
+  # fails when a number improved and the baseline wasn't tightened to match. The
+  # summary says whether the PR improved at least one number (a goal, never a
+  # blocker). Update the baseline with `pnpm run quality:baseline`.
+  quality:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v6
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 24
+        cache: pnpm
+
+    - name: Install dependencies
+      run: pnpm install --frozen-lockfile
+
+    - name: Check code quality
+      env:
+        BASE_REF: ${{ github.base_ref }}
+      run: pnpm run quality
+
   # Its own job so a type error is reported as one, rather than surfacing under
   # lint or tests. Neither of those checks types: vitest transpiles without
   # checking, and eslint isn't type-aware here, so without this a type error
@@ -35,7 +59,7 @@ jobs:
 
     steps:
     - uses: actions/checkout@v6
-    - uses: pnpm/action-setup@v4
+    - uses: pnpm/action-setup@v6
     - uses: actions/setup-node@v6
       with:
         node-version: 24
@@ -52,7 +76,7 @@ jobs:
 
     steps:
     - uses: actions/checkout@v6
-    - uses: pnpm/action-setup@v4
+    - uses: pnpm/action-setup@v6
     - uses: actions/setup-node@v6
       with:
         node-version: 24
@@ -62,7 +86,7 @@ jobs:
       run: pnpm install --frozen-lockfile
 
     - name: Cache Playwright browsers
-      uses: actions/cache@v4
+      uses: actions/cache@v5
       with:
         path: ~/.cache/ms-playwright
         key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
@@ -72,8 +96,84 @@ jobs:
       timeout-minutes: 6
 
     - name: Run tests
-      run: pnpm run test
+      run: pnpm run test -- --reporter=default --reporter=json --outputFile.json=reports/vitest.json
+
+    - name: Upload test report
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: vitest-report
+        path: reports/vitest.json
+        retention-days: 30
 
     - uses: codecov/codecov-action@v5
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
+
+  # Lists each locale's missing and unreviewed translations. Warns only, since
+  # lit-localize falls back to English. It extracts first so a new msg() with no
+  # catalog entry shows up as missing. The checkout is thrown away, so the
+  # extract's catalog rewrite goes nowhere.
+  i18n-status:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v6
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 24
+        cache: pnpm
+
+    - name: Install dependencies
+      run: pnpm install --frozen-lockfile
+
+    - name: Extract strings
+      run: pnpm run strings:extract
+
+    # continue-on-error keeps a missing translation from blocking the merge.
+    # The step still shows as failed on a real error, and the report is in the log.
+    - name: List missing and unreviewed translations
+      continue-on-error: true
+      run: pnpm run i18n:status | tee "$GITHUB_STEP_SUMMARY"
+
+  # Warns (never blocks) when a test file lands slow or the run gets slower
+  # than main. The report from main's latest successful run is the baseline.
+  slow-tests:
+    # Runs after a failed test run too, since the report is uploaded either way.
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+
+    steps:
+    - uses: actions/checkout@v6
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 24
+
+    - name: Download this run's report
+      uses: actions/download-artifact@v8
+      with:
+        name: vitest-report
+        path: reports
+
+    - name: Download main's report
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        run_id=$(gh run list --workflow ci.yml --branch main --event push \
+          --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+        if [ -n "$run_id" ]; then
+          gh run download "$run_id" --name vitest-report --dir baseline \
+            || echo "Couldn't download main's report."
+        fi
+
+    # continue-on-error keeps a slow test from blocking the merge. The step
+    # still shows as failed, and each slow file is a warning annotation.
+    - name: Check for slow tests
+      continue-on-error: true
+      run: node support/check-slow-tests.mjs reports/vitest.json baseline/vitest.json

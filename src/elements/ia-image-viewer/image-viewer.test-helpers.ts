@@ -35,7 +35,7 @@ export function querySlideAll<T extends Element>(
   el: IAImageViewer,
   selector: string,
 ): T[] {
-  return slideElements(el).flatMap((slide) =>
+  return slideElements(el).flatMap(slide =>
     Array.from(slide.shadowRoot?.querySelectorAll<T>(selector) ?? []),
   );
 }
@@ -74,7 +74,7 @@ export async function settle(el: IAImageViewer): Promise<void> {
   await el.updateComplete;
   const controls = controlsElement(el);
   await Promise.all([
-    ...slideElements(el).map((slide) => slide.updateComplete),
+    ...slideElements(el).map(slide => slide.updateComplete),
     controls?.updateComplete,
   ]);
 }
@@ -155,7 +155,7 @@ export async function swipe(
   );
 
   // Long enough for the settle transition's fallback timeout to fire.
-  await new Promise((r) => setTimeout(r, 400));
+  await new Promise(r => setTimeout(r, 400));
   await settle(el);
 }
 

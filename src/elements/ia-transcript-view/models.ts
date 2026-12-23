@@ -62,6 +62,6 @@ export class TranscriptConfig {
 
   /** Just the entries that matched the current search. */
   get searchResults(): TranscriptEntryConfig[] {
-    return this.entries.filter((entry) => entry.searchMatchIndex !== undefined);
+    return this.entries.filter(entry => entry.searchMatchIndex !== undefined);
   }
 }

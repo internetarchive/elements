@@ -1,22 +1,22 @@
+import type { TemplateResult } from 'lit';
 import {
   css,
   html,
   LitElement,
   nothing,
   type PropertyValues,
-  TemplateResult,
   type CSSResultGroup,
 } from 'lit';
 import { property } from 'lit/decorators.js';
-import { customElement } from '@src/util/custom-element';
+import { customElement } from '@src/utils/custom-element';
 import { repeat } from 'lit/directives/repeat.js';
 import themeStyles from '@src/themes/theme-styles';
-import { maskedIcon } from '@src/util/masked-icon';
-import viewableFilesUrl from './icons/viewable-files.svg';
+import viewableFiles from '@src/icons/viewable-files';
+import { iconBox } from '@src/utils/icon-box';
 import type { FileSortOption, ViewableFileInfo } from './models';
 
 /** Icon for the viewable-files menu shortcut / menu entry. */
-export const viewableFilesIcon = maskedIcon(viewableFilesUrl);
+export const viewableFilesIcon = iconBox(viewableFiles);
 
 /**
  * The "viewable files" side panel: a scrollable list of the item's viewable
@@ -102,7 +102,7 @@ export class IAItemNavViewableFilesPanel extends LitElement {
   get fileListTemplate(): TemplateResult {
     const filesDisplay = repeat(
       this.fileList,
-      (file) => file?.file_prefix,
+      file => file?.file_prefix,
       this.fileLi.bind(this),
     );
     return html`

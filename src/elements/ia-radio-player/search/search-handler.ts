@@ -49,7 +49,7 @@ export class SearchHandler implements SearchHandlerInterface {
     let searchResultIndex = 0;
     let entryIdentifier = 1;
 
-    chunks.forEach((chunk) => {
+    chunks.forEach(chunk => {
       if (chunk.isSearchMatch) {
         const matchEntry = this.entryForMatch(chunk, entryIdentifier);
         if (!matchEntry) return;
@@ -63,7 +63,7 @@ export class SearchHandler implements SearchHandlerInterface {
 
       // Unmatched text goes back to being however many original entries it
       // covered, so the times stay right.
-      this.transcriptIndex.transcriptEntryRanges.forEach((indexMap) => {
+      this.transcriptIndex.transcriptEntryRanges.forEach(indexMap => {
         const intersection = getIntersection(chunk.range, indexMap.range);
         if (!intersection) return;
 
@@ -146,7 +146,7 @@ export class SearchHandler implements SearchHandlerInterface {
     const chunks: SearchResult[] = [];
     let startIndex = 0;
 
-    orderedRanges.forEach((searchRange) => {
+    orderedRanges.forEach(searchRange => {
       // A backend may report matches that overlap each other, as a scan
       // stepping one character at a time does for a repeated string. Only the
       // first of an overlapping set can be shown, and taking a later one would

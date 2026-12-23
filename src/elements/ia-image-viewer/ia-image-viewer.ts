@@ -8,13 +8,13 @@ import {
   type TemplateResult,
 } from 'lit';
 import { property, query, state } from 'lit/decorators.js';
-import { customElement } from '@src/util/custom-element';
+import { customElement } from '@src/utils/custom-element';
 import { classMap } from 'lit/directives/class-map.js';
 import { keyed } from 'lit/directives/keyed.js';
-import { msg, str } from '@lit/localize';
+import { localized, msg, str } from '@lit/localize';
 
 import themeStyles from '@src/themes/theme-styles';
-import { prefersReducedMotion } from '@src/util/prefers-reduced-motion';
+import { prefersReducedMotion } from '@src/utils/prefers-reduced-motion';
 import { ImageViewerGestures } from './image-viewer-gestures';
 import type { ImageViewerImage, SlideDirection, WrapEdge } from './models';
 import type { IAImageViewerSlide } from './ia-imgview-slide';
@@ -43,6 +43,7 @@ type SlideImageEvent = CustomEvent<{ image: ImageViewerImage }>;
  *   stops the default of opening the image in a new tab.
  */
 @customElement('ia-image-viewer')
+@localized()
 export class IAImageViewer extends LitElement {
   @property({ type: Array }) images: ImageViewerImage[] = [];
 
@@ -130,21 +131,19 @@ export class IAImageViewer extends LitElement {
   ): number {
     if (changed.has('currentImageName') && this.currentImageName) {
       const requested = this.images.findIndex(
-        (image) => image.name === this.currentImageName,
+        image => image.name === this.currentImageName,
       );
       if (requested >= 0) return requested;
     }
 
     const showing = previousImages?.[this.currentIndex]?.name;
     if (showing) {
-      const stillThere = this.images.findIndex(
-        (image) => image.name === showing,
-      );
+      const stillThere = this.images.findIndex(image => image.name === showing);
       if (stillThere >= 0) return stillThere;
     }
 
     const named = this.currentImageName
-      ? this.images.findIndex((image) => image.name === this.currentImageName)
+      ? this.images.findIndex(image => image.name === this.currentImageName)
       : -1;
     return named >= 0 ? named : 0;
   }
@@ -317,7 +316,7 @@ export class IAImageViewer extends LitElement {
   removeDragSlides(): void {
     const track = this.slideTrack;
     if (!track) return;
-    track.querySelectorAll('[data-drag-slide]').forEach((el) => el.remove());
+    track.querySelectorAll('[data-drag-slide]').forEach(el => el.remove());
     track.classList.remove('dragging');
   }
 

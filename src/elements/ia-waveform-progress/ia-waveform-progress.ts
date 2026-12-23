@@ -8,7 +8,7 @@ import {
   type TemplateResult,
 } from 'lit';
 import { property, query, state } from 'lit/decorators.js';
-import { customElement } from '@src/util/custom-element';
+import { customElement } from '@src/utils/custom-element';
 
 import type { ZoneOfSilence } from './models';
 
@@ -68,7 +68,7 @@ export class IAWaveformProgress extends LitElement {
   private get zonesOfSilenceTemplate(): TemplateResult {
     return html`
       ${this.zonesOfSilence.map(
-        (zone) => html`
+        zone => html`
           <div
             class="zone-of-silence"
             style="left: ${zone.startPercent}%; width: ${zone.endPercent -
