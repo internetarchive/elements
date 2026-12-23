@@ -215,7 +215,11 @@ const cells = row => row.trim().replace(/^\||\|$/g, '').split('|').map(c => inli
   }).join('');
 }
 
-if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+try {
+  if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+} catch {
+  // A malformed hash (a stray %) names no section.
+}
 </script>
 </body>
 </html>

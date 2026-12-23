@@ -1,7 +1,5 @@
 /* ===========================================================================
- * archive.org icon set
- * GENERATED FILE — do not edit. Source: tools/live-icons.json
- * Rebuild with: node tools/make-icons.mjs
+ * archive.org icon set, edited by hand.
  *
  * Geometry lifted from the live site: shape elements and their geometry
  * attributes only, never markup. Fill and stroke colors are dropped so every
