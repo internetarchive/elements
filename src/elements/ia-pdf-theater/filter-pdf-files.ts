@@ -8,7 +8,7 @@ import type { PdfSourceFile } from './types';
  * @returns Array of PDF files in natural order
  */
 export function filterPdfFiles(files: PdfSourceFile[]): PdfSourceFile[] {
-  return files.filter((file) => {
+  return files.filter(file => {
     const format = file.format?.toLowerCase() ?? '';
     const name = file.name?.toLowerCase() ?? '';
 

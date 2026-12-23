@@ -340,6 +340,7 @@ describe('AppRoot', () => {
       expect(names).to.deep.equal([
         'Audio element',
         'Image viewer',
+        'PDF theater',
         'Playback controls',
         'Radio player',
         'Scrubber bar',

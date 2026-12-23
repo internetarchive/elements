@@ -8,7 +8,8 @@ import {
   type PropertyValues,
 } from 'lit';
 import { property, state, query } from 'lit/decorators.js';
-import { customElement } from '@src/util/custom-element';
+import { customElement } from '@src/utils/custom-element';
+import { downloadUrl } from '@src/utils/download-url/download-url';
 
 import '@src/elements/ia-item-navigator/ia-item-navigator';
 import type { IAItemNavigator } from '@src/elements/ia-item-navigator/ia-item-navigator';
@@ -86,7 +87,7 @@ export class IaPdfTheater extends LitElement {
   private async handleFileClick(e: MouseEvent): Promise<void> {
     // Use composedPath to traverse shadow DOM boundaries
     const path = e.composedPath();
-    const link = path.find((el) => el instanceof HTMLAnchorElement) as
+    const link = path.find(el => el instanceof HTMLAnchorElement) as
       | HTMLAnchorElement
       | undefined;
 
@@ -96,7 +97,7 @@ export class IaPdfTheater extends LitElement {
 
     // Check if link is inside viewable-files-panel
     const isViewableFileLink = path.some(
-      (el) =>
+      el =>
         el instanceof HTMLElement &&
         el.tagName === 'IA-ITEMNAV-VIEWABLE-FILES-PANEL',
     );
@@ -323,7 +324,7 @@ export class IaPdfTheater extends LitElement {
     }
 
     // Find file matching the URL path
-    const activeFile = this.viewableFiles.find((file) => {
+    const activeFile = this.viewableFiles.find(file => {
       const subprefixMatchesFileSource = file.file_source === subprefixFound;
       const subprefixMatchesFileSubprefix =
         file.file_subprefix === subprefixFound;
@@ -339,7 +340,11 @@ export class IaPdfTheater extends LitElement {
   private get iframePdf(): TemplateResult {
     const url =
       this.displayFile && this.activePdf
-        ? `https://archive.org/download/${this.identifier}/${this.activePdf.file_source}`
+        ? downloadUrl(
+            this.identifier,
+            this.activePdf.file_source,
+            `https://${this.baseHost}`,
+          )
         : '';
     return html`
       <div class="iframe-container" slot="main">

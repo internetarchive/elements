@@ -2,7 +2,7 @@ import { fixture } from '@open-wc/testing-helpers';
 import { html } from 'lit';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import { IaPdfTheater } from './ia-pdf-theater';
+import type { IaPdfTheater } from './ia-pdf-theater';
 import './ia-pdf-theater';
 import type { PdfSourceFile } from './types';
 
@@ -51,7 +51,7 @@ describe('IaPdfTheater', () => {
     await loadFiles(el, [SMALL_PDF, NON_PDF, LARGE_PDF]);
 
     expect(el.viewableFiles).to.have.lengthOf(2);
-    expect(el.viewableFiles.map((f) => f.file_source)).to.deep.equal([
+    expect(el.viewableFiles.map(f => f.file_source)).to.deep.equal([
       'small.pdf',
       'large.pdf',
     ]);
@@ -136,7 +136,7 @@ describe('IaPdfTheater', () => {
       );
       await loadFiles(el, [SMALL_PDF]);
 
-      expect(el.menuContents.map((m) => m.id)).to.deep.equal(['share']);
+      expect(el.menuContents.map(m => m.id)).to.deep.equal(['share']);
       expect(el.menuShortcuts).to.have.lengthOf(0);
     });
 
@@ -146,13 +146,11 @@ describe('IaPdfTheater', () => {
       );
       await loadFiles(el, [SMALL_PDF, LARGE_PDF]);
 
-      expect(el.menuContents.map((m) => m.id)).to.deep.equal([
+      expect(el.menuContents.map(m => m.id)).to.deep.equal([
         'viewable-files',
         'share',
       ]);
-      expect(el.menuShortcuts.map((m) => m.id)).to.deep.equal([
-        'viewable-files',
-      ]);
+      expect(el.menuShortcuts.map(m => m.id)).to.deep.equal(['viewable-files']);
       expect(el.menuContents[0].label).to.equal('Viewable Files (2)');
     });
 
