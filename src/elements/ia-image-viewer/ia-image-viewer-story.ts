@@ -1,6 +1,7 @@
-import { css, html, LitElement, type CSSResultGroup } from 'lit';
+import { css, html, LitElement, nothing, type CSSResultGroup } from 'lit';
 import { state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
+import { downloadUrl } from '@src/utils/download-url/download-url';
 
 import './ia-image-viewer';
 import type { ImageViewerImage } from './models';
@@ -34,28 +35,66 @@ const BROKEN_IMAGE: ImageViewerImage = {
   url: 'https://example.invalid/missing.jpg',
 };
 
+/**
+ * Real archive.org scans, a large one and a small one, for comparing how each
+ * appears while it downloads. Unlike the placeholders they need the network.
+ * Throttle it in DevTools to slow the downloads down.
+ */
+const REAL_IMAGES: ImageViewerImage[] = [
+  {
+    name: '392663.jpg',
+    title: 'Large: 1.7 MB scan (Met Museum)',
+    url: downloadUrl(
+      'mma_title_plate_of_the_loves_and_jealousies_of_juno_392663',
+      '392663.jpg',
+    ),
+  },
+  {
+    name: '447373.jpg',
+    title: 'Small: 125 KB scan (Met Museum)',
+    url: downloadUrl('mma_tile_447373', '447373.jpg'),
+  },
+];
+
+/** The note shown under the viewer while each real image is on screen. */
+const SIZE_NOTES: Record<string, string> = {
+  '392663.jpg':
+    'Large image: 1.7 MB (2104 × 2784). On a slow connection it draws in while it downloads.',
+  '447373.jpg': 'Small image: 125 KB (975 × 635).',
+};
+
 @customElement('ia-image-viewer-story')
 export class IAImageViewerStory extends LitElement {
   @state() private includeBroken = false;
 
   @state() private singleImage = false;
 
+  @state() private realImages = false;
+
   @state() private lastEvent = '';
 
+  /** The image the viewer last reported landing on. */
+  @state() private showingName = '';
+
   /**
-   * The three lists are built once rather than per render, so toggling a
-   * setting is the only thing that changes what the viewer is handed. Building
-   * them in the getter would hand over a new array every time the event log
-   * updates.
+   * The lists are built once rather than per render, so toggling a setting is
+   * the only thing that changes what the viewer is handed. Building them in
+   * the getter would hand over a new array every time the event log updates.
    */
   private static readonly IMAGE_SETS = {
     default: DEMO_IMAGES,
     withBroken: [DEMO_IMAGES[0], BROKEN_IMAGE, ...DEMO_IMAGES.slice(1)],
     single: [DEMO_IMAGES[0]],
+    // Kept apart from the placeholders, so turning it on always opens on the
+    // large image. Mixed in with them, the viewer would stay on the image it
+    // was showing and preload the large one in the background, so it would be
+    // finished by the time anyone got to it.
+    real: REAL_IMAGES,
   };
 
   private get images(): ImageViewerImage[] {
     const sets = IAImageViewerStory.IMAGE_SETS;
+    if (this.realImages) return sets.real;
     if (this.singleImage) return sets.single;
     return this.includeBroken ? sets.withBroken : sets.default;
   }
@@ -90,11 +129,31 @@ export class IAImageViewerStory extends LitElement {
   }
 
   private onImageChanged(e: CustomEvent): void {
+    this.showingName = e.detail.image.name;
     this.lastEvent = `imageChanged → ${e.detail.image.name} (index ${e.detail.index})`;
+  }
+
+  /**
+   * The size note for the image on screen, if it has one. `imageChanged` only
+   * fires after navigating, so a new list falls back to its first image, which
+   * is where the viewer opens it.
+   */
+  private get sizeNote(): string | undefined {
+    const images = this.images;
+    const showing = images.some(image => image.name === this.showingName)
+      ? this.showingName
+      : images[0]?.name;
+    return showing ? SIZE_NOTES[showing] : undefined;
   }
 
   private onImageLoadFailed(e: CustomEvent): void {
     this.lastEvent = `imageLoadFailed → ${e.detail.image.name}`;
+  }
+
+  private toggle(key: 'includeBroken' | 'singleImage' | 'realImages'): void {
+    this[key] = !this[key];
+    // A new list opens on its first image, without an imageChanged.
+    this.showingName = '';
   }
 
   private toggleRow(label: string, key: 'includeBroken' | 'singleImage') {
@@ -105,9 +164,7 @@ export class IAImageViewerStory extends LitElement {
           <input
             type="checkbox"
             .checked=${this[key]}
-            @change=${() => {
-              this[key] = !this[key];
-            }}
+            @change=${() => this.toggle(key)}
           />
         </td>
       </tr>
@@ -122,6 +179,20 @@ export class IAImageViewerStory extends LitElement {
         .styleInputData=${this.styleInputData}
       >
         <div slot="demo">
+          <div class="image-choice">
+            <label>
+              <input
+                type="checkbox"
+                .checked=${this.realImages}
+                @change=${() => this.toggle('realImages')}
+              />
+              Large and small images (from archive.org)
+            </label>
+            <p class="hint">
+              To watch the large one draw in while it downloads, first disable
+              the cache in DevTools and throttle the network to 3G.
+            </p>
+          </div>
           <div class="stage">
             <ia-image-viewer
               .images=${this.images}
@@ -129,6 +200,9 @@ export class IAImageViewerStory extends LitElement {
               @imageLoadFailed=${this.onImageLoadFailed}
             ></ia-image-viewer>
           </div>
+          ${this.sizeNote
+            ? html`<p class="size-note">${this.sizeNote}</p>`
+            : nothing}
           <p class="event-log">${this.lastEvent || 'No events yet.'}</p>
         </div>
 
@@ -173,6 +247,22 @@ export class IAImageViewerStory extends LitElement {
       .stage {
         background: #222;
         height: 400px;
+      }
+
+      /* 14px, the same as the settings table and the viewer's counter. */
+      .image-choice {
+        margin: 0 0 0.8rem;
+        font-size: 0.875rem;
+      }
+
+      .image-choice .hint {
+        margin: 0.4rem 0 0;
+        font-size: inherit;
+      }
+
+      .size-note {
+        margin: 0.8rem 0 0;
+        font-size: 0.875rem;
       }
 
       .event-log {
