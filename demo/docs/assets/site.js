@@ -7,6 +7,26 @@
  * tokens/tokens.json defines. If a token changes, these pages change with it.
  * ======================================================================== */
 
+/* Every page reads its tokens out of the stylesheets as soon as it imports this
+ * module, and WebKit can run a module script before a stylesheet has loaded.
+ * So importing waits for each stylesheet to load or fail. The document turning
+ * complete ends the wait too: that follows every stylesheet, so a link that
+ * failed before this ran, and will fire nothing more, cannot hold the page up.
+ * It comes just before the window's load event, so a page's load listeners are
+ * still added in time. */
+if (document.readyState !== 'complete') {
+  const settled = link => link.sheet || new Promise(done => {
+    link.addEventListener('load', done, { once: true });
+    link.addEventListener('error', done, { once: true });
+  });
+  await Promise.race([
+    Promise.all([...document.querySelectorAll('link[rel="stylesheet"]')].map(settled)),
+    new Promise(done => document.addEventListener('readystatechange', () => {
+      if (document.readyState === 'complete') done();
+    })),
+  ]);
+}
+
 /* Where the docs live, for links from the pages to the markdown. */
 export const DOCS_URL = 'https://github.com/internetarchive/elements/blob/main/docs/';
 
