@@ -813,8 +813,9 @@ const ELEMENTS = {
 };
 /* Where an element matches part of its spec, what it covers and what is still CSS only. */
 const MATCHED = {
-  button: `It matches the intents, sizes and states here. The icon-only, circle, block,
-    floating and stacked shapes are still CSS only, and stay on this page until it has them.`,
+  button: `In 1.x it has the primary, secondary, danger, warning and link intents and the
+    states here, in its 1.x colors. The sizes, the ghost and donate intents, and the icon-only,
+    circle, block, floating and stacked shapes are CSS only.`,
 };
 for (const [id, tags] of Object.entries(ELEMENTS)) {
   const note = document.createElement('p');

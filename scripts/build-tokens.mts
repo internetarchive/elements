@@ -64,6 +64,18 @@ interface TokenNode {
 
 type Tier = 'primitive' | 'semantic';
 const TIERS: readonly string[] = ['primitive', 'semantic'];
+/** The keys the build reads, then the ones that only document a token. */
+const EXTENSION_KEYS: readonly string[] = [
+  'scale',
+  'tier',
+  'legacy',
+  'live',
+  'note',
+  'use',
+  'contrast',
+  'decision',
+  'delta',
+];
 
 interface TokenExtension {
   scale?: boolean;
@@ -103,6 +115,20 @@ function resolveRefs(value: string, known: Set<string>, suffix = '--'): string {
   });
 }
 
+/**
+ * A misspelled key or a quoted boolean would otherwise be dropped or read as
+ * true without a word, and the token would lose its hook or change its scale.
+ */
+function checkExtension(where: string, ext: TokenExtension): void {
+  const unknown = Object.keys(ext).find(k => !EXTENSION_KEYS.includes(k));
+  if (unknown !== undefined) {
+    fail(`${where}: "${unknown}" is not an $extensions.ia key`);
+  }
+  if (ext.scale !== undefined && typeof ext.scale !== 'boolean') {
+    fail(`${where}: scale is true or false`);
+  }
+}
+
 function* walk(
   node: TokenNode,
   path: string[] = [],
@@ -115,7 +141,13 @@ function* walk(
     }
     const token = child as TokenNode;
     const ext = token.$extensions?.ia ?? {};
+    checkExtension([...path, key].join('.'), ext);
     if ('$value' in token) {
+      if (ext.scale !== undefined) {
+        fail(
+          `${[...path, key].join('.')} is a token; the scale flag goes on its group`,
+        );
+      }
       yield {
         path: [...path, key],
         value: String(token.$value),
@@ -154,6 +186,37 @@ function scaled({ path, value, scale }: Token): string {
 const source = JSON.parse(readFileSync(sourcePath, 'utf8'));
 const tokens = [...walk(source)];
 const known = new Set(tokens.map(t => cssName(t.path)));
+
+/*
+ * Tokens that reach themselves through their references would become aliases
+ * that point at each other, which CSS computes to nothing. References are
+ * followed by CSS name, the way resolveRefs matches them.
+ */
+const references = new Map(
+  tokens.map(t => [
+    cssName(t.path),
+    [...t.value.matchAll(/\{([^}]+)\}/g)].map(match =>
+      cssName(match[1].split('.')),
+    ),
+  ]),
+);
+const dotted = new Map(tokens.map(t => [cssName(t.path), t.path.join('.')]));
+const visited = new Map<string, 'open' | 'closed'>();
+function checkCycle(name: string, trail: string[] = []): void {
+  if (visited.get(name) === 'closed') return;
+  if (visited.get(name) === 'open') {
+    const cycle = [...trail.slice(trail.indexOf(name)), name];
+    fail(
+      `${cycle.map(n => dotted.get(n)).join(' -> ')} is a cycle of references`,
+    );
+  }
+  visited.set(name, 'open');
+  for (const reference of references.get(name) ?? []) {
+    checkCycle(reference, [...trail, name]);
+  }
+  visited.set(name, 'closed');
+}
+for (const name of references.keys()) checkCycle(name);
 
 /** A primitive's alias is its value; anything else reads its public name first. */
 function alias({ path, ext, tier }: Token, value: string): string {
@@ -274,9 +337,13 @@ import './unit';
  * size: it adds a hidden probe element to \`<html>\`, a ResizeObserver on it
  * and one adopted stylesheet on the document.
  *
- * Inside a shadow root, \`.ia-inverse\` re-points the text, border, focus,
- * focus band, surface, hover and selected aliases for a dark surface; \`:host(.ia-inverse)\` does
- * the same for the whole element.
+ * Inside a shadow root, \`.ia-inverse\` re-points these aliases for a dark
+ * surface: the primary, secondary and link text; the default and strong
+ * borders and the control, card, divider and table borders; the focus ring
+ * and band; the page and raised surfaces; the hover overlay; and the soft
+ * selected tier. \`:host(.ia-inverse)\` does the same for the whole element.
+ * Every other alias keeps its value, including the danger, disabled and
+ * status colors, which are chosen for light surfaces.
  */
 export const tokenStyles = css\`
   :host {
