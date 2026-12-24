@@ -91,9 +91,9 @@ actual link in running text.
 | State | Treatment |
 | --- | --- |
 | rest | as above |
-| hover | fill darkens one step; `secondary` and `ghost` gain `--ia-color-hover-overlay`; instantly — hover never transitions ([D-54](../DECISIONS.md#d-54)) |
+| hover | one layer of `--ia-color-hover-overlay-on-fill` over the fill; `ghost`, which has no fill, takes `--ia-color-hover-overlay`. The label, icon and border keep their colors ([D-64](../DECISIONS.md#d-64)). Instantly — hover never transitions ([D-54](../DECISIONS.md#d-54)) |
 | focus-visible | `2px solid var(--ia-color-border-focus)`, `outline-offset: 2px` — **non-negotiable** |
-| active | fill darkens a second step, and the button squeezes by its width's press scale over `--ia-motion-duration-instant` — 0.97, 0.92 for `--icon`, 0.985 for `--block` ([D-49](../DECISIONS.md#d-49)). No transform under reduced motion; `link` buttons don't move |
+| active | the same layer twice, and the button squeezes by its width's press scale over `--ia-motion-duration-instant` — 0.97, 0.92 for `--icon`, 0.985 for `--block` ([D-49](../DECISIONS.md#d-49)). No transform under reduced motion; `link` buttons don't move |
 | disabled | `disabled` intent, `cursor: not-allowed`, `aria-disabled` |
 | loading | spinner replaces the leading icon, label stays, `aria-busy="true"`, width does not change |
 
