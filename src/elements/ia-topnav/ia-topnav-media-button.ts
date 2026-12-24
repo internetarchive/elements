@@ -1,6 +1,7 @@
 import type { CSSResultGroup, TemplateResult } from 'lit';
 import { css, html } from 'lit';
 import TrackedElement from './tracked-element';
+import topnavFocusStyles from './focus-styles';
 import audio from '@src/icons/topnav-audio';
 import donate from '@src/icons/topnav-donate';
 import ellipses from '@src/icons/topnav-ellipses';
@@ -170,6 +171,7 @@ export class MediaButton extends TrackedElement {
   static get styles(): CSSResultGroup {
     return [
       themeStyles,
+      topnavFocusStyles,
       css`
         a {
           display: inline-block;
@@ -188,8 +190,11 @@ export class MediaButton extends TrackedElement {
           align-items: center;
         }
 
-        .menu-item:focus {
-          outline: none;
+        /* The bar would clip a ring drawn outside its items, so it goes inside,
+           with its band. */
+        :host {
+          --topnav-focus-offset: calc(-1 * var(--ia-size-focus-ring--));
+          --topnav-focus-band: var(--ia-shadow-focus-band-inverse--);
         }
 
         .label {
@@ -224,15 +229,15 @@ export class MediaButton extends TrackedElement {
         }
 
         .icon svg {
-          color: #999;
+          color: var(--iconFill, var(--ia-color-text-inverse-secondary--));
         }
 
         .icon.active svg {
-          color: #fff;
+          color: var(--activeColor, var(--ia-color-text-inverse--));
         }
 
         .donate svg {
-          color: #f00;
+          color: var(--ia-color-brand-donate--);
         }
 
         @media (min-width: ${TOPNAV_MOBILE_BREAKPOINT}px) {
@@ -287,29 +292,30 @@ export class MediaButton extends TrackedElement {
             background: transparent;
           }
 
-          /* selected state icon colors */
+          /* An open media type's glyph takes its media type's color, in the
+             values that read on the dark tab. */
           .web.selected svg {
-            color: #ffcd27;
+            color: var(--ia-color-mediatype-inverse-web--);
           }
 
           .texts.selected svg {
-            color: #faab3c;
+            color: var(--ia-color-mediatype-inverse-texts--);
           }
 
           .video.selected svg {
-            color: #f1644b;
+            color: var(--ia-color-mediatype-inverse-movies--);
           }
 
           .audio.selected svg {
-            color: #00adef;
+            color: var(--ia-color-mediatype-inverse-audio--);
           }
 
           .software.selected svg {
-            color: #9ecc4f;
+            color: var(--ia-color-mediatype-inverse-software--);
           }
 
           .images.selected svg {
-            color: #aa99c9;
+            color: var(--ia-color-mediatype-inverse-image--);
           }
         }
 

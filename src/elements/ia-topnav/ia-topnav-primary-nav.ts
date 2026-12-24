@@ -19,6 +19,7 @@ import { TOPNAV_MOBILE_BREAKPOINT } from './models';
 import { defaultTopNavConfig } from './data/menus';
 import themeStyles from '@src/themes/theme-styles';
 import { localized, msg, str } from '@lit/localize';
+import topnavFocusStyles from './focus-styles';
 
 @customElement('ia-topnav-primary-nav')
 @localized()
@@ -362,10 +363,13 @@ export class PrimaryNav extends TrackedElement {
   static get styles(): CSSResultGroup {
     return [
       themeStyles,
+      topnavFocusStyles,
       css`
-        button:focus,
-        input:focus {
-          outline: none;
+        /* The bar would clip a ring drawn outside its items, so it goes inside,
+           with its band. */
+        :host {
+          --topnav-focus-offset: calc(-1 * var(--ia-size-focus-ring--));
+          --topnav-focus-band: var(--ia-shadow-focus-band-inverse--);
         }
 
         nav {
@@ -461,7 +465,7 @@ export class PrimaryNav extends TrackedElement {
         .mobile-donate-link svg {
           height: calc(40 * var(--topnavUnit--));
           width: calc(40 * var(--topnavUnit--));
-          color: rgb(255, 0, 0);
+          color: var(--ia-color-brand-donate--);
         }
 
         slot[name='language-picker'] {
@@ -541,9 +545,8 @@ export class PrimaryNav extends TrackedElement {
         }
 
         button.user-menu:hover,
-        button.user-menu:focus {
+        button.user-menu:focus-visible {
           color: var(--linkHoverColor);
-          outline: none;
         }
 
         .user-menu.active {
@@ -562,9 +565,8 @@ export class PrimaryNav extends TrackedElement {
           text-decoration: none;
           display: inline-flex;
         }
-        a.link-home:focus,
-        a.link-home:focus-visible {
-          outline-offset: 1px;
+        a.link-home {
+          color: var(--primaryTextColor);
         }
 
         @media only screen and (min-width: ${TOPNAV_MOBILE_BREAKPOINT}px) and (max-device-width: 905px) {
@@ -667,12 +669,9 @@ export class PrimaryNav extends TrackedElement {
             color: var(--lightTextColor);
           }
           .upload:active,
-          .upload:focus,
+          .upload:focus-visible,
           .upload:hover {
             color: var(--linkHoverColor);
-          }
-          .upload:focus-visible {
-            outline: none;
           }
 
           .upload svg {
