@@ -156,7 +156,10 @@ app-root {
 /* A filled control darkens on hover, as the primary button does. */
 #ia-all-link:hover,
 .ia-pick-all:hover {
-  filter: brightness(0.88);
+  background-image: linear-gradient(
+    var(--ia-color-hover-overlay-on-fill),
+    var(--ia-color-hover-overlay-on-fill)
+  );
 }
 
 #ia-sidebar h2 {
