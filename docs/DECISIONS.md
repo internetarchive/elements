@@ -3,7 +3,7 @@
 # Decisions
 
 Every judgment call made while deriving this style guide from the live site.
-61 in total.
+62 in total.
 
 Each entry records what was live on archive.org, the conflict, what was decided, why,
 and what it changes. This is the record of how the system was derived, kept for the
