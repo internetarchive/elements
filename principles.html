@@ -63,8 +63,9 @@
   .pf-page__menu i { display: block; inline-size: 6rem; block-size: 0.6rem; border-radius: var(--ia-radius-sm); background-color: var(--ia-color-text-inverse-secondary); }
   .pf-rows { inline-size: 15rem; padding: var(--ia-space-1); border-radius: var(--ia-radius-default); background-color: var(--ia-color-surface-raised); }
   .pf-rows--touch .ia-facet-row { min-block-size: var(--ia-size-target-min); }
-  .pf-hover { background-image: linear-gradient(var(--ia-color-hover-overlay), var(--ia-color-hover-overlay)); }
-  .pf-press { filter: brightness(0.8); transform: scale(var(--ia-motion-press-scale-default)); }
+  /* The button's own hover and press layers, held so the states can be compared. */
+  .pf-hover { background-image: var(--_state-layer); }
+  .ia-button.pf-press, .ia-button.pf-press:hover { background-image: var(--_state-layer), var(--_state-layer); transform: scale(var(--ia-motion-press-scale-default)); }
   .pf-focus { outline: var(--ia-size-focus-ring) solid var(--ia-color-border-focus); outline-offset: var(--ia-size-focus-ring-offset); }
   .pf-key {
     display: inline-grid; place-content: center; min-inline-size: 4.4rem; block-size: 3.2rem; padding-inline: var(--ia-space-2);

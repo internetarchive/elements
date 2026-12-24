@@ -490,6 +490,14 @@ export class IAButton extends LitElement {
           --_padding: var(--button-padding--);
           --_font-size: var(--font-size-standard--);
           --_press: var(--ia-motion-press-scale-default--);
+          /* Hover and press lay this over the fill, so the label, icon and
+             border keep their colors. A button with its own fill darkens on
+             any surface. */
+          --_state-color: var(--ia-color-hover-overlay-on-fill--);
+          --_state-layer: linear-gradient(
+            var(--_state-color),
+            var(--_state-color)
+          );
 
           /* The label and the loading indicator share one cell, so the
              button is as wide as the wider of the two. */
@@ -653,24 +661,19 @@ export class IAButton extends LitElement {
           min-height: fit-content;
         }
 
-        /* Hover darkens a filled button a step and lays the overlay on a light
-           one, instantly. */
+        /* Ghost has no fill, so its layer follows the surface it sits on. */
+        .ghost {
+          --_state-color: var(--ia-color-hover-overlay--);
+        }
+
+        /* Hover is one layer over the fill, instantly. */
         .primary:hover,
-        .danger:hover,
-        .donate:hover {
-          filter: brightness(0.88);
-        }
-
-        .warning:hover {
-          filter: brightness(0.94);
-        }
-
         .secondary:hover,
+        .danger:hover,
+        .warning:hover,
+        .donate:hover,
         .ghost:hover {
-          background-image: linear-gradient(
-            var(--ia-color-hover-overlay--),
-            var(--ia-color-hover-overlay--)
-          );
+          background-image: var(--_state-layer);
         }
 
         .link:hover,
@@ -678,17 +681,17 @@ export class IAButton extends LitElement {
           text-decoration: underline;
         }
 
-        /* Press: darker again, and a squeeze sized so the edge travels about
-           1.5px. Links don't move. */
+        /* Press: the layer twice, and a squeeze sized so the edge travels
+           about 1.5px. Links don't move. */
         .button:active {
-          filter: brightness(0.8);
+          background-image: var(--_state-layer), var(--_state-layer);
           transform: scale(var(--_press));
         }
 
         .link:active,
         .danger-link:active,
         .custom:active {
-          filter: none;
+          background-image: none;
           transform: none;
         }
 
@@ -726,7 +729,6 @@ export class IAButton extends LitElement {
            also set on a button that still acts. */
         .button:is(.is-disabled, .is-loading) {
           cursor: not-allowed;
-          filter: none;
           transform: none;
           background-image: none;
           text-decoration: none;
