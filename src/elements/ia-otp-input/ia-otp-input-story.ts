@@ -11,14 +11,14 @@ import '@demo/story-template';
 const styleInputSettings: StyleInputSettings[] = [
   {
     label: 'Text color',
-    cssVariable: '--ia-theme-primary-text-color',
+    cssVariable: '--ia-color-text-primary',
     defaultValue: '#2c2c2c',
     inputType: 'color',
   },
   {
     label: 'Font size',
     cssVariable: '--ia-theme-font-size-lg',
-    defaultValue: '2.25rem',
+    defaultValue: '3.6rem',
     inputType: 'text',
   },
 ];

@@ -357,7 +357,7 @@ export class StoryStylesSettings extends LitElement {
           display: flex;
           flex-direction: column;
           align-items: flex-start;
-          gap: 0.2rem;
+          gap: 0.32rem;
           padding-bottom: 0.6em;
         }
 
@@ -370,7 +370,7 @@ export class StoryStylesSettings extends LitElement {
         .style-input-cell.presets-inline {
           flex-direction: row;
           align-items: center;
-          gap: 0.5rem;
+          gap: 0.8rem;
         }
 
         .style-input-cell.presets-inline .style-presets {
@@ -391,8 +391,8 @@ export class StoryStylesSettings extends LitElement {
         .style-presets {
           display: flex;
           flex-wrap: wrap;
-          gap: 0.3rem;
-          margin-top: 0.35rem;
+          gap: 0.48rem;
+          margin-top: 0.56rem;
         }
 
         /*
@@ -404,25 +404,25 @@ export class StoryStylesSettings extends LitElement {
         .style-preset {
           display: inline-flex;
           align-items: center;
-          padding: 0.15rem 0.6rem;
-          border: 1px solid #c8c8c8;
+          padding: 0.24rem 0.96rem;
+          border: 1px solid var(--ia-color-border-default--);
           border-radius: 0;
-          background: #fff;
+          background: var(--ia-color-surface-raised--);
           font: inherit;
-          font-size: 0.78rem;
+          font-size: 1.248rem;
           line-height: 1.7;
-          color: #2c2c2c;
+          color: var(--ia-color-text-primary--);
           white-space: nowrap;
           cursor: pointer;
         }
 
         .style-preset:hover {
-          border-color: #2c2c2c;
-          background: #f1f1f1;
+          border-color: var(--ia-color-text-primary--);
+          background: var(--ia-color-surface-sunken--);
         }
 
         .style-preset:focus-visible {
-          outline: 2px solid #4b64ff;
+          outline: 2px solid var(--ia-color-border-focus--);
           outline-offset: 1px;
         }
 
@@ -436,8 +436,8 @@ export class StoryStylesSettings extends LitElement {
            wraps instead of pushing the controls off the edge. */
         .style-var {
           font-family: monospace;
-          font-size: 0.72rem;
-          color: #767676;
+          font-size: 1.152rem;
+          color: var(--ia-color-text-secondary--);
           overflow-wrap: anywhere;
           max-width: 100%;
         }
@@ -449,8 +449,8 @@ export class StoryStylesSettings extends LitElement {
         /* Names the theme the randomize control just applied. */
         .applied-palette {
           margin-left: 0.75em;
-          font-size: 0.78rem;
-          color: #595959;
+          font-size: 1.248rem;
+          color: var(--ia-color-text-secondary--);
         }
       `,
     ];

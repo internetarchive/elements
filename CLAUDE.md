@@ -16,20 +16,21 @@ pnpm run typecheck  # tsc --noEmit
 
 Design-token lengths don't depend on the page's root font size: they're px at
 the browser's default 16px, and the ones marked `scale` grow with the user's
-font-size setting through `--ia-unit` (`src/themes/unit.ts`).
+font-size setting through `--ia-unit` (`src/themes/unit.ts`). The demo and the
+stories use `rem`, sized for archive.org's 10px root (offshoot's
+`html { font-size: 10px }`), so the demo and the browser tests set that root.
 
 Design tokens live in `tokens/tokens.json`, the source of truth for colors, type,
 spacing and the rest. `src/themes/tokens.ts` is generated from it and gitignored;
 components read tokens as aliases (`var(--ia-color-text-primary--)`) via
-`tokenStyles`, which is also published as `@internetarchive/elements/themes/tokens`.
-See README "Design tokens".
+`themeStyles`, which includes `tokenStyles`. `tokenStyles` is also published as
+`@internetarchive/elements/themes/tokens`. See README "Design tokens".
 
-Until 2.0, only a new component takes its colors and sizes from the tokens: snap
+Every component, new or ported, takes its colors and sizes from the tokens: snap
 a value to the nearest token in the role that fits, and keep the component's own
 custom properties as hooks in front of the token. A literal that stays needs a
 comment saying why (SVG artwork, a third-party iframe, a layout width no scale
-covers). Don't move an existing component onto the tokens before 2.0: that
-changes how it looks, and it's what the WEBDEV-9043 stack does.
+covers).
 
 The design system's docs are in `docs/`, and the demo's pages for them (every
 `*.html` at the root besides `index.html`, plus `demo/docs/`) are demo-only. See
@@ -201,7 +202,7 @@ which needs no clone at all.
 Re-derive the element from the upstream source and re-apply the elements-specific
 changes on top (tag and class rename, `customElement` from `@src/utils/custom-element`,
 shared types into `models.ts`, elements' own `ia-status-indicator` in place of a
-standalone one, and, from 2.0, its styles on the design tokens). Hand-patching an older copy forward loses things quietly. Where
+standalone one, and its styles on the design tokens). Hand-patching an older copy forward loses things quietly. Where
 upstream has already fixed a bug you also hit, take upstream's fix: that's what the
 consumers are tested against.
 
