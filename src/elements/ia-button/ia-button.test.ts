@@ -780,6 +780,70 @@ describe('IA button', () => {
     });
   });
 
+  describe('hover and press', () => {
+    const buttonIn = async (mode: string, attrs = '') => {
+      const host = document.createElement('div');
+      host.innerHTML = `<ia-button mode="${mode}" ${attrs}>Delete</ia-button>`;
+      const wrapper = await fixture<HTMLElement>(html`${host}`);
+      const el = wrapper.querySelector('ia-button') as IAButton;
+      await el.updateComplete;
+      return el.shadowRoot!.querySelector('button') as HTMLElement;
+    };
+
+    test('darkens the fill with a layer and leaves the label alone', async () => {
+      const button = await buttonIn('danger');
+      const resting = getComputedStyle(button);
+      const [color, border] = [resting.color, resting.borderColor];
+      expect(resting.backgroundImage).to.equal('none');
+
+      await userEvent.hover(button);
+      const hovered = getComputedStyle(button);
+      expect(hovered.backgroundImage).to.contain('rgba(0, 0, 0, 0.06)');
+      expect(hovered.filter).to.equal('none');
+      expect(hovered.color).to.equal(color);
+      expect(hovered.borderColor).to.equal(border);
+      await userEvent.unhover(button);
+    });
+
+    test("keeps a filled button's layer dark on dark chrome", async () => {
+      const button = await buttonIn('danger', 'class="ia-inverse"');
+      await userEvent.hover(button);
+      expect(getComputedStyle(button).backgroundImage).to.contain(
+        'rgba(0, 0, 0, 0.06)',
+      );
+      await userEvent.unhover(button);
+    });
+
+    test("lets a ghost button's layer follow dark chrome", async () => {
+      const button = await buttonIn('ghost', 'class="ia-inverse"');
+      await userEvent.hover(button);
+      expect(getComputedStyle(button).backgroundImage).to.contain(
+        'rgba(255, 255, 255, 0.12)',
+      );
+      await userEvent.unhover(button);
+    });
+
+    test('shows no layer on a disabled button', async () => {
+      const button = await buttonIn('danger', 'disabled');
+      await userEvent.hover(button);
+      expect(getComputedStyle(button).backgroundImage).to.equal('none');
+      await userEvent.unhover(button);
+    });
+
+    // A browser test can't hold a press, so the stylesheet is checked instead.
+    test('never dims a button with a filter', async () => {
+      const button = await buttonIn('danger');
+      const host = (button.getRootNode() as ShadowRoot).host as IAButton;
+      const css = (host.constructor as typeof IAButton).elementStyles
+        .map(s => ('cssText' in s ? s.cssText : ''))
+        .join('');
+      expect(css).not.to.contain('brightness(');
+      expect(css).to.contain(
+        'background-image: var(--_state-layer), var(--_state-layer)',
+      );
+    });
+  });
+
   describe('shadow root text nodes', () => {
     // A text node at the top of the shadow root renders as a space when the
     // host is display:inline, so there must be none.
