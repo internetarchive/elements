@@ -14,6 +14,13 @@ const Events = {
 const NUMERIC_REGEX = /^[0-9]+$/;
 const ALPHANUMERIC_REGEX = /^[a-zA-Z0-9]+$/;
 
+/* Input types for composed text. Safari commits it with the last two */
+const COMPOSED_INPUT_TYPES = [
+  'insertCompositionText',
+  'deleteCompositionText',
+  'insertFromComposition',
+];
+
 /**
  * Renders an input for OTP entry, which combines a series of separate
  * inputs into one, shifting focus as needed and handling paste and backspace
@@ -45,6 +52,15 @@ export class IAOTPInput extends LitElement {
   @queryAll('input')
   private inputs!: NodeListOf<HTMLInputElement>;
 
+  /* The last code submitted, until a character is deleted or all are cleared. Keeps a code from being sent twice */
+  private submittedCode?: string;
+
+  /* What the focused input held before the browser inserted composed text */
+  private charBeforeComposing: string = '';
+
+  /* The latest composed text, to tell when a keyboard resends it with characters removed */
+  private lastComposed: string = '';
+
   render(): TemplateResult {
     return html`
       ${[...Array(this.numChars).keys()].map(
@@ -55,8 +71,12 @@ export class IAOTPInput extends LitElement {
             type="text"
             autocomplete=${i === 0 ? 'one-time-code' : 'off'}
             inputmode=${this.numericOnly ? 'numeric' : 'text'}
+            autocapitalize=${this.numericOnly ? 'off' : 'characters'}
+            autocorrect="off"
+            spellcheck="false"
             ?disabled=${this.disabled}
             @beforeinput=${this.handleInput}
+            @input=${this.handleComposedInput}
             @paste=${this.handlePaste}
             @keydown=${this.handleKeydown}
           />`,
@@ -81,8 +101,25 @@ export class IAOTPInput extends LitElement {
 
   /* Shifts forward on input */
   private handleInput(e: InputEvent): void {
-    e.preventDefault();
     const input = e.target as HTMLInputElement;
+
+    // Browsers don't let composed text be cancelled, so it's handled once
+    // it lands in the input
+    if (this.isComposedInput(e)) {
+      this.charBeforeComposing = input.value;
+      return;
+    }
+
+    e.preventDefault();
+
+    this.lastComposed = '';
+
+    // On-screen keyboards can delete without sending a Backspace keydown
+    if (e.inputType === 'deleteContentBackward') {
+      this.deleteFrom(input);
+      return;
+    }
+
     const addedValue = e.data;
 
     if (!addedValue) return;
@@ -99,25 +136,105 @@ export class IAOTPInput extends LitElement {
     this.submitIfInputsFilled();
   }
 
+  /* Whether the event is from a keyboard that composes text, as many on-screen ones do */
+  private isComposedInput(e: InputEvent): boolean {
+    return e.isComposing || COMPOSED_INPUT_TYPES.includes(e.inputType);
+  }
+
+  /**
+   * Tidies up composed text the browser inserted, leaving one character per input
+   */
+  private handleComposedInput(e: InputEvent): void {
+    if (!this.isComposedInput(e)) return;
+
+    const input = e.target as HTMLInputElement;
+    const composed = e.data ?? '';
+    input.value = composed ? this.charBeforeComposing : '';
+
+    // Safari sends this just before it commits the same text, so nothing was
+    // deleted by the user
+    if (e.inputType === 'deleteCompositionText') return;
+
+    const previous = this.lastComposed;
+    this.lastComposed = composed;
+
+    if (composed === '') {
+      this.submittedCode = undefined;
+      return;
+    }
+
+    if (composed.length >= this.numChars) {
+      this.fillInputs(composed);
+      return;
+    }
+
+    const inputs = [...this.inputs];
+    const start = inputs.indexOf(input);
+    const existingText = inputs
+      .slice(0, start + 1)
+      .map(({ value }) => value)
+      .join('')
+      .toUpperCase();
+
+    const isResentOrShortened =
+      previous.length > 1 &&
+      existingText.endsWith(previous.toUpperCase()) &&
+      previous.toUpperCase().startsWith(composed.toUpperCase());
+    if (isResentOrShortened) {
+      this.deleteLastChars(input, previous.length - composed.length);
+      return;
+    }
+
+    const chars = this.dropExistingChars(
+      this.filterChars(composed),
+      existingText,
+    );
+    const boxesLeft = inputs.length - start;
+    if (chars.length === 0 || chars.length > boxesLeft) return;
+
+    const targets = inputs.slice(start, start + chars.length);
+    targets.forEach((target, i) => (target.value = chars[i]));
+
+    const next = inputs[start + targets.length];
+    if (next) next.focus();
+
+    this.submitIfInputsFilled();
+  }
+
+  /**
+   * Drops characters that are already in the inputs. Composed text is resent in full on
+   * each keystroke, so it can include the focused input's old character and earlier ones.
+   */
+  private dropExistingChars(
+    composed: string[],
+    existingText: string,
+  ): string[] {
+    const composedText = composed.join('').toUpperCase();
+    const oldChar = this.charBeforeComposing.toUpperCase();
+
+    for (let count = composed.length - 1; count > 0; count--) {
+      if (existingText.endsWith(composedText.slice(0, count)))
+        return composed.slice(count);
+    }
+
+    const endsWithOldChar =
+      composed.length > 1 && oldChar !== '' && composedText.endsWith(oldChar);
+    return endsWithOldChar ? composed.slice(0, -1) : composed;
+  }
+
   /* Performs special actions associated with some keys */
   private handleKeydown(e: KeyboardEvent): void {
     const input = e.target as HTMLInputElement;
     const key = e.key;
-    const prev = input.previousElementSibling as HTMLInputElement;
-    const next = input.nextElementSibling as HTMLInputElement;
+    const prev = input.previousElementSibling as HTMLInputElement | null;
+    const next = input.nextElementSibling as HTMLInputElement | null;
 
     switch (key) {
       case 'Backspace':
       case 'Delete':
         e.preventDefault();
-        if (prev) prev.focus();
-
-        if (input.value === '') {
-          prev.value = '';
-          break;
-        }
-
-        input.value = '';
+        this.lastComposed = '';
+        this.deleteFrom(input);
         break;
       case 'Tab':
         input.select();
@@ -132,6 +249,34 @@ export class IAOTPInput extends LitElement {
         e.preventDefault();
         if (prev) prev.focus();
         break;
+    }
+  }
+
+  /* Clears the input, or the previous one if it's already empty, and shifts back */
+  private deleteFrom(input: HTMLInputElement): void {
+    this.submittedCode = undefined;
+
+    const prev = input.previousElementSibling as HTMLInputElement | null;
+    if (prev) prev.focus();
+
+    if (input.value !== '') {
+      input.value = '';
+    } else if (prev) {
+      prev.value = '';
+    }
+  }
+
+  /* Deletes the given number of characters, working back from the input */
+  private deleteLastChars(input: HTMLInputElement, count: number): void {
+    const inputs = [...this.inputs];
+    const lastFilled = inputs.indexOf(input) - (input.value === '' ? 1 : 0);
+
+    for (let i = 0; i < count; i++) {
+      const target = inputs[lastFilled - i];
+      if (!target) return;
+      this.submittedCode = undefined;
+      target.value = '';
+      target.focus();
     }
   }
 
@@ -152,12 +297,9 @@ export class IAOTPInput extends LitElement {
   private fillInputs(value: string) {
     if (value === '') this.clearInputs();
 
-    const charsToFill = value
-      .split('')
-      .filter(char => this.allowedChars.test(char))
-      .slice(0, this.numChars);
+    const charsToFill = this.extractCode(value);
 
-    if (!charsToFill || charsToFill.length === 0) return;
+    if (charsToFill.length === 0) return;
     charsToFill.forEach(
       (char, i) => ((this.inputs[i] as HTMLInputElement).value = char),
     );
@@ -172,8 +314,37 @@ export class IAOTPInput extends LitElement {
     next.focus();
   }
 
+  /**
+   * Picks out the characters to fill from a value that may have other text around the code,
+   * e.g. a sentence copied from an email. When letters are allowed, most words could be
+   * mistaken for a code, so in a longer text only a single uppercase match counts.
+   */
+  private extractCode(value: string): string[] {
+    const chars = this.filterChars(value);
+    if (this.numericOnly) return chars.slice(0, this.numChars);
+
+    const words = value.split(/[^a-zA-Z0-9]+/).filter(word => word !== '');
+    const fits = chars.length <= this.numChars;
+    if (words.length <= 1) return fits ? chars : [];
+
+    const isUppercase = (text: string) => text === text.toUpperCase();
+    if (fits) return isUppercase(value) ? chars : [];
+
+    const candidates = new Set(
+      words.filter(word => word.length === this.numChars && isUppercase(word)),
+    );
+    return candidates.size === 1 ? [...candidates][0].split('') : [];
+  }
+
+  /* Splits a value into characters, dropping any that aren't allowed */
+  private filterChars(value: string): string[] {
+    return value.split('').filter(char => this.allowedChars.test(char));
+  }
+
   /** Clears all inputs and returns focus to first input */
   private clearInputs(): void {
+    this.submittedCode = undefined;
+    this.lastComposed = '';
     this.inputs.forEach(input => (input.value = ''));
     this.inputs[0].focus();
   }
@@ -189,10 +360,14 @@ export class IAOTPInput extends LitElement {
   }
 
   /* Submits code */
-  private triggerSubmit(code: string): void {
+  private triggerSubmit(value: string): void {
+    const code = this.numericOnly ? value : value.toUpperCase();
+    if (code === this.submittedCode) return;
+    this.submittedCode = code;
+
     this.dispatchEvent(
       new CustomEvent(Events.CodeSubmitted, {
-        detail: this.numericOnly ? code : code.toUpperCase(),
+        detail: code,
         bubbles: true,
         composed: true,
       }),
