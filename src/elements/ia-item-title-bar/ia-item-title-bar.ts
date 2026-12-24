@@ -179,7 +179,7 @@ export class IAItemTitleBar extends LitElement {
 
           display: flex;
           box-sizing: border-box;
-          color: var(--primaryTextColor, #fff);
+          color: var(--primaryTextColor, var(--ia-color-text-inverse--));
           /* The strip's height is a contract: the host reserves it out of
            * what it gives the player. A host that lays this out in a flex
            * column would otherwise shrink it to fit and crop the chrome. */
@@ -224,10 +224,11 @@ export class IAItemTitleBar extends LitElement {
         /*
          * Above: the host reserved the height, so the bar fills it.
          *
-         * Sized in pixels rather than rem throughout. These numbers match
-         * what petabox's embed draws, and a host with a root other than 10px
-         * would otherwise scale the chrome away from the embed it is supposed
-         * to match. The height is still a custom property, so a host that
+         * Sized in fixed pixels throughout, rather than rem or the size
+         * tokens. These numbers match what petabox's embed draws, and a host
+         * with a root other than 10px, or a reader's larger font setting
+         * through --ia-unit, would otherwise scale the chrome away from the
+         * embed it is supposed to match. The height is still a custom property, so a host that
          * wants a different strip says so outright.
          */
         :host([placement='above']) {
