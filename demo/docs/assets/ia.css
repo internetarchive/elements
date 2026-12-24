@@ -146,6 +146,10 @@ ia-button { inline-size: var(--ia-theme-button-width); }
   --_border: transparent;
   --_text: var(--ia-color-text-primary);
   --_press: var(--ia-motion-press-scale-default);
+  /* Hover and press lay this over the fill, so the label, icon and border keep
+     their colors. With no fill of its own, the layer follows the surface. */
+  --_state-color: var(--ia-color-hover-overlay);
+  --_state-layer: linear-gradient(var(--_state-color), var(--_state-color));
 
   display: inline-flex;
   align-items: center;
@@ -220,16 +224,24 @@ ia-button { inline-size: var(--ia-theme-button-width); }
 .ia-button--secondary {
   box-shadow: var(--ia-shadow-raised);   /* raised, where ghost sits flat */
 }
+/* A button with its own fill darkens on any surface, dark chrome included. */
+.ia-button--primary,
+.ia-button--secondary,
+.ia-button--danger,
+.ia-button--donate,
+.ia-button--warning { --_state-color: var(--ia-color-hover-overlay-on-fill); }
+
+/* Hover is one layer; pressed is two, with the squeeze. */
 .ia-button--primary:hover,
+.ia-button--secondary:hover,
 .ia-button--danger:hover,
-.ia-button--donate:hover  { filter: brightness(0.88); }
-.ia-button--secondary:hover { background-image: linear-gradient(var(--ia-color-hover-overlay), var(--ia-color-hover-overlay)); }
-.ia-button--warning:hover { filter: brightness(0.94); }
-.ia-button--ghost:hover   { background-image: linear-gradient(var(--ia-color-hover-overlay), var(--ia-color-hover-overlay)); }
+.ia-button--donate:hover,
+.ia-button--warning:hover,
+.ia-button--ghost:hover   { background-image: var(--_state-layer); }
 .ia-button--link:hover    { text-decoration: underline; }
 
-.ia-button:active:not([disabled]):not([aria-disabled='true']) { filter: brightness(0.8); transform: scale(var(--_press)); }
-.ia-button--link:active:not([disabled]):not([aria-disabled='true']) { filter: none; transform: none; }
+.ia-button:active:not([disabled]):not([aria-disabled='true']) { background-image: var(--_state-layer), var(--_state-layer); transform: scale(var(--_press)); }
+.ia-button--link:active:not([disabled]):not([aria-disabled='true']) { background-image: none; transform: none; }
 
 /* Square icon-only shapes: the side is the size's control height. Always carry
    an aria-label. */
@@ -295,7 +307,7 @@ ia-button { inline-size: var(--ia-theme-button-width); }
   --_border: var(--ia-color-action-disabled-border);
   --_text: var(--ia-color-action-disabled-text);
   cursor: not-allowed;
-  filter: none;
+  background-image: none;
 }
 
 .ia-button[aria-busy='true'] { pointer-events: none; }
