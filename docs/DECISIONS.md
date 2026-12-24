@@ -3,7 +3,7 @@
 # Decisions
 
 Every judgment call made while deriving this style guide from the live site.
-61 in total.
+63 in total.
 
 Each entry records what was live on archive.org, the conflict, what was decided, why,
 and what it changes. This is the record of how the system was derived, kept for the
@@ -78,6 +78,7 @@ changes after it are explained in their own PRs.
 | D-61 | [Banners go above the topnav; the chrome gains offshoot's footer and loading bar](#d-61) | components |  |
 | D-62 | [The donation amount picker keeps its gold, as its own tokens](#d-62) | components |  |
 | D-63 | [One override chain: tokens honor the --ia-theme-* hooks, and primitives are private](#d-63) | architecture |  |
+| D-64 | [Button states are layers over the fill, never filters](#d-64) | color |  |
 
 ---
 
@@ -466,6 +467,26 @@ changes after it are explained in their own PRs.
 **Blast radius.** Hover shades only, on light surfaces. On white the difference from the old sunken hover is imperceptible; on sunken surfaces hover becomes visible.
 
 *See:* [`foundations/color.md#hover`](foundations/color.md#hover)
+
+---
+
+<a id="d-64"></a>
+
+### D-64 · Button states are layers over the fill, never filters
+
+**Status:** `accepted` · **Area:** color
+
+**What's live.** Nothing live is at stake: this corrects the first pass of `ia-button` in this system, which darkened a filled button with `filter: brightness()`: 0.88 on hover, 0.8 pressed.
+
+**The conflict.** A filter dims the whole button, label and border included. The white label on the danger fill fell from 4.64:1 at rest to 4.37:1 on hover and 4.15:1 pressed, under AA. The contrast test only checked resting pairs, so nothing caught it. Reusing `--ia-color-hover-overlay` as the layer fixes that on a light surface, but inside `.ia-inverse` it re-points to white, which lightens the fill: danger falls to 4.15:1 on hover there.
+
+**The decision.** Hover and press are a translucent layer over the fill, as D-46 does for rows: one layer on hover, two pressed, on every intent. A control with its own fill uses a second token, `--ia-color-hover-overlay-on-fill`, with the same value as the overlay and no re-pointing. `ghost`, which shows the surface through, keeps `--ia-color-hover-overlay`. No state uses a filter.
+
+**Why.** A layer under the label changes only the fill, so a white label gains contrast as the fill darkens: danger is 5.16:1 on hover and 5.71:1 pressed, on any surface. One rule covers every intent and any fill a consumer sets through a hook. The token test now checks each label against its fill under one layer and under two.
+
+**Blast radius.** `ia-button` and the reference `.ia-button` hover and pressed shades. Dark fills react less than under the filter (6% and about 12%, where it was 12% and 20%); labels, icons and borders no longer dim. One new public name.
+
+*See:* [`foundations/color.md#hover`](foundations/color.md#hover) · [`components/button.md`](components/button.md)
 
 ---
 
