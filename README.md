@@ -270,6 +270,43 @@ For styling, our components use a series of rational CSS variable fallbacks to e
 2. Customizable styles can be adjusted by the consumer by setting a CSS variable at the component or global level
 3. The available variables are easy to find in the component file and visible in the story
 
+#### Design tokens
+
+The design system's values (colors, type, spacing, radius, sizing, motion and more) are design tokens, defined in [tokens/tokens.json](tokens/tokens.json). It's the source of truth: edit it whenever a design value changes. `pnpm run tokens` generates `src/themes/tokens.ts` and the docs' `tokens.css` from it; `dev`, `build`, `test` and `typecheck` run it first. Never edit the generated files.
+
+`tokenStyles` (`@src/themes/tokens`) declares every token as an alias on `:host`, named after the token with a trailing `--`. Put it in the component's `styles` array; pasting it into a `css` template with `${}` copies the whole token sheet into that component's stylesheet. Read the alias, never the token itself:
+```
+color: var(--ia-color-text-primary--);
+padding: var(--ia-space-2--);
+```
+A page overrides a semantic token by setting its public name, e.g. `--ia-color-text-link`, on `:root` or any ancestor. Primitives have no public name: the groups marked `$extensions.ia.tier: "primitive"` (the palette and the numeric scales for space, type, radius, motion and local z-index) build as plain values, so setting `--ia-color-palette-navy-700` or `--ia-space-2` on a page changes nothing. Override the semantic role instead, and use the semantic roles (`text`, `surface`, `border`, `action`, `status`, ...) in components, not the palette. A subgroup or token can opt back out with `"tier": "semantic"`.
+
+The 1.x `--ia-theme-*` color and font hooks still work. A token that replaces one names it in `$extensions.ia.legacy`, and its alias reads the token's public name first, then the hook, then the default:
+```
+--ia-color-text-link--: var(--ia-color-text-link, var(--ia-theme-link-color, var(--ia-color-palette-blue-600--)));
+```
+New overrides use the `--ia-*` names. The `--ia-theme-*` hooks for sizes (button height, icon width and the rest) stay in `themeStyles`.
+
+For a dark surface, add the `ia-inverse` class, either inside the shadow root or on the element itself. It re-points these aliases to values that clear contrast on dark backgrounds: the primary, secondary and link text; the default and strong borders, and the control, card, divider and table borders built on them; the focus ring and band; the page and raised surfaces; the hover overlay; and the soft selected tier. Every other alias keeps its value, including the danger, disabled and status colors, which are chosen for light surfaces. It reaches only that element's own shadow root: a nested elements component sets its aliases afresh, so it needs the class too.
+
+Length tokens are px at the browser's default font size. Each group of lengths in `tokens/tokens.json` sets `$extensions.ia.scale`: `true` builds as `calc(N * var(--ia-unit, 1px))`, `false` as plain px, and a length outside either fails the build. A length in a scaling group has to be a single px value. `src/themes/build-tokens.node.test.ts` covers each of these checks, and the tier and legacy rules. `src/themes/tokens.node.test.ts` checks every color pairing the system recommends against its WCAG contrast minimum, so a token change that breaks one fails the tests.
+
+##### Using the tokens outside elements
+
+`tokenStyles` is published, so a Lit component in another package can use the same tokens:
+```
+import { tokenStyles } from '@internetarchive/elements/themes/tokens';
+...
+static styles = [tokenStyles, css`...`];
+```
+
+- **Read** the semantic aliases and the scale aliases (space, font size, weight and line height, radius, motion). Their names are stable. Their values can be retuned in a minor release.
+- **Don't read** the palette (`--ia-color-palette-*--`), legacy color (`--ia-color-legacy-*--`) or local z-index (`--ia-z-index-local-*--`) aliases. They're internal and can be renamed or removed.
+- **Override** semantic tokens only, by their public names.
+- Importing the module sets `--ia-unit` for the page: it adds a hidden probe element to `<html>`, a ResizeObserver on it and one adopted stylesheet.
+
+Until 2.0, the elements in this package don't read the tokens: they take their colors and sizes from `themeStyles`, described below. Setting `--ia-color-text-link` on a page changes the components that include `tokenStyles` and leaves the shipped elements as they are. They move onto the tokens in 2.0.
+
 #### Setting up styles
 
 1. In the component's CSS, include the elements-wide `themeStyles` defaults

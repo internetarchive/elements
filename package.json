@@ -25,6 +25,7 @@
     "clean": "wireit",
     "lint": "wireit",
     "icons:lint": "wireit",
+    "tokens": "wireit",
     "typecheck": "wireit",
     "format": "wireit",
     "circular": "wireit",
@@ -112,6 +113,7 @@
     "./icons/*.svg": "./dist/src/icons/*.svg",
     "./labs/*": "./dist/src/labs/*.js",
     "./services/*": "./dist/src/services/*.js",
+    "./themes/tokens": "./dist/src/themes/tokens.js",
     "./utils/*": "./dist/src/utils/*.js",
     "./eslint-plugin": "./eslint/index.mjs",
     "./locales/*.js": "./dist/src/locales/*.js"
@@ -120,9 +122,11 @@
     "./dist/src/elements/**",
     "./dist/src/labs/**",
     "./dist/src/locales/**",
+    "./dist/src/themes/unit.js",
     "./src/elements/**",
     "./src/labs/**",
     "./src/locales/**",
+    "./src/themes/unit.ts",
     "./demo/**"
   ],
   "files": [
@@ -142,7 +146,8 @@
       "command": "tsc --build --pretty && tsc-alias && rsync -zarvm --prune-empty-dirs --include \"*/\" --include \"*.svg\" --exclude=\"*\" src dist",
       "dependencies": [
         "circular",
-        "icons"
+        "icons",
+        "tokens"
       ],
       "files": [
         "src/**/*.ts",
@@ -161,7 +166,8 @@
     "dev": {
       "command": "vite",
       "dependencies": [
-        "icons"
+        "icons",
+        "tokens"
       ]
     },
     "lint": {
@@ -187,7 +193,8 @@
       ],
       "output": [],
       "dependencies": [
-        "icons"
+        "icons",
+        "tokens"
       ]
     },
     "test": {
@@ -200,7 +207,8 @@
     "ghpages:build": {
       "command": "vite build --config vite.config.ghpages.ts && touch ./ghpages/.nojekyll",
       "dependencies": [
-        "icons"
+        "icons",
+        "tokens"
       ]
     },
     "strings:extract": {
@@ -240,6 +248,17 @@
       ],
       "output": [
         "src/icons/**"
+      ]
+    },
+    "tokens": {
+      "command": "node scripts/build-tokens.mts",
+      "files": [
+        "tokens/tokens.json",
+        "scripts/build-tokens.mts"
+      ],
+      "output": [
+        "src/themes/tokens.ts",
+        "demo/docs/assets/tokens.css"
       ]
     }
   }
