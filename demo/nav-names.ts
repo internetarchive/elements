@@ -7,6 +7,7 @@ const NAME_OVERRIDES: Record<string, string> = {
   'ia-donation-edit-donation': 'Edit donation',
   'ia-otp-form': 'OTP form',
   'ia-otp-input': 'OTP input',
+  'ia-pdf-theater': 'PDF theater',
   'ia-sr-only-text': 'Screen-reader-only text',
   'ia-topnav': 'Top nav',
   'ia-userlist-settings': 'User list settings',
