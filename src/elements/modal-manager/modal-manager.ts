@@ -21,6 +21,38 @@ import type {
  *
  * The public tag is `modal-manager` because hosts find the manager by looking
  * it up by tag name.
+ *
+ * @summary Page-level manager that shows one modal at a time.
+ *
+ * @fires modeChanged - The modal mode changed. `detail.mode` is the new mode.
+ *
+ * @cssprop --modalBackdropColor - Backdrop color. Defaults to near-black.
+ * @cssprop --modalBackdropZindex - Z-index of the backdrop.
+ * @cssprop --modalZindex - Z-index of the modal.
+ * @cssprop --modalWidth - Modal width. Defaults to 32rem.
+ * @cssprop --modalMaxWidth - Maximum modal width. Defaults to 95%.
+ * @cssprop --modalBorder - Modal border.
+ * @cssprop --modalCornerRadius - Modal corner radius.
+ * @cssprop --modalTopMargin - Space above the modal.
+ * @cssprop --modalBottomMargin - Space below the modal.
+ * @cssprop --modalBottomPadding - Padding below the modal content.
+ * @cssprop --modalHeaderBottomPadding - Padding below the modal header.
+ * @cssprop --modalCloseButtonSize - Size of the close button.
+ * @cssprop --modalCloseButtonOffset - Offset of the close button from the corner.
+ * @cssprop --modalLogoSize - Size of the header logo.
+ * @cssprop --modalTitleFontSize - Title font size.
+ * @cssprop --modalTitleLineHeight - Title line height.
+ * @cssprop --modalHeadlineFontSize - Headline font size.
+ * @cssprop --modalHeadlineLineHeight - Headline line height.
+ * @cssprop --modalSubtitleFontSize - Subtitle font size.
+ * @cssprop --modalSubtitleLineHeight - Subtitle line height.
+ * @cssprop --modalMessageFontSize - Message font size.
+ * @cssprop --modalMessageLineHeight - Message line height.
+ * @cssprop --modalScrollOffset - Scroll offset of the modal content.
+ * @cssprop --processingImageSize - Size of the processing image.
+ * @cssprop --activityIndicatorLoadingRingColor - Loading ring color.
+ * @cssprop --activityIndicatorLoadingDotColor - Loading dot color.
+ * @cssprop --activityIndicatorCheckmarkColor - Success checkmark color.
  */
 @customElement('modal-manager')
 export class IAModalManager

@@ -51,6 +51,21 @@ const VOLUME_STEP = 0.25;
  *
  * The element owns no playback itself. It reports presses and lets whatever is
  * playing the audio decide what to do with them.
+ *
+ * @summary Transport controls for an audio player.
+ *
+ * @fires playbackRateChange - The speed button was pressed. `detail.playbackRate` is the new rate.
+ * @fires volumeChange - The volume button was pressed. `detail.volume` is the new volume.
+ * @fires back-button-pressed - The skip back button was pressed.
+ * @fires forward-button-pressed - The skip forward button was pressed.
+ * @fires play-pause-button-pressed - The play or pause button was pressed.
+ * @fires prev-section-button-pressed - The previous section button was pressed.
+ * @fires next-section-button-pressed - The next section button was pressed.
+ *
+ * @cssprop --ia-theme-playback-controls-icon-color - Color of the control icons.
+ * @cssprop --ia-theme-playback-controls-play-icon-color - Color of the play and pause icon.
+ * @cssprop --ia-theme-playback-controls-play-button-color - Background color of the play button.
+ * @cssprop --ia-theme-playback-controls-play-button-diameter - Diameter of the play button.
  */
 @customElement('ia-playback-controls')
 @localized()

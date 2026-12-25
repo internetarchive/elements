@@ -20,6 +20,8 @@ import {
 
 /**
  * An element that shows snowflakes to demo the elements library
+ *
+ * @summary Falling snowflakes demo.
  */
 @customElement('ia-snow')
 export class IASnow extends LitElement {

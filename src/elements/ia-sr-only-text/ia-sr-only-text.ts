@@ -7,6 +7,10 @@ import themeStyles from '@src/themes/theme-styles';
 /**
  * Wraps any slotted elements in a `span` element that hides them visually but keeps them available for screen readers.
  * Useful for rendering any additional explanatory text that is only necessary for screen readers.
+ *
+ * @summary Visually hidden text that screen readers still announce.
+ *
+ * @slot - The text to hide visually and expose to screen readers.
  */
 @customElement('ia-sr-only-text')
 export class IASrOnlyText extends LitElement {
