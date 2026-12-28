@@ -51,7 +51,7 @@ export class IAOTPForm extends LitElement {
       <div class="input-section">
         <ia-otp-input
           .numChars=${this.numPasscodeChars}
-          ?numericOnly=${this.numericOnly}
+          .numericOnly=${this.numericOnly}
           ?disabled=${this.validationStatus === 'loading' ||
           this.validationStatus === 'success'}
         ></ia-otp-input>
