@@ -392,6 +392,9 @@ export class IABookActionsStory extends LitElement {
     }
 
     this.armNavigationGuard();
+    // A link followed outside the bar a moment ago mustn't excuse the
+    // element's own redirect to the same address.
+    this.followedLink = undefined;
     if (!link) return;
 
     event.preventDefault();

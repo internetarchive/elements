@@ -33,7 +33,7 @@ icon at the top, `raised` → `hover` shadow on hover, the whole card is one lin
 **Not a card: the collection tile.** The `#666` panels on the homepage and collection
 pages look like a dark card variant, but they are the `collection` variant of the tile
 component — same skeleton as the item tile, different skin. They are specified in
-[item-tile.md](item-tile.md#the-two-variants), not here. Don't build a second thing
+[item-tile.md](item-tile.md#the-four-kinds), not here. Don't build a second thing
 that happens to look like one.
 
 **Hero panel** — the Wayback Machine block. `--ia-color-brand-wayback` (`#fcf5e6`)
