@@ -457,11 +457,11 @@ describe('AppRoot', () => {
   });
 
   describe('design system link', () => {
-    test('links the header to the Principles page', async () => {
+    test('links to the Principles page under the header', async () => {
       const el = await appRoot();
 
       const link = el.querySelector<HTMLAnchorElement>(
-        '#ia-content-header #ia-design-system-link',
+        '#ia-content-header + #ia-design-system-link',
       );
       expect(link?.getAttribute('href')).to.equal('principles.html');
       expect(link?.textContent?.trim()).to.equal('Design system');
@@ -471,7 +471,7 @@ describe('AppRoot', () => {
       stubNarrowViewport(true);
       const el = await appRoot();
 
-      expect(el.querySelector('#ia-content-header #ia-design-system-link')).to
+      expect(el.querySelector('#ia-content-header + #ia-design-system-link')).to
         .exist;
     });
   });

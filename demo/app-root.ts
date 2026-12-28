@@ -666,9 +666,9 @@ export class AppRoot extends LitElement {
         <div id="ia-content-header">
           ${this._narrow ? nothing : this._renderNavToggle()}
           <h1>Internet Archive Elements</h1>
-          <a id="ia-design-system-link" href="principles.html">Design system</a>
           ${this._narrow ? nothing : this._renderLocaleSwitch()}
         </div>
+        <a id="ia-design-system-link" href="principles.html">Design system</a>
         ${this._focused
           ? this._renderFocused(this._focused)
           : this._renderAll()}

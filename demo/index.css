@@ -515,12 +515,14 @@ app-root {
   align-items: center;
 }
 
-/* The way from this page to the design system pages, which link each other. */
+/* The way from this page to the design system pages, which link each other.
+   On a line of its own under the header, so the title keeps the header's
+   width at every screen size. */
 #ia-design-system-link {
-  flex-shrink: 0;
+  display: inline-block;
+  margin-bottom: 0.5rem;
   color: #194880;
   font-size: 0.85rem;
-  white-space: nowrap;
 }
 
 #ia-design-system-link:hover {
