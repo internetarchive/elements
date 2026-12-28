@@ -122,13 +122,22 @@
     <h2>Tensions</h2>
     <div id="tension-body"></div>
   </section>
+
+  <section class="doc-section" id="sources">
+    <h2>Sources</h2>
+    <p>The system is written down in the repository, and these pages are rendered from it.</p>
+    <ul id="source-list"></ul>
+  </section>
 </main>
 </div>
 
 <script type="module">
-import { mountChrome, escapeHtml, table, icon, facetRows, tileStats, BRAND, DOCS_URL } from './demo/docs/assets/site.js';
+import { mountChrome, escapeHtml, table, icon, facetRows, tileStats, BRAND, DOCS_URL, SOURCES } from './demo/docs/assets/site.js';
 import md from './docs/foundations/principles.md?raw';
 mountChrome('principles.html');
+
+document.getElementById('source-list').innerHTML = SOURCES.map(s =>
+  `<li><a href="${s.href}">${escapeHtml(s.label)}</a>: ${escapeHtml(s.about)}</li>`).join('');
 
 /* One live figure per principle, from ia.css and the tokens, so the
    illustrations can't drift from the system they illustrate. */
