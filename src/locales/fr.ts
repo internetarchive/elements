@@ -58,6 +58,7 @@ export const templates = {
   s370e44cc8c6c311b: `Afficher ou masquer les options`,
   s374cfbe25c1f1d77: `Veuillez saisir vos coordonnées.`,
   s381d9645b95c884a: str`Total : ${0}/mois`,
+  s39a1c0fba3c4237c: str`Cette image est volumineuse (${0} Mo), son chargement peut donc prendre un certain temps.`,
   s3d634633eebc2fd8: `Veuillez sélectionner un vote.`,
   s410d71a46d13cc16: `Accès administrateur`,
   s45306040485b177b: `Vote négatif`,
