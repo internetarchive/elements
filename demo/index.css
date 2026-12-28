@@ -515,6 +515,18 @@ app-root {
   align-items: center;
 }
 
+/* The way from this page to the design system pages, which link each other. */
+#ia-design-system-link {
+  flex-shrink: 0;
+  color: #194880;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+#ia-design-system-link:hover {
+  text-decoration: underline;
+}
+
 /* Pushed to the end of whichever flex row it's in: the content header next
    to the h1, or the phone bar after the next arrow. */
 #ia-locale-switch {
