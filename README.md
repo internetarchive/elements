@@ -16,7 +16,7 @@ The tokens are published for other packages too; see [Using the tokens outside e
 
 | Part | Where |
 | --- | --- |
-| See it rendered | The [demo](https://internetarchive.github.io/elements)'s Principles, Foundations, Specs, Screens, Icons and Playground tabs |
+| See it rendered | The demo's [Principles](https://internetarchive.github.io/elements/principles.html) page, and the Foundations, Specs, Screens, Icons and Playground tabs beside it |
 | Foundations, component specs, patterns | [docs/](docs/README.md), which also lists which components follow the system so far |
 | Token values | [tokens/tokens.json](tokens/tokens.json) |
 
