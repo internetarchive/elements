@@ -161,4 +161,26 @@ describe('IA OTP form', () => {
     const errorMessage = el.shadowRoot?.querySelector('.error-msg');
     expect(errorMessage).to.exist;
   });
+
+  test('only accepts digits by default', async () => {
+    const el = await fixture<IAOTPForm>(html`<ia-otp-form></ia-otp-form>`);
+
+    const input = el.shadowRoot?.querySelector('ia-otp-input') as IAOTPInput;
+    expect(input.numericOnly).to.equal(true);
+  });
+
+  test('accepts letters from the first render if numericOnly is false', async () => {
+    const el = await fixture<IAOTPForm>(
+      html`<ia-otp-form .numericOnly=${false}></ia-otp-form>`,
+    );
+
+    const input = el.shadowRoot?.querySelector('ia-otp-input') as IAOTPInput;
+    expect(input.numericOnly).to.equal(false);
+
+    const firstBox = input.shadowRoot?.querySelector(
+      'input',
+    ) as HTMLInputElement;
+    firstBox.dispatchEvent(new InputEvent('beforeinput', { data: 'K' }));
+    expect(firstBox.value).to.equal('K');
+  });
 });
