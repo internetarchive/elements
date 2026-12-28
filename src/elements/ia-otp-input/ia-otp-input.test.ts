@@ -605,4 +605,257 @@ describe('IA OTP Input', () => {
     expect(inputs?.[4].disabled).to.be.true;
     expect(inputs?.[5].disabled).to.be.true;
   });
+
+  describe('with letters allowed', () => {
+    const setup = async () => {
+      const el = await fixture<IAOTPInput>(
+        html`<ia-otp-input .numericOnly=${false}></ia-otp-input>`,
+      );
+      const submitFn = vi.fn();
+      el.addEventListener('codeSubmitted', e =>
+        submitFn((e as CustomEvent<string>).detail),
+      );
+      const inputs = [
+        ...(el.shadowRoot?.querySelectorAll('input') ?? []),
+      ] as HTMLInputElement[];
+      const values = () => inputs.map(input => input.value).join('|');
+      return { el, inputs, submitFn, values };
+    };
+
+    const paste = (input: HTMLInputElement, text: string) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData('text/plain', text);
+      input.dispatchEvent(new ClipboardEvent('paste', { clipboardData }));
+    };
+
+    /** Sets the type directly, since Chromium blanks types it doesn't fire itself */
+    const inputEvent = (type: string, data: string, inputType: string) => {
+      const event = new InputEvent(type, { data, cancelable: true });
+      Object.defineProperty(event, 'inputType', { value: inputType });
+      return event;
+    };
+
+    /** Mimics a keyboard that composes: the browser inserts the text regardless */
+    const compose = (
+      input: HTMLInputElement,
+      data: string,
+      inputType = 'insertCompositionText',
+    ) => {
+      const before = inputEvent('beforeinput', data, inputType);
+      input.dispatchEvent(before);
+      expect(before.defaultPrevented).to.equal(false);
+      input.value += data;
+      input.dispatchEvent(inputEvent('input', data, inputType));
+    };
+
+    test.each([
+      ['the code alone', 'K7WQ3X'],
+      ['a lowercase code', 'k7wq3x'],
+      ['a code with separators', ' K7W-Q3X '],
+      ['the email subject', 'K7WQ3X is your Internet Archive code'],
+      ['a sentence ending in the code', 'Your code is K7WQ3X.'],
+      ['a code split by a space', 'K7W Q3X'],
+      ['a sentence with other six-letter words', 'Please submit K7WQ3X'],
+      ['a sentence that repeats the code', 'K7WQ3X is your code: K7WQ3X'],
+      [
+        'the email body',
+        'A code was requested for jane85@example.com on archive.org.\n\n  K7WQ3X\n\nThis code will expire in 10 minutes.',
+      ],
+    ])('submits the code when pasting %s', async (_name, text) => {
+      const { inputs, submitFn } = await setup();
+      paste(inputs[0], text);
+      expect(submitFn).toHaveBeenCalledExactlyOnceWith('K7WQ3X');
+    });
+
+    test('finds a code with no digits in a sentence', async () => {
+      const { inputs, submitFn } = await setup();
+      paste(inputs[0], 'Please enter KBWQRX');
+      expect(submitFn).toHaveBeenCalledExactlyOnceWith('KBWQRX');
+    });
+
+    test.each([
+      ['a sentence with no code', 'Please enter your code below'],
+      ['a sentence with an email address', 'Sent to jane85@example.com'],
+      ['a sentence with two possible codes', 'ORDER 202612 code K7WQ3X'],
+      ['short words that add up to a code', 'my code'],
+      ['a word longer than a code', 'Password1'],
+    ])('does not fill or submit when pasting %s', async (_name, text) => {
+      const { inputs, submitFn, values } = await setup();
+      paste(inputs[0], text);
+      expect(submitFn).not.toHaveBeenCalled();
+      expect(values()).to.equal('|||||');
+    });
+
+    test('submits the same code again once the inputs have been cleared', async () => {
+      const { el, inputs, submitFn } = await setup();
+      paste(inputs[0], 'K7WQ3X');
+      paste(inputs[0], 'K7WQ3X');
+      expect(submitFn).toHaveBeenCalledOnce();
+
+      el.prefillValue = '';
+      await el.updateComplete;
+      paste(inputs[0], 'K7WQ3X');
+      expect(submitFn).toHaveBeenCalledTimes(2);
+    });
+
+    test('puts each composed character in its own input and submits once', async () => {
+      const { inputs, submitFn, values } = await setup();
+      [...'k7wq3x'].forEach((char, i) => compose(inputs[i], char));
+      expect(values()).to.equal('k|7|w|q|3|x');
+      expect(submitFn).toHaveBeenCalledExactlyOnceWith('K7WQ3X');
+    });
+
+    test('submits once when the keyboard commits the last character', async () => {
+      const { inputs, submitFn } = await setup();
+      [...'k7wq3x'].forEach((char, i) => compose(inputs[i], char));
+      compose(inputs[5], 'X');
+      expect(submitFn).toHaveBeenCalledExactlyOnceWith('K7WQ3X');
+    });
+
+    test('submits once when the last character is committed the way Safari does', async () => {
+      const { inputs, submitFn } = await setup();
+      [...'k7wq3x'].forEach((char, i) => compose(inputs[i], char));
+      compose(inputs[5], '', 'deleteCompositionText');
+      compose(inputs[5], 'x', 'insertFromComposition');
+      expect(submitFn).toHaveBeenCalledExactlyOnceWith('K7WQ3X');
+    });
+
+    test('handles a keyboard that resends earlier characters', async () => {
+      const { inputs, submitFn, values } = await setup();
+      ['k', 'k7', 'k7w', 'k7wq', 'k7wq3', 'k7wq3x'].forEach((text, i) =>
+        compose(inputs[i], text),
+      );
+      expect(values()).to.equal('k|7|w|q|3|x');
+      expect(submitFn).toHaveBeenCalledExactlyOnceWith('K7WQ3X');
+    });
+
+    test.each([
+      ['on its own', 'b'],
+      ['after the old one', '7b'],
+      ['before the old one', 'b7'],
+    ])(
+      'replaces a character when the new one is composed %s',
+      async (_name, text) => {
+        const { inputs, values } = await setup();
+        [...'k7w'].forEach((char, i) => compose(inputs[i], char));
+        compose(inputs[1], text);
+        expect(values()).to.equal('k|b|w|||');
+      },
+    );
+
+    test('spreads several composed characters over the next inputs', async () => {
+      const { el, inputs, values } = await setup();
+      compose(inputs[1], 'k7w');
+      expect(values()).to.equal('|k|7|w||');
+      expect(el.shadowRoot?.activeElement).to.equal(inputs[4]);
+    });
+
+    test('ignores composed characters that are not allowed', async () => {
+      const { inputs, values } = await setup();
+      compose(inputs[0], 'k');
+      compose(inputs[0], 'é');
+      compose(inputs[1], 'é');
+      expect(values()).to.equal('k|||||');
+    });
+
+    test('finds the code in a composed sentence', async () => {
+      const { inputs, submitFn } = await setup();
+      compose(inputs[0], 'your code is K7WQ3X');
+      expect(submitFn).toHaveBeenCalledExactlyOnceWith('K7WQ3X');
+    });
+
+    test.each(['password', 'my code'])(
+      'does not fill or submit composed text like "%s"',
+      async text => {
+        const { inputs, submitFn, values } = await setup();
+        compose(inputs[0], text);
+        expect(submitFn).not.toHaveBeenCalled();
+        expect(values()).to.equal('|||||');
+      },
+    );
+
+    test('accepts a code with repeated characters', async () => {
+      const { inputs, submitFn } = await setup();
+      [...'kk7k7w'].forEach((char, i) => compose(inputs[i], char));
+      expect(submitFn).toHaveBeenCalledExactlyOnceWith('KK7K7W');
+    });
+
+    test('deletes when the keyboard sends no Backspace keydown', async () => {
+      const { inputs, values } = await setup();
+      compose(inputs[0], 'k');
+      inputs[1].dispatchEvent(
+        new InputEvent('beforeinput', { inputType: 'deleteContentBackward' }),
+      );
+      expect(values()).to.equal('|||||');
+    });
+
+    test('deletes when a keyboard that resends earlier characters removes one', async () => {
+      const { el, inputs, submitFn, values } = await setup();
+      ['k', 'k7', 'k7w', 'k7wq', 'k7wq4'].forEach((text, i) =>
+        compose(inputs[i], text),
+      );
+
+      compose(inputs[5], 'k7wq');
+      expect(values()).to.equal('k|7|w|q||');
+      expect(el.shadowRoot?.activeElement).to.equal(inputs[4]);
+
+      compose(inputs[4], 'k7wq3');
+      compose(inputs[5], 'k7wq3x');
+      expect(submitFn).toHaveBeenCalledExactlyOnceWith('K7WQ3X');
+    });
+
+    test('deletes down to one character when earlier ones are resent', async () => {
+      const { inputs, values } = await setup();
+      ['k', 'k7', 'k7w'].forEach((text, i) => compose(inputs[i], text));
+      compose(inputs[3], 'k7');
+      expect(values()).to.equal('k|7||||');
+      compose(inputs[2], 'k');
+      expect(values()).to.equal('k|||||');
+    });
+
+    test('ignores the same composed text sent twice', async () => {
+      const { inputs, submitFn, values } = await setup();
+      [...'k7wq'].forEach((char, i) => compose(inputs[i], char));
+      compose(inputs[4], '3x');
+      compose(inputs[5], '3x');
+      expect(values()).to.equal('k|7|w|q|3|x');
+      expect(submitFn).toHaveBeenCalledExactlyOnceWith('K7WQ3X');
+    });
+
+    test.each([
+      ['two inputs', 'k7wq', 'abcd'],
+      ['one input', 'k7wq3', 'mnp'],
+    ])(
+      'ignores composed text too long for the %s left',
+      async (_name, typed, text) => {
+        const { inputs, submitFn, values } = await setup();
+        [...typed].forEach((char, i) => compose(inputs[i], char));
+        const before = values();
+        compose(inputs[typed.length], text);
+        expect(values()).to.equal(before);
+        expect(submitFn).not.toHaveBeenCalled();
+      },
+    );
+
+    test('submits the same code again after its last character is deleted and retyped', async () => {
+      const { inputs, submitFn } = await setup();
+      paste(inputs[0], 'K7WQ3X');
+      inputs[5].dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Backspace' }),
+      );
+      compose(inputs[5], 'x');
+      expect(submitFn).toHaveBeenCalledTimes(2);
+
+      compose(inputs[5], '');
+      compose(inputs[5], 'x');
+      expect(submitFn).toHaveBeenCalledTimes(3);
+    });
+
+    test('turns off autocorrect and capitalizes on-screen keyboards', async () => {
+      const { inputs } = await setup();
+      expect(inputs[0].getAttribute('autocapitalize')).to.equal('characters');
+      expect(inputs[0].getAttribute('autocorrect')).to.equal('off');
+      expect(inputs[0].spellcheck).to.equal(false);
+    });
+  });
 });
