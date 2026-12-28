@@ -165,7 +165,7 @@ icon An illustration of a heart shape". The hamburger also hard-codes `fill="#99
 glyph here fills with `currentColor`. An
 icon-only control always has an `aria-label`, and its hit area is still
 `--ia-size-target-min` (44px) even when the glyph is 20px —
-see [accessibility.md](accessibility.md#touch-targets).
+see [accessibility.md](accessibility.md#pointer-targets).
 
 Never use an icon as the sole indicator of state. Pair it with text or with a change
 that survives `forced-colors`.

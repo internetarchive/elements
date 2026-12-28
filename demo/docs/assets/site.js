@@ -30,6 +30,20 @@ if (document.readyState !== 'complete') {
 /* Where the docs live, for links from the pages to the markdown. */
 export const DOCS_URL = 'https://github.com/internetarchive/elements/blob/main/docs/';
 
+const TOKENS_URL = new URL('../tokens/tokens.json', DOCS_URL).href;
+
+/* Where the design system is written down, for the footer and the Principles page. */
+export const SOURCES = [
+  { label: 'Docs', href: `${DOCS_URL}README.md`,
+    about: 'The index of the foundations, the component specs and the page patterns.' },
+  { label: 'Decisions', href: `${DOCS_URL}DECISIONS.md`,
+    about: 'Every judgment call made while deriving the system from the live site, and why.' },
+  { label: 'Token values', href: TOKENS_URL,
+    about: 'tokens/tokens.json, the source of every color, size and duration on these pages.' },
+  { label: 'Reading tokens in a component', href: new URL('../README.md#design-tokens', DOCS_URL).href,
+    about: 'The README section on using the tokens in a Lit component.' },
+];
+
 /* ------------------------------------------------------------- chrome --- */
 
 /** A page's sidebar entries: its groups with their sections (components.html), or its sections. */
@@ -215,7 +229,11 @@ export function mountChrome(current) {
   footer.className = 'doc-footer';
   footer.innerHTML = `<div class="doc-footer__inner">
     Every value on these pages is read at runtime from the tokens generated from
-    <code>tokens/tokens.json</code>. Nothing here is transcribed by hand.
+    <a href="${TOKENS_URL}"><code>tokens/tokens.json</code></a>. Nothing here is transcribed by hand.
+    <nav class="doc-footer__sources" aria-labelledby="doc-sources-label">
+      <span id="doc-sources-label">Sources</span>
+      <ul>${SOURCES.map(s => `<li><a href="${s.href}">${s.label}</a></li>`).join('')}</ul>
+    </nav>
   </div>`;
   // In the content column, so the sticky sidebar's box runs to the page's end
   // and the footer never pushes it up under the header.

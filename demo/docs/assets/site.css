@@ -348,6 +348,12 @@ code, .doc-mono {
   font-size: var(--ia-font-size-sm);
 }
 .doc-footer__inner { max-inline-size: var(--ia-container-page); margin-inline: auto; }
+/* A label and its links on one line, wrapping on a phone. */
+.doc-footer__sources,
+.doc-footer__sources ul { display: flex; flex-wrap: wrap; gap: var(--ia-space-1) var(--ia-space-4); }
+.doc-footer__sources { margin-block-start: var(--ia-space-3); }
+.doc-footer__sources span { font-weight: var(--ia-font-weight-bold); }
+.doc-footer__sources ul { margin: 0; padding: 0; list-style: none; }
 /* Below the content column; on a page with no sidebar, or below lg, that is the only column. */
 .doc-shell--full > .doc-footer { grid-column: 1; }
 @media (max-width: 889px) { .doc-footer { grid-column: 1; } }
