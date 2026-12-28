@@ -721,6 +721,7 @@ export class AppRoot extends LitElement {
           <h1>Components</h1>
           ${this._narrow ? nothing : this._renderLocaleSwitch()}
         </div>
+        <a id="ia-design-system-link" href="principles.html">Design system</a>
         ${this._focused
           ? this._renderFocused(this._focused)
           : this._renderAll()}
