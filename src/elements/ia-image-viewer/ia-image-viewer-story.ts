@@ -53,6 +53,7 @@ const REAL_IMAGES: ImageViewerImage[] = [
     name: '447373.jpg',
     title: 'Small: 125 KB scan (Met Museum)',
     url: downloadUrl('mma_tile_447373', '447373.jpg'),
+    thumbnail: downloadUrl('mma_tile_447373', '__ia_thumb.jpg'),
   },
 ];
 

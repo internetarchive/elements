@@ -42,6 +42,9 @@ export class IAImageViewerSlide extends LitElement {
 
   @state() private failed = false;
 
+  /** True when the thumbnail couldn't load, so the spinner stands alone. */
+  @state() private thumbnailFailed = false;
+
   /** The pending frame of the size watch, if one is running. */
   private sizeWatchFrame?: number;
 
@@ -50,6 +53,7 @@ export class IAImageViewerSlide extends LitElement {
       this.loaded = false;
       this.visible = false;
       this.failed = false;
+      this.thumbnailFailed = false;
       this.stopSizeWatch();
     }
   }
@@ -89,6 +93,7 @@ export class IAImageViewerSlide extends LitElement {
         rel="noopener noreferrer"
         @click=${this.onClick}
       >
+        ${this.thumbnailTemplate}
         ${keyed(
           this.image.url,
           html`<img
@@ -110,6 +115,34 @@ export class IAImageViewerSlide extends LitElement {
       </a>
     `;
   }
+
+  /**
+   * The placeholder shown until the full image has loaded. It stays under the
+   * full image while that paints, so a large file draws in over the thumbnail
+   * rather than over a blank area. A thumbnail that fails to load is dropped
+   * quietly: it isn't the image, so it isn't reported.
+   */
+  private get thumbnailTemplate(): TemplateResult | typeof nothing {
+    const thumbnail = this.image?.thumbnail;
+    if (!thumbnail || this.loaded || this.failed || this.thumbnailFailed) {
+      return nothing;
+    }
+    return html`${keyed(
+      `${this.image?.url}|${thumbnail}`,
+      html`<img
+        class="thumbnail"
+        src=${thumbnail}
+        alt=""
+        aria-hidden="true"
+        draggable="false"
+        @error=${this.markThumbnailFailed}
+      />`,
+    )}`;
+  }
+
+  private markThumbnailFailed = (): void => {
+    this.thumbnailFailed = true;
+  };
 
   /**
    * Lets the viewer veto opening the image, which it does when the click is
@@ -233,6 +266,17 @@ export class IAImageViewerSlide extends LitElement {
           object-fit: contain;
           opacity: 0;
           transition: opacity 0.2s ease;
+          user-select: none;
+          position: relative;
+        }
+
+        .thumbnail {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
+          pointer-events: none;
           user-select: none;
         }
 

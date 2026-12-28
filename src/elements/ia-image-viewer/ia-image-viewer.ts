@@ -90,6 +90,15 @@ export class IAImageViewer extends LitElement {
 
   private slideDirection: SlideDirection | null = null;
 
+  /** URLs whose slide has finished loading, or failed. */
+  private resolvedUrls = new Set<string>();
+
+  /**
+   * The index whose neighbours are waiting to preload, until the image at that
+   * index has loaded or failed.
+   */
+  private preloadPendingIndex: number | null = null;
+
   private gestures = new ImageViewerGestures(this);
 
   get imageCount(): number {
@@ -252,6 +261,7 @@ export class IAImageViewer extends LitElement {
    * re-dispatched rather than allowed to escape.
    */
   private onImageLoaded(e: SlideImageEvent): void {
+    this.noteResolved(e.detail.image);
     // A load that succeeds clears the failure, so an image that breaks again
     // later is reported again rather than swallowed as a repeat.
     this.reportedFailures.delete(e.detail.image.name);
@@ -260,8 +270,19 @@ export class IAImageViewer extends LitElement {
     );
   }
 
+  /** Opens the preload gate if this is the image it was waiting for. */
+  private noteResolved(image: ImageViewerImage): void {
+    this.resolvedUrls.add(image.url);
+    const pending = this.preloadPendingIndex;
+    if (pending !== null && this.images[pending]?.url === image.url) {
+      this.preloadPendingIndex = null;
+      this.preloadNeighbours(pending);
+    }
+  }
+
   private onImageFailed(e: SlideImageEvent): void {
     const { image } = e.detail;
+    this.noteResolved(image);
     if (this.reportedFailures.has(image.name)) return;
     this.reportedFailures.add(image.name);
     this.dispatchEvent(
@@ -426,15 +447,18 @@ export class IAImageViewer extends LitElement {
   }
 
   /**
-   * Preloads the next and previous images around `currentIndex` so the first
-   * navigation feels instant.
+   * Preloads the next and previous images around `currentIndex` once the
+   * current image has loaded, so the first navigation feels instant without
+   * the neighbours competing with the current image for bandwidth.
    */
   private preloadAdjacentImages(): void {
     this.preloadAroundIndex(this.currentIndex);
   }
 
   /**
-   * Preloads images adjacent to the given index. Called both at rest (around
+   * Preloads images adjacent to the given index, once the image at that index
+   * has loaded or failed. A later call replaces an earlier one still waiting.
+   * Called both at rest (around
    * `currentIndex`) and at the start of a move (around the target) so rapid
    * navigation stays ahead of the browser cache.
    *
@@ -445,6 +469,17 @@ export class IAImageViewer extends LitElement {
    */
   preloadAroundIndex(index: number): void {
     if (this.images.length <= 1) return;
+    const url = this.images[index]?.url;
+    if (url === undefined) return;
+    if (this.resolvedUrls.has(url)) {
+      this.preloadPendingIndex = null;
+      this.preloadNeighbours(index);
+    } else {
+      this.preloadPendingIndex = index;
+    }
+  }
+
+  private preloadNeighbours(index: number): void {
     const next = (index + 1) % this.images.length;
     const prev = (index - 1 + this.images.length) % this.images.length;
     for (const idx of [next, prev]) {

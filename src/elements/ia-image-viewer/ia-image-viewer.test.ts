@@ -13,7 +13,6 @@ import {
   queryControls,
   queryControlsAll,
   querySlide,
-  querySlideAll,
   settle,
   slideElements,
   swipe,
@@ -879,11 +878,121 @@ describe('IAImageViewer', () => {
     });
   });
 
+  const fire = async (
+    el: IAImageViewer,
+    name: string,
+    type: 'load' | 'error',
+  ): Promise<void> => {
+    querySlide(el, `img.main-image[data-image-name="${name}"]`)?.dispatchEvent(
+      new Event(type),
+    );
+    await settle(el);
+  };
+
   describe('preloading', () => {
+    const NEVER = (n: number): ImageViewerImage => ({
+      name: `slow${n}.gif`,
+      url: `/__test__/never-starts.gif?n=${n}`,
+    });
+
+    /** Records the URLs assigned to `new Image()`-style preloads. */
+    function spyOnPreloads(): string[] {
+      const urls: string[] = [];
+      const real = Object.getOwnPropertyDescriptor(
+        HTMLImageElement.prototype,
+        'src',
+      );
+      vi.spyOn(HTMLImageElement.prototype, 'src', 'set').mockImplementation(
+        function (this: HTMLImageElement, value: string) {
+          urls.push(value);
+          real?.set?.call(this, value);
+        },
+      );
+      return urls;
+    }
+
+    const slowViewer = (count: number): Promise<IAImageViewer> =>
+      fixture<IAImageViewer>(
+        html`<ia-image-viewer
+          .images=${Array.from({ length: count }, (_, i) => NEVER(i + 1))}
+        ></ia-image-viewer>`,
+      );
+
     test('does not preload with a single image', async () => {
-      const el = await viewerWith(1);
-      // Nothing to preload around, so the viewer should leave the set alone.
-      expect(querySlideAll(el, '.main-image').length).toBe(1);
+      const urls = spyOnPreloads();
+      await viewerWith(1);
+      expect(urls).toEqual([]);
+    });
+
+    test('waits for the current image before preloading neighbours', async () => {
+      const urls = spyOnPreloads();
+      const el = await slowViewer(3);
+      expect(urls).toEqual([]);
+      await fire(el, 'slow1.gif', 'load');
+      expect(urls).toHaveLength(2);
+      expect(urls.some(u => u.endsWith('n=2'))).toBe(true);
+      expect(urls.some(u => u.endsWith('n=3'))).toBe(true);
+    });
+
+    test('a failed current image also releases the neighbours', async () => {
+      const urls = spyOnPreloads();
+      const el = await slowViewer(3);
+      await fire(el, 'slow1.gif', 'error');
+      expect(urls).toHaveLength(2);
+    });
+  });
+
+  describe('thumbnail placeholder', () => {
+    const withThumb = (thumbnail?: string): Promise<IAImageViewer> =>
+      fixture<IAImageViewer>(
+        html`<ia-image-viewer
+          .images=${[
+            {
+              name: 'big.gif',
+              url: '/__test__/never-finishes.gif',
+              thumbnail,
+            },
+          ]}
+        ></ia-image-viewer>`,
+      );
+
+    test('renders no thumbnail when none is given', async () => {
+      const el = await withThumb();
+      expect(querySlide(el, '.thumbnail')).toBeNull();
+    });
+
+    test('shows the thumbnail while the full image loads', async () => {
+      const el = await withThumb('/__test__/never-starts.gif?thumb');
+      const thumb = querySlide<HTMLImageElement>(el, '.thumbnail');
+      expect(thumb?.getAttribute('src')).toBe(
+        '/__test__/never-starts.gif?thumb',
+      );
+      expect(thumb?.getAttribute('aria-hidden')).toBe('true');
+      expect(querySlide(el, '.main-image')?.getAttribute('src')).toBe(
+        '/__test__/never-finishes.gif',
+      );
+    });
+
+    test('removes the thumbnail once the full image has loaded', async () => {
+      const el = await withThumb('/__test__/never-starts.gif?thumb');
+      await fire(el, 'big.gif', 'load');
+      expect(querySlide(el, '.thumbnail')).toBeNull();
+    });
+
+    test('removes the thumbnail when the full image fails', async () => {
+      const el = await withThumb('/__test__/never-starts.gif?thumb');
+      await fire(el, 'big.gif', 'error');
+      expect(querySlide(el, '.thumbnail')).toBeNull();
+    });
+
+    test('a broken thumbnail is dropped without reporting a failure', async () => {
+      const el = await withThumb('/__test__/missing-thumb.gif');
+      const failed = vi.fn();
+      el.addEventListener('imageLoadFailed', failed);
+      querySlide(el, '.thumbnail')?.dispatchEvent(new Event('error'));
+      await settle(el);
+      expect(querySlide(el, '.thumbnail')).toBeNull();
+      expect(failed).not.toHaveBeenCalled();
     });
   });
 });
