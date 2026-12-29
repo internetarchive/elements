@@ -1,0 +1,289 @@
+/*
+ * The home page: a grid of tiles. One type scale (20 / 15 / 14 / 13 / 12px),
+ * one corner radius and a 4px spacing step.
+ */
+#ia-content.ia-home {
+  --ia-ink: #1c2a3a;
+  --ia-ink-soft: #55606e;
+  --ia-line: #dbe0e6;
+  --ia-paper: #fff;
+  --ia-ground: #f4f5f7;
+  --ia-blue: #194880;
+  --ia-radius: 8px;
+
+  color: var(--ia-ink);
+  background: var(--ia-ground);
+  padding: 0 24px 48px;
+}
+
+/* The grid keeps a readable measure on a very wide screen. */
+.ia-home > * {
+  max-width: 1560px;
+  margin-inline: auto;
+}
+
+.ia-home #ia-content-header {
+  padding: 16px 0 12px;
+  margin-bottom: 0;
+}
+
+#ia-content.ia-home h1 {
+  font-size: 20px;
+}
+
+.ia-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 0;
+  background: var(--ia-ground);
+}
+
+#ia-filter {
+  flex: 1 1 220px;
+  max-width: 360px;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1px solid #8a94a2;
+  border-radius: var(--ia-radius);
+  background: var(--ia-paper);
+  color: var(--ia-ink);
+  font-family: inherit;
+  /* 16px, since iOS zooms the page in on any smaller field it focuses. */
+  font-size: 16px;
+}
+
+.ia-toolbar .ia-sort-switch {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ia-ink-soft);
+}
+
+.ia-toolbar .ia-sort-btn {
+  min-height: 32px;
+  padding: 0 4px;
+}
+
+/* Groups flow along the row. The column count follows the width. */
+.ia-tier {
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: 12px;
+}
+
+#ia-content.ia-home .ia-tier > h2 {
+  flex: 0 0 100%;
+  margin: 24px 0 0;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--ia-blue);
+  font-size: 15px;
+}
+
+.ia-group {
+  --cols: 2;
+  --span: min(var(--count), var(--cols));
+  width: calc(
+    (100cqi - (var(--cols) - 1) * 12px) / var(--cols) * var(--span) +
+      (var(--span) - 1) * 12px
+  );
+}
+
+.ia-group > h3 {
+  margin: 14px 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ia-blue);
+}
+
+/* A column is never narrower than 208px above two columns. */
+@container (min-width: 648px) {
+  .ia-group {
+    --cols: 3;
+  }
+}
+
+@container (min-width: 868px) {
+  .ia-group {
+    --cols: 4;
+  }
+}
+
+@container (min-width: 1088px) {
+  .ia-group {
+    --cols: 5;
+  }
+}
+
+@container (min-width: 1308px) {
+  .ia-group {
+    --cols: 6;
+  }
+}
+
+.ia-tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--span), minmax(0, 1fr));
+  gap: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Without a group heading, clear of the section's rule. */
+.ia-tiles:first-child {
+  margin-top: 12px;
+}
+
+.ia-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--ia-line);
+  border-radius: var(--ia-radius);
+  background: var(--ia-paper);
+  transition:
+    border-color 0.12s,
+    box-shadow 0.12s,
+    transform 0.12s;
+}
+
+.ia-tile:hover {
+  border-color: #8fa6c2;
+  box-shadow: 0 4px 14px rgba(16, 36, 64, 0.1);
+  transform: translateY(-1px);
+}
+
+.ia-tile:focus-within {
+  outline: 2px solid var(--ia-blue);
+  outline-offset: 2px;
+}
+
+demo-tile-preview {
+  height: 128px;
+  border-bottom: 1px solid var(--ia-line);
+  background: #fbfbfd;
+}
+
+.ia-tiles-code demo-tile-preview {
+  height: 104px;
+}
+
+.ia-tile-text {
+  padding: 8px 12px 12px;
+}
+
+.ia-tile-name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* The link covers the whole tile, so anywhere on it opens the element. */
+.ia-tile-name a {
+  color: inherit;
+  font-weight: inherit;
+}
+
+.ia-tile-name a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+/* The ring is drawn on the tile. */
+.ia-tile-name a:focus-visible {
+  outline: none;
+}
+
+.ia-tile-tag {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--ia-ink-soft);
+}
+
+.ia-tile-blurb {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.ia-no-matches {
+  margin-top: 24px;
+  color: var(--ia-ink-soft);
+}
+
+.ia-no-matches:empty {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  #ia-content.ia-home {
+    padding-inline: 12px;
+  }
+
+  /* One line beside the language buttons. */
+  #ia-content.ia-home h1 {
+    font-size: 16px;
+    white-space: nowrap;
+  }
+
+  .ia-tier {
+    column-gap: 8px;
+  }
+
+  /* Two columns, with the gap to match. */
+  .ia-group {
+    width: calc((100cqi - 8px) / 2 * var(--span) + (var(--span) - 1) * 8px);
+  }
+
+  .ia-tiles {
+    gap: 8px;
+  }
+
+  .ia-tile-tag {
+    display: none;
+  }
+
+  demo-tile-preview {
+    height: 108px;
+  }
+
+  .ia-tiles-code demo-tile-preview {
+    height: 88px;
+  }
+
+  .ia-tile-text {
+    padding: 6px 10px 10px;
+  }
+
+  .ia-toolbar .ia-sort-btn {
+    min-height: 44px;
+  }
+
+  #ia-filter {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ia-tile {
+    transition: none;
+  }
+
+  .ia-tile:hover {
+    transform: none;
+  }
+}
