@@ -12,6 +12,12 @@ export type ImageViewerImage = {
   /** Where to load the image from, and where the link points. */
   url: string;
 
+  /**
+   * A small version of the image, shown in place of `url` until `url` has
+   * loaded. Optional. It should have the same aspect ratio as the full image.
+   */
+  thumbnail?: string;
+
   /** Alt text. Falls back to `name` when absent. */
   title?: string;
 };

@@ -48,18 +48,23 @@ const REAL_IMAGES: ImageViewerImage[] = [
       'mma_title_plate_of_the_loves_and_jealousies_of_juno_392663',
       '392663.jpg',
     ),
+    thumbnail: downloadUrl(
+      'mma_title_plate_of_the_loves_and_jealousies_of_juno_392663',
+      '__ia_thumb.jpg',
+    ),
   },
   {
     name: '447373.jpg',
     title: 'Small: 125 KB scan (Met Museum)',
     url: downloadUrl('mma_tile_447373', '447373.jpg'),
+    thumbnail: downloadUrl('mma_tile_447373', '__ia_thumb.jpg'),
   },
 ];
 
 /** The note shown under the viewer while each real image is on screen. */
 const SIZE_NOTES: Record<string, string> = {
   '392663.jpg':
-    'Large image: 1.7 MB (2104 × 2784). On a slow connection it draws in while it downloads.',
+    'Large image: 1.7 MB (2104 × 2784). On a slow connection the thumbnail shows first and the full image draws in over it.',
   '447373.jpg': 'Small image: 125 KB (975 × 635).',
 };
 
