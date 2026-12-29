@@ -70,8 +70,8 @@ everything:
 | --- | --- | --- |
 | Filter | "Show:" and an [`.ia-dropdown`](../components/dropdown.md): On Loan, Waiting List, History | text links in `#767676` on desktop, an `ia-dropdown` on mobile |
 | Return All | `.ia-button--danger.ia-button--sm`, at the bar's end, on the On Loan list when anything is on loan; "Returning…" while it works | a red sort-bar button |
-| Return | each loan's tile gets a full-width `.ia-button--danger.ia-button--sm` along its foot (`.ia-tile__actions`), named "Return <title>" | `tile-action-btn`: a 2px red outline button flush with the card's foot |
-| Confirm | both open an `.ia-modal--sm` first: "Return Item" — "Are you sure you want to return “<title>”?" — or "Return All Items" — "Are you sure you want to return all 2 loaned items?"; Cancel and a danger "Yes, return it" / "Yes, return all" | a `#194880` header-band modal with a red confirm |
+| Return | each loan's tile gets a full-width `.ia-button--danger.ia-button--sm` along its foot (`.ia-tile__actions`), named "Return \<title>" | `tile-action-btn`: a 2px red outline button flush with the card's foot |
+| Confirm | both open an `.ia-modal--sm` first: "Return Item" — "Are you sure you want to return “\<title>”?" — or "Return All Items" — "Are you sure you want to return all 2 loaned items?"; Cancel and a danger "Yes, return it" / "Yes, return all" | a `#194880` header-band modal with a red confirm |
 | Failure | a modal titled "Return Failed" (or "Some Returns Failed") saying which | the same |
 
 Each tile action sits above the tile link's hit area (`--ia-z-index-local-1`), so pressing
