@@ -31,6 +31,10 @@ comment saying why (SVG artwork, a third-party iframe, a layout width no scale
 covers). Don't move an existing component onto the tokens before 2.0: that
 changes how it looks, and it's what the WEBDEV-9043 stack does.
 
+The design system's docs are in `docs/`, and the demo's pages for them (every
+`*.html` at the root besides `index.html`, plus `demo/docs/`) are demo-only. See
+[docs/README.md](docs/README.md).
+
 CI runs `lint`, `typecheck`, `test` and `quality` as separate jobs. Nothing but `typecheck`
 checks types: vitest transpiles without checking and eslint isn't type-aware
 here, so run it before pushing rather than finding out from the PR.
