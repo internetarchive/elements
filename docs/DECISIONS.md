@@ -110,7 +110,7 @@ changes after it are explained in their own PRs.
 
 **Status:** `accepted` · **Area:** architecture
 
-**What's live.** offshoot sets html { font-size: 10px } (public/offshoot_assets/index.css), so 1rem = 10px site-wide, at a fixed size that ignores the reader's browser font-size setting. <body> is also 10px, so nothing inherits a usable size and every component sets its own. elements' components are used on pages with and without that reset, and a rem written for a 10px root renders 1.6 times larger on a 16px one.
+**What's live.** offshoot sets html { font-size: 10px } (public/offshoot_assets/index.css), so 1rem = 10px site-wide, at a fixed size that ignores the reader's browser font-size setting. `<body>` is also 10px, so nothing inherits a usable size and every component sets its own. elements' components are used on pages with and without that reset, and a rem written for a 10px root renders 1.6 times larger on a 16px one.
 
 **The conflict.** rem ties every length to whatever root the page sets, so a component can't look the same on every page and also follow the reader's setting. em ties it to wherever the component is placed and compounds through nested font sizes. A fixed pixel root ignores the reader's preference altogether.
 
@@ -211,15 +211,15 @@ changes after it are explained in their own PRs.
 
 **Status:** `accepted` · **Area:** typography
 
-**What's live.** Heading tags are chosen for their look. Petabox's legacy item page, /details/goody, renders 32 <h1> elements, 27 of them view and favorite counts; offshoot's details page, which replaces it, has three.
+**What's live.** Heading tags are chosen for their look. Petabox's legacy item page, /details/goody, renders 32 `<h1>` elements, 27 of them view and favorite counts; offshoot's details page, which replaces it, has three.
 
 **The conflict.** Heading tags are being chosen for how they look, so the document outline is meaningless and a screen reader's heading navigation is unusable on the most important page type on the site.
 
-**The decision.** Ten named type roles (`display`, `page-title`, `section`, `subsection`, `overline`, `body`, `body-strong`, `prose`, `meta`, `caption`). The tag comes from the outline; the role class comes from the design. One <h1> per page. The classes are the API: each writes the size, weight and line-height steps directly, with no per-role tokens.
+**The decision.** Ten named type roles (`display`, `page-title`, `section`, `subsection`, `overline`, `body`, `body-strong`, `prose`, `meta`, `caption`). The tag comes from the outline; the role class comes from the design. One `<h1>` per page. The classes are the API: each writes the size, weight and line-height steps directly, with no per-role tokens.
 
-**Why.** This is the single change that fixes the most accessibility surface for the least code. It also removes the pressure that created six different <h1>s — a designer who wants big text no longer has to reach for a heading tag.
+**Why.** This is the single change that fixes the most accessibility surface for the least code. It also removes the pressure that created six different `<h1>`s — a designer who wants big text no longer has to reach for a heading tag.
 
-**Blast radius.** Markup changes on every page. Offshoot's details page goes from three <h1>s to one; petabox's legacy item page needs the most work, but it is being replaced.
+**Blast radius.** Markup changes on every page. Offshoot's details page goes from three `<h1>`s to one; petabox's legacy item page needs the most work, but it is being replaced.
 
 *See:* [`foundations/typography.md#type-roles`](foundations/typography.md#type-roles) · [`foundations/accessibility.md#headings`](foundations/accessibility.md#headings)
 
@@ -851,7 +851,7 @@ changes after it are explained in their own PRs.
 
 **The conflict.** A screen reader user hears seventy ungrouped checkboxes and cannot tell which filter any of them belongs to, and eight indistinguishable 'More…' controls.
 
-**The decision.** Every facet group is a <fieldset> with a <legend>. The control that opens the rest of a group names it — 'Show More Media Types' — and opens every value in the Select Filters modal. Counts go into each option's accessible name.
+**The decision.** Every facet group is a `<fieldset>` with a `<legend>`. The control that opens the rest of a group names it — 'Show More Media Types' — and opens every value in the Select Filters modal. Counts go into each option's accessible name.
 
 **Why.** Markup-only change with a large effect on the densest interactive surface on the site.
 
@@ -887,7 +887,7 @@ changes after it are explained in their own PRs.
 
 **Status:** `accepted` · **Area:** accessibility
 
-**What's live.** No stated conformance target. On the live pages: half the keyboard stops have no focus indicator, nine color pairings fail contrast, every page has sub-44px touch targets, and petabox's item page has 32 <h1> elements.
+**What's live.** No stated conformance target. On the live pages: half the keyboard stops have no focus indicator, nine color pairings fail contrast, every page has sub-44px touch targets, and petabox's item page has 32 `<h1>` elements.
 
 **The conflict.** Without a stated target, accessibility work is negotiated case by case and loses to whatever ships next.
 
@@ -912,7 +912,7 @@ changes after it are explained in their own PRs.
 
 **The conflict.** Two of the three are icon fonts. Icon fonts render as text: they disappear under forced-colors, they are replaced by user font-override stylesheets and some ad blockers, and they block on a font download.
 
-**The decision.** New code uses the shared inline-SVG set: a sprite with <use> in server-rendered petabox markup, the icon element inside Lit templates and shadow roots, where <use> against a document sprite is unreliable. Touched code migrates. Glyphicons leaves with Bootstrap 3. Six sizes on a 4px grid: 12 / 16 / 20 / 24 / 32 / 40, all square; 12 is for carets and disclosure chevrons beside small text.
+**The decision.** New code uses the shared inline-SVG set: a sprite with `<use>` in server-rendered petabox markup, the icon element inside Lit templates and shadow roots, where `<use>` against a document sprite is unreliable. Touched code migrates. Glyphicons leaves with Bootstrap 3. Six sizes on a 4px grid: 12 / 16 / 20 / 24 / 32 / 40, all square; 12 is for carets and disclosure chevrons beside small text.
 
 **Why.** The SVG system already exists and already covers the most-used icons. Making it the only rule for new work stops the problem growing without requiring a migration project.
 
@@ -948,7 +948,7 @@ changes after it are explained in their own PRs.
 
 **Status:** `accepted` · **Area:** components
 
-**What's live.** Search, collection and profile results use <infinite-scroller>. There is no Load more button, no 'showing X of Y', and the URL does not reflect the loaded range.
+**What's live.** Search, collection and profile results use `<infinite-scroller>`. There is no Load more button, no 'showing X of Y', and the URL does not reflect the loaded range.
 
 **The conflict.** A keyboard user cannot load more results, nobody can link to result 400, and the back button does not return you to where you were.
 
@@ -1244,7 +1244,7 @@ changes after it are explained in their own PRs.
 
 > **Supersedes part of** [D-47 · Messages take a status tint and border; the leading stripe goes](#d-47): the page banner goes above the topnav, not under it.
 
-**What's live.** offshoot's header holds the public and staff notices and a browser-compatibility warning ahead of the topnav, with the donation banner prepended above the whole app; after the topnav sits a 3px dodgerblue loading bar sweeping over 7.5s. The skip link comes first and points at <main id="maincontent" tabindex="-1">. A one-line Terms of Service footer is fixed on the homepage, at the page's end on item pages, and off elsewhere.
+**What's live.** offshoot's header holds the public and staff notices and a browser-compatibility warning ahead of the topnav, with the donation banner prepended above the whole app; after the topnav sits a 3px dodgerblue loading bar sweeping over 7.5s. The skip link comes first and points at `<main id="maincontent" tabindex="-1">`. A one-line Terms of Service footer is fixed on the homepage, at the page's end on item pages, and off elsewhere.
 
 **The conflict.** The spec put one banner under the topnav and said not to stack three, pointed the skip link at #main from inside the header, and had no footer or loading bar.
 
