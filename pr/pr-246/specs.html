@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
 <title>Specs — Internet Archive Elements</title>
-  <script type="module" crossorigin src="./assets/specs-DJj8yjvp.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/site-MWE9ihdJ.js">
-  <link rel="stylesheet" crossorigin href="./assets/site-ivch8oMn.css">
-  <link rel="stylesheet" crossorigin href="./assets/ia-BtsPvdcf.css">
-  <link rel="stylesheet" crossorigin href="./assets/site-BpOaAQp0.css">
+  <script type="module" crossorigin src="./assets/specs-D7tlO7Fl.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/site-CvOA4jER.js">
+  <link rel="modulepreload" crossorigin href="./assets/site-Bse_PpfK.js">
+  <link rel="stylesheet" crossorigin href="./assets/site-C8TOWTTm.css">
+  <link rel="stylesheet" crossorigin href="./assets/site-BtsPvdcf.css">
 </head>
 <body>
 <a class="doc-skip" href="#main">Skip to main content</a>
@@ -20,12 +20,11 @@
   </div>
   <nav class="doc-tabs" aria-label="Design system">
     <div class="ia-tabs">
+      <a class="ia-tab" href="index.html" data-label="Components">Components</a>
+      <a class="ia-tab" href="icons.html" data-label="Icons">Icons</a>
       <a class="ia-tab" href="principles.html" data-label="Principles">Principles</a>
       <a class="ia-tab" href="foundations.html" data-label="Foundations">Foundations</a>
-      <a class="ia-tab" href="index.html" data-label="Components">Components</a>
       <a class="ia-tab" href="specs.html" data-label="Specs" aria-current="page">Specs</a>
-      <a class="ia-tab" href="screens.html" data-label="Screens">Screens</a>
-      <a class="ia-tab" href="icons.html" data-label="Icons">Icons</a>
       <a class="ia-tab" href="playground.html" data-label="Playground">Playground</a>
     </div>
   </nav>
@@ -40,7 +39,7 @@
       HTML and CSS. The look comes from <code>demo/docs/assets/ia.css</code>, which uses
       nothing but the tokens; the behavior is a few lines of script. Each section is the
       reference for its spec in
-      <a href="https://github.com/internetarchive/elements/tree/main/docs/components"><code>docs/components/</code></a>.
+      <a href="https://github.com/internetarchive/elements/tree/WEBDEV-9043-6-media/docs/components"><code>docs/components/</code></a>.
     </p>
     <p>
       These are not elements, and <code>ia.css</code> does not ship in the package. The
@@ -123,7 +122,7 @@
       <p class="doc-note">
         Prefer <code>aria-disabled</code> over <code>disabled</code> on form submits — a
         <code>disabled</code> button leaves the tab order, so a keyboard user reaches the
-        end of a form and finds nothing there. (<a href="https://github.com/internetarchive/elements/blob/main/docs/DECISIONS.md#d-32">D-32</a>)
+        end of a form and finds nothing there. (<a href="https://github.com/internetarchive/elements/blob/WEBDEV-9043-6-media/docs/DECISIONS.md#d-32">D-32</a>)
       </p>
     </section>
 
@@ -299,7 +298,7 @@
       <p>Page tabs that swap a panel are a <code>tablist</code>. Tabs that change the URL
          are links. The search page's search-type strip is presented as tabs too, over a
          single results panel, with manual activation because choosing one re-runs the
-         search (<a href="https://github.com/internetarchive/elements/blob/main/docs/DECISIONS.md#d-28">D-28</a>).</p>
+         search (<a href="https://github.com/internetarchive/elements/blob/WEBDEV-9043-6-media/docs/DECISIONS.md#d-28">D-28</a>).</p>
       <h4>Page tabs</h4>
       <div class="doc-panel">
         <div class="ia-tabs" role="tablist" aria-label="Collection Sections">
@@ -544,8 +543,7 @@
 
     <section class="doc-section" id="item">
       <h3 class="doc-section__title">Item page</h3>
-      <p>The parts of offshoot's details page that no other page uses. The whole page is
-         on the <a class="ia-link" href="screens.html#item">Screens</a> page.</p>
+      <p>The parts of offshoot's details page that no other page uses.</p>
       <h4>Actions</h4>
       <p>The glyph over the label in a 2px ink frame. Add to List shows when signed in,
          Borrow only on TV and radio items. Pressed, open, or holding a choice, an action
