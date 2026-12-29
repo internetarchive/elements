@@ -28,14 +28,13 @@ demo's generated `tokens.css`, which sets every token on `:root`. Elsewhere:
 
 The demo renders the system next to the elements, as tabs:
 
+- **Components** is the elements themselves.
+- **Icons** is the guidance for the shipped `icons/` set.
 - **Principles** reads [foundations/principles.md](foundations/principles.md).
 - **Foundations** shows every token, read live from the generated stylesheet.
-- **Components** is the elements themselves.
 - **Specs** is the reference look for each component spec, drawn with
   `demo/docs/assets/ia.css`. It shrinks as elements land: once an element matches
   its spec, the section and its `ia.css` rules go.
-- **Screens** composes whole archive.org pages from the reference CSS.
-- **Icons** is the guidance for the shipped `icons/` set.
 - **Playground** puts the reference CSS under the conditions it fails in: long
   content, RTL, density, dark chrome, coarse pointers.
 
