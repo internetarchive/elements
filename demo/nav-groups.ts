@@ -73,6 +73,13 @@ export interface NavGroup<T> {
   entries: T[];
 }
 
+/** One of the nav's top-level sections, split into groups of entries. */
+export interface NavTier<T> {
+  /** Its heading in the nav, the picker and the home grid. */
+  heading: string;
+  groups: NavGroup<T>[];
+}
+
 /**
  * Splits entries into the groups given, in the groups' order, each sorted by
  * tag, which is what each nav entry leads with. Entries no group lists go last
