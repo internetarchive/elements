@@ -403,7 +403,7 @@ export function tileThumb(identifier, kind = 'texts') {
 }
 
 /* ------------------------------------------------------ demo builders --- *
- * Markup shared by the components page, the screens and the principles, so
+ * Markup shared by the specs, the playground and the principles, so
  * they never show different versions of the same thing.
  */
 
@@ -807,50 +807,6 @@ export function wireCarousels(root = document) {
     viewport.addEventListener('scroll', sync, { passive: true });
     new ResizeObserver(sync).observe(viewport);
     sync();
-  }
-}
-
-/**
- * Validate on submit (patterns/forms.md): each failed field gets aria-invalid
- * and its message under it; a role="alert" summary in `summary` lists the
- * failures as links to their fields, and focus moves there. `checks` is
- * [fieldId, message, test(value)] — test returns true when the value is fine.
- * Returns true when everything passed.
- */
-export function validateForm(summary, checks, { title = 'Please fix the following:' } = {}) {
-  const failed = [];
-  for (const [id, message, test] of checks) {
-    const input = document.getElementById(id);
-    const error = document.getElementById(`${id}-error`);
-    const bad = !test(input.value.trim());
-    if (bad) input.setAttribute('aria-invalid', 'true');
-    else input.removeAttribute('aria-invalid');
-    if (error) { error.hidden = !bad; error.textContent = bad ? message : ''; }
-    const described = (input.getAttribute('aria-describedby') ?? '').split(' ').filter(x => x && x !== `${id}-error`);
-    if (bad && error) described.push(`${id}-error`);
-    if (described.length) input.setAttribute('aria-describedby', described.join(' '));
-    if (bad) failed.push([id, message]);
-  }
-  summary.innerHTML = failed.length ? `
-    <div class="ia-message ia-message--danger" role="alert"><span class="ia-message__icon">${icon('alert')}</span>
-      <div class="ia-message__body"><strong>${title}</strong>
-      <ul style="margin:var(--ia-space-1) 0 0;padding-inline-start:var(--ia-space-4)">${
-        failed.map(([id, m]) => `<li><a class="ia-link" href="#${id}">${m}</a></li>`).join('')}</ul></div></div>` : '';
-  if (failed.length) summary.focus();
-  return !failed.length;
-}
-
-/** Show/hide password toggles: one fixed name, aria-pressed carries the state. */
-export function wirePasswordToggles(root = document) {
-  for (const t of root.querySelectorAll('.ia-password__toggle:not([data-wired])')) {
-    t.dataset.wired = '';
-    t.innerHTML = icon('eye').replace('ia-icon ', 'ia-icon ia-password__eye ') +
-                  icon('eye-off').replace('ia-icon ', 'ia-icon ia-password__eye-off ');
-    t.addEventListener('click', () => {
-      const on = t.getAttribute('aria-pressed') !== 'true';
-      t.setAttribute('aria-pressed', String(on));
-      t.parentElement.querySelector('input').type = on ? 'text' : 'password';
-    });
   }
 }
 
