@@ -1,0 +1,191 @@
+import{i as w,b as d,a as y,r,c as _}from"./index-DFTtVokD.js";import{i as v}from"./keyed-BZ3nH-Z0.js";import"./story-template-BsXR9gev.js";import"./ia-book-actions-BY8xy1xf.js";import"./site-Cq7ALodo.js";import"./when-CI7b_ccM.js";import"./if-defined-D-oyeph1.js";import"./syntax-highlighter-C2gL8n9t.js";import"./query-all-D5I7RjxM.js";import"./index-mSBr4AqN.js";import"./index-Sn_A8dYz.js";import"./modal-config-DyO6rHpm.js";import"./fetch-handler-Dw-MgHie.js";import"./localized-decorator-Cm9LD3WJ.js";const A={active_borrows:0,active_browses:0,available_borrowable_copies:0,available_browsable_copies:1,available_lendable_copies:1,available_to_borrow:!1,available_to_browse:!1,available_to_waitlist:!1,copies_reserved_for_waitlist:0,is_lendable:!0,is_login_required:!1,is_printdisabled:!1,is_readable:!1,last_borrow:null,last_browse:null,last_waitlist:null,max_borrowable_copies:0,max_browsable_copies:1,max_lendable_copies:1,next_borrow_expiration:null,next_browse_expiration:null,orphaned_acs_loans:0,upgradable_browses:0,user_at_max_loans:!1,user_can_claim_waitlist:!1,user_has_acs_borrowed:!1,user_has_borrowed:!1,user_has_browsed:!1,user_is_printdisabled:!1,user_loan_count:0,user_loan_record:[],user_on_waitlist:!1,users_on_waitlist:0,bookUrl:"/details/practicalorganic00plim",browsingExpired:!1,daysLeftOnLoan:0,isAdmin:!1,isArchiveOrgLending:!0,isAvailable:!1,isAvailableForBrowsing:!0,isBrowserBorrowable:!0,isLendingRequired:!0,isOpenLibraryLending:!1,isPrintDisabledOnly:!1,loanCount:0,loanRecord:[],loansUrl:"/details/@neeraj-archive?tab=loans#loans-on-loan",maxLoans:10,secondsLeftOnLoan:10,shouldProtectImages:!0,totalWaitlistCount:0,userHasBorrowed:!1,userHasBrowsed:!1,userHoldIsReady:!1,userIsPrintDisabled:!1,userOnWaitingList:!1,userWaitlistPosition:-1,userid:"@neeraj-archive"};var k=Object.defineProperty,T=Object.getOwnPropertyDescriptor,n=(e,t,o,i)=>{for(var a=i>1?void 0:i?T(t,o):t,l=e.length-1,c;l>=0;l--)(c=e[l])&&(a=(i?c(t,o,a):c(a))||a);return i&&a&&k(t,o,a),a};const L=[{label:"Bar background",cssVariable:"--primaryBGColor",defaultValue:"#000000",inputType:"color"},{label:"Bar text color",cssVariable:"--primaryTextColor",defaultValue:"#ffffff",inputType:"color"},{label:"White",cssVariable:"--white",defaultValue:"#ffffff",inputType:"color"},{label:"Primary button fill",cssVariable:"--primaryCTAFill",defaultValue:"#194880",inputType:"color"},{label:"Primary button hover fill (RGB)",cssVariable:"--primaryCTAFillRGB",defaultValue:"25, 72, 128",inputType:"text"},{label:"Primary button border",cssVariable:"--primaryCTABorder",defaultValue:"#c5d1df",inputType:"color"},{label:"Secondary button fill",cssVariable:"--secondaryCTAFill",defaultValue:"#333333",inputType:"color"},{label:"Secondary button hover fill (RGB)",cssVariable:"--secondaryCTAFillRGB",defaultValue:"51, 51, 51",inputType:"text"},{label:"Secondary button border",cssVariable:"--secondaryCTABorder",defaultValue:"#999999",inputType:"color"},{label:"Danger button fill",cssVariable:"--primaryErrorCTAFill",defaultValue:"#d9534f",inputType:"color"},{label:"Danger button hover fill (RGB)",cssVariable:"--primaryErrorCTAFillRGB",defaultValue:"229, 28, 38",inputType:"text"},{label:"Danger button border",cssVariable:"--primaryErrorCTABorder",defaultValue:"#d43f3a",inputType:"color"},{label:"Disabled button fill",cssVariable:"--primaryDisableCTAFill",defaultValue:"#767676",inputType:"color"},{label:"Dropdown background",cssVariable:"--iaBookActionsDropdownBGColor",defaultValue:"#2d2d2d",inputType:"color"}],R=[{label:"Book title",propertyName:"bookTitle",defaultValue:""},{label:"Identifier",propertyName:"identifier",defaultValue:""},{label:"Bar type",propertyName:"barType",inputType:"radio",radioOptions:["action","title"],defaultValue:"action"},{label:"Better World Books URL",propertyName:"bwbPurchaseUrl",defaultValue:""},{label:"Return URL",propertyName:"returnUrl",defaultValue:""},{label:"Seconds between create_token calls",propertyName:"tokenDelay",inputType:"number",defaultValue:120},{label:"Seconds between loan checks",propertyName:"timerExecutionSeconds",inputType:"number",defaultValue:30}],S=`<modal-manager></modal-manager>
+
+<ia-book-actions
+  .userid=\${'@brewster'}
+  .identifier=\${'goody'}
+  .bookTitle=\${'Goody Two-Shoes'}
+  .lendingStatus=\${lendingStatus}
+  .returnUrl=\${'/details/goody'}
+  .lendingBarPostInit=\${() => bookReader.init()}
+></ia-book-actions>`,p={"15s":{label:"15 seconds",loanTotalTime:15,loanRenewAtLast:13,pageChangedInLast:5},"30s":{label:"30 seconds",loanTotalTime:30,loanRenewAtLast:27,pageChangedInLast:10},"2m":{label:"2 minutes",loanTotalTime:120,loanRenewAtLast:95,pageChangedInLast:15},"60m":{label:"60 minutes (production)",loanTotalTime:3600,loanRenewAtLast:660,pageChangedInLast:900}},g={borrowable:{label:"Borrowable for 1 hour or 14 days",status:()=>({available_to_browse:!0,available_to_borrow:!0})},borrowable14:{label:"Borrowable for 14 days",status:()=>({available_to_borrow:!0})},reading1hr:{label:"Reading a 1 hour loan",status:e=>({available_to_browse:!0,user_has_browsed:!0,browsingExpired:!1,secondsLeftOnLoan:e})},expired1hr:{label:"A 1 hour loan that has expired",status:()=>({available_to_browse:!0,user_has_browsed:!0,browsingExpired:!0})},reading14:{label:"Reading a 14 day loan",status:()=>({available_to_borrow:!0,user_has_borrowed:!0,daysLeftOnLoan:10})},waitlist:{label:"Waitlist available",status:()=>({available_to_browse:!0,available_to_waitlist:!0,available_lendable_copies:0})},onWaitlist:{label:"On the waitlist",status:()=>({user_on_waitlist:!0})},claimWaitlist:{label:"Top of the waitlist",status:()=>({user_can_claim_waitlist:!0,available_to_borrow:!0})},unavailable:{label:"Unavailable",status:()=>({})},printDisabledOnly:{label:"Print disabled only",status:()=>({isPrintDisabledOnly:!0})}},m=["browse_book","borrow_book","create_token","renew_loan","return_loan","join_waitlist","leave_waitlist"],$=m.filter(e=>e!=="create_token"),I="The demo is set to fail lending requests.",B="This book is not available to borrow at this time. Please try again later.",C="loan token not found. please try again later.",x=1500,E=100;let s=class extends w{constructor(){super(...arguments),this.scenario="borrowable",this.loggedIn=!0,this.admin=!1,this.printDisabled=!1,this.loanLength="2m",this.failRequests=!1,this.entries=[],this.status={},this.statusVersion=0,this.loanConfig=p["2m"],this.guardArmedUntil=0,this.linkGuard=e=>{const t=e.composedPath(),o=t.some(a=>a===this.modalManager||a instanceof HTMLElement&&a.localName==="ia-book-actions"),i=t.find(a=>a instanceof HTMLAnchorElement&&a.href!=="");if(!o){if(!i)return;this.followedLink={href:i.href,at:performance.now()};return}this.armNavigationGuard(),this.followedLink=void 0,i&&(e.preventDefault(),this.log("navigation",`Link to ${i.href} not followed`))},this.demoFetchHandler={fetch:async(e,t)=>{const i=t?.requestInit?.body,a=i instanceof FormData?String(i.get("action")):"",l=i instanceof FormData?i.get("identifier"):"",c=typeof e=="string"?e:e.url;this.armNavigationGuard(),this.log("request",`POST ${c} action=${a} identifier=${l}`);const h=new URLSearchParams(window.location.search),f=m.includes(a)&&(h.get("error")==="true"||h.get("failAction")===a),b=this.failRequests&&$.includes(a);if(f||b){const u=b?I:a==="create_token"?C:B;return this.jsonResponse({success:!1,error:u})}return(a==="renew_loan"||a==="return_loan")&&await new Promise(u=>{setTimeout(u,x)}),this.jsonResponse(a==="renew_loan"?{success:!0,loan:{renewal:!0}}:{success:!0})},fetchApiResponse:async()=>({success:!0}),fetchApiPathResponse:async()=>({success:!0}),fetchIAApiResponse:async()=>({success:!0})},this.onPostInit=()=>this.log("event","lendingBarPostInit called"),this.onReloadPageImages=()=>this.log("event","reloadPageImages called")}armNavigationGuard(){this.guardArmedUntil=performance.now()+15e3}connectedCallback(){super.connectedCallback(),this.applyScenario(),this.installGlobalStubs(),this.installModalManager(),this.installNavigationGuards()}disconnectedCallback(){super.disconnectedCallback(),this.removeNavigationGuards(),this.removeModalManager(),this.removeGlobalStubs(),this.removeLoanCookies()}log(e,t){const o=new Date().toLocaleTimeString([],{hour12:!1});this.entries=[{time:o,kind:e,text:t},...this.entries].slice(0,E),console.log(`[ia-book-actions-demo:${e}] ${t}`)}jsonResponse(e){return new Response(JSON.stringify(e),{status:200,headers:{"Content-Type":"application/json"}})}installGlobalStubs(){this.previousAnalytics=window.archive_analytics,window.archive_analytics={send_event_no_sampling:(e,t,o,i)=>{const a=[e,String(t),o,i].filter(l=>l!==void 0&&l!=="").map(String);this.log("analytics",a.join(" | "))}},this.previousSentry=window.Sentry,window.Sentry={captureMessage:e=>this.log("sentry",e),captureException:e=>this.log("sentry",`exception: ${String(e)}`)}}removeGlobalStubs(){this.previousAnalytics?window.archive_analytics=this.previousAnalytics:delete window.archive_analytics,this.previousSentry?window.Sentry=this.previousSentry:delete window.Sentry}installModalManager(){if(document.body.querySelector("modal-manager"))return;const e=document.createElement("modal-manager");e.style.display="none",e.addEventListener("modeChanged",t=>{const{mode:o}=t.detail;e.style.display=o==="open"?"block":"none"}),document.body.appendChild(e),this.modalManager=e}removeModalManager(){this.modalManager?.remove(),this.modalManager=void 0}installNavigationGuards(){document.addEventListener("click",this.linkGuard,!0);const e=window.navigation;e&&(this.navigationGuard=t=>{const{destination:o,navigationType:i}=t;if(o.sameDocument||!t.cancelable||i==="traverse"||new URL(o.url).origin!==window.location.origin)return;const a=this.followedLink;a?.href===o.url&&performance.now()-a.at<1e3||performance.now()>this.guardArmedUntil||(t.preventDefault(),this.log("navigation",`Page load to ${o.url} cancelled`))},e.addEventListener("navigate",this.navigationGuard))}removeNavigationGuards(){document.removeEventListener("click",this.linkGuard,!0);const e=window.navigation;e&&this.navigationGuard&&e.removeEventListener("navigate",this.navigationGuard),this.navigationGuard=void 0}removeLoanCookies(){document.cookie.split(";").forEach(e=>{const t=decodeURIComponent(e.split("=")[0].trim());(t.startsWith("br-browse-")||t==="sticky-admin-access")&&(document.cookie=`${encodeURIComponent(t)}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`)})}applyScenario(){const{loanTotalTime:e,loanRenewAtLast:t,pageChangedInLast:o}=p[this.loanLength];this.loanConfig={loanTotalTime:e,loanRenewAtLast:t,pageChangedInLast:o},document.body.querySelector("modal-manager")?.closeModal(),this.statusVersion+=1,this.status={...A,is_printdisabled:this.printDisabled,user_is_printdisabled:this.printDisabled,isAdmin:this.admin,...g[this.scenario].status(e)}}onFailChange(e){this.failRequests=e.target.checked}simulatePageTurn(){this.log("event","BookReader:userAction dispatched"),window.dispatchEvent(new CustomEvent("BookReader:userAction"))}selectField(e,t,o,i){return d`
+      <label class="field">
+        <span>${e}</span>
+        <select
+          .value=${t}
+          @change=${a=>i(a.target.value)}
+        >
+          ${Object.entries(o).map(([a,l])=>d`<option value=${a} ?selected=${a===t}>
+                ${l.label}
+              </option>`)}
+        </select>
+      </label>
+    `}checkField(e,t,o){return d`
+      <label class="field check">
+        <input type="checkbox" .checked=${t} @change=${o} />
+        <span>${e}</span>
+      </label>
+    `}render(){return d`
+      <story-template
+        elementTag="ia-book-actions"
+        elementClassName="IABookActions"
+        .customExampleUsage=${S}
+        .styleInputData=${{settings:L}}
+        .propInputData=${{settings:R}}
+      >
+        ${v(this.statusVersion,d`<ia-book-actions
+            slot="demo"
+            .userid=${this.loggedIn?"@brewster":""}
+            .identifier=${"demo-book"}
+            .bookTitle=${"Goody Two-Shoes"}
+            .lendingStatus=${this.status}
+            .loanRenewTimeConfig=${this.loanConfig}
+            .loaderIcon=${"data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"}
+            .fetchHandler=${this.demoFetchHandler}
+            .lendingBarPostInit=${this.onPostInit}
+            .reloadPageImages=${this.onReloadPageImages}
+            @IABookReader:BrowsingHasExpired=${()=>this.log("event","IABookReader:BrowsingHasExpired")}
+            @lendingActionError=${e=>this.log("event",`lendingActionError ${e.detail?.action}`)}
+          ></ia-book-actions>`)}
+
+        <div slot="demo" class="toolbar">
+          ${this.selectField("Lending status",this.scenario,g,e=>{this.scenario=e,this.applyScenario()})}
+          ${this.selectField("1 hour loan length",this.loanLength,p,e=>{this.loanLength=e,this.applyScenario()})}
+          ${this.checkField("Logged in",this.loggedIn,e=>{this.loggedIn=e.target.checked,this.applyScenario()})}
+          ${this.checkField("Admin",this.admin,e=>{this.admin=e.target.checked,this.applyScenario()})}
+          ${this.checkField("Print disabled",this.printDisabled,e=>{this.printDisabled=e.target.checked,this.applyScenario()})}
+          ${this.checkField("Fail lending requests (not create_token)",this.failRequests,this.onFailChange)}
+          <button @click=${this.simulatePageTurn}>
+            Simulate a BookReader page turn
+          </button>
+        </div>
+
+        <div slot="demo" class="log">
+          <h4>What the element would have sent</h4>
+          ${this.entries.length===0?d`<p class="empty">Nothing yet. Click an action.</p>`:d`<ul>
+                ${this.entries.map(e=>d`<li class=${e.kind}>
+                      <span class="time">${e.time}</span>
+                      <span class="kind">${e.kind}</span>
+                      <span class="text">${e.text}</span>
+                    </li>`)}
+              </ul>`}
+        </div>
+
+        <div slot="usage-notes">
+          <p>
+            Put a <code>modal-manager</code> on the page. The bar finds it by
+            tag name and uses it for the loan warning and for errors. The bar
+            sends loan actions to <code>/services/loans/loan</code>, so it
+            belongs on archive.org or behind a proxy for it.
+          </p>
+          <p>
+            Pick a 1 hour loan with a short length to reach the warning modal,
+            the automatic renewal and the auto-return in under two minutes. Fail
+            lending requests makes borrow, return, renew and waitlist calls
+            fail. create_token still succeeds, since it repeats for as long as a
+            loan is active.
+          </p>
+          <p>
+            Pass a <code>fetchHandler</code> to the bar to control how it
+            reaches the lending service. Loan actions are sent once, with no
+            retries, and this demo's handler answers them locally.
+          </p>
+          <p>
+            This demo makes no requests to archive.org. Lending calls,
+            analytics, Sentry reports and page loads are all caught and listed
+            under the demo. The loan length presets stand in for the real loan,
+            and the bar renews on page turns, so use the page turn button to
+            renew.
+          </p>
+          <p>
+            <code>lendingBarPostInit</code> is called once access to the book is
+            confirmed, and is where the host starts BookReader. The
+            <code>IABookReader:BrowsingHasExpired</code> event bubbles when a 1
+            hour loan runs out. Sizes are in rem and assume the host page sets
+            <code>html { font-size: 10px }</code>.
+          </p>
+        </div>
+      </story-template>
+    `}static get styles(){return y`
+      .log {
+        margin-top: 1rem;
+        padding: 0.5rem 1rem;
+        background: #111;
+        color: #9fef9f;
+        font-family: monospace;
+        font-size: 1.2rem;
+        text-align: left;
+      }
+
+      .log h4 {
+        margin: 0.25rem 0;
+        color: #fff;
+        font-family: sans-serif;
+      }
+
+      .log ul {
+        margin: 0;
+        padding: 0;
+        max-height: 16rem;
+        overflow-y: auto;
+        list-style: none;
+      }
+
+      .log li {
+        display: flex;
+        gap: 0.75rem;
+        padding: 0.15rem 0;
+        border-top: 1px solid #333;
+        overflow-wrap: anywhere;
+      }
+
+      .log .time {
+        color: #888;
+      }
+
+      .log .kind {
+        flex: 0 0 11ch;
+        color: #8ec5ff;
+      }
+
+      .log li.request .kind {
+        color: #7fe0d0;
+      }
+
+      .log li.analytics .kind {
+        color: #c9a7ff;
+      }
+
+      .log li.sentry .kind {
+        color: #f5b87a;
+      }
+
+      .log li.navigation .kind {
+        color: #ff9aa2;
+      }
+
+      .log .empty {
+        margin: 0.25rem 0;
+      }
+
+      td {
+        padding-right: 1rem;
+      }
+
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 1.5rem;
+        margin-top: 1rem;
+        padding: 0.75rem 1rem;
+        background: #f2f2f2;
+        font-size: 1.3rem;
+        text-align: left;
+      }
+
+      .toolbar .field {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+    `}};n([r()],s.prototype,"scenario",2);n([r()],s.prototype,"loggedIn",2);n([r()],s.prototype,"admin",2);n([r()],s.prototype,"printDisabled",2);n([r()],s.prototype,"loanLength",2);n([r()],s.prototype,"failRequests",2);n([r()],s.prototype,"entries",2);n([r()],s.prototype,"status",2);n([r()],s.prototype,"statusVersion",2);n([r()],s.prototype,"loanConfig",2);s=n([_("ia-book-actions-story")],s);export{s as IABookActionsStory};
