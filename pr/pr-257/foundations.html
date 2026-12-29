@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
 <title>Foundations — Internet Archive Elements</title>
-  <script type="module" crossorigin src="./assets/foundations-DeEkoY-O.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/site-MWE9ihdJ.js">
-  <link rel="stylesheet" crossorigin href="./assets/site-ivch8oMn.css">
-  <link rel="stylesheet" crossorigin href="./assets/ia-BtsPvdcf.css">
-  <link rel="stylesheet" crossorigin href="./assets/site-BpOaAQp0.css">
+  <script type="module" crossorigin src="./assets/foundations-DGeGS9-D.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/site-CvOA4jER.js">
+  <link rel="modulepreload" crossorigin href="./assets/site-EvHgKsRC.js">
+  <link rel="stylesheet" crossorigin href="./assets/site-C8TOWTTm.css">
+  <link rel="stylesheet" crossorigin href="./assets/site-BtsPvdcf.css">
 </head>
 <body>
 <a class="doc-skip" href="#main">Skip to main content</a>
@@ -20,12 +20,11 @@
   </div>
   <nav class="doc-tabs" aria-label="Design system">
     <div class="ia-tabs">
+      <a class="ia-tab" href="index.html" data-label="Components">Components</a>
+      <a class="ia-tab" href="icons.html" data-label="Icons">Icons</a>
       <a class="ia-tab" href="principles.html" data-label="Principles">Principles</a>
       <a class="ia-tab" href="foundations.html" data-label="Foundations" aria-current="page">Foundations</a>
-      <a class="ia-tab" href="index.html" data-label="Components">Components</a>
       <a class="ia-tab" href="specs.html" data-label="Specs">Specs</a>
-      <a class="ia-tab" href="screens.html" data-label="Screens">Screens</a>
-      <a class="ia-tab" href="icons.html" data-label="Icons">Icons</a>
       <a class="ia-tab" href="playground.html" data-label="Playground">Playground</a>
     </div>
   </nav>
@@ -47,7 +46,7 @@
     <p>Never reference the palette directly in product code. Use a semantic role —
        roles can be re-pointed when a surface changes; raw hex values cannot. Each swatch
        says which value its role points at. For which role a job needs, see
-       <a href="https://github.com/internetarchive/elements/blob/main/docs/foundations/color.md#which-token-do-i-use">Which token do I use?</a></p>
+       <a href="https://github.com/internetarchive/elements/blob/WEBDEV-9043-10-design-system-artifact/docs/foundations/color.md#which-token-do-i-use">Which token do I use?</a></p>
 
     <h3>Surfaces</h3>
     <div id="surfaces" class="doc-grid doc-grid--3"></div>
@@ -98,7 +97,7 @@
     <h2>Typography</h2>
     <p>Sizes are px at the browser's default font size. Type, spacing, controls and icons
        grow with the reader's font setting
-       (<a href="https://github.com/internetarchive/elements/blob/main/docs/DECISIONS.md#d-37">D-37</a>).</p>
+       (<a href="https://github.com/internetarchive/elements/blob/WEBDEV-9043-10-design-system-artifact/docs/DECISIONS.md#d-37">D-37</a>).</p>
 
     <h3>Type roles</h3>
     <p>Heading <em>level</em> is document structure. Heading <em>appearance</em> is a role
@@ -178,7 +177,7 @@
        are read as private aliases, e.g. <code>var(--ia-color-text-primary--)</code>, and the
        <code>--ia-theme-*</code> hooks in <code>src/themes/theme-styles.ts</code> still
        override them, so existing consumers keep working
-       (<a href="https://github.com/internetarchive/elements/blob/main/docs/DECISIONS.md#d-01">D-01</a>).</p>
+       (<a href="https://github.com/internetarchive/elements/blob/WEBDEV-9043-10-design-system-artifact/docs/DECISIONS.md#d-01">D-01</a>).</p>
     <div class="doc-toolbar">
       <label for="tok-filter">Filter</label>
       <input class="ia-input ia-input--sm" id="tok-filter" type="search"
