@@ -18,6 +18,11 @@ export interface TileExample {
   render: () => TemplateResult;
   /** The width in pixels to lay the example out at before scaling it down. */
   width?: number;
+  /**
+   * For an example too big to read when shrunk to fit: show part of it at
+   * `zoom`, centred on `x` pixels across it, or from its left edge.
+   */
+  crop?: { zoom: number; x?: number };
 }
 
 const svgUrl = (body: string, viewBox: string): string =>
@@ -218,8 +223,9 @@ export const TILE_EXAMPLES: Readonly<Record<string, TileExample>> = {
   'ia-otp-input': {
     blurb: 'Boxes for a one-time code.',
     load: () => import('@src/elements/ia-otp-input/ia-otp-input'),
-    width: 280,
-    render: () => html`<ia-otp-input class="fill"></ia-otp-input>`,
+    width: 160,
+    render: () =>
+      html`<ia-otp-input style="--ia-theme-font-size-lg: 20px"></ia-otp-input>`,
   },
   'ia-donation-edit-donation': {
     blurb: 'Choose a donation amount and how often.',
@@ -269,8 +275,12 @@ export const TILE_EXAMPLES: Readonly<Record<string, TileExample>> = {
   'ia-otp-form': {
     blurb: 'One-time code entry, with resend.',
     load: () => import('@src/elements/ia-otp-form/ia-otp-form'),
-    width: 340,
-    render: () => html`<ia-otp-form class="fill"></ia-otp-form>`,
+    width: 200,
+    render: () =>
+      html`<ia-otp-form
+        class="fill"
+        style="--ia-theme-font-size-lg: 20px"
+      ></ia-otp-form>`,
   },
   'ia-userlist-settings': {
     blurb: 'Create or edit a user list.',
@@ -294,9 +304,9 @@ export const TILE_EXAMPLES: Readonly<Record<string, TileExample>> = {
   'ia-item-navigator': {
     blurb: 'The item page theater and side menu.',
     load: () => import('@src/elements/ia-item-navigator/ia-item-navigator'),
-    width: 560,
+    width: 300,
     render: () =>
-      html`<div class="fill" style="height: 340px; background: #000">
+      html`<div class="fill" style="height: 170px; background: #000">
         <ia-item-navigator
           style="display: block; height: 100%"
           identifier="demo"
@@ -322,7 +332,7 @@ export const TILE_EXAMPLES: Readonly<Record<string, TileExample>> = {
             slot="main"
             alt=""
             src=${IMAGES[0].url}
-            style="width: 100%; height: 340px; object-fit: contain"
+            style="width: 100%; height: 170px; object-fit: contain"
           />
         </ia-item-navigator>
       </div>`,
@@ -342,6 +352,7 @@ export const TILE_EXAMPLES: Readonly<Record<string, TileExample>> = {
     blurb: 'The archive.org top navigation.',
     load: () => import('@src/elements/ia-topnav/ia-topnav'),
     width: 900,
+    crop: { zoom: 1 },
     render: () =>
       html`<div class="fill" style="height: 56px">
         <ia-topnav></ia-topnav>
@@ -384,6 +395,7 @@ export const TILE_EXAMPLES: Readonly<Record<string, TileExample>> = {
       await import('@src/elements/ia-radio-player/ia-radio-player');
     },
     width: 640,
+    crop: { zoom: 0.6 },
     render: () =>
       dark(
         html`<ia-radio-player
@@ -417,9 +429,9 @@ export const TILE_EXAMPLES: Readonly<Record<string, TileExample>> = {
       transcriptData = await transcript();
       await import('@src/elements/ia-transcript-view/ia-transcript-view');
     },
-    width: 340,
+    width: 200,
     render: () =>
-      html`<div class="fill" style="height: 200px; background: #222">
+      html`<div class="fill" style="height: 104px; background: #222">
         <ia-transcript-view
           style="display: block; height: 100%"
           .config=${transcriptData}

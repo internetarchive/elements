@@ -69,83 +69,45 @@
   padding: 0 4px;
 }
 
-/* Groups flow along the row. The column count follows the width. */
-.ia-tier {
-  container-type: inline-size;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  column-gap: 12px;
-}
-
 #ia-content.ia-home .ia-tier > h2 {
-  flex: 0 0 100%;
   margin: 24px 0 0;
   padding-bottom: 6px;
   border-bottom: 2px solid var(--ia-blue);
   font-size: 15px;
 }
 
-.ia-group {
-  --cols: 2;
-  --span: min(var(--count), var(--cols));
-  width: calc(
-    (100cqi - (var(--cols) - 1) * 12px) / var(--cols) * var(--span) +
-      (var(--span) - 1) * 12px
-  );
-}
-
-.ia-group > h3 {
-  margin: 14px 0 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ia-blue);
-}
-
-/* A column is never narrower than 208px above two columns. */
-@container (min-width: 648px) {
-  .ia-group {
-    --cols: 3;
-  }
-}
-
-@container (min-width: 868px) {
-  .ia-group {
-    --cols: 4;
-  }
-}
-
-@container (min-width: 1088px) {
-  .ia-group {
-    --cols: 5;
-  }
-}
-
-@container (min-width: 1308px) {
-  .ia-group {
-    --cols: 6;
-  }
-}
-
 .ia-tiles {
   display: grid;
-  grid-template-columns: repeat(var(--span), minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(208px, 1fr));
   gap: 12px;
   list-style: none;
-  margin: 0;
+  margin: 12px 0 0;
   padding: 0;
 }
 
-/* Without a group heading, clear of the section's rule. */
-.ia-tiles:first-child {
-  margin-top: 12px;
-}
-
 .ia-tile {
-  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
+}
+
+/* Every tile in a grouped section keeps this line, so the cards in a row line
+   up whether or not a group starts on it. */
+.ia-group-name {
+  min-height: 20px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--ia-blue);
+  white-space: nowrap;
+}
+
+.ia-card {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--ia-line);
   border-radius: var(--ia-radius);
@@ -156,13 +118,13 @@
     transform 0.12s;
 }
 
-.ia-tile:hover {
+.ia-card:hover {
   border-color: #8fa6c2;
   box-shadow: 0 4px 14px rgba(16, 36, 64, 0.1);
   transform: translateY(-1px);
 }
 
-.ia-tile:focus-within {
+.ia-card:focus-within {
   outline: 2px solid var(--ia-blue);
   outline-offset: 2px;
 }
@@ -240,16 +202,8 @@ demo-tile-preview {
     white-space: nowrap;
   }
 
-  .ia-tier {
-    column-gap: 8px;
-  }
-
-  /* Two columns, with the gap to match. */
-  .ia-group {
-    width: calc((100cqi - 8px) / 2 * var(--span) + (var(--span) - 1) * 8px);
-  }
-
   .ia-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
 
@@ -279,11 +233,11 @@ demo-tile-preview {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ia-tile {
+  .ia-card {
     transition: none;
   }
 
-  .ia-tile:hover {
+  .ia-card:hover {
     transform: none;
   }
 }

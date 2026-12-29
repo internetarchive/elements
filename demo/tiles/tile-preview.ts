@@ -105,6 +105,19 @@ export class DemoTilePreview extends LitElement {
     const width = stage.offsetWidth;
     const height = stage.offsetHeight;
     if (!width || !height) return;
+    const crop = this.example?.crop;
+    if (crop) {
+      // The part around `x`, or from the left edge, at a size that reads. One
+      // too tall to show whole is shown from its top.
+      const left = crop.x === undefined ? 0 : this.clientWidth / 2;
+      const fits = height * crop.zoom <= this.clientHeight;
+      stage.style.left = `${left}px`;
+      stage.style.top = fits ? '50%' : '0';
+      stage.style.transformOrigin = '0 0';
+      stage.style.transform = `scale(${crop.zoom}) translate(${-(crop.x ?? 0)}px, ${fits ? '-50%' : '0px'})`;
+      stage.classList.add('fitted');
+      return;
+    }
     const scale = Math.min(
       1,
       (this.clientWidth - STAGE_PADDING * 2) / width,
