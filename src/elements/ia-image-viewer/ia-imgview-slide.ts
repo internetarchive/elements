@@ -14,7 +14,7 @@ import { keyed } from 'lit/directives/keyed.js';
 import { localized, msg } from '@lit/localize';
 
 import themeStyles from '@src/themes/theme-styles';
-import type { ImageViewerImage } from './models';
+import { type ImageViewerImage, isLargeImage } from './models';
 
 /**
  * A single image in the viewer's track.
@@ -28,6 +28,9 @@ import type { ImageViewerImage } from './models';
 @localized()
 export class IAImageViewerSlide extends LitElement {
   @property({ type: Object }) image?: ImageViewerImage;
+
+  /** Shows the thumbnail and spinner without asking for the full image. */
+  @property({ type: Boolean }) thumbnailOnly = false;
 
   @query('.main-image') private imageElement?: HTMLImageElement;
 
@@ -50,6 +53,10 @@ export class IAImageViewerSlide extends LitElement {
 
   protected willUpdate(changed: PropertyValues): void {
     if (changed.has('image')) {
+      const previous = changed.get('image') as ImageViewerImage | undefined;
+      if (previous && previous.url !== this.image?.url) {
+        this.cancelLargeDownload(previous);
+      }
       this.loaded = false;
       this.visible = false;
       this.failed = false;
@@ -63,9 +70,35 @@ export class IAImageViewerSlide extends LitElement {
     this.startSizeWatch();
   }
 
+  connectedCallback(): void {
+    super.connectedCallback();
+    const img = this.imageElement;
+    if (img && this.image && !img.hasAttribute('src')) {
+      img.src = this.image.url;
+    }
+  }
+
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this.stopSizeWatch();
+    // Waits to see that the slide is gone for good and not just being moved.
+    queueMicrotask(() => {
+      if (!this.isConnected && this.image) {
+        this.cancelLargeDownload(this.image);
+      }
+    });
+  }
+
+  /**
+   * Stops a large file that nobody is waiting for any more. Removing the
+   * `<img>` alone lets the download run on, taking bandwidth from the image on
+   * screen. WebKit keeps downloading either way.
+   */
+  private cancelLargeDownload(image: ImageViewerImage): void {
+    const img = this.imageElement;
+    if (img && !img.complete && isLargeImage(image)) {
+      img.removeAttribute('src');
+    }
   }
 
   /**
@@ -94,18 +127,20 @@ export class IAImageViewerSlide extends LitElement {
         @click=${this.onClick}
       >
         ${this.thumbnailTemplate}
-        ${keyed(
-          this.image.url,
-          html`<img
-            class=${classMap(imageClasses)}
-            src=${this.image.url}
-            alt=${this.image.title ?? this.image.name}
-            data-image-name=${this.image.name}
-            draggable="false"
-            @load=${this.markLoaded}
-            @error=${this.markFailed}
-          />`,
-        )}
+        ${this.thumbnailOnly
+          ? nothing
+          : keyed(
+              this.image.url,
+              html`<img
+                class=${classMap(imageClasses)}
+                src=${this.image.url}
+                alt=${this.image.title ?? this.image.name}
+                data-image-name=${this.image.name}
+                draggable="false"
+                @load=${this.markLoaded}
+                @error=${this.markFailed}
+              />`,
+            )}
         <div class="loading-spinner"></div>
         ${this.failed
           ? html`<p class="image-failed">

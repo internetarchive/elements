@@ -4,7 +4,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import type { IAImageViewer } from './ia-image-viewer';
 import './ia-image-viewer';
-import type { ImageViewerImage } from './models';
+import { type ImageViewerImage, LARGE_IMAGE_BYTES } from './models';
 import {
   areaWidth,
   failImage,
@@ -13,6 +13,7 @@ import {
   queryControls,
   queryControlsAll,
   querySlide,
+  querySlideAll,
   settle,
   slideElements,
   swipe,
@@ -993,6 +994,189 @@ describe('IAImageViewer', () => {
       await settle(el);
       expect(querySlide(el, '.thumbnail')).toBeNull();
       expect(failed).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('large images', () => {
+    const big = (
+      n: number,
+      fileSize: number | undefined = 75_400_000,
+    ): ImageViewerImage => ({
+      name: `big${n}.gif`,
+      url: `/__test__/never-starts.gif?big=${n}`,
+      thumbnail: `/__test__/never-starts.gif?thumb=${n}`,
+      fileSize,
+    });
+
+    /** Mounts a viewer and waits for the frame the notice appears on. */
+    async function viewerOf(
+      images: ImageViewerImage[],
+    ): Promise<IAImageViewer> {
+      const el = await fixture<IAImageViewer>(
+        html`<ia-image-viewer .images=${images}></ia-image-viewer>`,
+      );
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      await settle(el);
+      return el;
+    }
+
+    const notice = (el: IAImageViewer): string =>
+      el.shadowRoot
+        ?.querySelector('.large-image-notice')
+        ?.textContent?.trim() ?? '';
+
+    const fullImages = (el: IAImageViewer): string[] =>
+      querySlideAll<HTMLImageElement>(el, '.main-image').map(
+        img => img.dataset.imageName!,
+      );
+
+    test('says a large image may take a while, in a live region', async () => {
+      const el = await viewerOf([big(1)]);
+      expect(notice(el)).toBe(
+        'This is a large image (75 MB), so it may take a while to load.',
+      );
+      expect(
+        el.shadowRoot
+          ?.querySelector('.large-image-notice')
+          ?.getAttribute('role'),
+      ).toBe('status');
+    });
+
+    test.each([undefined, LARGE_IMAGE_BYTES])(
+      'says nothing for a file size of %s',
+      async fileSize => {
+        const el = await viewerOf([{ ...big(1), fileSize }]);
+        expect(notice(el)).toBe('');
+      },
+    );
+
+    test.each(['load', 'error'] as const)(
+      'drops the message on %s',
+      async type => {
+        const el = await viewerOf([big(1)]);
+        await fire(el, 'big1.gif', type);
+        expect(notice(el)).toBe('');
+      },
+    );
+
+    test('lays the message over the top of the image without moving it', async () => {
+      const el = await viewerOf([big(1)]);
+      const box = (selector: string): DOMRect =>
+        el.shadowRoot!.querySelector(selector)!.getBoundingClientRect();
+      const slide = box('ia-imgview-slide');
+      const gap = box('.large-image-notice p').top - box('.image-area').top;
+      expect(gap).toBeGreaterThan(0);
+      expect(gap).toBeLessThan(40);
+
+      await fire(el, 'big1.gif', 'load');
+      expect(box('ia-imgview-slide')).toEqual(slide);
+    });
+
+    test('adds the message to a live region that is already there', async () => {
+      const el = await fixture<IAImageViewer>(
+        html`<ia-image-viewer .images=${[big(1)]}></ia-image-viewer>`,
+      );
+      expect(notice(el)).toBe('');
+      await vi.waitFor(() => expect(notice(el)).toContain('75 MB'));
+    });
+
+    test('a load during a drag leaves the drag slides alone', async () => {
+      const el = await viewerOf([big(1), big(2), big(3)]);
+      const gestures = (el as unknown as { gestures: { dragging: boolean } })
+        .gestures;
+      vi.spyOn(gestures, 'dragging', 'get').mockReturnValue(true);
+      el.insertDragSlides();
+      await settle(el);
+      await fire(el, 'big1.gif', 'load');
+      expect(slideElements(el).length).toBe(3);
+      el.removeDragSlides();
+    });
+
+    test('warns again when a failed large image is tried again', async () => {
+      setReducedMotion(true);
+      const el = await viewerOf([big(1), big(2)]);
+      await fire(el, 'big1.gif', 'error');
+      el.showNext();
+      await settle(el);
+      el.showPrevious();
+      await settle(el);
+      expect(notice(el)).toContain('75 MB');
+    });
+
+    test('does not preload a large neighbour', async () => {
+      const urls: string[] = [];
+      const el = await viewerOf([
+        big(1, 1000),
+        big(2),
+        big(3, LARGE_IMAGE_BYTES),
+      ]);
+      vi.spyOn(HTMLImageElement.prototype, 'src', 'set').mockImplementation(
+        (value: string) => {
+          urls.push(value);
+        },
+      );
+      await fire(el, 'big1.gif', 'load');
+      expect(urls).toEqual([big(3).url]);
+    });
+
+    test('a slide coming into view shows only the thumbnail', async () => {
+      setReducedMotion(false);
+      const el = await viewerOf([big(1), big(2)]);
+      el.showNext();
+      await settle(el);
+      expect(slideElements(el).length).toBe(2);
+      expect(fullImages(el)).toEqual(['big1.gif']);
+      expect(querySlideAll(el, '.thumbnail').length).toBe(2);
+    });
+
+    test('drag slides do not ask for large neighbours', async () => {
+      const el = await viewerOf([big(1), big(2), big(3)]);
+      el.insertDragSlides();
+      await settle(el);
+      expect(slideElements(el).length).toBe(3);
+      expect(fullImages(el)).toEqual(['big1.gif']);
+      el.removeDragSlides();
+    });
+
+    test('flipping away stops a large download', async () => {
+      setReducedMotion(true);
+      const el = await viewerOf([big(1), big(2)]);
+      const first = querySlide<HTMLImageElement>(el, '.main-image')!;
+      el.showNext();
+      await settle(el);
+      expect(first.hasAttribute('src')).toBe(false);
+      expect(fullImages(el)).toEqual(['big2.gif']);
+    });
+
+    test('flipping away leaves a small download running', async () => {
+      setReducedMotion(true);
+      const el = await viewerOf([big(1, 1000), big(2, 1000)]);
+      const first = querySlide<HTMLImageElement>(el, '.main-image')!;
+      el.showNext();
+      await settle(el);
+      expect(first.hasAttribute('src')).toBe(true);
+    });
+
+    test('keeps loading when the viewer is moved in the page', async () => {
+      const el = await viewerOf([big(1)]);
+      document.body.append(el);
+      await Promise.resolve();
+      expect(querySlide(el, '.main-image')?.getAttribute('src')).toBe(
+        big(1).url,
+      );
+      el.remove();
+    });
+
+    test('asks again when a removed viewer is put back', async () => {
+      const el = await viewerOf([big(1)]);
+      const parent = el.parentElement!;
+      el.remove();
+      await Promise.resolve();
+      expect(querySlide(el, '.main-image')?.hasAttribute('src')).toBe(false);
+      parent.append(el);
+      expect(querySlide(el, '.main-image')?.getAttribute('src')).toBe(
+        big(1).url,
+      );
     });
   });
 });

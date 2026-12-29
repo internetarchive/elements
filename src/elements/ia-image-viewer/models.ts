@@ -20,7 +20,21 @@ export type ImageViewerImage = {
 
   /** Alt text. Falls back to `name` when absent. */
   title?: string;
+
+  /**
+   * Size of the file at `url`, in bytes. Optional. A file over
+   * {@link LARGE_IMAGE_BYTES} is only downloaded while it's the image on
+   * screen, and the viewer says it may take a while.
+   */
+  fileSize?: number;
 };
+
+/** A file bigger than this is slow enough to hold back and to warn about. */
+export const LARGE_IMAGE_BYTES = 10 * 1000 * 1000;
+
+export function isLargeImage(image: ImageViewerImage): boolean {
+  return (image.fileSize ?? 0) > LARGE_IMAGE_BYTES;
+}
 
 /** Which way the viewer is moving through the set. */
 export type SlideDirection = 'next' | 'prev';

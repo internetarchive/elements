@@ -16,7 +16,12 @@ import { localized, msg, str } from '@lit/localize';
 import themeStyles from '@src/themes/theme-styles';
 import { prefersReducedMotion } from '@src/utils/prefers-reduced-motion';
 import { ImageViewerGestures } from './image-viewer-gestures';
-import type { ImageViewerImage, SlideDirection, WrapEdge } from './models';
+import {
+  type ImageViewerImage,
+  isLargeImage,
+  type SlideDirection,
+  type WrapEdge,
+} from './models';
 import type { IAImageViewerSlide } from './ia-imgview-slide';
 import './ia-imgview-slide';
 import './ia-imgview-controls';
@@ -93,6 +98,18 @@ export class IAImageViewer extends LitElement {
   /** URLs whose slide has finished loading, or failed. */
   private resolvedUrls = new Set<string>();
 
+  /** URLs that have loaded in full. */
+  private loadedUrls = new Set<string>();
+
+  /** The URL of the image on screen, if it failed to load while there. */
+  private failedOnScreen?: string;
+
+  /**
+   * False until the notice's live region has been on the page for a frame.
+   * A screen reader only announces text added to a region it already knows.
+   */
+  private noticeReady = false;
+
   /**
    * The index whose neighbours are waiting to preload, until the image at that
    * index has loaded or failed.
@@ -111,6 +128,9 @@ export class IAImageViewer extends LitElement {
   }
 
   protected willUpdate(changed: PropertyValues): void {
+    if (changed.has('currentIndex') || changed.has('images')) {
+      this.failedOnScreen = undefined;
+    }
     if (changed.has('images') || changed.has('currentImageName')) {
       const previous = changed.get('images') as ImageViewerImage[] | undefined;
       this.currentIndex = this.indexToShow(changed, previous);
@@ -155,6 +175,25 @@ export class IAImageViewer extends LitElement {
       ? this.images.findIndex(image => image.name === this.currentImageName)
       : -1;
     return named >= 0 ? named : 0;
+  }
+
+  protected updated(): void {
+    if (this.images.length === 0) {
+      this.noticeReady = false;
+    } else if (!this.noticeReady) {
+      requestAnimationFrame(() => {
+        this.noticeReady = true;
+        this.updateNotice();
+      });
+    }
+  }
+
+  /**
+   * Re-renders for a change to the notice. A drag adds its own slides to the
+   * track, which a render would duplicate, and ends with a render of its own.
+   */
+  private updateNotice(): void {
+    if (!this.gestures.dragging) this.requestUpdate();
   }
 
   render(): TemplateResult | typeof nothing {
@@ -204,6 +243,7 @@ export class IAImageViewer extends LitElement {
                 @animationend=${this.onWrapGlowEnd}
               ></div>`
             : nothing}
+          ${this.largeImageNoticeTemplate}
           ${keyed(
             this.slideGeneration,
             html`<div
@@ -213,9 +253,13 @@ export class IAImageViewer extends LitElement {
               @imageFailed=${this.onImageFailed}
               @imageActivated=${this.onImageActivated}
             >
-              ${showPrev && prevImage ? this.slideTemplate(prevImage) : nothing}
+              ${showPrev && prevImage
+                ? this.slideTemplate(prevImage, true)
+                : nothing}
               ${this.slideTemplate(current)}
-              ${showNext && nextImage ? this.slideTemplate(nextImage) : nothing}
+              ${showNext && nextImage
+                ? this.slideTemplate(nextImage, true)
+                : nothing}
             </div>`,
           )}
         </div>
@@ -234,8 +278,49 @@ export class IAImageViewer extends LitElement {
     `;
   }
 
-  private slideTemplate(image: ImageViewerImage): TemplateResult {
-    return html`<ia-imgview-slide .image=${image}></ia-imgview-slide>`;
+  private slideTemplate(
+    image: ImageViewerImage,
+    offscreen = false,
+  ): TemplateResult {
+    return html`<ia-imgview-slide
+      .image=${image}
+      .thumbnailOnly=${offscreen && this.shouldHoldBack(image)}
+    ></ia-imgview-slide>`;
+  }
+
+  /**
+   * A large file that hasn't arrived yet is left to the slide on screen, so
+   * that a slide coming into view doesn't start a download the viewer may
+   * never stop on.
+   */
+  private shouldHoldBack(image: ImageViewerImage): boolean {
+    return isLargeImage(image) && !this.loadedUrls.has(image.url);
+  }
+
+  /**
+   * Says why the image on screen is slow. The live region is always present so
+   * that a screen reader announces the text when it appears.
+   */
+  private get largeImageNoticeTemplate(): TemplateResult {
+    const current = this.images[this.currentIndex];
+    const show =
+      this.noticeReady &&
+      !this.animating &&
+      this.shouldHoldBack(current) &&
+      current.url !== this.failedOnScreen;
+    const megabytes = Math.round((current.fileSize ?? 0) / 1_000_000);
+    return html`<div class="large-image-notice" role="status">
+      ${show
+        ? keyed(
+            current.url,
+            html`<p>
+              ${msg(
+                str`This is a large image (${megabytes} MB), so it may take a while to load.`,
+              )}
+            </p>`,
+          )
+        : nothing}
+    </div>`;
   }
 
   /**
@@ -261,6 +346,7 @@ export class IAImageViewer extends LitElement {
    * re-dispatched rather than allowed to escape.
    */
   private onImageLoaded(e: SlideImageEvent): void {
+    this.loadedUrls.add(e.detail.image.url);
     this.noteResolved(e.detail.image);
     // A load that succeeds clears the failure, so an image that breaks again
     // later is reported again rather than swallowed as a repeat.
@@ -273,6 +359,7 @@ export class IAImageViewer extends LitElement {
   /** Opens the preload gate if this is the image it was waiting for. */
   private noteResolved(image: ImageViewerImage): void {
     this.resolvedUrls.add(image.url);
+    if (isLargeImage(image)) this.updateNotice();
     const pending = this.preloadPendingIndex;
     if (pending !== null && this.images[pending]?.url === image.url) {
       this.preloadPendingIndex = null;
@@ -282,6 +369,7 @@ export class IAImageViewer extends LitElement {
 
   private onImageFailed(e: SlideImageEvent): void {
     const { image } = e.detail;
+    if (image.url === this.currentImage?.url) this.failedOnScreen = image.url;
     this.noteResolved(image);
     if (this.reportedFailures.has(image.name)) return;
     this.reportedFailures.add(image.name);
@@ -346,6 +434,7 @@ export class IAImageViewer extends LitElement {
       'ia-imgview-slide',
     ) as IAImageViewerSlide;
     slide.image = image;
+    slide.thumbnailOnly = this.shouldHoldBack(image);
     slide.dataset.dragSlide = '';
     return slide;
   }
@@ -483,6 +572,7 @@ export class IAImageViewer extends LitElement {
     const next = (index + 1) % this.images.length;
     const prev = (index - 1 + this.images.length) % this.images.length;
     for (const idx of [next, prev]) {
+      if (isLargeImage(this.images[idx])) continue;
       const img = new Image();
       img.src = this.images[idx].url;
     }
@@ -531,6 +621,27 @@ export class IAImageViewer extends LitElement {
           justify-content: center;
           overflow: hidden;
           touch-action: pan-y pinch-zoom;
+        }
+
+        .large-image-notice {
+          position: absolute;
+          left: 0;
+          right: 0;
+          top: 1rem;
+          z-index: 1;
+          display: flex;
+          justify-content: center;
+          pointer-events: none;
+        }
+
+        .large-image-notice p {
+          margin: 0 1.6rem;
+          padding: 0.6rem 1.2rem;
+          border-radius: 4px;
+          background: rgba(0, 0, 0, 0.75);
+          color: var(--image-viewer-text-color, var(--true-white));
+          font-size: 1.4rem;
+          text-align: center;
         }
 
         .wrap-glow {
