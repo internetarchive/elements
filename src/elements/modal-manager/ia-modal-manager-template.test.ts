@@ -126,35 +126,33 @@ describe('Modal Manager Template', () => {
     expect(leftNavButton).to.exist;
   });
 
-  test('sizes the close button at 2rem, 1.2rem from the corner, by default', async () => {
+  test('sizes the close button from the tokens by default', async () => {
     const el = await fixture<IAModalManagerTemplate>(html`
       <ia-modal-manager-template></ia-modal-manager-template>
     `);
 
-    const rootFontSize = parseFloat(
-      getComputedStyle(document.documentElement).fontSize,
-    );
+    // --ia-size-icon-md and --ia-space-2
     const style = getComputedStyle(
       el.shadowRoot!.querySelector('.close-button')!,
     );
-    expect(style.width).to.equal(`${2 * rootFontSize}px`);
-    expect(style.height).to.equal(`${2 * rootFontSize}px`);
-    expect(style.top).to.equal(`${1.2 * rootFontSize}px`);
-    expect(style.right).to.equal(`${1.2 * rootFontSize}px`);
+    expect(style.width).to.equal('20px');
+    expect(style.height).to.equal('20px');
+    expect(style.top).to.equal('10px');
+    expect(style.right).to.equal('10px');
   });
 
   test('takes the close button size and offset from CSS variables', async () => {
     const el = await fixture<IAModalManagerTemplate>(html`
       <ia-modal-manager-template
-        style="--modalCloseButtonSize: 20px; --modalCloseButtonOffset: 12px"
+        style="--modalCloseButtonSize: 32px; --modalCloseButtonOffset: 12px"
       ></ia-modal-manager-template>
     `);
 
     const style = getComputedStyle(
       el.shadowRoot!.querySelector('.close-button')!,
     );
-    expect(style.width).to.equal('20px');
-    expect(style.height).to.equal('20px');
+    expect(style.width).to.equal('32px');
+    expect(style.height).to.equal('32px');
     expect(style.top).to.equal('12px');
     expect(style.right).to.equal('12px');
   });
@@ -309,5 +307,33 @@ describe('Modal Manager Template', () => {
       'ia-status-indicator',
     ) as HTMLElement;
     expect(getComputedStyle(indicator).display).to.equal('none');
+  });
+
+  test('draws the body text and header text from the tokens', async () => {
+    const el = await fixture<IAModalManagerTemplate>(html`
+      <ia-modal-manager-template></ia-modal-manager-template>
+    `);
+
+    const body = el.shadowRoot?.querySelector('.modal-body') as HTMLElement;
+    const header = el.shadowRoot?.querySelector('header') as HTMLElement;
+    // --ia-color-text-primary-- (#2c2c2c)
+    expect(getComputedStyle(body).color).to.equal('rgb(44, 44, 44)');
+    // --ia-color-text-inverse-- (#ffffff)
+    expect(getComputedStyle(header).color).to.equal('rgb(255, 255, 255)');
+  });
+
+  test('sets the title larger than the headline by default', async () => {
+    const config = new ModalConfig();
+    config.title = html`Boop`;
+    config.headline = html`Foo`;
+
+    const el = await fixture<IAModalManagerTemplate>(html`
+      <ia-modal-manager-template .config=${config}></ia-modal-manager-template>
+    `);
+
+    const size = (selector: string) =>
+      getComputedStyle(el.shadowRoot!.querySelector(selector)!).fontSize;
+    expect(size('h1.title')).to.equal('20px');
+    expect(size('h1.headline')).to.equal('16px');
   });
 });

@@ -106,6 +106,11 @@ export class IADonationCreditCardFields extends LitElement {
    * The element renders into the light DOM, so instead of a `styles` block
    * it writes its own `<style>` tag, with every selector prefixed by the tag
    * name so nothing leaks onto the rest of the page.
+   *
+   * The token aliases (`--ia-x--`) exist only inside a shadow root, so these
+   * styles read a token by its public name with its value as the fallback.
+   * `src/themes/token-fallbacks.node.test.ts` checks each fallback against
+   * tokens.json.
    */
   private get getStyles(): TemplateResult {
     return html`
@@ -118,11 +123,14 @@ export class IADonationCreditCardFields extends LitElement {
           --donation-card-label-font-family--: var(
             --ia-donation-field-label-font-family,
             var(
-              --ia-theme-base-font-family,
-              'Helvetica Neue',
-              Helvetica,
-              Arial,
-              sans-serif
+              --ia-font-family-base,
+              var(
+                --ia-theme-base-font-family,
+                'Helvetica Neue',
+                Helvetica,
+                Arial,
+                sans-serif
+              )
             )
           );
           --donation-card-label-font-size--: var(
@@ -131,7 +139,7 @@ export class IADonationCreditCardFields extends LitElement {
           );
           --donation-card-label-color--: var(
             --ia-donation-field-label-color,
-            #2c2c2c
+            var(--ia-color-text-primary, #2c2c2c)
           );
           --donation-card-label-margin-bottom--: var(
             --ia-donation-field-label-margin-bottom,
@@ -143,9 +151,12 @@ export class IADonationCreditCardFields extends LitElement {
           );
           --donation-card-required-color--: var(
             --ia-donation-badged-input-required-color,
-            var(--ia-theme-color-danger, #e51c23)
+            var(--ia-color-text-danger, var(--ia-theme-color-danger, #b8161c))
           );
-          --donation-card-error-color--: var(--ia-theme-color-danger, #e51c23);
+          --donation-card-error-color--: var(
+            --ia-color-text-danger,
+            var(--ia-theme-color-danger, #b8161c)
+          );
         }
 
         ia-donation-credit-card-fields .field-label {
