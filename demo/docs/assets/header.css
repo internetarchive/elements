@@ -1,0 +1,87 @@
+/* ===========================================================================
+ * The header every demo page carries: the title bar, the page tabs under it
+ * and the skip link.
+ *
+ * Apart from site.css so the Components page can load it alone. That page
+ * keeps the browser's 16px root for the elements it shows, so nothing here is
+ * sized in rem or leans on site.css's page base: sizes are tokens, which are
+ * multiples of --ia-unit, and the header sets its own type and box sizing.
+ * Requires tokens.css.
+ * ======================================================================== */
+
+/* The header's one-row height, so what sticks under it is placed right on the
+   first paint. wireHeader() replaces it with the measured height, which
+   differs when the header wraps. */
+:root { --doc-header-h: calc(88 * var(--ia-unit, 1px)); }
+
+.doc-header, .doc-header *, .doc-header *::before, .doc-header *::after, .doc-skip { box-sizing: border-box; }
+.doc-header, .doc-skip {
+  font: var(--ia-font-weight-regular) var(--ia-font-size-md)/var(--ia-font-line-height-normal) var(--ia-font-family-base);
+}
+.doc-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--ia-z-index-header);
+  background-color: var(--ia-color-surface-chrome);
+  box-shadow: var(--ia-shadow-raised);
+}
+.doc-header__inner {
+  padding: 0 var(--ia-container-gutter);
+  display: flex;
+  align-items: center;
+  gap: var(--ia-space-4);
+  min-block-size: var(--ia-size-control-lg);
+  flex-wrap: wrap;
+}
+/* The site's pages, as tabs on a light band under the dark bar. */
+.doc-tabs {
+  padding-inline: var(--ia-container-gutter);
+  background-color: var(--ia-color-surface-raised);
+}
+.doc-tabs .ia-tabs { border-block-end: 0; }
+.doc-tabs .ia-tab { text-decoration: none; }
+.doc-header__title {
+  margin: 0;
+  color: var(--ia-color-text-inverse);
+  font-size: var(--ia-font-size-md);
+  font-weight: var(--ia-font-weight-bold);
+  white-space: nowrap;
+}
+.doc-header__title span { color: var(--ia-color-text-inverse-secondary); font-weight: var(--ia-font-weight-regular); }
+.doc-menu-button {
+  display: none;
+  align-items: center;
+  gap: var(--ia-space-1);
+  min-block-size: var(--ia-size-target-min);
+  margin-inline-start: calc(-1 * var(--ia-space-2));
+  padding-inline: var(--ia-space-2);
+  border: 0;
+  border-radius: var(--ia-radius-default);
+  background: none;
+  color: var(--ia-color-text-inverse);
+  font: inherit;
+  cursor: pointer;
+}
+.doc-menu-button:hover { background-color: var(--ia-color-surface-chrome-secondary); }
+.doc-header :focus-visible {
+  outline: var(--ia-size-focus-ring) solid var(--ia-color-border-focus-inverse);
+  outline-offset: var(--ia-size-focus-ring-offset);
+}
+/* The tabs are on the light band, and their strip clips what overflows it:
+   the ring takes the color for light surfaces and sits inside the tab. */
+.doc-tabs :focus-visible {
+  outline-color: var(--ia-color-border-focus);
+  outline-offset: calc(-1 * var(--ia-size-focus-ring));
+}
+
+.doc-skip {
+  position: absolute; inset-block-start: -100px; inset-inline-start: var(--ia-space-2);
+  z-index: var(--ia-z-index-tooltip);
+  display: grid; place-content: center;
+  min-block-size: var(--ia-size-target-min);
+  padding-inline: var(--ia-space-3);
+  background-color: var(--ia-color-surface-raised);
+  color: var(--ia-color-text-link);
+  border-radius: var(--ia-radius-default);
+}
+.doc-skip:focus { inset-block-start: var(--ia-space-2); }

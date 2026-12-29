@@ -333,7 +333,13 @@ export class AppRoot extends LitElement {
   };
 
   private _onHashChange = () => {
-    const focused = entryFromHash(window.location.hash);
+    const { hash } = window.location;
+    // A hash naming something on the page rather than an element, like the
+    // skip link's #ia-content, is a jump within the current view.
+    if (!tagFromHash(hash) && document.getElementById(hash.slice(1))) {
+      return;
+    }
+    const focused = entryFromHash(hash);
     if (focused === this._focused) return;
     this._focused = focused;
     // Cleared alongside _focused so both land in a single render: whichever
@@ -665,10 +671,9 @@ export class AppRoot extends LitElement {
       <div id="ia-content" class=${classMap(contentClasses)}>
         <div id="ia-content-header">
           ${this._narrow ? nothing : this._renderNavToggle()}
-          <h1>Internet Archive Elements</h1>
+          <h1>Components</h1>
           ${this._narrow ? nothing : this._renderLocaleSwitch()}
         </div>
-        <a id="ia-design-system-link" href="principles.html">Design system</a>
         ${this._focused
           ? this._renderFocused(this._focused)
           : this._renderAll()}

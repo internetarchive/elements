@@ -5,8 +5,8 @@
 <https://internetarchive.github.io/elements>
 
 Alongside the elements, the demo shows the design system they implement: its
-principles, foundations and tokens, a reference spec for every component, whole
-screens, icons and stress tests. The docs behind it are in [docs/](docs/README.md).
+principles, foundations and tokens, a reference spec for every component, icons
+and stress tests. The docs behind it are in [docs/](docs/README.md).
 
 ## Design system
 
@@ -16,7 +16,7 @@ Until 2.0, the elements don't follow the tokens yet: they move onto them in 2.0,
 
 | Part | Where |
 | --- | --- |
-| See it rendered | The demo's [Principles](https://internetarchive.github.io/elements/principles.html) page, and the Foundations, Specs, Screens, Icons and Playground tabs beside it |
+| See it rendered | The demo's [Principles](https://internetarchive.github.io/elements/principles.html) page, and the Icons, Foundations, Specs and Playground tabs beside it |
 | Foundations, component specs, patterns | [docs/](docs/README.md), which also lists which components follow the system so far |
 | Token values | [tokens/tokens.json](tokens/tokens.json) |
 

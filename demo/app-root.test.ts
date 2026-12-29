@@ -456,26 +456,6 @@ describe('AppRoot', () => {
     });
   });
 
-  describe('design system link', () => {
-    test('links to the Principles page under the header', async () => {
-      const el = await appRoot();
-
-      const link = el.querySelector<HTMLAnchorElement>(
-        '#ia-content-header + #ia-design-system-link',
-      );
-      expect(link?.getAttribute('href')).to.equal('principles.html');
-      expect(link?.textContent?.trim()).to.equal('Design system');
-    });
-
-    test('keeps the link in the phone layout', async () => {
-      stubNarrowViewport(true);
-      const el = await appRoot();
-
-      expect(el.querySelector('#ia-content-header + #ia-design-system-link')).to
-        .exist;
-    });
-  });
-
   describe('navigation', () => {
     test('narrows to one element and back again as the hash changes', async () => {
       const el = await appRoot();
@@ -493,6 +473,17 @@ describe('AppRoot', () => {
         () => anchorIds(el).length > 1,
         'never returned to the all-elements view',
       );
+    });
+
+    test('stays on the focused element when the skip link is followed', async () => {
+      setHash('#elem-ia-button');
+      const el = await appRoot();
+      expect(anchorIds(el)).to.deep.equal(['elem-ia-button']);
+
+      window.location.hash = '#ia-content';
+      await new Promise(resolve => setTimeout(resolve, 50));
+      await el.updateComplete;
+      expect(anchorIds(el)).to.deep.equal(['elem-ia-button']);
     });
 
     test('keeps following the hash after a disconnect and reconnect', async () => {
