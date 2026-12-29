@@ -4,7 +4,11 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import type { IAImageViewer } from './ia-image-viewer';
 import './ia-image-viewer';
-import { type ImageViewerImage, LARGE_IMAGE_BYTES } from './models';
+import {
+  type ImageViewerImage,
+  isLargeImage,
+  LARGE_IMAGE_BYTES,
+} from './models';
 import {
   areaWidth,
   failImage,
@@ -941,6 +945,196 @@ describe('IAImageViewer', () => {
       await fire(el, 'slow1.gif', 'error');
       expect(urls).toHaveLength(2);
     });
+  });
+
+  describe('thumbnail preloading', () => {
+    const image = (
+      n: number,
+      extra: Partial<ImageViewerImage> = {},
+    ): ImageViewerImage => ({
+      name: `t${n}.gif`,
+      url: `/__test__/never-starts.gif?t=${n}`,
+      thumbnail: `/__test__/never-starts.gif?small=${n}`,
+      ...extra,
+    });
+
+    const preloads: string[] = [];
+
+    /** Mounts a viewer, recording what `new Image()`-style preloads ask for. */
+    async function mount(images: ImageViewerImage[]): Promise<IAImageViewer> {
+      preloads.length = 0;
+      const real = Object.getOwnPropertyDescriptor(
+        HTMLImageElement.prototype,
+        'src',
+      );
+      vi.spyOn(HTMLImageElement.prototype, 'src', 'set').mockImplementation(
+        function (this: HTMLImageElement, value: string) {
+          if (!this.isConnected) preloads.push(value.split('?')[1]);
+          real?.set?.call(this, value);
+        },
+      );
+      return fixture<IAImageViewer>(
+        html`<ia-image-viewer .images=${images}></ia-image-viewer>`,
+      );
+    }
+
+    const asked = (kind: 'small' | 't'): string[] =>
+      preloads.filter(q => q.startsWith(`${kind}=`)).sort();
+
+    test('asks for both neighbours without waiting for the current image', async () => {
+      await mount([image(1), image(2), image(3), image(4)]);
+      expect(asked('small')).toEqual(['small=2', 'small=4']);
+      expect(asked('t')).toEqual([]);
+    });
+
+    test('asks around the target as a move starts, each only once', async () => {
+      const el = await mount([1, 2, 3, 4, 5].map(n => image(n)));
+      el.showNext();
+      expect(asked('small')).toEqual([
+        'small=1',
+        'small=2',
+        'small=3',
+        'small=5',
+      ]);
+      el.showPrevious();
+      el.showNext();
+      expect(asked('small')).toHaveLength(new Set(asked('small')).size);
+    });
+
+    test('asks for one neighbour once in a set of two', async () => {
+      await mount([image(1), image(2)]);
+      expect(asked('small')).toEqual(['small=2']);
+    });
+
+    test('asks for nothing with a single image', async () => {
+      await mount([image(1)]);
+      expect(preloads).toEqual([]);
+    });
+
+    test('skips an image with no thumbnail', async () => {
+      await mount([image(1), image(2, { thumbnail: undefined }), image(3)]);
+      expect(asked('small')).toEqual(['small=3']);
+    });
+
+    test('gets a large neighbour a thumbnail but never its full image', async () => {
+      const large = { fileSize: 75_000_000 };
+      const el = await mount([1, 2, 3].map(n => image(n, large)));
+      await fire(el, 't1.gif', 'load');
+      expect(asked('small')).toEqual(['small=2', 'small=3']);
+      expect(asked('t')).toEqual([]);
+    });
+  });
+
+  describe('largeImageBytes', () => {
+    const image = (n: number, fileSize?: number): ImageViewerImage => ({
+      name: `s${n}.gif`,
+      url: `/__test__/never-starts.gif?s=${n}`,
+      fileSize,
+    });
+
+    async function viewerOf(
+      images: ImageViewerImage[],
+    ): Promise<IAImageViewer> {
+      const el = await fixture<IAImageViewer>(
+        html`<ia-image-viewer .images=${images}></ia-image-viewer>`,
+      );
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      await settle(el);
+      return el;
+    }
+
+    const notice = (el: IAImageViewer): string =>
+      el.shadowRoot
+        ?.querySelector('.large-image-notice')
+        ?.textContent?.trim() ?? '';
+
+    async function setLimit(el: IAImageViewer, bytes: number): Promise<void> {
+      el.largeImageBytes = bytes;
+      await settle(el);
+    }
+
+    test('defaults to LARGE_IMAGE_BYTES', async () => {
+      const el = await viewerOf([image(1, LARGE_IMAGE_BYTES)]);
+      expect(el.largeImageBytes).toBe(LARGE_IMAGE_BYTES);
+      expect(notice(el)).toBe('');
+    });
+
+    test('shows and drops the note as it changes', async () => {
+      const el = await viewerOf([image(1, 2_000_000)]);
+      await setLimit(el, 1_000_000);
+      expect(notice(el)).toContain('(2 MB)');
+      await setLimit(el, Infinity);
+      expect(notice(el)).toBe('');
+    });
+
+    test.each([
+      [0, 500, true],
+      [0, undefined, false],
+      [Infinity, 500_000_000, false],
+      [NaN, LARGE_IMAGE_BYTES, false],
+      [NaN, LARGE_IMAGE_BYTES + 1, true],
+      [-1, LARGE_IMAGE_BYTES, false],
+    ])(
+      'with a limit of %s, a size of %s is large: %s',
+      async (limit, fileSize, large) => {
+        expect(isLargeImage(image(1, fileSize), limit)).toBe(large);
+        const el = await viewerOf([image(1, fileSize)]);
+        await setLimit(el, limit);
+        expect(notice(el) !== '').toBe(large);
+      },
+    );
+
+    test('never calls a note 0 MB', async () => {
+      const el = await viewerOf([image(1, 500)]);
+      await setLimit(el, 0);
+      expect(notice(el)).toContain('(1 MB)');
+    });
+
+    test.each([
+      ['1000000', 1_000_000],
+      ['Infinity', Infinity],
+      ['', LARGE_IMAGE_BYTES],
+    ])('reads the attribute %j as %s', async (value, expected) => {
+      const el = await fixture<IAImageViewer>(
+        html`<ia-image-viewer large-image-bytes=${value}></ia-image-viewer>`,
+      );
+      expect(el.largeImageBytes).toBe(expected);
+    });
+
+    test('preloads a neighbour once it stops counting as large', async () => {
+      const el = await viewerOf([image(1), image(2, 2_000_000)]);
+      await setLimit(el, 1_000_000);
+      await fire(el, 's1.gif', 'load');
+      const urls: string[] = [];
+      const real = Object.getOwnPropertyDescriptor(
+        HTMLImageElement.prototype,
+        'src',
+      );
+      vi.spyOn(HTMLImageElement.prototype, 'src', 'set').mockImplementation(
+        function (this: HTMLImageElement, value: string) {
+          urls.push(value);
+          real?.set?.call(this, value);
+        },
+      );
+      await setLimit(el, 5_000_000);
+      expect(urls.some(u => u.endsWith('s=2'))).toBe(true);
+    });
+
+    test.each([
+      [1_000_000, true],
+      [Infinity, false],
+    ])(
+      'with a limit of %s, moving on stops the download: %s',
+      async (limit, stops) => {
+        const el = await viewerOf([image(1, 2_000_000), image(2), image(3)]);
+        await setLimit(el, limit);
+        const img = querySlide<HTMLImageElement>(el, '.main-image')!;
+        Object.defineProperty(img, 'complete', { get: () => false });
+        el.currentImageName = 's2.gif';
+        await settle(el);
+        expect(img.hasAttribute('src')).toBe(!stops);
+      },
+    );
   });
 
   describe('thumbnail placeholder', () => {
