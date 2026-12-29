@@ -627,7 +627,7 @@ export class IAImageViewer extends LitElement {
           position: absolute;
           left: 0;
           right: 0;
-          bottom: 1rem;
+          top: 1rem;
           z-index: 1;
           display: flex;
           justify-content: center;

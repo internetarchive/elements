@@ -1059,6 +1059,19 @@ describe('IAImageViewer', () => {
       },
     );
 
+    test('lays the message over the top of the image without moving it', async () => {
+      const el = await viewerOf([big(1)]);
+      const box = (selector: string): DOMRect =>
+        el.shadowRoot!.querySelector(selector)!.getBoundingClientRect();
+      const slide = box('ia-imgview-slide');
+      const gap = box('.large-image-notice p').top - box('.image-area').top;
+      expect(gap).toBeGreaterThan(0);
+      expect(gap).toBeLessThan(40);
+
+      await fire(el, 'big1.gif', 'load');
+      expect(box('ia-imgview-slide')).toEqual(slide);
+    });
+
     test('adds the message to a live region that is already there', async () => {
       const el = await fixture<IAImageViewer>(
         html`<ia-image-viewer .images=${[big(1)]}></ia-image-viewer>`,
