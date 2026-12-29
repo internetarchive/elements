@@ -281,8 +281,6 @@ const TOKEN_ERROR = 'loan token not found. please try again later.';
 /** How long a renew or return takes, so the loading state can be seen. */
 const SLOW_ACTION_MS = 1500;
 
-const ARCHIVE_ROOT_FONT_SIZE = '10px';
-
 const MAX_LOG_ENTRIES = 100;
 
 type LogKind = 'request' | 'analytics' | 'sentry' | 'navigation' | 'event';
@@ -337,8 +335,6 @@ export class IABookActionsStory extends LitElement {
 
   @state() private failRequests = false;
 
-  @state() private archiveFontSize = false;
-
   @state() private entries: LogEntry[] = [];
 
   /**
@@ -355,8 +351,6 @@ export class IABookActionsStory extends LitElement {
   @state() private statusVersion = 0;
 
   @state() private loanConfig: LoanRenewTimeConfig = LOAN_LENGTHS['2m'];
-
-  private rootFontSizeBefore?: string;
 
   private previousAnalytics?: Window['archive_analytics'];
 
@@ -421,17 +415,6 @@ export class IABookActionsStory extends LitElement {
     this.removeModalManager();
     this.removeGlobalStubs();
     this.removeLoanCookies();
-    this.restoreRootFontSize();
-  }
-
-  updated(): void {
-    const root = document.documentElement.style;
-    if (this.archiveFontSize && this.rootFontSizeBefore === undefined) {
-      this.rootFontSizeBefore = root.fontSize;
-      root.fontSize = ARCHIVE_ROOT_FONT_SIZE;
-    } else if (!this.archiveFontSize) {
-      this.restoreRootFontSize();
-    }
   }
 
   private log(kind: LogKind, text: string): void {
@@ -601,12 +584,6 @@ export class IABookActionsStory extends LitElement {
     });
   }
 
-  private restoreRootFontSize(): void {
-    if (this.rootFontSizeBefore === undefined) return;
-    document.documentElement.style.fontSize = this.rootFontSizeBefore;
-    this.rootFontSizeBefore = undefined;
-  }
-
   /** Rebuilds the lending status and loan timing from the controls. */
   private applyScenario(): void {
     const { loanTotalTime, loanRenewAtLast, pageChangedInLast } =
@@ -757,25 +734,6 @@ export class IABookActionsStory extends LitElement {
               </ul>`}
         </div>
 
-        <div slot="settings">
-          <table>
-            <tr>
-              <td><label>archive.org font size</label></td>
-              <td>
-                <input
-                  type="checkbox"
-                  .checked=${this.archiveFontSize}
-                  @change=${(event: Event) => {
-                    this.archiveFontSize = (
-                      event.target as HTMLInputElement
-                    ).checked;
-                  }}
-                />
-              </td>
-            </tr>
-          </table>
-        </div>
-
         <div slot="usage-notes">
           <p>
             Put a <code>modal-manager</code> on the page. The bar finds it by
@@ -788,9 +746,7 @@ export class IABookActionsStory extends LitElement {
             the automatic renewal and the auto-return in under two minutes. Fail
             lending requests makes borrow, return, renew and waitlist calls
             fail. create_token still succeeds, since it repeats for as long as a
-            loan is active. archive.org font size, under the settings, sets the
-            page's root font size to 10px, which the bar is built for. It
-            applies to the whole demo page, so it's off by default.
+            loan is active.
           </p>
           <p>
             Pass a <code>fetchHandler</code> to the bar to control how it

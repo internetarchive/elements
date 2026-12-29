@@ -1,32 +1,23 @@
-:root {
-  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
+/* The Components page's own layout, under the shared header and on the page
+   base from demo/docs/assets/site.css. Colors, type and spacing come from the
+   design tokens in demo/docs/assets/tokens.css, as on the other pages. */
 
-  color-scheme: light;
-  color: #213547;
-  background-color: #ffffff;
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-a {
-  font-weight: 500;
-  color: #646cff;
-  text-decoration: inherit;
-}
-
-a:hover {
-  color: #535bf2;
+/* archive.org's root font size, which the demo's and the stories' rem values assume: 1rem = 10px. */
+html {
+  font-size: 62.5%;
 }
 
 body {
-  margin: 0;
   min-width: 320px;
   min-height: 100vh;
+}
+
+a {
+  color: var(--ia-color-text-link);
+}
+
+a:hover {
+  color: var(--ia-color-text-link-hover);
 }
 
 /* On this page the header scrolls away with the page instead of sticking.
@@ -44,10 +35,33 @@ app-root {
   align-items: flex-start;
 }
 
+/* Its children sit in app-root's flex row themselves. */
+#ia-side {
+  display: contents;
+}
+
+#ia-sidebar {
+  /* Set by app-root from the dragged or remembered width. Capped so a wide
+     sidebar can't squeeze the content out on a narrow window. */
+  width: min(var(--ia-sidebar-width, 200px), 35vw);
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  border-right: var(--ia-border-divider);
+  padding: var(--ia-space-6) var(--ia-space-3) var(--ia-space-8);
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+#ia-sidebar[hidden] {
+  display: none;
+}
+
 /* The header's page tabs. The other pages get these from ia.css, which this
    page doesn't load: its global rules would reach the elements and their
-   stories, so the demo would show styling the package doesn't ship. The
-   header itself is demo/docs/assets/header.css. */
+   stories, so the demo would show styling the package doesn't ship. */
 .ia-tabs {
   display: flex;
   border-block-end: var(--ia-size-border-width) solid
@@ -68,9 +82,7 @@ app-root {
   padding-inline: var(--ia-space-3);
   border-block-end: 3px solid transparent;
   color: var(--ia-color-text-secondary);
-  font-family: var(--ia-font-family-base);
   font-size: var(--ia-font-size-md);
-  font-weight: var(--ia-font-weight-regular);
   line-height: var(--ia-font-line-height-tight);
   white-space: nowrap;
 }
@@ -94,27 +106,14 @@ app-root {
   border-block-end-color: var(--ia-color-selected-strong-fill);
 }
 
-/* Its children sit in the body's flex row themselves. */
-#ia-side {
-  display: contents;
+/* Each story gets what an archive.org page gives it: 10px body text, and the
+   browser's own box-sizing rather than site.css's border-box reset. */
+.ia-anchor {
+  font-size: 1rem;
+  line-height: 1.5;
 }
-
-#ia-sidebar {
-  /* Set by app-root from the dragged or remembered width. Capped so a wide
-     sidebar can't squeeze the content out on a narrow window. */
-  width: min(var(--ia-sidebar-width, 200px), 35vw);
-  flex-shrink: 0;
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  border-right: 1px solid #ddd;
-  padding: 1rem 0;
-  box-sizing: border-box;
-  overflow-y: auto;
-}
-
-#ia-sidebar[hidden] {
-  display: none;
+.ia-anchor :where(*, *::before, *::after) {
+  box-sizing: revert;
 }
 
 /* The grab area straddles the sidebar's border and takes no layout space. */
@@ -153,37 +152,35 @@ app-root {
 /* Styled as a button, since it leaves for the home grid. Filled, so the way
    back stands out. */
 #ia-all-link {
-  display: block;
-  margin: 0 1rem 0.75rem;
-  padding: 0.4rem 0.75rem;
-  border: 1px solid #194880;
-  border-radius: 4px;
-  background: #194880;
-  color: #fff;
-  font-size: 0.8rem;
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--ia-size-control-sm);
+  margin: 0 0 var(--ia-space-2);
+  border: var(--ia-size-border-width) solid
+    var(--ia-color-action-primary-border);
+  border-radius: var(--ia-radius-default);
+  background-color: var(--ia-color-action-primary-fill);
+  color: var(--ia-color-action-primary-text);
+  font-size: var(--ia-font-size-md);
   text-align: center;
   text-decoration: none;
-  transition:
-    background 0.1s,
-    color 0.1s,
-    border-color 0.1s;
 }
 
-#ia-all-link:hover {
-  background: #0f3361;
-  border-color: #0f3361;
-  color: #fff;
+/* A filled control darkens on hover, as the primary button does. */
+#ia-all-link:hover,
+.ia-pick-all:hover {
+  filter: brightness(0.88);
 }
 
 #ia-sidebar h2 {
-  font-size: 0.7rem;
-  font-weight: 600;
+  font-size: var(--ia-font-size-xs);
+  font-weight: var(--ia-font-weight-bold);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #767676;
-  padding: 0 1rem;
-  margin: 1.5rem 0 0.5rem;
+  letter-spacing: 0.05em;
+  color: var(--ia-color-text-secondary);
+  padding: 0 var(--ia-space-2);
+  margin: var(--ia-space-4) 0 var(--ia-space-1);
 }
 
 #ia-sidebar h2:first-of-type {
@@ -193,11 +190,11 @@ app-root {
 /* A group within a section: quieter than the section heading above it, and
    lined up with the entries it heads. */
 #ia-sidebar h3 {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #213547;
-  padding: 0 1rem;
-  margin: 0.9rem 0 0.2rem;
+  font-size: var(--ia-font-size-sm);
+  font-weight: var(--ia-font-weight-bold);
+  color: var(--ia-color-text-primary);
+  padding: 0 var(--ia-space-2);
+  margin: var(--ia-space-2) 0 var(--ia-space-1);
 }
 
 #ia-sidebar h2 + h3 {
@@ -211,17 +208,15 @@ app-root {
 }
 
 #ia-sidebar .ia-elem-link {
-  display: block;
-  font-size: 0.82rem;
-  font-weight: 400;
-  color: #444;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: var(--ia-size-control-sm);
+  padding: var(--ia-space-1) var(--ia-space-2);
+  border-radius: var(--ia-radius-default);
+  color: var(--ia-color-text-secondary);
+  font-size: var(--ia-font-size-md);
   text-decoration: none;
-  padding: 0.3rem 1rem;
-  border-left: 3px solid transparent;
-  transition:
-    background 0.1s,
-    color 0.1s,
-    border-color 0.1s;
 }
 
 /* Each entry is its tag, which is what developers look for, with a readable
@@ -235,37 +230,50 @@ app-root {
   text-overflow: ellipsis;
 }
 
+/* The page base draws `code` as a chip. Here the tag sits on the row's own
+   fill, so it stays legible on the selected row. */
 .ia-entry-tag {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  padding: 0;
+  background: none;
+  font-family: var(--ia-font-family-mono);
   font-size: 0.9em;
 }
 
-/* Quieter than the tag, and inheriting the row's color so it stays legible on
-   the filled row that marks the current view. */
+/* Quieter than the tag by its size alone, and inheriting the row's color so
+   it stays legible on the filled row that marks the current view. */
 .ia-entry-name {
   font-size: 0.85em;
-  opacity: 0.75;
 }
 
 #ia-sidebar .ia-elem-link:hover {
-  background: #f0f0f0;
-  color: #213547;
+  background-image: linear-gradient(
+    var(--ia-color-hover-overlay),
+    var(--ia-color-hover-overlay)
+  );
 }
 
-/* The element you're on, as a filled row. Last, so it wins the specificity
-   tie against the :hover rules above. */
+@media (pointer: coarse) {
+  #ia-all-link,
+  #ia-sidebar .ia-elem-link {
+    min-height: var(--ia-size-target-min);
+  }
+}
+
+/* The element you're on, as a filled row: the strong selected tier. Last, so
+   it wins the specificity tie against the :hover rules above. */
 #ia-sidebar .ia-elem-link.current,
 .ia-pick.current {
-  color: #fff;
-  background: #194880;
-  border-color: #194880;
-  font-weight: 600;
+  color: var(--ia-color-selected-strong-text);
+  background-color: var(--ia-color-selected-strong-fill);
+  background-image: none;
+  border-color: var(--ia-color-selected-strong-fill);
+  font-weight: var(--ia-font-weight-bold);
 }
 
 #ia-content {
   flex: 1;
-  padding: 0.75rem 1rem;
-  padding-bottom: 2rem;
+  padding: var(--ia-space-6) var(--ia-container-gutter);
+  padding-bottom: var(--ia-space-8);
   min-width: 0;
 }
 
@@ -275,6 +283,7 @@ app-root {
    sideways only, so a menu dropping below a demo still shows. */
 #ia-content.ia-narrow {
   overflow-x: clip;
+  padding-inline: var(--ia-container-gutter-narrow);
 }
 
 /* Room for the end of each code sample to scroll clear of the bottom bar. In
@@ -284,10 +293,9 @@ app-root {
 }
 
 /* The phone layout's bar and picker are sized in px, and set their own font
-   size, rather than following the root font size. An element's story can
-   change that root size for the element's own sake (the topnav expects the
-   10px root archive.org sets), and the controls for getting around have to
-   stay the same size and keep 44px tap targets whatever is showing. */
+   size, rather than following the root font size, so the controls for
+   getting around stay the same size and keep 44px tap targets whatever is
+   showing. */
 
 /* The phone layout's bar: previous, the current element's name (which opens
    the picker), and next. Pinned to the bottom where a thumb reaches it. */
@@ -297,11 +305,11 @@ app-root {
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 10;
+  z-index: var(--ia-z-index-sticky);
   display: flex;
-  background: #fff;
-  border-top: 1px solid #ccc;
-  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
+  background-color: var(--ia-color-surface-raised);
+  border-top: var(--ia-border-card);
+  box-shadow: var(--ia-shadow-overlay);
   /* Clear of the iOS home indicator. index.html opts in to the inset with
      viewport-fit=cover, without which this is always zero. */
   padding-bottom: env(safe-area-inset-bottom);
@@ -312,14 +320,14 @@ app-root {
   min-height: 52px;
   border: none;
   background: none;
-  color: #194880;
+  color: var(--ia-color-text-link);
   font-size: 28px;
   line-height: 1;
   cursor: pointer;
 }
 
 .ia-bar-step[aria-disabled='true'] {
-  color: #c4c4c4;
+  color: var(--ia-color-border-default);
   cursor: default;
 }
 
@@ -331,12 +339,12 @@ app-root {
   justify-content: center;
   gap: 6px;
   border: none;
-  border-left: 1px solid #e3e3e3;
-  border-right: 1px solid #e3e3e3;
+  border-left: var(--ia-border-divider);
+  border-right: var(--ia-border-divider);
   background: none;
-  color: #213547;
+  color: var(--ia-color-text-primary);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: var(--ia-font-weight-bold);
   cursor: pointer;
 }
 
@@ -358,9 +366,9 @@ app-root {
   padding: 0;
   border: none;
   border-radius: 12px 12px 0 0;
-  background: #fff;
-  color: #213547;
-  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.2);
+  background-color: var(--ia-color-surface-raised);
+  color: var(--ia-color-text-primary);
+  box-shadow: var(--ia-shadow-overlay);
   overflow: hidden;
 }
 
@@ -369,7 +377,7 @@ app-root {
 }
 
 #ia-picker::backdrop {
-  background: rgba(0, 0, 0, 0.4);
+  background: var(--ia-color-surface-scrim);
 }
 
 .ia-picker-sheet {
@@ -396,8 +404,8 @@ app-root {
   height: 44px;
   border: none;
   border-radius: 50%;
-  background: #f0f0f0;
-  color: #213547;
+  background-color: var(--ia-color-surface-sunken);
+  color: var(--ia-color-text-primary);
   font-size: 16px;
   cursor: pointer;
 }
@@ -407,8 +415,8 @@ app-root {
   min-height: 44px;
   margin: 8px 16px;
   padding: 8px 12px;
-  border: 1px solid #bbb;
-  border-radius: 6px;
+  border: var(--ia-border-control);
+  border-radius: var(--ia-radius-default);
   font-family: inherit;
   font-size: 16px;
 }
@@ -419,30 +427,30 @@ app-root {
 .ia-sort-switch {
   display: flex;
   align-items: baseline;
-  gap: 0.35rem;
-  margin: 0 1rem 1.5rem;
-  color: #767676;
-  font-size: 0.75rem;
+  gap: var(--ia-space-1);
+  margin: 0 var(--ia-space-2) var(--ia-space-4);
+  color: var(--ia-color-text-secondary);
+  font-size: var(--ia-font-size-sm);
 }
 
 .ia-sort-btn {
-  padding: 0.1rem 0;
+  padding: var(--ia-space-1) 0;
   border: none;
   background: none;
-  color: #555;
+  color: var(--ia-color-text-secondary);
   font: inherit;
   white-space: nowrap;
   cursor: pointer;
 }
 
 .ia-sort-btn:hover {
-  color: #213547;
+  color: var(--ia-color-text-primary);
   text-decoration: underline;
 }
 
 .ia-sort-btn.ia-sort-active {
-  color: #213547;
-  font-weight: 600;
+  color: var(--ia-color-text-primary);
+  font-weight: var(--ia-font-weight-bold);
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
@@ -469,19 +477,19 @@ app-root {
 .ia-picker-list h3 {
   margin: 16px 0 4px;
   padding: 0 16px;
-  color: #767676;
+  color: var(--ia-color-text-secondary);
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-weight: var(--ia-font-weight-bold);
+  letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .ia-picker-list h4 {
   margin: 12px 0 0;
   padding: 0 16px;
-  color: #213547;
+  color: var(--ia-color-text-primary);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: var(--ia-font-weight-bold);
 }
 
 .ia-pick {
@@ -491,10 +499,8 @@ app-root {
   min-height: 44px;
   box-sizing: border-box;
   padding: 4px 16px;
-  border-left: 3px solid transparent;
-  color: #444;
+  color: var(--ia-color-text-secondary);
   font-size: 15px;
-  font-weight: 400;
   text-decoration: none;
 }
 
@@ -502,62 +508,65 @@ app-root {
   align-items: center;
   justify-content: center;
   margin: 4px 16px 0;
-  border: 1px solid #194880;
-  border-radius: 4px;
-  background: #194880;
-  color: #fff;
+  border: var(--ia-size-border-width) solid
+    var(--ia-color-action-primary-border);
+  border-radius: var(--ia-radius-default);
+  background-color: var(--ia-color-action-primary-fill);
+  color: var(--ia-color-action-primary-text);
   font-size: 14px;
-  font-weight: 600;
 }
 
 .ia-picker-empty {
   padding: 0 16px;
   font-size: 15px;
-  color: #767676;
+  color: var(--ia-color-text-secondary);
 }
 
 .ia-anchor {
-  scroll-margin-top: 16px;
+  scroll-margin-top: var(--ia-space-3);
 }
 
 .ia-anchor > * {
   display: block;
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--ia-space-6);
 }
 
 #ia-content-header {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 0.25rem;
+  gap: var(--ia-space-3);
+  margin-bottom: var(--ia-space-4);
 }
 
 /* Sits in the content column rather than in the sidebar, so it is still on
-   screen to press once the sidebar is hidden. Borrows the size and shape of
-   #ia-all-link. */
-#ia-nav-toggle {
+   screen to press once the sidebar is hidden. A secondary button, like the
+   locale switch beside it. */
+#ia-nav-toggle,
+.ia-locale-btn {
   flex-shrink: 0;
-  padding: 0.4rem 0.75rem;
-  border: 1px solid #bbb;
-  border-radius: 4px;
-  background: #fff;
-  color: #213547;
+  min-height: var(--ia-size-control-sm);
+  padding: 0 var(--ia-space-3);
+  border: var(--ia-border-control);
+  border-radius: var(--ia-radius-default);
+  background-color: var(--ia-color-surface-raised);
+  color: var(--ia-color-text-primary);
   font-family: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: var(--ia-font-size-md);
   cursor: pointer;
-  transition:
-    background 0.1s,
-    border-color 0.1s;
 }
 
-#ia-nav-toggle:hover {
-  background: #f0f0f0;
-  border-color: #767676;
+#ia-nav-toggle:hover,
+.ia-locale-btn:hover {
+  background-image: linear-gradient(
+    var(--ia-color-hover-overlay),
+    var(--ia-color-hover-overlay)
+  );
 }
 
+/* The site's name, above each element's own title. */
 #ia-content h1 {
-  font-size: 1.4rem;
+  font: var(--ia-font-weight-bold) var(--ia-font-size-xl) /
+    var(--ia-font-line-height-tight) var(--ia-font-family-base);
   margin: 0;
   display: flex;
   align-items: center;
@@ -568,34 +577,23 @@ app-root {
 #ia-locale-switch {
   display: flex;
   flex-shrink: 0;
-  gap: 0.25rem;
+  gap: var(--ia-space-1);
   margin-left: auto;
 }
 
-.ia-locale-btn {
-  padding: 0.3rem 0.6rem;
-  border: 1px solid #bbb;
-  border-radius: 4px;
-  background: #fff;
-  color: #213547;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background 0.1s,
-    color 0.1s,
-    border-color 0.1s;
-}
-
-.ia-locale-btn:hover {
-  background: #f0f0f0;
-  border-color: #767676;
+/* On a phone the home page's heading and the language buttons share one
+   line, so the buttons give up their side padding to fit. */
+@media (max-width: 640px) {
+  .ia-home .ia-locale-btn {
+    padding-inline: var(--ia-space-1);
+  }
 }
 
 .ia-locale-btn.ia-locale-active {
-  color: #fff;
-  background: #194880;
-  border-color: #194880;
+  color: var(--ia-color-selected-strong-text);
+  background-color: var(--ia-color-selected-strong-fill);
+  background-image: none;
+  border-color: var(--ia-color-selected-strong-fill);
 }
 
 /* In the phone bar the pair is sized in px with 44px tap targets, like the
@@ -604,7 +602,7 @@ app-root {
   align-items: center;
   margin-left: 0;
   padding: 0 4px;
-  border-left: 1px solid #e3e3e3;
+  border-left: var(--ia-border-divider);
   gap: 2px;
 }
 
@@ -616,15 +614,42 @@ app-root {
 }
 
 #ia-content h2 {
-  font-size: 1.1rem;
-  font-weight: 600;
-  margin: 0.75rem 0 0.25rem;
+  font: var(--ia-font-weight-bold) var(--ia-font-size-3xl) /
+    var(--ia-font-line-height-tight) var(--ia-font-family-base);
+  margin: var(--ia-space-8) 0 var(--ia-space-4);
+  padding-bottom: var(--ia-space-2);
+  border-bottom: var(--ia-size-border-width) solid
+    var(--ia-color-border-default);
+}
+
+/* One step down on narrow screens, as on the other pages. */
+@media (max-width: 889px) {
+  #ia-content h1 {
+    font-size: var(--ia-font-size-3xl);
+  }
+
+  #ia-content h2 {
+    font-size: var(--ia-font-size-2xl);
+  }
 }
 
 .ia-story-message {
-  font-size: 0.9rem;
-  color: #767676;
-  margin: 0.5rem 0;
+  font-size: var(--ia-font-size-md);
+  color: var(--ia-color-text-secondary);
+  margin: var(--ia-space-2) 0;
+}
+
+/* A tile's name is its link, and reads as a heading rather than as a link. */
+.ia-tile-name a {
+  text-decoration: none;
+}
+
+/* A tile's tag is a line of the tile's text, without the chip site.css gives
+   inline code. */
+.ia-tile-tag {
+  padding: 0;
+  border-radius: 0;
+  background: none;
 }
 
 .ia-logo-mark {
@@ -640,14 +665,13 @@ app-root {
 }
 
 .ia-story-kind {
-  margin: 0 0 8px;
-  font-size: 0.8rem;
-  color: #55606e;
+  margin: 0 0 var(--ia-space-2);
+  font-size: var(--ia-font-size-sm);
+  color: var(--ia-color-text-secondary);
 }
 
 .ia-back {
   display: inline-block;
-  padding: 0.6rem 0;
-  font-size: 0.85rem;
-  color: #194880;
+  padding: var(--ia-space-2) 0;
+  font-size: var(--ia-font-size-md);
 }
