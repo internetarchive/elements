@@ -35,6 +35,11 @@ app-root {
   align-items: flex-start;
 }
 
+/* Its children sit in app-root's flex row themselves. */
+#ia-side {
+  display: contents;
+}
+
 #ia-sidebar {
   /* Set by app-root from the dragged or remembered width. Capped so a wide
      sidebar can't squeeze the content out on a narrow window. */
@@ -144,9 +149,8 @@ app-root {
   pointer-events: none;
 }
 
-/* Styled as a button, since it swaps the whole view rather than jumping to an
-   anchor like the element links below it do. Always filled, so the way back
-   to every element stands out whichever view you're on. */
+/* Styled as a button, since it leaves for the home grid. Filled, so the way
+   back stands out. */
 #ia-all-link {
   display: flex;
   align-items: center;
@@ -255,19 +259,8 @@ app-root {
   }
 }
 
-/* Where the all-elements list happens to be scrolled to: the soft selected
-   tier, so it reads as a position marker rather than as the view. */
-#ia-sidebar .ia-elem-link.in-view,
-.ia-pick.in-view {
-  color: var(--ia-color-selected-soft-text);
-  background-color: var(--ia-color-selected-soft-fill);
-  font-weight: var(--ia-font-weight-bold);
-}
-
-/* The view you're actually on, whether that's every element or just one: the
-   strong selected tier. Last, so it wins the specificity tie against the
-   :hover rules above. */
-#ia-all-link.current,
+/* The element you're on, as a filled row: the strong selected tier. Last, so
+   it wins the specificity tie against the :hover rules above. */
 #ia-sidebar .ia-elem-link.current,
 .ia-pick.current {
   color: var(--ia-color-selected-strong-text);
@@ -280,12 +273,8 @@ app-root {
 #ia-content {
   flex: 1;
   padding: var(--ia-space-6) var(--ia-container-gutter);
-  padding-bottom: 100vh; /* lets scroll-spy activate on the last element */
-  min-width: 0;
-}
-
-#ia-content.ia-focused {
   padding-bottom: var(--ia-space-8);
+  min-width: 0;
 }
 
 /* A demo wider than the phone would otherwise widen the whole page, and a
@@ -574,8 +563,9 @@ app-root {
   );
 }
 
+/* The site's name, above each element's own title. */
 #ia-content h1 {
-  font: var(--ia-font-weight-bold) var(--ia-font-size-4xl) /
+  font: var(--ia-font-weight-bold) var(--ia-font-size-xl) /
     var(--ia-font-line-height-tight) var(--ia-font-family-base);
   margin: 0;
   display: flex;
@@ -589,6 +579,14 @@ app-root {
   flex-shrink: 0;
   gap: var(--ia-space-1);
   margin-left: auto;
+}
+
+/* On a phone the home page's heading and the language buttons share one
+   line, so the buttons give up their side padding to fit. */
+@media (max-width: 640px) {
+  .ia-home .ia-locale-btn {
+    padding-inline: var(--ia-space-1);
+  }
 }
 
 .ia-locale-btn.ia-locale-active {
@@ -639,4 +637,41 @@ app-root {
   font-size: var(--ia-font-size-md);
   color: var(--ia-color-text-secondary);
   margin: var(--ia-space-2) 0;
+}
+
+/* A tile's name is its link, and reads as a heading rather than as a link. */
+.ia-tile-name a {
+  text-decoration: none;
+}
+
+/* A tile's tag is a line of the tile's text, without the chip site.css gives
+   inline code. */
+.ia-tile-tag {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.ia-logo-mark {
+  width: 24px;
+  height: 24px;
+  margin-right: 8px;
+}
+
+/* The element page's title. It takes focus when a tile opens it, which needs
+   no ring: it isn't a control. */
+#ia-story-title:focus {
+  outline: none;
+}
+
+.ia-story-kind {
+  margin: 0 0 var(--ia-space-2);
+  font-size: var(--ia-font-size-sm);
+  color: var(--ia-color-text-secondary);
+}
+
+.ia-back {
+  display: inline-block;
+  padding: var(--ia-space-2) 0;
+  font-size: var(--ia-font-size-md);
 }
