@@ -617,7 +617,7 @@ export class IAItemNavigator extends LitElement {
 
         /* The default ring follows the navigator's icon color knob. */
         .loading-area ia-status-indicator {
-          --ia-theme-primary-text-color: var(--item-navigator-icon-color--);
+          --ia-color-text-primary: var(--item-navigator-icon-color--);
           width: var(--item-navigator-loading-indicator-width--);
         }
 
