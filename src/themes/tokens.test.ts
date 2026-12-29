@@ -75,6 +75,17 @@ describe('tokenStyles in a consumer', () => {
     expect(read(el, '--ia-color-text-primary--')).to.equal('#ffffff');
   });
 
+  test('keeps the on-fill overlay dark on an inverse host', async () => {
+    const el = await consumerIn('');
+    el.classList.add('ia-inverse');
+    expect(read(el, '--ia-color-hover-overlay--')).to.equal(
+      'rgb(255 255 255 / 0.12)',
+    );
+    expect(read(el, '--ia-color-hover-overlay-on-fill--')).to.equal(
+      'rgb(0 0 0 / 0.06)',
+    );
+  });
+
   test('re-points them inside an inverse part of the shadow root', async () => {
     const el = await consumerIn('');
     const dark = el.shadowRoot!.querySelector('.ia-inverse')!;

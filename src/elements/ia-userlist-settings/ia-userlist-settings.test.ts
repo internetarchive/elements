@@ -305,7 +305,7 @@ describe('ia-userlist-settings', () => {
 
     // The button still has an accessible name while the indicator shows
     const button = save.shadowRoot!.querySelector('button')!;
-    expect(button.disabled).to.be.true;
+    expect(button.getAttribute('aria-disabled')).to.equal('true');
     expect(button.textContent?.trim()).to.equal('Saving…');
 
     const indicator = button.querySelector('ia-status-indicator')!;

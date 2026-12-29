@@ -292,3 +292,66 @@ describe('design token contrast', () => {
     expect(contrast(resolve(fg), resolve(bg))).toBeGreaterThanOrEqual(min);
   });
 });
+
+/*
+ * Hover lays the overlay over a control's fill once, and press lays it twice.
+ * The label keeps its own color, so it has to hold 4.5:1 against the fill as
+ * it shows under those layers, not only at rest.
+ */
+
+/** The fill as it shows under `layers` layers of an `rgb(r g b / a)` overlay. */
+function under(fill: string, overlay: string, layers: number): number[] {
+  const m = /^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)$/.exec(overlay);
+  if (!m) throw new Error(`not an rgb(r g b / a) overlay: ${overlay}`);
+  const [r, g, b, alpha] = m.slice(1).map(Number);
+  let shown = toRgb(fill);
+  for (let i = 0; i < layers; i++) {
+    shown = shown.map((v, c) => v * (1 - alpha) + [r, g, b][c] * alpha);
+  }
+  return shown;
+}
+
+function contrastUnder(
+  fg: string,
+  fill: string,
+  overlay: string,
+  layers: number,
+): number {
+  const [l1, l2] = [
+    luminance(toRgb(resolve(fg))),
+    luminance(under(resolve(fill), resolve(overlay), layers)),
+  ];
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+type Layered = { fg: string; fill: string; overlay: string };
+const layered: Layered[] = [
+  // A button with its own fill, on any surface.
+  ...['primary', 'secondary', 'danger', 'warning', 'donate'].map(intent => ({
+    fg: `color.action.${intent}-text`,
+    fill: `color.action.${intent}-fill`,
+    overlay: 'color.hover.overlay-on-fill',
+  })),
+  // A ghost button, which shows the surface through.
+  ...SURFACES.map(fill => ({
+    fg: 'color.text.primary',
+    fill,
+    overlay: 'color.hover.overlay',
+  })),
+];
+
+describe('label contrast under the hover and press layers', () => {
+  it.each(layered)('$fg on $fill, hovered', ({ fg, fill, overlay }) => {
+    expect(contrastUnder(fg, fill, overlay, 1)).toBeGreaterThanOrEqual(TEXT);
+  });
+
+  it.each(layered)('$fg on $fill, pressed', ({ fg, fill, overlay }) => {
+    expect(contrastUnder(fg, fill, overlay, 2)).toBeGreaterThanOrEqual(TEXT);
+  });
+
+  it('gives a filled control the same layer as a surface', () => {
+    expect(resolve('color.hover.overlay-on-fill')).toBe(
+      resolve('color.hover.overlay'),
+    );
+  });
+});

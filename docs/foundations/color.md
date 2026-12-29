@@ -28,6 +28,7 @@ Most role names say what they are for. The ones that don't:
 | Metadata — bylines, counts, dates | `--ia-color-text-secondary`, the lightest text allowed on any light surface |
 | An edge that tells you where a control begins | `--ia-color-border-strong` (or the `--ia-border-control` shorthand). Decoration → `-default`; dividers → `-subtle` |
 | A row, chip or ghost control on hover | `--ia-color-hover-overlay`, as a layer — it works on sunken and dark surfaces too |
+| A filled button on hover or press | `--ia-color-hover-overlay-on-fill`, as a layer — once on hover, twice pressed |
 | The chosen item in a set | `--ia-color-selected-strong-*` or `-soft-*` — see [Selected](#selected) |
 | A message or banner | the status color for the icon, `-subtle` for the fill, `-border` for the edge, primary text |
 | A destructive button | `--ia-color-action-danger-*` — never `--ia-color-brand-donate` |
@@ -193,6 +194,28 @@ sunken `#f1f1f4` becomes `#e3e3e5`. A hover that painted
 `--ia-color-surface-sunken` instead would be invisible on a sunken surface. Inside
 `.ia-inverse` and dark panels it re-points to `--ia-color-hover-overlay-inverse`, white at
 12%. The topnav keeps its live `#333` hover (ia-topnav's `--activeButtonBg`).
+
+A control with its own fill takes `--ia-color-hover-overlay-on-fill` instead
+([D-64](../DECISIONS.md#d-64)). It holds the same value and is never re-pointed, so a
+filled button darkens on dark chrome too, where a white layer would lighten the fill and
+cost its white label contrast. Pressed is the layer twice:
+
+```css
+.ia-button--danger { --_state-color: var(--ia-color-hover-overlay-on-fill); }
+.ia-button--danger:hover  { background-image: var(--_state-layer); }
+.ia-button--danger:active { background-image: var(--_state-layer), var(--_state-layer); }
+```
+
+Never darken a control with `filter: brightness()`. A filter dims the label and border
+along with the fill, so a white label loses contrast exactly when the fill gets darker.
+
+| Fill | Label | Rest | Hover | Pressed |
+| --- | --- | --- | --- | --- |
+| primary `#194880` | white | 9.21:1 | 9.86:1 | 10.51:1 |
+| danger `#e51c23` | white | 4.64:1 | 5.16:1 | 5.71:1 |
+| donate `#20705a` | white | 5.95:1 | 6.53:1 | 7.12:1 |
+| warning `#ffb000` | `#2c2c2c` | 7.62:1 | 6.72:1 | 5.94:1 |
+| secondary `#ffffff` | `#2c2c2c` | 13.97:1 | 12.22:1 | 10.71:1 |
 
 ## Selected
 

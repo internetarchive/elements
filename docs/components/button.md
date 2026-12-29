@@ -91,9 +91,9 @@ actual link in running text.
 | State | Treatment |
 | --- | --- |
 | rest | as above |
-| hover | fill darkens one step; `secondary` and `ghost` gain `--ia-color-hover-overlay`; instantly — hover never transitions ([D-54](../DECISIONS.md#d-54)) |
+| hover | one layer of `--ia-color-hover-overlay-on-fill` over the fill; `ghost`, which has no fill, takes `--ia-color-hover-overlay`. The label, icon and border keep their colors ([D-64](../DECISIONS.md#d-64)). Instantly — hover never transitions ([D-54](../DECISIONS.md#d-54)) |
 | focus-visible | `2px solid var(--ia-color-border-focus)`, `outline-offset: 2px` — **non-negotiable** |
-| active | fill darkens a second step, and the button squeezes by its width's press scale over `--ia-motion-duration-instant` — 0.97, 0.92 for `--icon`, 0.985 for `--block` ([D-49](../DECISIONS.md#d-49)). No transform under reduced motion; `link` buttons don't move |
+| active | the same layer twice, and the button squeezes by its width's press scale over `--ia-motion-duration-instant` — 0.97, 0.92 for `--icon`, 0.985 for `--block` ([D-49](../DECISIONS.md#d-49)). No transform under reduced motion; `link` buttons don't move |
 | disabled | `disabled` intent, `cursor: not-allowed`, `aria-disabled` |
 | loading | spinner replaces the leading icon, label stays, `aria-busy="true"`, width does not change |
 
@@ -211,9 +211,32 @@ Before `ia-button` upgrades, a server-rendered one is an unstyled inline element
 `ia-button:not(:defined)` in the page's blocking stylesheet so it takes its final box on
 first paint — see [the component contract](README.md#before-it-upgrades).
 
-Until 2.0, `ia-button` covers part of this spec: it has no `size` property and no
-`ghost` or `donate` mode. The three sizes and those two intents exist only in the
-reference CSS.
+`ia-button` is the button Lit pages ship. It follows this spec: the intents, the three
+sizes (`size="sm" | "md" | "lg"`, default `md`), hover, press, the focus ring, disabled
+and loading.
+
+| Spec | `ia-button` |
+| --- | --- |
+| Intents | `mode`: `primary`, `secondary`, `danger`, `warning`, `donate`, `ghost`, `link`. `transparent` is deprecated in favor of `ghost`; `custom` and `danger-link` are its own |
+| Disabled | `disabled`: the `--ia-color-action-disabled-*` colors and `aria-disabled`, so it stays in the tab order (D-32). Its clicks stop inside the element, so neither a listener on it nor its form sees them |
+| Loading | `loading`: the indicator over the label, which stays in place hidden so the width holds; `aria-busy` and `aria-disabled`. `loadingText` sits beside the indicator |
+| With `href` | one `<a>`, styled as the button |
+| Role and ARIA | `role`, `ariaChecked`, `ariaDisabled`, `ariaHasPopup`, `ariaExpanded`, `ariaBusy`, `ariaCurrent` and `description` go on the element that takes focus: the `<button>`, or the `<a>` with `href`. On a link, keep to ones that suit a link, such as `ariaCurrent`. `disabled` and `loading` always win: a consumer's `"false"` can't clear their `aria-disabled` or `aria-busy`. A disabled or loading link drops its `href`, so nothing can open it, and keeps `role="link"` and `tabindex="0"` |
+| `mode="disabled"` | the disabled look on a button that still works, kept for existing callers |
+
+Where it still differs:
+
+- `ghost` takes the surrounding text color rather than `--ia-color-text-primary`, so it
+  stays legible when it sits on a dark surface.
+- A disabled `ghost`, `link` or `danger-link` button keeps no fill and no border: it stays
+  transparent with `--ia-color-text-disabled` (`#666`) text, where the spec gives every
+  disabled button the `#666` disabled fill. `mode="disabled"` still takes the fill.
+- The `--ia-theme-button-*` hooks set the `md` size. `sm` and `lg` use their tokens.
+- An `md` button whose host sets `--ia-theme-button-height` keeps that height on a coarse
+  pointer, since the host is fitting it to a layout of its own; the 44px floor applies to
+  the token heights.
+- A disabled `custom` button keeps the host's `--ia-button-custom-*` colors at half
+  opacity rather than taking the disabled fill.
 
 Its size comes from `--ia-theme-button-width` (default `fit-content`) and
 `--ia-theme-button-height`. Setting `width` on the element does nothing to the button
