@@ -98,10 +98,11 @@ export class ServiceTemplate extends LitElement {
       themeStyles,
       css`
         #container {
-          background: #f0f0f0;
-          padding: 0 10px 10px;
+          background: #f4f5f7;
+          padding: 0 12px 12px;
           margin-bottom: 1rem;
-          border: 1px solid #ccc;
+          border: 1px solid #dbe0e6;
+          border-radius: 8px;
         }
 
         #details {
