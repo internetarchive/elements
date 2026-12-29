@@ -1,0 +1,243 @@
+/*
+ * The home page: a grid of tiles. One type scale (20 / 15 / 14 / 13 / 12px),
+ * one corner radius and a 4px spacing step.
+ */
+#ia-content.ia-home {
+  --ia-ink: #1c2a3a;
+  --ia-ink-soft: #55606e;
+  --ia-line: #dbe0e6;
+  --ia-paper: #fff;
+  --ia-ground: #f4f5f7;
+  --ia-blue: #194880;
+  --ia-radius: 8px;
+
+  color: var(--ia-ink);
+  background: var(--ia-ground);
+  padding: 0 24px 48px;
+}
+
+/* The grid keeps a readable measure on a very wide screen. */
+.ia-home > * {
+  max-width: 1560px;
+  margin-inline: auto;
+}
+
+.ia-home #ia-content-header {
+  padding: 16px 0 12px;
+  margin-bottom: 0;
+}
+
+#ia-content.ia-home h1 {
+  font-size: 20px;
+}
+
+.ia-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 8px 0;
+  background: var(--ia-ground);
+}
+
+#ia-filter {
+  flex: 1 1 220px;
+  max-width: 360px;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1px solid #8a94a2;
+  border-radius: var(--ia-radius);
+  background: var(--ia-paper);
+  color: var(--ia-ink);
+  font-family: inherit;
+  /* 16px, since iOS zooms the page in on any smaller field it focuses. */
+  font-size: 16px;
+}
+
+.ia-toolbar .ia-sort-switch {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ia-ink-soft);
+}
+
+.ia-toolbar .ia-sort-btn {
+  min-height: 32px;
+  padding: 0 4px;
+}
+
+#ia-content.ia-home .ia-tier > h2 {
+  margin: 24px 0 0;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--ia-blue);
+  font-size: 15px;
+}
+
+.ia-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(208px, 1fr));
+  gap: 12px;
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.ia-tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Every tile in a grouped section keeps this line, so the cards in a row line
+   up whether or not a group starts on it. */
+.ia-group-name {
+  min-height: 20px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--ia-blue);
+  white-space: nowrap;
+}
+
+.ia-card {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--ia-line);
+  border-radius: var(--ia-radius);
+  background: var(--ia-paper);
+  transition:
+    border-color 0.12s,
+    box-shadow 0.12s,
+    transform 0.12s;
+}
+
+.ia-card:hover {
+  border-color: #8fa6c2;
+  box-shadow: 0 4px 14px rgba(16, 36, 64, 0.1);
+  transform: translateY(-1px);
+}
+
+.ia-card:focus-within {
+  outline: 2px solid var(--ia-blue);
+  outline-offset: 2px;
+}
+
+demo-tile-preview {
+  height: 128px;
+  border-bottom: 1px solid var(--ia-line);
+  background: #fbfbfd;
+}
+
+.ia-tiles-code demo-tile-preview {
+  height: 104px;
+}
+
+.ia-tile-text {
+  padding: 8px 12px 12px;
+}
+
+.ia-tile-name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* The link covers the whole tile, so anywhere on it opens the element. */
+.ia-tile-name a {
+  color: inherit;
+  font-weight: inherit;
+}
+
+.ia-tile-name a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+/* The ring is drawn on the tile. */
+.ia-tile-name a:focus-visible {
+  outline: none;
+}
+
+.ia-tile-tag {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--ia-ink-soft);
+}
+
+.ia-tile-blurb {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.ia-no-matches {
+  margin-top: 24px;
+  color: var(--ia-ink-soft);
+}
+
+.ia-no-matches:empty {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  #ia-content.ia-home {
+    padding-inline: 12px;
+  }
+
+  /* One line beside the language buttons. */
+  #ia-content.ia-home h1 {
+    font-size: 16px;
+    white-space: nowrap;
+  }
+
+  .ia-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .ia-tile-tag {
+    display: none;
+  }
+
+  demo-tile-preview {
+    height: 108px;
+  }
+
+  .ia-tiles-code demo-tile-preview {
+    height: 88px;
+  }
+
+  .ia-tile-text {
+    padding: 6px 10px 10px;
+  }
+
+  .ia-toolbar .ia-sort-btn {
+    min-height: 44px;
+  }
+
+  #ia-filter {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ia-card {
+    transition: none;
+  }
+
+  .ia-card:hover {
+    transform: none;
+  }
+}

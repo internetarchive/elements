@@ -1,7 +1,6 @@
 import { html, LitElement, nothing, type TemplateResult } from 'lit';
 import { query, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
-import { repeat } from 'lit/directives/repeat.js';
 import { html as staticHtml, literal } from 'lit/static-html.js';
 import { customElement } from '@src/utils/custom-element';
 // unsafeHTML is needed to render dynamic custom-element tag names;
@@ -14,6 +13,7 @@ import {
   ELEMENT_GROUPS,
   groupEntries,
   type NavGroup,
+  type NavTier,
   SERVICE_GROUPS,
 } from './nav-groups';
 import { type NavSort, readNavSort, writeNavSort } from './nav-sort';
@@ -24,6 +24,8 @@ import {
   setLocale,
   writeLocaleToUrl,
 } from './demo-localization';
+import iaLogo from '../icons/ia-logo.svg';
+import { renderTiles } from './tiles/home';
 
 // Globbed without `eager`, so the keys give us the full element list at build
 // time while each module is only fetched when its story is displayed.
@@ -66,15 +68,6 @@ const storyEntries: StoryEntry[] = Object.keys(storyLoaders).map(path => {
   };
 });
 
-/** One of the nav's top-level sections, split into groups of entries. */
-interface NavTier {
-  /** Its heading in the nav and the picker. */
-  heading: string;
-  /** Its heading over its stories in the all-elements view. */
-  contentHeading: string;
-  groups: NavGroup<StoryEntry>[];
-}
-
 /**
  * The nav's sections, in order, with what each holds and how it can be split.
  * Production elements and services split into groups by what they are; Labs
@@ -83,56 +76,49 @@ interface NavTier {
 const TIER_SOURCES = [
   {
     heading: 'Production-Ready',
-    contentHeading: 'Production-Ready Elements',
     entries: storyEntries.filter(e => !e.labs && !e.service),
     groups: ELEMENT_GROUPS,
   },
   {
     heading: 'Labs 🧪',
-    contentHeading: 'Labs Elements',
     entries: storyEntries.filter(e => e.labs),
   },
   {
     heading: 'Services',
-    contentHeading: 'Services',
     entries: storyEntries.filter(e => e.service),
     groups: SERVICE_GROUPS,
   },
 ];
 
-function buildTiers(sort: NavSort): NavTier[] {
-  return TIER_SOURCES.map(({ heading, contentHeading, entries, groups }) => ({
+function buildTiers(sort: NavSort): NavTier<StoryEntry>[] {
+  return TIER_SOURCES.map(({ heading, entries, groups }) => ({
     heading,
-    contentHeading,
     groups: groupEntries(entries, sort === 'category' ? groups : undefined),
   }));
 }
 
 /** The nav's sections for each sort: in their groups, or A–Z. */
-export const NAV_TIERS: Readonly<Record<NavSort, readonly NavTier[]>> = {
+export const NAV_TIERS: Readonly<
+  Record<NavSort, readonly NavTier<StoryEntry>[]>
+> = {
   category: buildTiers('category'),
   alpha: buildTiers('alpha'),
 };
 
-function tierEntries(tier: NavTier): StoryEntry[] {
+function tierEntries(tier: NavTier<StoryEntry>): StoryEntry[] {
   return tier.groups.flatMap(group => group.entries);
 }
 
-// Document order in the all-elements view, which the scroll spy relies on,
-// and the order the phone layout's arrows step through. Both follow the nav.
+// The order the phone layout's arrows step through, which follows the nav.
 const ALL_ENTRIES: Readonly<Record<NavSort, readonly StoryEntry[]>> = {
   category: NAV_TIERS.category.flatMap(tierEntries),
   alpha: NAV_TIERS.alpha.flatMap(tierEntries),
 };
-// How much of the top of the viewport an anchor has to reach to be the one
-// the scroll spy marks.
-const ACTIVE_BAND_PERCENT = 30;
 
 /**
- * Resolves a URL hash to the element it focuses, or null for the
- * all-elements view. Hashes naming an unknown element also fall back to the
- * all-elements view, so links to renamed or removed elements still land
- * somewhere useful.
+ * Resolves a URL hash to the element it opens, or undefined for the home
+ * grid. Hashes naming an unknown element also get the grid, so links to
+ * renamed or removed elements still land somewhere useful.
  */
 function entryFromHash(hash: string): StoryEntry | undefined {
   const tag = tagFromHash(hash);
@@ -142,8 +128,8 @@ function entryFromHash(hash: string): StoryEntry | undefined {
 /**
  * The width at or below which the demo switches to its phone layout. The
  * sidebar is a fixed 200px, which on a phone leaves too little room to look at
- * an element in, so the phone layout drops it for one element per screen and
- * a bar along the bottom to step between them. Exported so the tests can pin
+ * an element in, so the phone layout drops it for a bar along the bottom to
+ * step between elements. Exported so the tests can pin
  * the query rather than guess at the width the test browser gives them.
  */
 export const NARROW_VIEWPORT = '(max-width: 640px)';
@@ -201,9 +187,9 @@ function writeSidebarWidth(width: number) {
  * groups and tiers are dropped so no heading sits over nothing.
  */
 function filterTiers(
-  tiers: readonly NavTier[],
+  tiers: readonly NavTier<StoryEntry>[],
   filter: string,
-): readonly NavTier[] {
+): readonly NavTier<StoryEntry>[] {
   const needle = filter.trim().toLowerCase();
   if (!needle) return tiers;
   const matches = (entry: StoryEntry) =>
@@ -233,11 +219,11 @@ export class AppRoot extends LitElement {
     return this;
   }
 
-  /** The element the URL focuses, or undefined to show all of them. */
+  /** The element the URL opens, or undefined for the home grid. */
   @state() private _focused = entryFromHash(window.location.hash);
 
-  /** Sidebar highlight in the all-elements view, driven by scroll position. */
-  @state() private _activeTag?: string;
+  /** What the home grid's filter field is narrowing it to. */
+  @state() private _filter = '';
 
   /** The demo's own locale, so the EN/ES/FR control can show which is active. */
   @state() private _locale = getLocale();
@@ -281,8 +267,9 @@ export class AppRoot extends LitElement {
   // _loadStory requests its own update once a module settles.
   private _loadStates = new Map<string, LoadState>();
 
-  private _observer?: IntersectionObserver;
-  private _spyFrame?: number;
+  /** Where the home grid was scrolled to, and which tile was opened. */
+  private _homeScroll = 0;
+  private _openedTag?: string;
   private _abortController?: AbortController;
 
   connectedCallback() {
@@ -300,10 +287,6 @@ export class AppRoot extends LitElement {
     const narrowQuery = window.matchMedia(NARROW_VIEWPORT);
     narrowQuery.addEventListener('change', this._onNarrowChange, { signal });
     this._applyNarrow(narrowQuery.matches);
-    // A phone gets one element per screen, so arriving with no hash lands on
-    // the first element rather than on all of them. The hash is written back
-    // so the URL names what's showing and can be passed on as it is.
-    if (narrowQuery.matches && !window.location.hash) this._focusFirstEntry();
     // A `?lang=es` or `?lang=fr` deep link gives a reviewer a one-click way to
     // see elements in Spanish or French, so it wins over whatever locale the page started in.
     const urlLocale = localeFromUrl();
@@ -312,15 +295,10 @@ export class AppRoot extends LitElement {
         console.warn('Failed to apply the deep-linked demo locale:', e),
       );
     }
-    // updated() owns the scroll spy, and disconnecting tore it down. An
-    // unchanged hash resolves to the same StoryEntry object, so the assignment
-    // above requests no update on its own, which would leave the spy dead.
-    this.requestUpdate();
   }
 
   disconnectedCallback() {
     super.disconnectedCallback();
-    this._disconnectScrollSpy();
     this._abortController?.abort();
   }
 
@@ -334,15 +312,40 @@ export class AppRoot extends LitElement {
 
   private _onHashChange = () => {
     const focused = entryFromHash(window.location.hash);
-    if (focused === this._focused) return;
+    const previous = this._focused;
+    if (focused === previous) return;
+    if (!previous && focused) {
+      this._homeScroll = window.scrollY;
+      this._openedTag = focused.tag;
+    }
     this._focused = focused;
-    // Cleared alongside _focused so both land in a single render: whichever
-    // view we arrive at, the old scroll-driven highlight no longer applies.
-    this._activeTag = undefined;
-    // The browser's own anchor jump ran before this view existed, so put the
-    // new one at the top of the page rather than wherever the last scroll left it.
-    window.scrollTo({ top: 0 });
+    if (!focused) this._pickerOpen = false;
+    this._showView(!previous);
   };
+
+  /**
+   * Scrolls and focuses the view just navigated to. An element's page starts
+   * at the top. The grid comes back where it was left, with focus on the tile
+   * that was opened.
+   */
+  private async _showView(fromHome: boolean) {
+    const focused = this._focused;
+    await this.updateComplete;
+    if (focused !== this._focused) return;
+    if (focused) {
+      window.scrollTo({ top: 0 });
+      if (fromHome) {
+        this.querySelector<HTMLElement>('#ia-story-title')?.focus({
+          preventScroll: true,
+        });
+      }
+      return;
+    }
+    window.scrollTo({ top: this._homeScroll });
+    this.querySelector<HTMLElement>(
+      `.ia-tile[data-tag="${this._openedTag}"] a`,
+    )?.focus({ preventScroll: true });
+  }
 
   private _onNarrowChange = (event: MediaQueryListEvent) => {
     this._applyNarrow(event.matches);
@@ -394,36 +397,19 @@ export class AppRoot extends LitElement {
     return ALL_ENTRIES[this._sort];
   }
 
-  /**
-   * Switches the nav's order. In the all-elements view the page reorders
-   * under the reader, so the element they were looking at is brought back
-   * to the top rather than leaving them somewhere else in the list.
-   */
-  private async _setSort(sort: NavSort) {
+  private _setSort(sort: NavSort) {
     if (sort === this._sort) return;
-    const keep = this._focused ? undefined : this._activeTag;
     this._sort = sort;
     writeNavSort(sort);
-    await this.updateComplete;
-    if (keep) this.querySelector(`#${HASH_PREFIX}${keep}`)?.scrollIntoView();
-  }
-
-  private _focusFirstEntry() {
-    const first = this._entries[0];
-    if (!first) return;
-    this._focused = first;
-    window.history.replaceState(null, '', `#${first.id}`);
   }
 
   /**
-   * The element the phone layout's arrows would step to. From the
-   * all-elements view there's nothing to step back from, so the only way on
-   * is to the first element. The ends don't wrap: the name in the middle
-   * already says where you are.
+   * The element the phone layout's arrows would step to. The ends don't wrap:
+   * the name in the middle already says where you are.
    */
   private _neighbour(offset: 1 | -1): StoryEntry | undefined {
     const entries = this._entries;
-    if (!this._focused) return offset > 0 ? entries[0] : undefined;
+    if (!this._focused) return undefined;
     return entries[entries.indexOf(this._focused) + offset];
   }
 
@@ -444,12 +430,7 @@ export class AppRoot extends LitElement {
     picker.showModal();
     // Onto the entry for where you are rather than the search field, which
     // would bring the keyboard up over a list that already fits the screen.
-    // The scroll-spy's position wins over "Show all elements", since in the
-    // all-elements view it's the more useful place to start from.
-    const current =
-      picker.querySelector<HTMLElement>('[aria-current="location"]') ??
-      picker.querySelector<HTMLElement>('[aria-current="page"]');
-    current?.focus();
+    picker.querySelector<HTMLElement>('[aria-current="page"]')?.focus();
   };
 
   private _closePicker = () => {
@@ -565,13 +546,7 @@ export class AppRoot extends LitElement {
 
   willUpdate() {
     this._applySidebarWidth();
-    const needed = this._focused ? [this._focused] : this._entries;
-    needed.forEach(entry => this._loadStory(entry));
-  }
-
-  updated() {
-    if (this._focused) this._disconnectScrollSpy();
-    else this._setUpScrollSpy();
+    if (this._focused) this._loadStory(this._focused);
   }
 
   private async _loadStory(entry: StoryEntry) {
@@ -587,94 +562,84 @@ export class AppRoot extends LitElement {
     this.requestUpdate();
   }
 
-  /**
-   * Highlights the sidebar link for whichever anchor sits nearest the top of
-   * the viewport. Only meaningful when every element is on the page.
-   *
-   * The observer catches anchors crossing into or out of the top of the
-   * viewport, including when a story loading shifts the layout. The scroll
-   * listener catches the page moving between two spots with no anchor there,
-   * like a jump to the padding past the last one, which the observer never
-   * reports.
-   */
-  private _setUpScrollSpy() {
-    if (this._observer) return;
-
-    this._observer = new IntersectionObserver(() => this._markActiveAnchor(), {
-      rootMargin: `0px 0px -${100 - ACTIVE_BAND_PERCENT}% 0px`,
-    });
-    for (const entry of this._entries) {
-      const el = this.querySelector(`#${entry.id}`);
-      if (el) this._observer.observe(el);
-    }
-    window.addEventListener('scroll', this._onSpyScroll, { passive: true });
-  }
-
-  private _onSpyScroll = () => {
-    if (this._spyFrame !== undefined) return;
-    this._spyFrame = requestAnimationFrame(() => {
-      this._spyFrame = undefined;
-      this._markActiveAnchor();
-    });
-  };
-
-  /**
-   * Marks the topmost anchor in the top part of the viewport. With none
-   * there, the page is between anchors or in the padding past the last one,
-   * so the last anchor scrolled off the top stays marked.
-   */
-  private _markActiveAnchor() {
-    const bandBottom = (window.innerHeight * ACTIVE_BAND_PERCENT) / 100;
-    let passed: StoryEntry | undefined;
-    let inBand: StoryEntry | undefined;
-    const entries = this._entries;
-    for (const entry of entries) {
-      const el = this.querySelector(`#${entry.id}`);
-      if (!el) continue;
-      const { top, bottom } = el.getBoundingClientRect();
-      if (bottom <= 0) {
-        passed = entry;
-        continue;
-      }
-      // Anchors are in document order, so nothing after this one is higher.
-      if (top < bandBottom) inBand = entry;
-      break;
-    }
-    this._activeTag = (inBand ?? passed ?? entries[0])?.tag;
-  }
-
-  // Called from updated(), so it deliberately touches no reactive state.
-  private _disconnectScrollSpy() {
-    this._observer?.disconnect();
-    this._observer = undefined;
-    window.removeEventListener('scroll', this._onSpyScroll);
-    if (this._spyFrame !== undefined) cancelAnimationFrame(this._spyFrame);
-    this._spyFrame = undefined;
-  }
-
   render() {
+    return this._focused
+      ? this._renderElementPage(this._focused)
+      : this._renderHome();
+  }
+
+  private _renderHeader(toggle: boolean, locale: boolean): TemplateResult {
+    return html`
+      <div id="ia-content-header">
+        ${toggle ? this._renderNavToggle() : nothing}
+        <h1>
+          <img class="ia-logo-mark" src=${iaLogo} alt="" />Internet Archive
+          Elements
+        </h1>
+        ${locale ? this._renderLocaleSwitch() : nothing}
+      </div>
+    `;
+  }
+
+  private _renderElementPage(entry: StoryEntry): TemplateResult {
     const contentClasses = {
-      'ia-focused': !!this._focused,
+      'ia-focused': true,
       'ia-narrow': this._narrow,
       'ia-resizing': this._resizing,
     };
     // In the phone layout the bar comes first in the DOM, though it's pinned
     // to the bottom of the screen, so the tab order runs from it into the page.
     return html`
-      ${this._narrow ? this._renderBar() : this._renderSidebar()}
-      <div id="ia-content" class=${classMap(contentClasses)}>
-        <div id="ia-content-header">
-          ${this._narrow ? nothing : this._renderNavToggle()}
-          <h1>Internet Archive Elements</h1>
-          ${this._narrow ? nothing : this._renderLocaleSwitch()}
-        </div>
-        ${this._focused
-          ? this._renderFocused(this._focused)
-          : this._renderAll()}
-      </div>
+      ${this._narrow ? this._renderBar(entry) : this._renderSidebar()}
+      <main id="ia-content" class=${classMap(contentClasses)}>
+        ${this._renderHeader(!this._narrow, !this._narrow)}
+        ${this._renderFocused(entry)}
+      </main>
       ${this._narrow ? this._renderPicker() : nothing}
     `;
   }
+
+  private _renderHome(): TemplateResult {
+    const tiers = filterTiers(NAV_TIERS[this._sort], this._filter);
+    return html`
+      <main id="ia-content" class="ia-home">
+        ${this._renderHeader(false, true)}
+        <div class="ia-toolbar">
+          <input
+            id="ia-filter"
+            type="search"
+            placeholder="Filter components"
+            aria-label="Filter components by name or tag"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            .value=${this._filter}
+            @input=${this._onFilter}
+            @keydown=${this._onFilterKey}
+          />
+          ${this._renderSortSwitch()}
+        </div>
+        ${renderTiles(tiers)}
+        <p class="ia-no-matches" role="status">
+          ${tiers.length === 0 ? 'No components match.' : nothing}
+        </p>
+      </main>
+    `;
+  }
+
+  private _onFilter = (event: Event) => {
+    if (event.target instanceof HTMLInputElement) {
+      this._filter = event.target.value;
+    }
+  };
+
+  /** Enter opens the first match. */
+  private _onFilterKey = (event: KeyboardEvent) => {
+    if (event.key !== 'Enter' || !this._filter.trim()) return;
+    const first = filterTiers(NAV_TIERS[this._sort], this._filter)[0]?.groups[0]
+      .entries[0];
+    if (first) window.location.hash = first.id;
+  };
 
   private _renderNavToggle(): TemplateResult {
     return html`
@@ -690,24 +655,14 @@ export class AppRoot extends LitElement {
     `;
   }
 
-  /**
-   * A link to one element, for the sidebar or the picker. They mark two
-   * different things, so the two get different names and different styling:
-   * `current` is the element the view is actually showing, `in-view` is only
-   * where the all-elements list is scrolled to.
-   */
+  /** A link to one element, for the sidebar or the picker. */
   private _renderEntryLink(entry: StoryEntry, className: string) {
-    const showingAll = !this._focused;
-    const activeTag = this._focused ? this._focused.tag : this._activeTag;
-    const [markClass, markAria] = showingAll
-      ? ['in-view', 'location']
-      : ['current', 'page'];
-    const marked = entry.tag === activeTag;
+    const marked = entry.tag === this._focused?.tag;
     return html`
       <a
         href="#${entry.id}"
-        class="${className} ${marked ? markClass : ''}"
-        aria-current="${marked ? markAria : 'false'}"
+        class="${className} ${marked ? 'current' : ''}"
+        aria-current="${marked ? 'page' : 'false'}"
       >
         <code class="ia-entry-tag"
           ><span aria-hidden="true">&lt;</span>${entry.tag}<span
@@ -779,28 +734,26 @@ export class AppRoot extends LitElement {
   }
 
   private _renderSidebar() {
-    const showingAll = !this._focused;
     const link = (entry: StoryEntry) =>
       this._renderEntryLink(entry, 'ia-elem-link');
 
     return html`
-      <nav id="ia-sidebar" aria-label="Elements" ?hidden="${!this._navOpen}">
-        <a
-          id="ia-all-link"
-          href="#"
-          class="${showingAll ? 'current' : ''}"
-          aria-current="${showingAll ? 'page' : 'false'}"
-          >Show All Elements</a
-        >
-        ${this._renderSortSwitch()}
-        ${NAV_TIERS[this._sort].map(
-          tier => html`
-            <h2>${tier.heading}</h2>
-            ${tier.groups.map(group => this._renderNavGroup(group, 'h3', link))}
-          `,
-        )}
-      </nav>
-      ${this._navOpen ? this._renderResizer() : nothing}
+      <!-- A landmark around the nav and its resize handle. -->
+      <div id="ia-side" role="complementary" aria-label="Sidebar">
+        <nav id="ia-sidebar" aria-label="Elements" ?hidden="${!this._navOpen}">
+          <a id="ia-all-link" href="#">← All components</a>
+          ${this._renderSortSwitch()}
+          ${NAV_TIERS[this._sort].map(
+            tier => html`
+              <h2>${tier.heading}</h2>
+              ${tier.groups.map(group =>
+                this._renderNavGroup(group, 'h3', link),
+              )}
+            `,
+          )}
+        </nav>
+        ${this._navOpen ? this._renderResizer() : nothing}
+      </div>
     `;
   }
 
@@ -856,10 +809,9 @@ export class AppRoot extends LitElement {
    * Along the bottom of the screen where a thumb reaches it, and there at any
    * scroll position.
    */
-  private _renderBar(): TemplateResult {
+  private _renderBar(entry: StoryEntry): TemplateResult {
     const back = this._neighbour(-1);
     const forward = this._neighbour(1);
-    const current = this._focused?.name ?? 'all elements';
     // aria-disabled rather than disabled, so an arrow that has just reached
     // the end keeps the focus it was pressed with instead of dropping it.
     return html`
@@ -879,15 +831,13 @@ export class AppRoot extends LitElement {
         <button
           id="ia-bar-name"
           type="button"
-          aria-label="Choose element, current: ${current}"
+          aria-label="Choose element, current: ${entry.name}"
           aria-haspopup="dialog"
           aria-expanded="${this._pickerOpen}"
           aria-controls="ia-picker"
           @click="${this._openPicker}"
         >
-          <span class="ia-bar-label"
-            >${this._focused ? this._focused.name : 'All elements'}</span
-          >
+          <span class="ia-bar-label">${entry.name}</span>
           <span aria-hidden="true">▾</span>
         </button>
         <button
@@ -914,7 +864,6 @@ export class AppRoot extends LitElement {
    */
   private _renderPicker(): TemplateResult {
     const tiers = filterTiers(NAV_TIERS[this._sort], this._pickerFilter);
-    const showingAll = !this._focused;
     const link = (entry: StoryEntry) => this._renderEntryLink(entry, 'ia-pick');
 
     return html`
@@ -949,12 +898,7 @@ export class AppRoot extends LitElement {
           />
           ${this._renderSortSwitch()}
           <div class="ia-picker-list">
-            <a
-              href="#"
-              class="ia-pick ia-pick-all ${showingAll ? 'current' : ''}"
-              aria-current="${showingAll ? 'page' : 'false'}"
-              >Show all elements</a
-            >
+            <a href="#" class="ia-pick ia-pick-all">All components</a>
             ${tiers.map(
               tier => html`
                 <h3>${tier.heading}</h3>
@@ -974,34 +918,18 @@ export class AppRoot extends LitElement {
 
   private _renderFocused(entry: StoryEntry): TemplateResult {
     return html`
-      <h2>
+      ${this._narrow
+        ? html`<a class="ia-back" href="#">← All components</a>`
+        : nothing}
+      <h2 id="ia-story-title" tabindex="-1">${entry.name}</h2>
+      <p class="ia-story-kind">
         ${entry.service
           ? 'Service'
           : entry.labs
             ? 'Labs Element'
             : 'Production-Ready Element'}
-      </h2>
+      </p>
       ${this._renderStory(entry)}
-    `;
-  }
-
-  private _renderAll(): TemplateResult {
-    // No group headings here: each story already heads itself with an <h2>,
-    // so a group heading would sit at the wrong level. The stories still come
-    // in the nav's order, which the scroll spy relies on.
-    // Keyed, so switching the sort moves each story rather than rebuilding
-    // it, and a story keeps whatever state someone had set on it.
-    return html`
-      ${NAV_TIERS[this._sort].map(
-        tier => html`
-          <h2>${tier.contentHeading}</h2>
-          ${repeat(
-            tierEntries(tier),
-            e => e.tag,
-            e => this._renderStory(e),
-          )}
-        `,
-      )}
     `;
   }
 
