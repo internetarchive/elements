@@ -6,6 +6,8 @@
  * the system, not a reason to hard-code.
  * ======================================================================== */
 
+@import './header.css';
+
 html {
   font-size: 62.5%;                          /* 1rem = 10px, matching archive.org */
   font-family: var(--ia-font-family-base);
@@ -20,75 +22,6 @@ body {
   font: var(--ia-font-weight-regular) var(--ia-font-size-md)/var(--ia-font-line-height-normal) var(--ia-font-family-base);
   -webkit-font-smoothing: antialiased;
 }
-
-/* ------------------------------------------------------------- header --- */
-
-/* The header's one-row height, so what sticks under it is placed right on the
-   first paint. wireHeader() replaces it with the measured height, which
-   differs when the header wraps. */
-:root { --doc-header-h: 8.8rem; }
-
-.doc-header {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: var(--ia-z-index-header);
-  background-color: var(--ia-color-surface-chrome);
-  box-shadow: var(--ia-shadow-raised);
-}
-.doc-header__inner {
-  padding: 0 var(--ia-container-gutter);
-  display: flex;
-  align-items: center;
-  gap: var(--ia-space-4);
-  min-block-size: var(--ia-size-control-lg);
-  flex-wrap: wrap;
-}
-/* The site's pages, as tabs on a light band under the dark bar. */
-.doc-tabs {
-  padding-inline: var(--ia-container-gutter);
-  background-color: var(--ia-color-surface-raised);
-}
-.doc-tabs .ia-tabs { border-block-end: 0; }
-.doc-tabs .ia-tab { text-decoration: none; }
-.doc-header__title {
-  margin: 0;
-  color: var(--ia-color-text-inverse);
-  font-size: var(--ia-font-size-md);
-  font-weight: var(--ia-font-weight-bold);
-  white-space: nowrap;
-}
-.doc-header__title span { color: var(--ia-color-text-inverse-secondary); font-weight: var(--ia-font-weight-regular); }
-.doc-menu-button {
-  display: none;
-  align-items: center;
-  gap: var(--ia-space-1);
-  min-block-size: var(--ia-size-target-min);
-  margin-inline-start: calc(-1 * var(--ia-space-2));
-  padding-inline: var(--ia-space-2);
-  border: 0;
-  border-radius: var(--ia-radius-default);
-  background: none;
-  color: var(--ia-color-text-inverse);
-  font: inherit;
-  cursor: pointer;
-}
-.doc-menu-button:hover { background-color: var(--ia-color-surface-chrome-secondary); }
-.doc-header :focus-visible {
-  outline: var(--ia-size-focus-ring) solid var(--ia-color-border-focus-inverse);
-  outline-offset: var(--ia-size-focus-ring-offset);
-}
-
-.doc-skip {
-  position: absolute; inset-block-start: -100px; inset-inline-start: var(--ia-space-2);
-  z-index: var(--ia-z-index-tooltip);
-  display: grid; place-content: center;
-  min-block-size: var(--ia-size-target-min);
-  padding-inline: var(--ia-space-3);
-  background-color: var(--ia-color-surface-raised);
-  color: var(--ia-color-text-link);
-  border-radius: var(--ia-radius-default);
-}
-.doc-skip:focus { inset-block-start: var(--ia-space-2); }
 
 /* ------------------------------------------------------------ sidebar --- */
 
