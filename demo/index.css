@@ -1,5 +1,5 @@
 :root {
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
 
@@ -94,6 +94,11 @@ app-root {
   border-block-end-color: var(--ia-color-selected-strong-fill);
 }
 
+/* Its children sit in the body's flex row themselves. */
+#ia-side {
+  display: contents;
+}
+
 #ia-sidebar {
   /* Set by app-root from the dragged or remembered width. Capped so a wide
      sidebar can't squeeze the content out on a narrow window. */
@@ -145,9 +150,8 @@ app-root {
   pointer-events: none;
 }
 
-/* Styled as a button, since it swaps the whole view rather than jumping to an
-   anchor like the element links below it do. Always filled, so the way back
-   to every element stands out whichever view you're on. */
+/* Styled as a button, since it leaves for the home grid. Filled, so the way
+   back stands out. */
 #ia-all-link {
   display: block;
   margin: 0 1rem 0.75rem;
@@ -248,20 +252,8 @@ app-root {
   color: #213547;
 }
 
-/* Where the all-elements list happens to be scrolled to. Tinted, so it reads
-   as a position marker rather than as the thing you're looking at. */
-#ia-sidebar .ia-elem-link.in-view,
-.ia-pick.in-view {
-  color: #194880;
-  border-left-color: #194880;
-  background: #f0f4f9;
-  font-weight: 600;
-}
-
-/* The view you're actually on, whether that's every element or just one. A
-   filled row means "this is the view" wherever it appears in the sidebar.
-   Last, so it wins the specificity tie against the :hover rules above. */
-#ia-all-link.current,
+/* The element you're on, as a filled row. Last, so it wins the specificity
+   tie against the :hover rules above. */
 #ia-sidebar .ia-elem-link.current,
 .ia-pick.current {
   color: #fff;
@@ -273,12 +265,8 @@ app-root {
 #ia-content {
   flex: 1;
   padding: 0.75rem 1rem;
-  padding-bottom: 100vh; /* lets scroll-spy activate on the last element */
-  min-width: 0;
-}
-
-#ia-content.ia-focused {
   padding-bottom: 2rem;
+  min-width: 0;
 }
 
 /* A demo wider than the phone would otherwise widen the whole page, and a
@@ -637,4 +625,29 @@ app-root {
   font-size: 0.9rem;
   color: #767676;
   margin: 0.5rem 0;
+}
+
+.ia-logo-mark {
+  width: 24px;
+  height: 24px;
+  margin-right: 8px;
+}
+
+/* The element page's title. It takes focus when a tile opens it, which needs
+   no ring: it isn't a control. */
+#ia-story-title:focus {
+  outline: none;
+}
+
+.ia-story-kind {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  color: #55606e;
+}
+
+.ia-back {
+  display: inline-block;
+  padding: 0.6rem 0;
+  font-size: 0.85rem;
+  color: #194880;
 }

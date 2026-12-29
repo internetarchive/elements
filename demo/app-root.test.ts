@@ -11,13 +11,16 @@ import {
 import { html } from 'lit';
 
 // The demo's stylesheet, applied only by the tests that need the real layout.
-import demoCss from './index.css?raw';
+import indexCss from './index.css?raw';
+import homeCss from './home.css?raw';
 
 import type { AppRoot } from './app-root';
 import { NARROW_VIEWPORT, NAV_TIERS } from './app-root';
 import { ELEMENT_GROUPS, OTHER_GROUP, SERVICE_GROUPS } from './nav-groups';
 import { NAV_SORT_KEY } from './nav-sort';
 import './app-root';
+import { TILE_EXAMPLES } from './tiles/tile-examples';
+import type { DemoTilePreview } from './tiles/tile-preview';
 import {
   type DemoLocale,
   setLocale,
@@ -43,16 +46,6 @@ function clearHash() {
 
 function anchorIds(el: AppRoot): string[] {
   return Array.from(el.querySelectorAll('.ia-anchor')).map(anchor => anchor.id);
-}
-
-/** The sidebar link the scroll spy currently marks, by href. */
-function inViewHref(el: AppRoot): string | null {
-  const marked = el.querySelector('.ia-elem-link.in-view');
-  return marked ? marked.getAttribute('href') : null;
-}
-
-function scrollToAnchor(el: AppRoot, id: string) {
-  el.querySelector(`#${id}`)?.scrollIntoView();
 }
 
 function navToggle(el: AppRoot): HTMLButtonElement {
@@ -125,43 +118,27 @@ const storyLoaders = import.meta.glob([
   '../src/services/**/*-story.ts',
 ]);
 
-/**
- * Waits for every story to have settled and the page to have grown past the
- * viewport, then parks the scroll at the top with the spy marking the first
- * element. Nothing about the scroll spy holds before that.
- *
- * Each story requests an update as it lands, and any still in flight would
- * rebuild the scroll spy on its own, hiding whether the thing under test
- * rebuilt it. How long the modules take to load depends on the machine, and
- * on a cold dev server on a loaded CI runner it varies a lot. So they're
- * loaded once up front, in a hook, and a story that fails to import fails
- * there with its own error. By the time a test gets here the app only needs a
- * turn or two to render them.
- */
-async function settleScrollSpy(el: AppRoot, firstId: string) {
-  await waitUntil(
-    () => el.querySelectorAll('.ia-story-message').length === 0,
-    'the stories loaded but the demo is still showing a loading message',
-    { timeout: 5_000 },
+/** The first element in the nav's category order. */
+const FIRST_ID = `elem-${NAV_TIERS.category[0].groups[0].entries[0].tag}`;
+
+/** Every story's tag, from the files themselves. */
+const ALL_TAGS = Object.keys(storyLoaders)
+  .map(path => (path.split('/').pop() as string).replace(/-story\.ts$/, ''))
+  .sort();
+
+const tileTags = (el: AppRoot) =>
+  Array.from(el.querySelectorAll<HTMLElement>('.ia-tile')).map(
+    t => t.dataset.tag as string,
   );
+
+const tile = (el: AppRoot, tag: string) =>
+  el.querySelector<HTMLElement>(`.ia-tile[data-tag="${tag}"]`);
+
+async function filter(el: AppRoot, value: string) {
+  const input = el.querySelector('#ia-filter') as HTMLInputElement;
+  input.value = value;
+  input.dispatchEvent(new Event('input'));
   await el.updateComplete;
-
-  // Loaded stories are also what make the page taller than the viewport.
-  // Without that, scrolling is a no-op and the assertions that follow would
-  // blame the scroll spy for a page that simply never moved.
-  await waitUntil(
-    () => document.documentElement.scrollHeight > window.innerHeight,
-    'the page never grew tall enough to scroll',
-  );
-
-  // The otp-input story puts focus in its first field as it loads, which
-  // scrolls the page down to it. Start from the top instead, so the spy has
-  // the first element to mark.
-  window.scrollTo({ top: 0 });
-  await waitUntil(
-    () => inViewHref(el) === `#${firstId}`,
-    'the scroll spy never marked the first element',
-  );
 }
 
 const appRoot = () => fixture<AppRoot>(html`<app-root></app-root>`);
@@ -210,7 +187,7 @@ async function openPicker(el: AppRoot) {
 /** Applies the demo's real stylesheet for one test, returning its remover. */
 function applyDemoCss(): () => void {
   const style = document.createElement('style');
-  style.textContent = demoCss;
+  style.textContent = indexCss + homeCss;
   document.head.append(style);
   return () => style.remove();
 }
@@ -222,8 +199,11 @@ describe('AppRoot', () => {
 
   // The desktop layout unless a test says otherwise, since the test browser's
   // own width would otherwise decide which layout every test gets.
+  // On an element's page, which is where the sidebar and the phone bar are.
+  // The home grid's tests clear the hash.
   beforeEach(() => {
     stubNarrowViewport(false);
+    setHash(`#${FIRST_ID}`);
   });
 
   afterEach(() => {
@@ -234,101 +214,157 @@ describe('AppRoot', () => {
     window.scrollTo({ top: 0 });
   });
 
-  describe('all-elements view', () => {
-    test('renders every element when there is no hash', async () => {
+  describe('home grid', () => {
+    beforeEach(clearHash);
+
+    test('shows a tile for every story, and none of the stories', async () => {
       const el = await appRoot();
 
-      const ids = anchorIds(el);
-      expect(ids.length).to.be.greaterThan(1);
-      expect(ids).to.include('elem-ia-button');
+      expect(tileTags(el).sort()).to.deep.equal(ALL_TAGS);
+      expect(anchorIds(el)).to.deep.equal([]);
+      expect(el.querySelector('#ia-sidebar')).to.not.exist;
     });
 
-    test('marks the all-elements button as the current view', async () => {
+    test('links each tile to its element by hash', async () => {
       const el = await appRoot();
 
-      const allLink = el.querySelector('#ia-all-link') as HTMLElement;
-      expect(allLink.classList.contains('current')).to.be.true;
-      expect(allLink.getAttribute('aria-current')).to.equal('page');
+      for (const tag of ALL_TAGS) {
+        const link = tile(el, tag)?.querySelector('a');
+        expect(link?.getAttribute('href'), tag).to.equal(`#elem-${tag}`);
+      }
     });
 
-    test('marks the scrolled-to element in-view rather than current', async () => {
-      const el = await appRoot();
+    test('has no tile example for a story that is gone', () => {
+      const stale = Object.keys(TILE_EXAMPLES).filter(
+        tag => !ALL_TAGS.includes(tag),
+      );
+      expect(stale).to.deep.equal([]);
+    });
 
-      await waitUntil(
-        () => el.querySelector('.ia-elem-link.in-view'),
-        'the scroll spy never marked an element',
+    test('shows just the tag for an element with no example', async () => {
+      const preview = await fixture<DemoTilePreview>(
+        html`<demo-tile-preview tag="ia-new-thing"></demo-tile-preview>`,
       );
 
-      const inView = el.querySelectorAll('.ia-elem-link.in-view');
-      expect(inView.length).to.equal(1);
-      expect(inView[0].getAttribute('aria-current')).to.equal('location');
-      // `current` stays reserved for the view you're on, which here is the
-      // all-elements button, so the two never wear the same treatment.
-      expect(el.querySelectorAll('.ia-elem-link.current').length).to.equal(0);
+      await waitUntil(() => preview.shadowRoot?.querySelector('.fallback'));
+      expect(preview.shadowRoot?.textContent).to.include('<ia-new-thing>');
     });
 
-    test('marks the last element once the page is scrolled past it to the bottom', async () => {
-      // The demo stylesheet's bottom padding is what lets the page scroll the
-      // last element clear off the top.
+    test('shows the grid for a hash naming an unknown element', async () => {
+      setHash('#elem-not-a-real-element');
+      const el = await appRoot();
+
+      expect(tileTags(el).length).to.equal(ALL_TAGS.length);
+    });
+
+    test('shows the grid for a hash without the elem- prefix', async () => {
+      setHash('#some-other-anchor');
+      const el = await appRoot();
+
+      expect(tileTags(el).length).to.equal(ALL_TAGS.length);
+    });
+
+    test('shows the grid on a phone too', async () => {
+      stubNarrowViewport(true);
+      const el = await appRoot();
+
+      expect(tileTags(el).length).to.equal(ALL_TAGS.length);
+      expect(el.querySelector('#ia-bar')).to.not.exist;
+      expect(window.location.hash).to.equal('');
+    });
+
+    test('filters the tiles by name, tag or group', async () => {
+      const el = await appRoot();
+
+      await filter(el, 'otp');
+      expect(tileTags(el)).to.deep.equal(['ia-otp-input', 'ia-otp-form']);
+      await filter(el, 'IA-BUTTON');
+      expect(tileTags(el)).to.deep.equal(['ia-button']);
+      await filter(el, 'media');
+      expect(tileTags(el)).to.include('ia-audio-element');
+      await filter(el, 'nothing like this');
+      expect(tileTags(el)).to.deep.equal([]);
+      expect(el.querySelector('.ia-no-matches')?.textContent).to.include(
+        'No components match.',
+      );
+    });
+
+    test('opens the first match on Enter', async () => {
+      const el = await appRoot();
+      await filter(el, 'ia-button');
+
+      el.querySelector('#ia-filter')?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter' }),
+      );
+
+      await waitUntil(() => anchorIds(el)[0] === 'elem-ia-button');
+    });
+
+    test('keeps each preview out of reach of focus and readers', async () => {
+      const el = await appRoot();
+
+      for (const preview of el.querySelectorAll<HTMLElement>(
+        'demo-tile-preview',
+      )) {
+        expect(preview.inert).to.be.true;
+        expect(preview.getAttribute('aria-hidden')).to.equal('true');
+      }
+    });
+
+    test('mounts a preview only while its tile is near the screen', async () => {
       const removeCss = applyDemoCss();
       try {
         const el = await appRoot();
-        const ids = anchorIds(el);
-        const lastId = ids[ids.length - 1];
-        await settleScrollSpy(el, ids[0]);
+        const stage = (tag: string) =>
+          tile(el, tag)
+            ?.querySelector('demo-tile-preview')
+            ?.shadowRoot?.querySelector('.stage');
+        const last = tileTags(el)[ALL_TAGS.length - 1];
+        const first = tileTags(el)[0];
 
-        window.scrollTo({ top: document.documentElement.scrollHeight });
-        const last = el.querySelector(`#${lastId}`) as HTMLElement;
-        expect(
-          last.getBoundingClientRect().bottom,
-          'the last element is still on screen, so this proves nothing',
-        ).to.be.at.most(0);
-        await waitUntil(
-          () => inViewHref(el) === `#${lastId}`,
-          `the scroll spy marked ${inViewHref(el)} rather than the last element`,
-        );
+        await waitUntil(() => stage(first), 'the first preview never mounted', {
+          timeout: 5_000,
+        });
+        expect(stage(last)).to.not.exist;
+
+        tile(el, last)?.scrollIntoView();
+        await waitUntil(() => stage(last), 'the last preview never mounted', {
+          timeout: 5_000,
+        });
+        await waitUntil(() => !stage(first), 'the first stayed mounted');
       } finally {
         removeCss();
       }
     });
 
-    test('keeps the page at the top when a story focuses its element on load', async () => {
-      // ia-otp-input focuses its first box as it renders, and
-      // ia-userlist-settings its name field a task after, either of which
-      // would scroll the page down to it before the reader has done anything.
+    test('comes back to the same spot, on the tile that was opened', async () => {
       const removeCss = applyDemoCss();
       try {
         const el = await appRoot();
-        await waitUntil(
-          () =>
-            el
-              .querySelector('ia-otp-input-story')
-              ?.shadowRoot?.querySelector('ia-otp-input')
-              ?.shadowRoot?.querySelector('input'),
-          '<ia-otp-input> never rendered',
-        );
-        await waitUntil(
-          () =>
-            el
-              .querySelector('ia-userlist-settings-story')
-              ?.shadowRoot?.querySelector('ia-userlist-settings')
-              ?.shadowRoot?.querySelector('#name'),
-          '<ia-userlist-settings> never rendered',
-        );
-        // Its focus waits a task, and the focus scroll's scroll event comes a
-        // frame after that.
-        await new Promise(r => setTimeout(r));
-        await new Promise(r => requestAnimationFrame(() => setTimeout(r)));
+        window.scrollTo({ top: 600 });
+        const left = window.scrollY;
+        expect(left).to.be.greaterThan(0);
 
-        expect(window.scrollY).to.equal(0);
-        expect(
-          el.querySelector('#ia-content')?.contains(document.activeElement),
-        ).to.be.false;
+        window.location.hash = 'elem-ia-button';
+        await waitUntil(() => anchorIds(el)[0] === 'elem-ia-button');
+        await waitUntil(() => window.scrollY === 0);
+        expect(document.activeElement?.id).to.equal('ia-story-title');
+
+        window.history.back();
+        await waitUntil(() => tileTags(el).length > 0);
+        await waitUntil(() => window.scrollY === left, 'scroll not restored');
+        await waitUntil(
+          () =>
+            document.activeElement?.getAttribute('href') === '#elem-ia-button',
+          'the opened tile never got focus back',
+        );
       } finally {
         removeCss();
       }
     });
+  });
 
+  describe('sidebar', () => {
     test('lists the services in their own sidebar group, after the elements', async () => {
       const el = await appRoot();
 
@@ -340,9 +376,11 @@ describe('AppRoot', () => {
         'Labs 🧪',
         'Services',
       ]);
-      const ids = anchorIds(el);
-      expect(ids.indexOf('elem-field-parsers')).to.be.greaterThan(
-        ids.indexOf('elem-ia-button'),
+      const ids = Array.from(sidebar(el).querySelectorAll('.ia-elem-link')).map(
+        a => a.getAttribute('href'),
+      );
+      expect(ids.indexOf('#elem-field-parsers')).to.be.greaterThan(
+        ids.indexOf('#elem-ia-button'),
       );
     });
 
@@ -414,29 +452,6 @@ describe('AppRoot', () => {
       ]);
       expect(entry('ia-button')).to.deep.equal(['<ia-button>', 'Button']);
     });
-
-    test('lays the stories out in the same order as the sidebar', async () => {
-      const el = await appRoot();
-
-      const navOrder = Array.from(
-        sidebar(el).querySelectorAll('.ia-elem-link'),
-      ).map(a => (a.getAttribute('href') ?? '').slice(1));
-      expect(anchorIds(el)).to.deep.equal(navOrder);
-    });
-
-    test('falls back to every element when the hash names an unknown one', async () => {
-      setHash('#elem-not-a-real-element');
-      const el = await appRoot();
-
-      expect(anchorIds(el).length).to.be.greaterThan(1);
-    });
-
-    test('falls back to every element for a hash without the elem- prefix', async () => {
-      setHash('#some-other-anchor');
-      const el = await appRoot();
-
-      expect(anchorIds(el).length).to.be.greaterThan(1);
-    });
   });
 
   describe('focused view', () => {
@@ -445,7 +460,7 @@ describe('AppRoot', () => {
       const el = await appRoot();
 
       expect(anchorIds(el)).to.deep.equal(['elem-field-parsers']);
-      expect(el.querySelector('#ia-content h2')?.textContent?.trim()).to.equal(
+      expect(el.querySelector('.ia-story-kind')?.textContent?.trim()).to.equal(
         'Service',
       );
     });
@@ -479,36 +494,26 @@ describe('AppRoot', () => {
       expect(current.length).to.equal(1);
       expect(current[0].getAttribute('href')).to.equal('#elem-ia-button');
       expect(current[0].getAttribute('aria-current')).to.equal('page');
-      // Nothing is merely scrolled to when only one element is on the page.
-      expect(el.querySelectorAll('.ia-elem-link.in-view').length).to.equal(0);
-    });
-
-    test('does not mark the all-elements button', async () => {
-      setHash('#elem-ia-button');
-      const el = await appRoot();
-
-      const allLink = el.querySelector('#ia-all-link') as HTMLElement;
-      expect(allLink.classList.contains('current')).to.be.false;
-      expect(allLink.getAttribute('aria-current')).to.equal('false');
     });
   });
 
   describe('navigation', () => {
-    test('narrows to one element and back again as the hash changes', async () => {
+    test('goes from the grid to an element and back as the hash changes', async () => {
+      clearHash();
       const el = await appRoot();
-      expect(anchorIds(el).length).to.be.greaterThan(1);
+      expect(tileTags(el).length).to.equal(ALL_TAGS.length);
 
       window.location.hash = '#elem-ia-button';
       await waitUntil(
-        () => anchorIds(el).length === 1,
-        'never narrowed to the focused element',
+        () => anchorIds(el)[0] === 'elem-ia-button',
+        'never opened the element',
       );
-      expect(anchorIds(el)).to.deep.equal(['elem-ia-button']);
+      expect(tileTags(el)).to.deep.equal([]);
 
       window.location.hash = '';
       await waitUntil(
-        () => anchorIds(el).length > 1,
-        'never returned to the all-elements view',
+        () => tileTags(el).length === ALL_TAGS.length,
+        'never returned to the grid',
       );
     });
 
@@ -533,44 +538,10 @@ describe('AppRoot', () => {
 
       window.location.hash = '#elem-ia-button';
       await waitUntil(
-        () => anchorIds(el).length === 1,
+        () => anchorIds(el)[0] === 'elem-ia-button',
         'hash navigation stopped working after reconnecting',
       );
       expect(anchorIds(el)).to.deep.equal(['elem-ia-button']);
-    });
-
-    test('keeps the scroll spy working after reconnecting with no hash change', async () => {
-      const el = await appRoot();
-      const parent = el.parentElement as HTMLElement;
-      const ids = anchorIds(el);
-      const firstId = ids[0];
-
-      // Every story has to have settled before the disconnect below.
-      await settleScrollSpy(el, firstId);
-
-      // Move the highlight off the first element, so a spy that comes back
-      // dead is distinguishable from one that never had to do anything. How
-      // far down the last anchor gets depends on the page height, so this only
-      // asserts the highlight moved, not where it landed.
-      scrollToAnchor(el, ids[ids.length - 1]);
-      expect(window.scrollY, 'the page did not scroll').to.be.greaterThan(0);
-      await waitUntil(
-        () => inViewHref(el) !== `#${firstId}`,
-        'the scroll spy never followed the scroll away from the first element',
-      );
-
-      parent.removeChild(el);
-      parent.appendChild(el);
-      await el.updateComplete;
-
-      window.scrollTo({ top: 0 });
-      // Reconnecting rebuilds the spy for every story on the page, which a
-      // busy CI runner can take more than the default second over.
-      await waitUntil(
-        () => inViewHref(el) === `#${firstId}`,
-        'the scroll spy stopped following the scroll after reconnecting',
-        { timeout: 5000 },
-      );
     });
 
     test('picks up a hash that changed while it was detached', async () => {
@@ -859,46 +830,14 @@ describe('AppRoot', () => {
 
       window.location.hash = '#elem-ia-button';
       await waitUntil(
-        () => anchorIds(el).length === 1,
+        () => anchorIds(el)[0] === 'elem-ia-button',
         'hash navigation stopped working with the sidebar hidden',
       );
       expect(anchorIds(el)).to.deep.equal(['elem-ia-button']);
     });
-
-    test('keeps the scroll spy working once the sidebar is hidden', async () => {
-      stubNarrowViewport(false);
-      const el = await appRoot();
-      const ids = anchorIds(el);
-      const firstId = ids[0];
-
-      await settleScrollSpy(el, firstId);
-
-      navToggle(el).click();
-      await el.updateComplete;
-      expect(sidebar(el).hidden).to.be.true;
-
-      // Hiding the sidebar reflows the content it is measuring against, and
-      // the marks it writes stay in the hidden sidebar to be read back.
-      scrollToAnchor(el, ids[ids.length - 1]);
-      expect(window.scrollY, 'the page did not scroll').to.be.greaterThan(0);
-      await waitUntil(
-        () => inViewHref(el) !== `#${firstId}`,
-        'the scroll spy stopped following the scroll after the nav was hidden',
-      );
-    });
   });
 
   describe('phone layout', () => {
-    test('opens on the first element when there is no hash', async () => {
-      stubNarrowViewport(true);
-      const el = await appRoot();
-
-      const [first] = entryIds(el);
-      expect(anchorIds(el)).to.deep.equal([first]);
-      // Written back, so the address bar can be shared as it stands.
-      expect(window.location.hash).to.equal(`#${first}`);
-    });
-
     test('keeps the element the hash names', async () => {
       setHash('#elem-ia-button');
       stubNarrowViewport(true);
@@ -1154,18 +1093,15 @@ describe('AppRoot', () => {
       expect(window.location.hash).to.equal('#elem-ia-combo-box');
     });
 
-    test('shows every element from the picker', async () => {
+    test('goes back to the grid from the picker', async () => {
       stubNarrowViewport(true);
       const el = await appRoot();
-      expect(anchorIds(el)).to.have.length(1);
       await openPicker(el);
 
       (el.querySelector('#ia-picker .ia-pick-all') as HTMLElement).click();
-      await waitUntil(
-        () => anchorIds(el).length > 1,
-        'never switched to the all-elements view',
-      );
-      expect(picker(el).open).to.be.false;
+      await waitUntil(() => tileTags(el).length > 0, 'never showed the grid');
+      expect(el.querySelector('#ia-picker')).to.not.exist;
+      expect(el.querySelector('#ia-bar')).to.not.exist;
     });
 
     test('keeps the bar on screen and clear of the page end, scrolled to the bottom', async () => {
@@ -1366,33 +1302,22 @@ describe('AppRoot', () => {
       expect(sections[0][1][0]).to.equal('ia-audio-element');
     });
 
-    test('puts the page in the same order as the sidebar either way', async () => {
+    test('puts the grid in the same order as the sidebar either way', async () => {
       const el = await appRoot();
       const navOrder = () =>
         Array.from(sidebar(el).querySelectorAll('.ia-elem-link')).map(a =>
-          (a.getAttribute('href') ?? '').slice(1),
+          (a.getAttribute('href') ?? '').slice('#elem-'.length),
         );
-      const grouped = anchorIds(el);
-      expect(grouped).to.deep.equal(navOrder());
-
+      const grouped = navOrder();
       await sortBy(el, sidebar(el), 'alpha');
-      expect(anchorIds(el)).to.deep.equal(navOrder());
-      expect(anchorIds(el), 'the sort changed nothing').to.not.deep.equal(
-        grouped,
-      );
-    });
+      const alpha = navOrder();
+      expect(alpha, 'the sort changed nothing').to.not.deep.equal(grouped);
 
-    test('moves each story rather than rebuilding it', async () => {
-      const el = await appRoot();
-      await waitUntil(
-        () => el.querySelector('ia-button-story'),
-        '<ia-button-story> was never rendered',
-        { timeout: 5000 },
-      );
-      const story = el.querySelector('ia-button-story');
-
-      await sortBy(el, sidebar(el), 'alpha');
-      expect(el.querySelector('ia-button-story')).to.equal(story);
+      window.location.hash = '';
+      await waitUntil(() => tileTags(el).length > 0);
+      expect(tileTags(el)).to.deep.equal(alpha);
+      await sortBy(el, el, 'category');
+      expect(tileTags(el)).to.deep.equal(grouped);
     });
 
     test('remembers A–Z, and forgets the choice going back', async () => {
@@ -1428,43 +1353,6 @@ describe('AppRoot', () => {
       expect(sidebar(el).querySelectorAll('h3').length).to.equal(0);
     });
 
-    test('keeps the element being read in view when the page reorders', async () => {
-      const removeCss = applyDemoCss();
-      try {
-        const el = await appRoot();
-        const firstId = anchorIds(el)[0];
-        await settleScrollSpy(el, firstId);
-        // Part way down, where the two orders put different elements.
-        scrollToAnchor(el, 'elem-ia-reviews');
-        await waitUntil(
-          () => inViewHref(el) !== `#${firstId}`,
-          'the scroll spy never moved off the first element',
-        );
-        const reading = inViewHref(el) as string;
-        const before = anchorIds(el).indexOf(reading.slice(1));
-
-        await sortBy(el, sidebar(el), 'alpha');
-        expect(
-          anchorIds(el).indexOf(reading.slice(1)),
-          'this element sits at the same place in both orders, so it proves nothing',
-        ).to.not.equal(before);
-        await waitUntil(
-          () => inViewHref(el) === reading,
-          `after sorting, the scroll spy marked ${inViewHref(el)}, not ${reading}`,
-        );
-        // Where a jump to it would put it: the top, less the anchor's own
-        // scroll margin.
-        const anchor = el.querySelector(reading) as HTMLElement;
-        const margin = parseFloat(getComputedStyle(anchor).scrollMarginTop);
-        expect(
-          Math.abs(anchor.getBoundingClientRect().top - margin),
-          `${reading} isn't at the top`,
-        ).to.be.below(2);
-      } finally {
-        removeCss();
-      }
-    });
-
     test('the phone picker has the switch and follows it', async () => {
       stubNarrowViewport(true);
       const el = await appRoot();
@@ -1482,9 +1370,10 @@ describe('AppRoot', () => {
     test('the phone arrows step in A–Z order', async () => {
       window.localStorage.setItem(NAV_SORT_KEY, 'alpha');
       stubNarrowViewport(true);
+      setHash('#elem-ia-audio-element');
       const el = await appRoot();
       const [first, second] = entryIds(el);
-      // A–Z opens on the first tag alphabetically, not the first group's.
+      // A–Z starts at the first tag alphabetically, not the first group's.
       expect(first).to.equal('elem-ia-audio-element');
 
       barButton(el, 'next').click();

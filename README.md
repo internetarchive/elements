@@ -214,7 +214,9 @@ To demo your component, we have a component catalog that you can add your demo t
 
 We have a story template you can use for consistency. [More info on `story-template`](#story-template). The easiest way to use this is to copy an existing story and modify it for your needs.
 
-Your story will be discovered by `/demo/app-root.ts` and added to the page.
+Your story will be discovered by `/demo/app-root.ts` and added to the catalog, with a tile on the home page.
+
+The tile shows the element's tag until you give it an example: a short entry in `demo/tiles/tile-examples.ts` with one line about the element and a small preview of it. Previews must not reach the network, so use generated or bundled data.
 
 #### Story Template<a id="story-template"></a>
 
