@@ -1,5 +1,6 @@
 import { msg, str } from '@lit/localize';
 import {
+  css,
   html,
   LitElement,
   nothing,
@@ -17,6 +18,9 @@ import nextIcon from '@src/icons/next-track';
 import pauseIcon from '@src/icons/pause';
 import playIcon from '@src/icons/play';
 import previousIcon from '@src/icons/previous-track';
+import repeatIcon from '@src/icons/repeat';
+import repeatOneIcon from '@src/icons/repeat-one';
+import shuffleIcon from '@src/icons/shuffle';
 import speedIcon from '@src/icons/playback-speed';
 import skipBackIcon from '@src/icons/skip-back';
 import skipBack10Icon from '@src/icons/skip-back-10';
@@ -31,6 +35,7 @@ import './ia-av-player-menu';
 
 import type { AvMenuSection, AvOptionSelectDetail } from './ia-av-player-menu';
 import { avKeyAction, type AvKeyZone } from './av-key-action';
+import { AV_REPEAT_MODES, type AvRepeatMode } from './av-play-order';
 import {
   hasPointerFocus,
   markPointerFocus,
@@ -78,6 +83,30 @@ function keyZone(target: EventTarget | undefined): AvKeyZone {
 
 export const CLOCK = { clock: true };
 
+/** The buttons that move to the menu in narrow controls */
+export const ORDER_BUTTONS = '.shuffle, .repeat';
+
+/** How the shuffle and repeat buttons look, in either set of controls */
+export const orderButtonStyles = css`
+  .shuffle[aria-pressed='true'],
+  .repeat[aria-pressed='true'] {
+    color: var(--av-player-icon-active-color--, #fff);
+  }
+
+  /* A dot, so that on doesn't rest on color alone. */
+  .shuffle[aria-pressed='true']::after,
+  .repeat[aria-pressed='true']::after {
+    content: '';
+    position: absolute;
+    left: calc(50% - 2px);
+    bottom: 5px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+`;
+
 /**
  * What the player's control sets share: the buttons, volume, settings menu,
  * scrubbing and keys. Every press is emitted as `avaction`, carrying an
@@ -89,6 +118,16 @@ export abstract class AvControlsBase extends LitElement {
   @property({ type: Number }) trackCount = 0;
 
   @property({ type: Boolean }) canGoNext = false;
+
+  /** Whether to offer shuffle */
+  @property({ type: Boolean }) shuffleAvailable = false;
+
+  @property({ type: Boolean }) shuffle = false;
+
+  /** Whether to offer repeat */
+  @property({ type: Boolean }) repeatAvailable = false;
+
+  @property({ type: String }) repeat: AvRepeatMode = 'off';
 
   @property({ type: Number }) backSeconds = DEFAULT_BACK_SECONDS;
 
@@ -116,6 +155,22 @@ export abstract class AvControlsBase extends LitElement {
   @property({ type: Boolean }) volumeAdjustable = canSetVolume();
 
   @state() protected volumeOpen = false;
+
+  /**
+   * Whether there's room for the shuffle and repeat buttons. Unset until the
+   * controls are measured, and they're offered nowhere until then.
+   */
+  @state() private orderButtonsFit?: boolean;
+
+  /** The narrowest these controls have those buttons at, in px */
+  protected abstract orderButtonsFrom: number;
+
+  private readonly orderResizes = new ResizeObserver(([entry]) => {
+    this.fitOrderButtons(entry.contentRect.width >= this.orderButtonsFrom);
+  });
+
+  /** A shuffle or repeat button that had focus before a render */
+  private focusedOrderButton?: Element | null;
 
   @state() protected menuOpen = false;
 
@@ -285,6 +340,63 @@ export abstract class AvControlsBase extends LitElement {
       </button>`;
   }
 
+  private fitOrderButtons(fit: boolean): void {
+    if (fit === this.orderButtonsFit) return;
+    // An open menu is about to gain or lose sections, perhaps the focused one.
+    const offered = this.shuffleAvailable || this.repeatAvailable;
+    const menu = this.shadowRoot?.querySelector('ia-av-player-menu');
+    if (this.menuOpen && offered && this.orderButtonsFit !== undefined) {
+      if (menu && this.shadowRoot?.activeElement === menu) this.closeMenu();
+      else this.menuOpen = false;
+    }
+    this.orderButtonsFit = fit;
+  }
+
+  protected get shuffleTemplate(): TemplateResult | typeof nothing {
+    if (!this.shuffleAvailable || !this.orderButtonsFit) return nothing;
+    return html`<button
+      type="button"
+      class="shuffle"
+      aria-label=${msg('Shuffle')}
+      aria-pressed=${this.shuffle ? 'true' : 'false'}
+      @click=${() =>
+        this.send({ type: 'setShuffle', value: this.shuffle ? 0 : 1 })}
+    >
+      ${iconBox(shuffleIcon)}
+    </button>`;
+  }
+
+  protected get repeatTemplate(): TemplateResult | typeof nothing {
+    if (!this.repeatAvailable || !this.orderButtonsFit) return nothing;
+    const labels = {
+      off: msg('Repeat'),
+      all: msg('Repeat all'),
+      one: msg('Repeat one'),
+    };
+    return html`<button
+      type="button"
+      class="repeat"
+      aria-label=${labels[this.repeat]}
+      aria-pressed=${this.repeat === 'off' ? 'false' : 'true'}
+      @click=${this.cycleRepeat}
+    >
+      ${iconBox(this.repeat === 'one' ? repeatOneIcon : repeatIcon)}
+    </button>`;
+  }
+
+  /** A single track has no list to repeat */
+  private get repeatModes(): readonly AvRepeatMode[] {
+    return this.trackCount > 1
+      ? AV_REPEAT_MODES
+      : AV_REPEAT_MODES.filter(mode => mode !== 'all');
+  }
+
+  private cycleRepeat(): void {
+    const modes = this.repeatModes;
+    const mode = modes[(modes.indexOf(this.repeat) + 1) % modes.length];
+    this.send({ type: 'setRepeat', value: AV_REPEAT_MODES.indexOf(mode) });
+  }
+
   /** `aria-disabled` rather than `disabled`, so the button keeps focus */
   private handleNext(): void {
     if (this.canGoNext) this.send({ type: 'next' });
@@ -357,27 +469,66 @@ export abstract class AvControlsBase extends LitElement {
   }
 
   protected get menuSections(): AvMenuSection[] {
-    if (!this.speedAvailable) return [];
-    return [
-      {
-        id: 'speed',
-        label: msg('Playback speed'),
-        icon: speedIcon,
-        options: this.playbackRates.map(rate => ({
-          value: rate,
-          label: `${rate}x`,
+    const sections = this.speedAvailable ? [this.speedSection] : [];
+    return this.orderButtonsFit === false
+      ? [...sections, ...this.orderSections]
+      : sections;
+  }
+
+  private get speedSection(): AvMenuSection {
+    return {
+      id: 'speed',
+      label: msg('Playback speed'),
+      icon: speedIcon,
+      options: this.playbackRates.map(rate => ({
+        value: rate,
+        label: `${rate}x`,
+      })),
+      selected: this.state.playbackRate,
+    };
+  }
+
+  private get orderSections(): AvMenuSection[] {
+    const sections: AvMenuSection[] = [];
+    if (this.shuffleAvailable) {
+      sections.push({
+        id: 'shuffle',
+        label: msg('Shuffle'),
+        icon: shuffleIcon,
+        options: [
+          { value: 0, label: msg('Off') },
+          { value: 1, label: msg('On') },
+        ],
+        selected: this.shuffle ? 1 : 0,
+      });
+    }
+    if (this.repeatAvailable) {
+      const labels = { off: msg('Off'), all: msg('All'), one: msg('One') };
+      sections.push({
+        id: 'repeat',
+        label: msg('Repeat'),
+        icon: repeatIcon,
+        options: this.repeatModes.map(mode => ({
+          value: AV_REPEAT_MODES.indexOf(mode),
+          label: labels[mode],
         })),
-        selected: this.state.playbackRate,
-      },
-    ];
+        selected: AV_REPEAT_MODES.indexOf(this.repeat),
+      });
+    }
+    return sections;
   }
 
   /** What choosing an option in a section of the menu asks for */
   protected optionAction(
     detail: AvOptionSelectDetail,
   ): AvPlayerAction | undefined {
-    if (detail.section !== 'speed') return undefined;
-    return { type: 'setRate', value: detail.value };
+    const types = {
+      speed: 'setRate',
+      shuffle: 'setShuffle',
+      repeat: 'setRepeat',
+    } as const;
+    const type = types[detail.section as keyof typeof types];
+    return type && { type, value: detail.value };
   }
 
   protected get menuTemplate(): TemplateResult {
@@ -524,6 +675,8 @@ export abstract class AvControlsBase extends LitElement {
   willUpdate(changed: PropertyValues): void {
     // What the menu offers depends on where it's playing.
     if (changed.has('casting')) this.menuOpen = false;
+    const focused = this.shadowRoot?.activeElement;
+    this.focusedOrderButton = focused?.matches(ORDER_BUTTONS) ? focused : null;
     if (changed.has('state')) {
       const previous = changed.get('state') as AvPlayerState | undefined;
       // The scrub belongs to the track it was made on.
@@ -547,6 +700,16 @@ export abstract class AvControlsBase extends LitElement {
       this.restoreFocus = false;
       (this.retryButton ?? this.playButton)?.focus();
     }
+    // Its choice is in the settings menu now, if anywhere.
+    const lost = this.focusedOrderButton;
+    if (lost && !lost.isConnected) {
+      (this.settingsButton ?? this.playButton)?.focus();
+    }
+  }
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    this.orderResizes.observe(this);
   }
 
   private watchOutsidePresses(watch: boolean): void {
@@ -556,6 +719,7 @@ export abstract class AvControlsBase extends LitElement {
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.orderResizes.disconnect();
     clearTimeout(this.scrubTimer);
     this.watchOutsidePresses(false);
     this.menuOpen = false;

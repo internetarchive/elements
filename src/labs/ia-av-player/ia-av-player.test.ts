@@ -412,7 +412,7 @@ describe('IA AV Player: keyboard', () => {
     };
     $(el, '.play').focus();
     const order = ['play'];
-    for (let i = 0; i < 7; i += 1) {
+    for (let i = 0; i < 9; i += 1) {
       await userEvent.tab();
       const at = deepFocus();
       order.push(at.id || at.className);
@@ -426,6 +426,8 @@ describe('IA AV Player: keyboard', () => {
       'previous',
       'next',
       'settings',
+      'shuffle',
+      'repeat',
       'slider',
     ]);
   });

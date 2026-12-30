@@ -1,5 +1,8 @@
 import type { AudioSource } from '@src/elements/ia-audio-element/models';
 import type { AvCastChangeDetail } from './av-cast';
+import type { AvRepeatMode } from './av-play-order';
+
+export type { AvRepeatMode };
 
 /** One playable file for a track. */
 export interface AvSource extends AudioSource {
@@ -129,7 +132,11 @@ export type AvPlayerAction =
         /** Into the track's `captions`, -1 for off. */
         | 'setCaption'
         /** Into the track's `sources`. */
-        | 'setQuality';
+        | 'setQuality'
+        /** 1 for on, 0 for off. */
+        | 'setShuffle'
+        /** Into `AV_REPEAT_MODES`. */
+        | 'setRepeat';
       value: number;
     };
 
@@ -186,6 +193,8 @@ export interface AvPlayerEventMap {
   transcripttoggle: { open: boolean };
   externaltrackselect: AvExternalSelectDetail;
   castchange: AvCastChangeDetail;
+  shufflechange: { shuffle: boolean };
+  repeatchange: { repeat: AvRepeatMode };
 }
 
 export type AvEmit = <K extends keyof AvPlayerEventMap>(

@@ -36,6 +36,7 @@ import {
   type AvMediaSessionInfo,
 } from './av-media-session';
 import { AvPictureInPicture } from './av-picture-in-picture';
+import { AV_REPEAT_MODES } from './av-play-order';
 import {
   DEFAULT_BACK_SECONDS,
   DEFAULT_CONTROLS_HIDE_DELAY_MS,
@@ -58,6 +59,7 @@ import type {
   AvPlayerEventMap,
   AvPlayerState,
   AvPlayerStatus,
+  AvRepeatMode,
   AvThumbnail,
   AvTrack,
 } from './models';
@@ -82,7 +84,7 @@ const SESSION_PROPERTIES = [
  * `ratechange`, `playbackblocked`, `playbackerror`, `linkcopied`,
  * `playlistpagechange`, `fullscreenchange`, `pictureinpicturechange`,
  * `captionchange`, `qualitychange`, `endscreenchange`, `transcripttoggle`,
- * `externaltrackselect` and `castchange`.
+ * `externaltrackselect`, `castchange`, `shufflechange` and `repeatchange`.
  * Each event's `detail` is listed in `AvPlayerEventMap`.
  *
  * @slot endscreen - For a video: what to offer once the playlist has ended, or
@@ -152,6 +154,64 @@ export class IAAvPlayer extends LitElement {
    */
   @property({ type: Boolean, attribute: 'transcript-open' })
   transcriptOpen = false;
+
+  private _shuffle = false;
+
+  private _repeat: AvRepeatMode = 'off';
+
+  private _noShuffle = false;
+
+  private _noRepeat = false;
+
+  /**
+   * Whether tracks play in a random order, each once before any repeats. The
+   * listener's button changes it too. Off with `noShuffle`.
+   */
+  @property({ type: Boolean })
+  get shuffle(): boolean {
+    return this.controller.shuffle;
+  }
+
+  set shuffle(value: boolean) {
+    this._shuffle = !!value;
+    this.applyOrder();
+  }
+
+  /**
+   * Whether the current track (`one`) or the list (`all`) plays again. The
+   * listener's button changes it too. Off with `noRepeat`.
+   */
+  @property({ type: String })
+  get repeat(): AvRepeatMode {
+    return this.controller.repeat;
+  }
+
+  set repeat(value: AvRepeatMode) {
+    this._repeat = AV_REPEAT_MODES.includes(value) ? value : 'off';
+    this.applyOrder();
+  }
+
+  /** Takes shuffle away */
+  @property({ type: Boolean, attribute: 'no-shuffle' })
+  get noShuffle(): boolean {
+    return this._noShuffle;
+  }
+
+  set noShuffle(value: boolean) {
+    this._noShuffle = !!value;
+    this.applyOrder();
+  }
+
+  /** Takes repeat away */
+  @property({ type: Boolean, attribute: 'no-repeat' })
+  get noRepeat(): boolean {
+    return this._noRepeat;
+  }
+
+  set noRepeat(value: boolean) {
+    this._noRepeat = !!value;
+    this.applyOrder();
+  }
 
   private _externalTracks: AvListTrack[] | null = null;
 
@@ -345,6 +405,8 @@ export class IAAvPlayer extends LitElement {
     toggleCast: () => this.casts.toggle(),
     setCaption: value => this.selectCaption(value),
     setQuality: value => this.selectQuality(value),
+    setShuffle: value => this.chooseShuffle(!!value),
+    setRepeat: value => this.chooseRepeat(AV_REPEAT_MODES[value]),
   };
 
   constructor() {
@@ -357,6 +419,35 @@ export class IAAvPlayer extends LitElement {
     for (const type of ['loadedmetadata', 'resize', 'emptied']) {
       this.video.addEventListener(type, () => this.requestUpdate());
     }
+  }
+
+  private applyOrder(): void {
+    this.controller.shuffle = this._shuffle && !this._noShuffle;
+    this.controller.repeat = this._noRepeat ? 'off' : this._repeat;
+  }
+
+  private chooseShuffle(shuffle: boolean): void {
+    this.shuffle = shuffle;
+    this.announcement = shuffle ? msg('Shuffle on') : msg('Shuffle off');
+  }
+
+  private chooseRepeat(repeat: AvRepeatMode): void {
+    this.repeat = repeat;
+    this.announcement = {
+      off: msg('Repeat off'),
+      all: msg('Repeating all tracks'),
+      one: msg('Repeating this track'),
+    }[repeat];
+  }
+
+  /** What both control sets are told about shuffle and repeat */
+  private get orderControls() {
+    return {
+      shuffle: this.shuffle,
+      shuffleAvailable: !this.noShuffle && this.tracks.length > 1,
+      repeat: this.repeat,
+      repeatAvailable: !this.noRepeat && this.tracks.length > 0,
+    };
   }
 
   /** The element in use when nothing is being cast through the adapter */
@@ -679,6 +770,7 @@ export class IAAvPlayer extends LitElement {
 
   render(): TemplateResult {
     const state = this.controller.state;
+    const order = this.orderControls;
     const video = this.mediaType === 'video';
     const label = video ? msg('Video player') : msg('Audio player');
     const external = this.externalTracks;
@@ -688,7 +780,9 @@ export class IAAvPlayer extends LitElement {
         <div class="external" ?hidden=${!external}>
           <slot name="external"></slot>
         </div>
-        ${video ? this.stageTemplate(state) : this.audioControlsTemplate(state)}
+        ${video
+          ? this.stageTemplate(state, order)
+          : this.audioControlsTemplate(state, order)}
         ${this.transcriptTemplate(state)}
         <ia-av-player-playlist
           part="playlist"
@@ -705,13 +799,20 @@ export class IAAvPlayer extends LitElement {
     `;
   }
 
-  private audioControlsTemplate(state: AvPlayerState): TemplateResult {
+  private audioControlsTemplate(
+    state: AvPlayerState,
+    order: IAAvPlayer['orderControls'],
+  ): TemplateResult {
     return html`<ia-av-player-audio-controls
       ?hidden=${this.external}
       exportparts="pill, menu"
       .state=${state}
       .trackCount=${this.tracks.length}
-      .canGoNext=${state.trackIndex < this.tracks.length - 1}
+      .canGoNext=${this.controller.canGoNext}
+      .shuffle=${order.shuffle}
+      .shuffleAvailable=${order.shuffleAvailable}
+      .repeat=${order.repeat}
+      .repeatAvailable=${order.repeatAvailable}
       .waveformUrl=${this.currentTrack?.waveformUrl}
       .backSeconds=${this.backSeconds}
       .seekStep=${this.seekStep}
@@ -761,7 +862,10 @@ export class IAAvPlayer extends LitElement {
   }
 
   /** The video and everything that has to show with it in fullscreen */
-  private stageTemplate(state: AvPlayerState): TemplateResult {
+  private stageTemplate(
+    state: AvPlayerState,
+    order: IAAvPlayer['orderControls'],
+  ): TemplateResult {
     // A cast device gets no captions, and has no picture in picture.
     const away = this.casts.remoteControlled;
     return html`<div
@@ -775,7 +879,11 @@ export class IAAvPlayer extends LitElement {
         exportparts="menu, endscreen"
         .state=${state}
         .trackCount=${this.tracks.length}
-        .canGoNext=${state.trackIndex < this.tracks.length - 1}
+        .canGoNext=${this.controller.canGoNext}
+        .shuffle=${order.shuffle}
+        .shuffleAvailable=${order.shuffleAvailable}
+        .repeat=${order.repeat}
+        .repeatAvailable=${order.repeatAvailable}
         .backSeconds=${this.backSeconds}
         .seekStep=${this.seekStep}
         .volumeStep=${this.volumeStep}
@@ -823,10 +931,9 @@ export class IAAvPlayer extends LitElement {
   private get endScreenShown(): boolean {
     if (this.mediaType !== 'video' || !this.endScreenFilled) return false;
     if (this.external) return false;
-    const { status, currentTrackIndex } = this.controller;
+    const { status, canGoNext } = this.controller;
     if (status === 'error') return false;
-    const over =
-      status === 'ended' && currentTrackIndex === this.tracks.length - 1;
+    const over = status === 'ended' && !canGoNext;
     return this.endScreenOpened || over;
   }
 

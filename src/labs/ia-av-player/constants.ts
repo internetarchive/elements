@@ -85,5 +85,12 @@ export const SECONDS_PER_HOUR = 3600;
  * doesn't light both.
  */
 export const TRANSCRIPT_LINE_END_TRIM = 0.001;
+/**
+ * Controls at least this wide, in px, have shuffle and repeat buttons. Narrower
+ * ones offer them in the settings menu.
+ */
+export const AUDIO_ORDER_BUTTONS_FROM = 600;
+export const VIDEO_ORDER_BUTTONS_FROM = 720;
+
 /** A thumbnail takes over this many seconds before the time in its name. */
 export const THUMBNAIL_LEAD_SECONDS = 5;
