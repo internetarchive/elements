@@ -20,6 +20,11 @@ import arrowRightIcon from '@src/icons/arrow-right';
 import { iconBox, iconBoxStyles } from '@src/utils/icon-box';
 
 import {
+  hasPointerFocus,
+  notePointerClick,
+  swallowRelease,
+} from './av-pointer-focus';
+import {
   COLUMNS_PER_PAGE,
   MAX_PAGE_DOTS,
   ROWS_PER_COLUMN,
@@ -81,6 +86,11 @@ const rowStyles = css`
   button:focus-visible {
     outline: 2px solid var(--av-player-focus-color--, #5b9dff);
     outline-offset: -2px;
+  }
+
+  /* Some browsers ring a clicked row once any key is pressed. */
+  button[data-pointer-focus]:focus-visible {
+    outline: none;
   }
 
   .number,
@@ -246,7 +256,8 @@ const pageStyles = css`
 /**
  * The track list of an `<ia-av-player>`. It emits `trackselect` with the
  * chosen track's `index`, and `pagechange` with an `AvPageChangeDetail` when a
- * page control is pressed.
+ * page control is pressed. Space or Enter on a clicked row emits a cancelable
+ * `playtoggle`, and canceling it keeps the key from the row.
  */
 @customElement('ia-av-player-playlist')
 @localized()
@@ -273,6 +284,11 @@ export class IAAvPlayerPlaylist extends LitElement {
 
   /** Whether the list was laid out sideways at the last resize */
   private sideways?: boolean;
+
+  /** The list's width at the last resize, which its pages are measured by */
+  private width = 0;
+
+  private resizeFrame = 0;
 
   private get paged(): boolean {
     return this.tracks.length > ROWS_PER_COLUMN;
@@ -317,8 +333,12 @@ export class IAAvPlayerPlaylist extends LitElement {
           type="button"
           class=${classMap({ 'with-artist': !!track.artist })}
           aria-current=${current ? 'true' : nothing}
-          @click=${() => this.select(index)}
+          @click=${(e: MouseEvent) => {
+            notePointerClick(e);
+            this.select(index);
+          }}
           @focus=${() => this.showPageOf(index)}
+          @keydown=${this.handleRowKey}
         >
           <span class="number">${index + 1}</span>
           <span class="title" title=${this.paged ? track.title : nothing}>
@@ -441,6 +461,8 @@ export class IAAvPlayerPlaylist extends LitElement {
   private syncPage(): void {
     const list = this.list;
     if (!list?.clientWidth) return;
+    // A scroll made by a change of width waits for the resize to set it right.
+    if (this.sideways && list.clientWidth !== this.width) return;
     this.page = Math.min(
       Math.round(list.scrollLeft / list.clientWidth),
       this.pages - 1,
@@ -456,6 +478,7 @@ export class IAAvPlayerPlaylist extends LitElement {
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this.resizeObserver?.disconnect();
+    cancelAnimationFrame(this.resizeFrame);
   }
 
   firstUpdated(): void {
@@ -466,15 +489,35 @@ export class IAAvPlayerPlaylist extends LitElement {
     const list = this.list;
     if (!list) return;
     this.sideways = undefined;
-    this.resizeObserver ??= new ResizeObserver(() => this.handleResize());
+    // Handled a frame later: laying out from inside the report makes the
+    // browser log that it couldn't deliver every resize.
+    this.resizeObserver ??= new ResizeObserver(() => {
+      cancelAnimationFrame(this.resizeFrame);
+      this.resizeFrame = requestAnimationFrame(() => this.handleResize());
+    });
     this.resizeObserver.observe(list);
   }
 
   private handleResize(): void {
+    const width = this.list?.clientWidth;
+    // A hidden list can't scroll, so showing it turns to the current row.
+    if (!width) {
+      this.sideways = undefined;
+      return;
+    }
     const sideways = this.isSideways;
-    if (sideways === this.sideways) return;
+    const layoutChanged = sideways !== this.sideways;
+    const widthChanged = width !== this.width;
     this.sideways = sideways;
-    this.revealCurrent('auto');
+    this.width = width;
+    if (layoutChanged) {
+      this.revealCurrent('auto');
+    } else if (sideways && widthChanged) {
+      // The scroll offset is in pixels, which now fall on another page.
+      this.scrollToPage(this.headedFor, 'auto');
+    } else {
+      return;
+    }
     this.syncPage();
   }
 
@@ -490,6 +533,18 @@ export class IAAvPlayerPlaylist extends LitElement {
     // Read before rendering, since hiding a focused button can blur it.
     const focused = this.shadowRoot?.activeElement;
     this.focusedArrow = focused?.matches('.arrow') ? focused : null;
+  }
+
+  private handleRowKey(e: KeyboardEvent): void {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key !== ' ' && e.key !== 'Enter') return;
+    if (!hasPointerFocus(e.currentTarget ?? undefined)) return;
+
+    const toggle = new CustomEvent('playtoggle', { cancelable: true });
+    if (this.dispatchEvent(toggle)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    swallowRelease(e);
   }
 
   updated(changed: PropertyValues): void {
