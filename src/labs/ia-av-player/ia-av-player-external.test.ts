@@ -1,4 +1,5 @@
 import { aTimeout, elementUpdated, fixture } from '@open-wc/testing-helpers';
+import { userEvent } from 'vitest/browser';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { html } from 'lit';
 import axe from 'axe-core';
@@ -88,6 +89,19 @@ describe('external mode', () => {
     expect(play).not.toHaveBeenCalled();
     expect(el.paused).to.equal(true);
     expect(el.currentTrack!.id).to.equal('one');
+  });
+
+  test('leaves Space on a clicked row to the row', async () => {
+    const el = await player({ external: list() });
+    const picked: number[] = [];
+    el.addEventListener('externaltrackselect', e =>
+      picked.push((e as CustomEvent<AvExternalSelectDetail>).detail.index),
+    );
+
+    await userEvent.click(rows(el)[1]);
+    await userEvent.keyboard(' ');
+
+    expect(picked).to.deep.equal([1, 1]);
   });
 
   test('shows the slot and the external list in place of the controls', async () => {

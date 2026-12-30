@@ -16,6 +16,7 @@ import { iconBoxStyles } from '@src/utils/icon-box';
 import '@src/elements/ia-waveform-progress/ia-waveform-progress';
 
 import { AvControlsBase } from './av-controls-base';
+import { notePointerClick } from './av-pointer-focus';
 import { HIDE_TIME_BELOW, HIDE_TOTAL_BELOW } from './constants';
 
 const controlStyles = css`
@@ -52,6 +53,11 @@ const controlStyles = css`
     display: flex;
     align-items: center;
     flex: none;
+  }
+
+  /* Some browsers ring a clicked button once any key is pressed. */
+  button[data-pointer-focus]:focus-visible {
+    outline: none;
   }
 
   button {
@@ -406,6 +412,7 @@ export class IAAvPlayerAudioControls extends AvControlsBase {
         part="pill"
         tabindex="-1"
         @keydown=${this.keyListener}
+        @click=${notePointerClick}
       >
         ${failed
           ? this.errorTemplate
