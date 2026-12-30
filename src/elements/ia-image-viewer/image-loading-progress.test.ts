@@ -330,6 +330,27 @@ describe('large image progress', () => {
     expect(frames).not.toHaveBeenCalled();
   });
 
+  test('adds a bar when a loading image comes to count as large', async () => {
+    fakeRequests(100);
+    const url = '/__test__/never-starts.gif?resized';
+    const el = await viewerOf([{ ...image(1, 500), url }]);
+    el.largeImageBytes = 100;
+    await settle(el);
+    await barShown(el);
+    expect(bar(el)?.classList.contains('indeterminate')).toBe(true);
+    el.largeImageBytes = 1000;
+    await settle(el);
+    expect(bar(el)).toBeNull();
+  });
+
+  test("waits for the thumbnail, so the bar is the picture's width", async () => {
+    fakeRequests(100);
+    const thumbnail = '/__test__/never-starts.gif?thumb';
+    const el = await viewerOf([{ ...image(1), thumbnail }]);
+    await barShown(el);
+    expect(bar(el)).toBeNull();
+  });
+
   test('leaves a small image to a plain <img>', async () => {
     const downloads = fakeRequests(100);
     const el = await viewerOf([image(1, 500)]);

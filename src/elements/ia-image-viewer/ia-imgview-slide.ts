@@ -109,9 +109,11 @@ export class IAImageViewerSlide extends LitElement {
       this.visible = false;
       this.failed = false;
       this.thumbnailFailed = false;
+      this.ratio = undefined;
       this.stopSizeWatch();
     }
     if (changed.has('image') || changed.has('thumbnailOnly')) this.startLoad();
+    else if (changed.has('largeImageBytes')) this.reconsiderBar();
   }
 
   protected updated(): void {
@@ -140,17 +142,33 @@ export class IAImageViewerSlide extends LitElement {
       this.fileUrl = URL.createObjectURL(this.file);
       return;
     }
+    this.scheduleBar();
+    if (this.streamed) void this.stream(image);
+  }
+
+  private scheduleBar(): void {
+    clearTimeout(this.progressTimer);
     this.progressTimer = setTimeout(() => {
       if (!this.loaded && !this.failed) this.progressBar = 'shown';
     }, PROGRESS_DELAY_MS);
-    if (this.streamed) void this.stream(image);
+  }
+
+  /**
+   * Gives an image that now counts as large a bar, or takes it away. A load
+   * under way carries on as it is, so the bar has no percent.
+   */
+  private reconsiderBar(): void {
+    const { image } = this;
+    if (!image || !this.loadingUrl || this.streamed) return;
+    if (this.loaded || this.failed) return;
+    if (isLargeImage(image, this.largeImageBytes)) this.scheduleBar();
+    else this.finishProgress('hidden');
   }
 
   /** Drops the load altogether, ready for another image. */
   private stopLoad(): void {
     this.abortLoad();
     this.streamed = false;
-    this.ratio = undefined;
   }
 
   /**
@@ -312,12 +330,20 @@ export class IAImageViewerSlide extends LitElement {
   }
 
   /**
+   * Whether the thumbnail, which gives the picture's shape, is still on its
+   * way. A bar drawn before then would be the wrong width.
+   */
+  private get awaitingShape(): boolean {
+    return !!this.image?.thumbnail && !this.thumbnailFailed && !this.ratio;
+  }
+
+  /**
    * A thin bar along the bottom of the picture. It's outside the link, so it
    * isn't part of the link's name, and it isn't a live region, so a screen
    * reader doesn't read out every step.
    */
   private get progressTemplate(): TemplateResult | typeof nothing {
-    if (this.progressBar === 'hidden') return nothing;
+    if (this.progressBar === 'hidden' || this.awaitingShape) return nothing;
     const known = this.percent !== null;
     return html`<div class="progress-layer">
       <div class="progress-frame">
@@ -365,10 +391,14 @@ export class IAImageViewerSlide extends LitElement {
   }
 
   private noteRatio = (e: Event): void => {
-    const { naturalWidth, naturalHeight } = e.target as HTMLImageElement;
-    if (naturalHeight) this.ratio = naturalWidth / naturalHeight;
-    this.drawProgress();
+    this.takeRatio(e.target as HTMLImageElement);
   };
+
+  private takeRatio({ naturalWidth, naturalHeight }: HTMLImageElement): void {
+    if (!naturalWidth || !naturalHeight) return;
+    this.ratio = naturalWidth / naturalHeight;
+    this.requestUpdate();
+  }
 
   private markThumbnailFailed = (): void => {
     this.thumbnailFailed = true;
@@ -448,6 +478,7 @@ export class IAImageViewerSlide extends LitElement {
       const img = this.imageElement;
       if (!img || this.visible || this.loaded || this.failed) return;
       if (img.naturalWidth > 0) {
+        this.takeRatio(img);
         this.visible = true;
         return;
       }
@@ -657,6 +688,7 @@ export class IAImageViewerSlide extends LitElement {
 
           /* A still, faint bar says "working" without moving. */
           .indeterminate .progress-fill {
+            animation: none;
             width: 100%;
             opacity: 0.4;
           }
