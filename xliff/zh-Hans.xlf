@@ -1407,7 +1407,7 @@
   <source>Next track</source>
 </trans-unit>
 <trans-unit id="sb2b44de8a70ae954">
-  <source><x id="0" equiv-text="${formatClock(time)}"/> of <x id="1" equiv-text="${formatClock(duration)}"/></source>
+  <source><x id="0" equiv-text="${formatDuration(time, CLOCK)}"/> of <x id="1" equiv-text="${formatDuration(duration, CLOCK)}"/></source>
 </trans-unit>
 <trans-unit id="sd7b61a3aef0fc1ef">
   <source>Playback speed</source>

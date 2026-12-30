@@ -425,7 +425,7 @@ export const TILE_EXAMPLES: Readonly<Record<string, TileExample>> = {
   },
   'ia-av-player': {
     blurb: 'An audio player with a playlist.',
-    load: () => import('@src/elements/ia-av-player/ia-av-player'),
+    load: () => import('@src/labs/ia-av-player/ia-av-player'),
     width: 560,
     render: () =>
       dark(

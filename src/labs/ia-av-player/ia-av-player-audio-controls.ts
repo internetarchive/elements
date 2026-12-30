@@ -25,9 +25,9 @@ import volumeMuteIcon from '@src/icons/volume-mute';
 import { formatDuration } from '@src/utils/format-duration';
 import { iconBox, iconBoxStyles } from '@src/utils/icon-box';
 
-import '../ia-scrubber-bar/ia-scrubber-bar';
-import '../ia-status-indicator/ia-status-indicator';
-import '../ia-waveform-progress/ia-waveform-progress';
+import '@src/elements/ia-scrubber-bar/ia-scrubber-bar';
+import '@src/elements/ia-status-indicator/ia-status-indicator';
+import '@src/elements/ia-waveform-progress/ia-waveform-progress';
 import './ia-av-player-menu';
 
 import { avKeyAction, type AvKeyZone } from './av-key-action';

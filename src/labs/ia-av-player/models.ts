@@ -1,4 +1,4 @@
-import type { AudioSource } from '../ia-audio-element/models';
+import type { AudioSource } from '@src/elements/ia-audio-element/models';
 
 /** One playable file for a track. */
 export interface AvSource extends AudioSource {

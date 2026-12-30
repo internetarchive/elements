@@ -1,6 +1,6 @@
 /** Tracks built from the bundled clips, shared by the player's tests. */
-import arrowMp3 from '../ia-audio-element/assets/arrow.mp3';
-import springMp3 from '../ia-audio-element/assets/spring.mp3';
+import arrowMp3 from '@src/elements/ia-audio-element/assets/arrow.mp3';
+import springMp3 from '@src/elements/ia-audio-element/assets/spring.mp3';
 import type { AvTrack } from './models';
 
 export const BROKEN_URL = 'data:audio/mpeg;base64,AAAA';

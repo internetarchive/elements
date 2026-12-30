@@ -11,10 +11,10 @@ import type { AvTrack } from './models';
 import './ia-av-player';
 import '@demo/story-template';
 
-import arrowMp3 from '../ia-audio-element/assets/arrow.mp3';
-import arrowOgg from '../ia-audio-element/assets/arrow.ogg';
-import springMp3 from '../ia-audio-element/assets/spring.mp3';
-import springOgg from '../ia-audio-element/assets/spring.ogg';
+import arrowMp3 from '@src/elements/ia-audio-element/assets/arrow.mp3';
+import arrowOgg from '@src/elements/ia-audio-element/assets/arrow.ogg';
+import springMp3 from '@src/elements/ia-audio-element/assets/spring.mp3';
+import springOgg from '@src/elements/ia-audio-element/assets/spring.ogg';
 
 /** A file in a public item, as an MP3 with an Ogg behind it */
 const sources = (identifier: string, mp3: string, ogg: string) => [
@@ -178,6 +178,7 @@ export class IAAvPlayerStory extends LitElement {
       <story-template
         elementTag="ia-av-player"
         elementClassName="IAAvPlayer"
+        labs
         .propInputData=${{ settings: propInputSettings }}
         .styleInputData=${{ settings: styleInputSettings }}
         .defaultUsageProps=${'.tracks=${[{ id: "1", title: "Track", sources: [{ url: "/track.mp3", mimetype: "audio/mpeg" }] }]}'}

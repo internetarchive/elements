@@ -388,7 +388,7 @@ describe('AppRoot', () => {
       const el = await appRoot();
 
       // Each heading in document order, so the nesting shows: a section's
-      // groups come under it, and Labs, with one entry, isn't split up.
+      // groups come under it, and Labs isn't split up.
       const headings = Array.from(sidebar(el).querySelectorAll('h2, h3')).map(
         h => `${h.tagName} ${h.textContent?.trim()}`,
       );
@@ -414,7 +414,6 @@ describe('AppRoot', () => {
       ).map(name => name.textContent?.trim());
       expect(names).to.deep.equal([
         'Audio element',
-        'AV player',
         'Image viewer',
         'Playback controls',
         'Radio player',
@@ -1371,7 +1370,7 @@ describe('AppRoot', () => {
         () => window.location.hash === `#${second}`,
         'the next arrow never moved the hash',
       );
-      expect(second).to.equal('elem-ia-av-player');
+      expect(second).to.equal('elem-ia-book-actions');
     });
 
     test('the picker filter works in A–Z too', async () => {
