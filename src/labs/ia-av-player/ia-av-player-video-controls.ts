@@ -582,6 +582,12 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
   /** What had focus before a render that can take buttons away */
   private focusedBefore?: Element | null;
 
+  /**
+   * The button that had focus from a pointer before a render. Read then,
+   * since removing a button blurs it, which takes its mark off.
+   */
+  private pointerFocused: Element | null = null;
+
   private readonly resizes = new ResizeObserver(([entry]) => {
     this.compact = entry.contentRect.width < COMPACT_VIDEO_BELOW;
   });
@@ -956,8 +962,7 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
   }
 
   /** A press on the video itself */
-  private handleClick(e: MouseEvent): void {
-    notePointerClick(e);
+  private handleClick(e: Event): void {
     const { status } = this.state;
     if (status === 'error') return;
     const theirs = e
@@ -983,6 +988,10 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
 
   willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
+    const focused = this.shadowRoot?.activeElement ?? null;
+    this.pointerFocused = hasPointerFocus(focused ?? undefined)
+      ? focused
+      : null;
     if (
       changed.has('compact') ||
       changed.has('fullscreen') ||
@@ -1024,6 +1033,17 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
       this.armHide();
     }
     this.handOnFocus();
+    // A button that focus was handed to keeps the pointer's claim on it.
+    const now = this.shadowRoot?.activeElement;
+    if (this.pointerFocused && now !== this.pointerFocused) {
+      markPointerFocus(now);
+    }
+  }
+
+  firstUpdated(): void {
+    // Ahead of the buttons' own listeners: a press can redraw the controls,
+    // and remove its button, before the click bubbles up.
+    this.keyRoot?.addEventListener('click', notePointerClick, true);
   }
 
   /** Focuses the stand-in for a button that the last render took away */
@@ -1037,7 +1057,6 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
       this.retryButton ??
       this.playButton;
     next?.focus();
-    if (hasPointerFocus(before)) markPointerFocus(next);
   }
 
   connectedCallback(): void {
