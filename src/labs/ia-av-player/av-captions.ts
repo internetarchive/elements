@@ -36,11 +36,14 @@ function matching(captions: readonly AvCaption[], wanted: AvCaption): number {
 const escapeCue = (text: string): string =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
 
+/** Safari's own report of where the video is being shown */
+type WebKitVideo = HTMLVideoElement & { webkitPresentationMode?: string };
+
 /**
  * The captions of a video. It holds the listener's choice, loads a file once
  * it's turned on, and puts its cues in one text track on the video. That track
- * stays hidden, so the player draws the text, except where only the video is on
- * screen (iPhone fullscreen).
+ * stays hidden, so the player draws the text. The browser draws it where only
+ * the video is shown: iPhone fullscreen and picture in picture.
  */
 export class AvCaptions {
   private readonly options: AvCaptionsOptions;
@@ -62,7 +65,10 @@ export class AvCaptions {
 
   private textTrack?: TextTrack;
 
-  private native = false;
+  /** Whether only the video is in fullscreen */
+  private videoFullscreen = false;
+
+  private pictureInPicture = false;
 
   /** Counts loads, so a late answer is ignored */
   private request = 0;
@@ -78,8 +84,30 @@ export class AvCaptions {
     for (const type of ['seeked', 'emptied']) {
       video.addEventListener(type, () => this.refresh());
     }
-    video.addEventListener('webkitbeginfullscreen', () => this.setNative(true));
-    video.addEventListener('webkitendfullscreen', () => this.setNative(false));
+    this.followNativeDisplays(video);
+  }
+
+  /** Follows the places where only the video is shown, which can overlap */
+  private followNativeDisplays(video: WebKitVideo): void {
+    const fullscreen = (active: boolean) => {
+      this.videoFullscreen = active;
+      this.updateMode();
+    };
+    const pictureInPicture = (active: boolean) => {
+      this.pictureInPicture = active;
+      this.updateMode();
+    };
+    const listeners: Record<string, () => void> = {
+      webkitbeginfullscreen: () => fullscreen(true),
+      webkitendfullscreen: () => fullscreen(false),
+      enterpictureinpicture: () => pictureInPicture(true),
+      leavepictureinpicture: () => pictureInPicture(false),
+      webkitpresentationmodechanged: () =>
+        pictureInPicture(video.webkitPresentationMode === 'picture-in-picture'),
+    };
+    for (const [type, listener] of Object.entries(listeners)) {
+      video.addEventListener(type, listener);
+    }
   }
 
   /** The index of the captions that are on in the track's list, else -1 */
@@ -189,14 +217,15 @@ export class AvCaptions {
     if (!this.textTrack) {
       this.textTrack = this.options.video.addTextTrack('subtitles');
       this.textTrack.addEventListener('cuechange', () => this.refresh());
-      this.setNative(this.native);
+      this.updateMode();
     }
     return this.textTrack;
   }
 
-  private setNative(native: boolean): void {
-    this.native = native;
-    if (this.textTrack) this.textTrack.mode = native ? 'showing' : 'hidden';
+  private updateMode(): void {
+    if (!this.textTrack) return;
+    const native = this.videoFullscreen || this.pictureInPicture;
+    this.textTrack.mode = native ? 'showing' : 'hidden';
   }
 
   private clear(): void {
