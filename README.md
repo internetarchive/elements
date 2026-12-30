@@ -4,6 +4,12 @@
 
 <https://internetarchive.github.io/elements>
 
+## Contributing
+
+Anyone can contribute through a pull request. [CONTRIBUTING.md](CONTRIBUTING.md)
+says where a new component, service, icon or theme value goes, and what a pull
+request needs before review.
+
 ## Installation
 
 ```zsh

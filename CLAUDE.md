@@ -2,7 +2,8 @@
 
 A web component library from the Internet Archive, published as
 `@internetarchive/elements`. See [README.md](README.md) for installation, usage,
-adding a component, styling, and the component inventory.
+adding a component, styling, and the component inventory. Point outside
+contributors to [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Node 24+ and pnpm 12+. Use pnpm, never npm or yarn.
 
@@ -14,9 +15,11 @@ pnpm run lint       # eslint + prettier --check
 pnpm run typecheck  # tsc --noEmit
 ```
 
-CI runs `lint`, `typecheck`, `test` and `quality` as separate jobs. Nothing but `typecheck`
-checks types: vitest transpiles without checking and eslint isn't type-aware
-here, so run it before pushing rather than finding out from the PR.
+CI runs `lint`, `typecheck`, `test` and `quality` as separate jobs. There are no
+local git hooks, so run them before pushing rather than finding out from the PR.
+`typecheck` and `test` both check types (`test` runs `build`, which is
+`tsc --build`). Running vitest directly or eslint doesn't: vitest transpiles
+without checking and eslint isn't type-aware here.
 
 ## Code quality
 
@@ -55,6 +58,8 @@ Try really hard to keep every change backwards compatible. Consumers
   "Migrating a package in").
 - **A real breaking change needs a major version and the team's sign-off.**
   Release notes call out any type-level change, even a small one.
+- **`src/labs/` is experimental and exempt** until a component graduates to
+  `src/elements/` (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## Publishing
 
