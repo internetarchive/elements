@@ -30,6 +30,11 @@ import './ia-av-player-menu';
 import type { AvMenuSection, AvOptionSelectDetail } from './ia-av-player-menu';
 import { avKeyAction, type AvKeyZone } from './av-key-action';
 import {
+  hasPointerFocus,
+  markPointerFocus,
+  swallowRelease,
+} from './av-pointer-focus';
+import {
   DEFAULT_BACK_SECONDS,
   DEFAULT_PLAYBACK_RATES,
   DEFAULT_SEEK_STEP,
@@ -60,7 +65,9 @@ const IDLE_STATE: AvPlayerState = {
 };
 
 function keyZone(target: EventTarget | undefined): AvKeyZone {
-  if (target instanceof HTMLButtonElement) return 'button';
+  if (target instanceof HTMLButtonElement) {
+    return hasPointerFocus(target) ? 'pill' : 'button';
+  }
   if (target instanceof HTMLInputElement && target.type === 'range') {
     return target.classList.contains('volume-range') ? 'volume' : 'seek';
   }
@@ -119,6 +126,19 @@ export abstract class AvControlsBase extends LitElement {
 
   /** Set while focus is on a control the next render replaces */
   protected restoreFocus = false;
+
+  /** Whether the menu was last used with a pointer */
+  private menuByPointer = false;
+
+  private readonly menuClick = {
+    handleEvent: (e: MouseEvent) => (this.menuByPointer = e.detail > 0),
+    capture: true,
+  };
+
+  private readonly menuKey = {
+    handleEvent: () => (this.menuByPointer = false),
+    capture: true,
+  };
 
   protected readonly keyListener = {
     handleEvent: (e: KeyboardEvent) => this.handleKeyDown(e),
@@ -337,6 +357,8 @@ export abstract class AvControlsBase extends LitElement {
         this.closeMenu();
       }}
       @menuclose=${this.closeMenu}
+      @click=${this.menuClick}
+      @keydown=${this.menuKey}
       @focusout=${this.handleMenuBlur}
     ></ia-av-player-menu>`;
   }
@@ -347,6 +369,7 @@ export abstract class AvControlsBase extends LitElement {
   }
 
   protected openMenu(opener?: HTMLElement | null, section?: string): void {
+    this.menuByPointer = false;
     this.menuOpener = opener;
     this.menuSection = section;
     this.menuOpen = true;
@@ -355,7 +378,9 @@ export abstract class AvControlsBase extends LitElement {
   protected closeMenu(): void {
     this.menuOpen = false;
     const opener = this.menuOpener;
-    (opener?.isConnected ? opener : this.settingsButton)?.focus();
+    const next = opener?.isConnected ? opener : this.settingsButton;
+    next?.focus();
+    if (this.menuByPointer) markPointerFocus(next);
   }
 
   /** Closes the menu once focus has moved somewhere else */
@@ -441,6 +466,7 @@ export abstract class AvControlsBase extends LitElement {
     if (!action) return;
     e.preventDefault();
     e.stopPropagation();
+    if (hasPointerFocus(e.composedPath()[0])) swallowRelease(e);
     this.send(action);
   }
 
