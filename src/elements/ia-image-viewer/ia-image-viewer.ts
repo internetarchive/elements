@@ -40,7 +40,11 @@ import {
   type ThumbnailSelectedDetail,
 } from './gallery';
 import { ImageViewerViews } from './image-viewer-views';
-import { type ScreenSizeCopy, ScreenSizeLoader } from './screen-size-loader';
+import {
+  SCREEN_SIZE_FLIP_DELAY_MS,
+  type ScreenSizeCopy,
+  ScreenSizeLoader,
+} from './screen-size-loader';
 
 /** Detail carried by the load and failure events a slide reports. */
 type SlideImageEvent = CustomEvent<{ image: ImageViewerImage }>;
@@ -161,6 +165,14 @@ export class IAImageViewer extends LitElement {
       }),
     );
   });
+
+  /** The image last moved to, and when. */
+  private movedTo?: { url: string; at: number };
+
+  /** A copy that isn't asked for until the person stops on its image. */
+  private heldCopy?: string;
+
+  private holdTimer?: ReturnType<typeof setTimeout>;
 
   /** The way the last move went, which is preloaded first. */
   private direction: SlideDirection = 'next';
@@ -294,7 +306,11 @@ export class IAImageViewer extends LitElement {
     super.disconnectedCallback();
     // Waits to see that the viewer is gone for good and not just being moved.
     queueMicrotask(() => {
-      if (!this.isConnected) this.screenSizeLoader.clear();
+      if (this.isConnected) return;
+      this.releaseHeldCopy();
+      this.screenSizeLoader.clear();
+      // So a viewer that's put back doesn't keep waiting on the held copy.
+      this.requestUpdate();
     });
   }
 
@@ -497,7 +513,9 @@ export class IAImageViewer extends LitElement {
   ): TemplateResult {
     return html`<ia-imgview-slide
       .image=${image}
-      .thumbnailOnly=${offscreen && this.shouldHoldBack(image)}
+      .thumbnailOnly=${offscreen
+        ? this.shouldHoldBack(image)
+        : this.isHeld(image)}
       .largeImageBytes=${this.largeImageBytes}
       .skipScreenSize=${this.failedScreenSizes.has(image.url)}
       .screenSizeTimeoutMs=${this.screenSizeTimeoutMs}
@@ -516,6 +534,42 @@ export class IAImageViewer extends LitElement {
       isLargeImage(image, this.largeImageBytes) &&
       !this.loadedUrls.has(image.url)
     );
+  }
+
+  private isHeld(image: ImageViewerImage): boolean {
+    return (
+      this.heldCopy !== undefined &&
+      this.heldCopy === this.screenSizeCopy(image)
+    );
+  }
+
+  /**
+   * Holds back the copy of an image reached by flipping, since a server that
+   * makes copies on request goes on working on one that's no longer wanted.
+   * A move made after a pause isn't held.
+   */
+  private holdWhileFlipping(image: ImageViewerImage): void {
+    if (this.movedTo?.url === image.url) return;
+    const at = performance.now();
+    const flipping =
+      !!this.movedTo && at - this.movedTo.at < SCREEN_SIZE_FLIP_DELAY_MS;
+    // The image the viewer opens on isn't a move.
+    this.movedTo = { url: image.url, at: this.movedTo ? at : -Infinity };
+    this.releaseHeldCopy();
+
+    const copy = this.screenSizeCopy(image);
+    if (!flipping || !copy || this.screenSizeLoader.requested(copy)) return;
+    this.heldCopy = copy;
+    this.holdTimer = setTimeout(() => {
+      this.releaseHeldCopy();
+      this.screenSizeLoader.show({ url: copy, image });
+      this.updateNotice();
+    }, SCREEN_SIZE_FLIP_DELAY_MS);
+  }
+
+  private releaseHeldCopy(): void {
+    clearTimeout(this.holdTimer);
+    this.heldCopy = undefined;
   }
 
   /** The screen-size copy to show for an image, if it has a good one. */
@@ -676,7 +730,7 @@ export class IAImageViewer extends LitElement {
       'ia-imgview-slide',
     ) as IAImageViewerSlide;
     slide.image = image;
-    slide.thumbnailOnly = this.shouldHoldBack(image);
+    slide.thumbnailOnly = this.shouldHoldBack(image) || this.isHeld(image);
     slide.largeImageBytes = this.largeImageBytes;
     slide.skipScreenSize = this.failedScreenSizes.has(image.url);
     slide.screenSizeTimeoutMs = this.screenSizeTimeoutMs;
@@ -842,14 +896,20 @@ export class IAImageViewer extends LitElement {
    * any that's neither it nor next to it.
    */
   private loadScreenSizeAt(index: number): void {
-    if (this.images.length === 0) return this.screenSizeLoader.clear();
+    if (this.images.length === 0) {
+      this.releaseHeldCopy();
+      return this.screenSizeLoader.clear();
+    }
     const image = this.images[index];
+    if (image) this.holdWhileFlipping(image);
     const url = image && this.screenSizeCopy(image);
     this.screenSizeLoader.keepOnly([
       url,
       ...this.screenSizeCopiesAround(index).map(copy => copy.url),
     ]);
-    if (url) this.screenSizeLoader.show({ url, image });
+    if (url && url !== this.heldCopy) {
+      this.screenSizeLoader.show({ url, image });
+    }
   }
 
   /** The neighbours' screen-size copies, the way the person is going first. */

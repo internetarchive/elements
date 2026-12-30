@@ -7,6 +7,7 @@ import type { IAImageViewer } from './ia-image-viewer';
 import { querySlide, settle } from './image-viewer.test-helpers';
 import type { ImageViewerImage, ScreenSizeRequestDetail } from './models';
 import {
+  SCREEN_SIZE_FLIP_DELAY_MS,
   SCREEN_SIZE_PRELOAD_DELAY_MS,
   ScreenSizeLoader,
 } from './screen-size-loader';
@@ -189,6 +190,76 @@ describe('screen-size copies', () => {
     expect(ended).toEqual(['failed']);
   });
 
+  test('asks only for the first and last copy when flipping through', async () => {
+    const images = [1, 2, 3, 4, 5].map(n => image(n, stuck(`flip${n}`)));
+    const el = await viewerOf(images);
+    el.screenSizePreloadCount = 0;
+    const show = vi.spyOn(ScreenSizeLoader.prototype, 'show');
+
+    for (let i = 0; i < 4; i += 1) {
+      el.showNext();
+      await settle(el);
+    }
+    const shown = (): string[] => [
+      ...new Set(show.mock.calls.map(([copy]) => copy.url)),
+    ];
+    expect(shown()).toEqual([images[1].screenSizeUrl]);
+
+    await pause(SCREEN_SIZE_FLIP_DELAY_MS + 100);
+    await settle(el);
+    expect(shown()).toEqual([images[1].screenSizeUrl, images[4].screenSizeUrl]);
+  });
+
+  test('asks for a held copy when the viewer is put back', async () => {
+    const images = [1, 2, 3].map(n => image(n, stuck(`back${n}`)));
+    const el = await viewerOf(images);
+    for (const { name } of images.slice(1)) {
+      el.currentImageName = name;
+      await el.updateComplete;
+    }
+    await settle(el);
+    expect(mainImage(el)).toBeNull();
+    const parent = el.parentElement!;
+
+    el.remove();
+    await pause();
+    parent.append(el);
+    await settle(el);
+
+    expect(mainImage(el).getAttribute('src')).toBe(images[2].screenSizeUrl);
+  });
+
+  test('drops a held copy when the images are emptied', async () => {
+    const images = [1, 2, 3].map(n => image(n, stuck(`empty${n}`)));
+    const el = await viewerOf(images);
+    el.showNext();
+    el.showNext();
+    await settle(el);
+    const show = vi.spyOn(ScreenSizeLoader.prototype, 'show');
+
+    el.images = [];
+    await pause(SCREEN_SIZE_FLIP_DELAY_MS + 100);
+
+    expect(show).not.toHaveBeenCalled();
+  });
+
+  test('ignores an image that was replaced before it finished', async () => {
+    const images = [
+      { ...image(1), url: stuck('slow'), fileSize: 500 },
+      image(2, stuck('copy2')),
+    ];
+    const el = await viewerOf(images);
+    const replaced = mainImage(el);
+
+    el.currentImageName = images[1].name;
+    await el.updateComplete;
+    await settle(el);
+    replaced.dispatchEvent(new Event('load'));
+    await settle(el);
+
+    expect(mainImage(el).classList.contains('loaded')).toBe(false);
+  });
+
   test('preloads none when the count is 0', async () => {
     const asked = watchPreloads();
     const el = await viewerOf([image(1), image(2), image(3)]);
@@ -242,6 +313,19 @@ describe('ScreenSizeLoader', () => {
     made.show(copy(stuck(outcome)));
     made.giveUp(stuck(outcome), outcome);
     expect(summary()).toEqual([`shown ${outcome}`]);
+  });
+
+  test('keeps its wait when another copy finishes', async () => {
+    const loader = new ScreenSizeLoader(() => {});
+    const next = stuck('waits');
+    loader.preload([{ url: next, image: image(2, next) }]);
+    loader.show({ url: picture(), image: image(1) });
+    await pause(100);
+    expect(loader.requested(next)).toBe(false);
+
+    await afterPreloadDelay();
+    expect(loader.requested(next)).toBe(true);
+    loader.clear();
   });
 
   test('preloads nothing when the browser is saving data', async () => {

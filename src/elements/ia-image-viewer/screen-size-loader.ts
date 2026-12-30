@@ -10,6 +10,12 @@ import type {
  */
 export const SCREEN_SIZE_PRELOAD_DELAY_MS = 500;
 
+/**
+ * A move this soon after the one before is someone flipping through, and the
+ * image they're on has to stay this long before its copy is asked for.
+ */
+export const SCREEN_SIZE_FLIP_DELAY_MS = 500;
+
 /** An image that has a screen-size copy to load. */
 export type ScreenSizeCopy = { url: string; image: ImageViewerImage };
 
@@ -50,6 +56,11 @@ export class ScreenSizeLoader {
     return this.arrived.has(url);
   }
 
+  /** Whether a copy has arrived or is on its way. */
+  requested(url: string): boolean {
+    return this.arrived.has(url) || this.held.has(url);
+  }
+
   /** Loads the copy for the image on screen, now. */
   show(copy: ScreenSizeCopy): void {
     this.request(copy, false);
@@ -57,18 +68,18 @@ export class ScreenSizeLoader {
 
   /** Loads these, in order, after a short wait. */
   preload(copies: ScreenSizeCopy[]): void {
-    clearTimeout(this.timer);
+    this.stopWaiting();
     if (savingData()) return;
     this.queue = copies;
-    this.timer = setTimeout(
-      () => this.loadNext(),
-      SCREEN_SIZE_PRELOAD_DELAY_MS,
-    );
+    this.timer = setTimeout(() => {
+      this.timer = undefined;
+      this.loadNext();
+    }, SCREEN_SIZE_PRELOAD_DELAY_MS);
   }
 
   /** Stops every request that isn't for one of these. */
   keepOnly(urls: (string | undefined)[]): void {
-    clearTimeout(this.timer);
+    this.stopWaiting();
     this.queue = [];
     const kept = new Set(urls);
     for (const url of [...this.held.keys()]) {
@@ -132,7 +143,14 @@ export class ScreenSizeLoader {
     this.settle(entry, outcome);
   }
 
+  private stopWaiting(): void {
+    clearTimeout(this.timer);
+    this.timer = undefined;
+  }
+
   private loadNext(): void {
+    // Another copy finishing doesn't cut the wait short.
+    if (this.timer !== undefined) return;
     if ([...this.held.values()].some(entry => entry.pending)) return;
     const next = this.queue.find(copy => !this.held.has(copy.url));
     if (next) this.request(next, true);
