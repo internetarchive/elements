@@ -1,3 +1,5 @@
+import { fileKey } from './av-hls';
+import type { AvHlsMedia } from './av-hls-media';
 import {
   DEFAULT_UNMUTE_VOLUME,
   DEFAULT_VOLUME,
@@ -72,6 +74,16 @@ export interface AvMediaControllerOptions {
    * `currentTime`, without waiting for the media to get there.
    */
   onSeek?: () => void;
+  /**
+   * An element that already has `url` loaded, to carry on with when a track
+   * ends, in place of loading it on the one in use.
+   */
+  takePrepared?: (url: string) => HTMLMediaElement | undefined;
+  /**
+   * Called when the controller changes elements itself: to a prepared one, or
+   * back from it with `refused` set, when it wasn't allowed to play.
+   */
+  onSwap?: (media: HTMLMediaElement, refused?: HTMLMediaElement) => void;
 }
 
 /**
@@ -172,6 +184,30 @@ export class AvMediaController {
     for (const [type, handler] of Object.entries(handlers)) {
       this.media.addEventListener(type, handler, { signal });
     }
+    this.media.addEventListener(
+      'trackmoved',
+      e => this.follow((e as CustomEvent<{ key: string }>).detail.key),
+      { signal },
+    );
+  }
+
+  /** The media has gone to another track's part of its stream by itself */
+  private follow(key: string): void {
+    const has = (source: AvSource) => fileKey(source.url) === key;
+    const index = this._tracks.findIndex(track => track.sources.some(has));
+    if (index < 0 || index === this.index) return;
+    this.index = index;
+    this.sourceIndex = this._tracks[index].sources.findIndex(has);
+    (this.media as AvHlsMedia).adopt(
+      this._tracks[index].sources[this.sourceIndex].url,
+    );
+    this.failedSources.clear();
+    this.finished = false;
+    this.announcedStart = false;
+    this.options.onMove?.();
+    const track = this._tracks[index];
+    this.options.emit('trackchange', { track, index, reason: 'user' });
+    this.changed();
   }
 
   /**
@@ -191,20 +227,48 @@ export class AvMediaController {
     this.resetPreload();
     this.clearSource();
 
-    this.media = media;
-    this.listeners = new AbortController();
-    if (!keepVolume) {
-      media.volume = old.volume;
-      media.muted = old.muted;
-    }
-    this.lastVolume = this.volumeKey;
-    this.applyRate();
-    this.listen();
+    this.attach(media, keepVolume ? undefined : old);
     this.rolling = false;
     // What failed on the old element gets a fresh try on the new one.
     this.failed = false;
     if (this.index >= 0) this.moveSource(position);
     this.changed();
+  }
+
+  /** Listens to a new element, giving it the speed and maybe a volume */
+  private attach(media: AvMediaTarget, volumeFrom?: AvMediaTarget): void {
+    this.media = media;
+    this.listeners = new AbortController();
+    if (volumeFrom) {
+      media.volume = volumeFrom.volume;
+      media.muted = volumeFrom.muted;
+    }
+    this.lastVolume = this.volumeKey;
+    this.applyRate();
+    this.listen();
+  }
+
+  /** Changes to another element without touching what it has loaded */
+  private adopt(media: AvMediaTarget): void {
+    const old = this.media;
+    this.listeners.abort();
+    this.clearSource();
+    this.attach(media, old);
+  }
+
+  /** Loads the current source again, for an element that hasn't started */
+  refreshSource(): void {
+    if (this.sourceIndex < 0 || this.status !== 'idle') return;
+    const position = this.pendingSeek;
+    this.setSource();
+    this.pendingSeek = position;
+  }
+
+  /** The next track's file, if playback will roll into it by itself */
+  get upcomingUrl(): string | undefined {
+    const next = this._tracks[this.index + 1];
+    if (this.index < 0 || !next || next.autoplay === false) return undefined;
+    return next.sources[this.startingSource(next)]?.url;
   }
 
   /** Loads the current track on the element, from `position` */
@@ -470,23 +534,27 @@ export class AvMediaController {
     return this.media.canPlayType(type) !== '';
   }
 
-  /** The first source that can be played and hasn't failed, else -1 */
-  private firstPlayable(): number {
-    const sources = this.currentTrack?.sources ?? [];
-    return sources.findIndex(
-      (source, i) => !this.failedSources.has(i) && this.playable(source),
+  /**
+   * The first source that can be played and hasn't failed, else -1. Only the
+   * current track has failures to skip.
+   */
+  private firstPlayable(track = this.currentTrack): number {
+    const current = track === this.currentTrack;
+    return (track?.sources ?? []).findIndex(
+      (source, i) =>
+        !(current && this.failedSources.has(i)) && this.playable(source),
     );
   }
 
   /** The source at the listener's height if there is one, else the first */
-  private startingSource(): number {
+  private startingSource(track = this.currentTrack): number {
     const height = this.preferredHeight;
     const preferred = height
-      ? (this.currentTrack?.sources.findIndex(
+      ? (track?.sources.findIndex(
           source => source.height === height && this.playable(source),
         ) ?? -1)
       : -1;
-    return preferred >= 0 ? preferred : this.firstPlayable();
+    return preferred >= 0 ? preferred : this.firstPlayable(track);
   }
 
   /**
@@ -563,7 +631,13 @@ export class AvMediaController {
     this.resetPreload();
     this.failedSources.clear();
     this.sourceIndex = this.startingSource();
-    if (this.sourceIndex >= 0) this.setSource();
+    const url = this._tracks[index].sources[this.sourceIndex]?.url;
+    const prepared =
+      reason === 'auto' && url ? this.options.takePrepared?.(url) : undefined;
+    if (prepared) {
+      this.adopt(prepared);
+      this.options.onSwap?.(prepared);
+    } else if (url) this.setSource();
     else this.clearSource();
     this.options.onMove?.();
     const track = this._tracks[index];
@@ -602,7 +676,8 @@ export class AvMediaController {
     this.seekTo(0);
   }
 
-  private startPlayback(): void {
+  /** `onRefused` is tried first when the browser won't let the element play */
+  private startPlayback(onRefused?: () => void): void {
     // A listener of our events may have paused since the play was decided on.
     if (this.index < 0 || !this.wantsToPlay) return;
     if (this.sourceIndex < 0) {
@@ -613,6 +688,10 @@ export class AvMediaController {
       // Any other rejection comes from a newer load or pause, or from a source
       // that fails, which the `error` event reports.
       if ((error as DOMException)?.name !== 'NotAllowedError') return;
+      if (onRefused) {
+        onRefused();
+        return;
+      }
       this.wantsToPlay = false;
       this.changed();
       this.options.emit('playbackblocked', undefined);
@@ -689,8 +768,11 @@ export class AvMediaController {
 
     const next = this._tracks[index + 1];
     if (next && next.autoplay !== false) {
+      const ending = this.media;
       this.load(index + 1, 'auto');
-      this.startPlayback();
+      this.startPlayback(
+        this.media === ending ? undefined : () => this.returnTo(ending),
+      );
       this.changed();
       return;
     }
@@ -699,6 +781,19 @@ export class AvMediaController {
     this.rolling = false;
     this.changed();
     if (!next) this.options.emit('playlistended', undefined);
+  }
+
+  /**
+   * A prepared element wasn't allowed to play, so the one the listener started
+   * takes the track instead.
+   */
+  private returnTo(element: AvMediaTarget): void {
+    const refused = this.media as HTMLMediaElement;
+    this.adopt(element);
+    this.options.onSwap?.(element as HTMLMediaElement, refused);
+    this.setSource();
+    this.startPlayback();
+    this.changed();
   }
 
   /**

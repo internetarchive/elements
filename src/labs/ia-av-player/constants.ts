@@ -87,3 +87,20 @@ export const SECONDS_PER_HOUR = 3600;
 export const TRANSCRIPT_LINE_END_TRIM = 0.001;
 /** A thumbnail takes over this many seconds before the time in its name. */
 export const THUMBNAIL_LEAD_SECONDS = 5;
+
+/**
+ * The longest track, in seconds, that an HLS stream is used for. Safari
+ * downloads a track from its start to reach a place in it.
+ */
+export const DEFAULT_HLS_MAX_TRACK_SECONDS = 360;
+/** How far a track's own length may be from the playlist's, in seconds */
+export const HLS_LENGTH_TOLERANCE_SECONDS = 2;
+/** A seek in the stream stops this short of the track's end, in seconds */
+export const HLS_END_MARGIN_SECONDS = 0.1;
+/** Further than this outside its track, in seconds, the stream has been moved */
+export const HLS_STRAY_SECONDS = 1;
+/** This close to a track's end, in seconds, a timer watches for it */
+export const HLS_WATCH_END_SECONDS = 1;
+
+/** How long before a track ends the next one starts loading, in seconds */
+export const DEFAULT_PRELOAD_SECONDS = 30;
