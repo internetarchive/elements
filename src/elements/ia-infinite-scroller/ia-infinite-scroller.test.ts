@@ -1,5 +1,5 @@
 import { fixture, fixtureCleanup, oneEvent } from '@open-wc/testing-helpers';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { TemplateResult } from 'lit';
 import { html } from 'lit';
 import type {
@@ -1962,5 +1962,75 @@ describe('Scroll anchoring', () => {
       Math.abs(delta),
       `anchor cell ${anchorIndex} shifted ${delta.toFixed(1)}px in viewport`,
     ).to.be.lessThan(20);
+  });
+});
+
+describe('window scroll listener', () => {
+  let active: Set<unknown>;
+
+  beforeEach(() => {
+    active = new Set();
+    const add = window.addEventListener.bind(window);
+    const remove = window.removeEventListener.bind(window);
+    vi.spyOn(window, 'addEventListener').mockImplementation(
+      (type, listener, options) => {
+        if (type === 'scroll') active.add(listener);
+        add(type, listener, options);
+      },
+    );
+    vi.spyOn(window, 'removeEventListener').mockImplementation(
+      (type, listener, options) => {
+        if (type === 'scroll') active.delete(listener);
+        remove(type, listener, options);
+      },
+    );
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  const scrollerFixture = () =>
+    fixture<IAInfiniteScroller>(
+      html`<ia-infinite-scroller .itemCount=${3}></ia-infinite-scroller>`,
+    );
+
+  test('is removed on disconnect and added again on re-attach', async () => {
+    const el = await scrollerFixture();
+    const parent = el.parentElement as HTMLElement;
+    expect(active.size).to.equal(1);
+
+    el.remove();
+    expect(active.size).to.equal(0);
+
+    parent.appendChild(el);
+    expect(active.size).to.equal(1);
+  });
+
+  test('is not added by an update that runs after removal', async () => {
+    const el = await scrollerFixture();
+    const parent = el.parentElement as HTMLElement;
+
+    el.itemCount = 50;
+    el.remove();
+    await el.updateComplete;
+    expect(active.size).to.equal(0);
+
+    parent.appendChild(el);
+    expect(active.size).to.equal(1);
+  });
+
+  test('is not added when removed before the first render', async () => {
+    const parent = await fixture<HTMLDivElement>(html`<div></div>`);
+    const el = document.createElement(
+      'ia-infinite-scroller',
+    ) as IAInfiniteScroller;
+    el.itemCount = 3;
+
+    parent.appendChild(el);
+    el.remove();
+    await el.updateComplete;
+    expect(active.size).to.equal(0);
+
+    parent.appendChild(el);
+    expect(active.size).to.equal(1);
   });
 });
