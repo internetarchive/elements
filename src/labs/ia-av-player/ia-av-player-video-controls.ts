@@ -22,6 +22,11 @@ import { iconBox, iconBoxStyles } from '@src/utils/icon-box';
 import { AvControlsBase } from './av-controls-base';
 import { avKeyAction, type AvKeyZone } from './av-key-action';
 import {
+  hasPointerFocus,
+  markPointerFocus,
+  notePointerClick,
+} from './av-pointer-focus';
+import {
   COMPACT_ELAPSED_ONLY_FROM,
   COMPACT_VIDEO_BELOW,
   DEFAULT_CONTROLS_HIDE_DELAY_MS,
@@ -62,6 +67,11 @@ const buttonStyles = css`
   .surface:focus-visible {
     outline: 2px solid var(--av-player-focus-color--, #5b9dff);
     outline-offset: -2px;
+  }
+
+  /* Some browsers ring a clicked button once any key is pressed. */
+  button[data-pointer-focus]:focus-visible {
+    outline: none;
   }
 
   .ia-icon {
@@ -618,6 +628,7 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
       this.pointerOnBar ||
       (!!focused &&
         !focused.classList.contains('surface') &&
+        !hasPointerFocus(focused) &&
         focused.matches(':focus-visible'))
     );
   }
@@ -652,7 +663,8 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
   }
 
   /** A press on the video itself */
-  private handleClick(e: Event): void {
+  private handleClick(e: MouseEvent): void {
+    notePointerClick(e);
     const { status } = this.state;
     if (status === 'error') return;
     const theirs = e
@@ -727,6 +739,7 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
       this.retryButton ??
       this.playButton;
     next?.focus();
+    if (hasPointerFocus(before)) markPointerFocus(next);
   }
 
   connectedCallback(): void {
