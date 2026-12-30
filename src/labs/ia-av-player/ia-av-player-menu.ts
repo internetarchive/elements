@@ -174,7 +174,7 @@ export class IAAvPlayerMenu extends LitElement {
         }
 
         .options {
-          max-height: 250px;
+          max-height: var(--av-player-menu-options-max-height--, 250px);
           overflow-y: auto;
           padding: 5px 0;
         }

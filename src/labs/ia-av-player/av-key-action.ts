@@ -7,6 +7,7 @@ export interface AvShortcut {
   /** Called at render time, so the text follows the locale. */
   key: () => string;
   label: () => string;
+  videoOnly?: boolean;
 }
 
 export const AV_KEY_SHORTCUTS: readonly AvShortcut[] = [
@@ -17,6 +18,7 @@ export const AV_KEY_SHORTCUTS: readonly AvShortcut[] = [
   { key: () => '←', label: () => msg('Seek backward') },
   { key: () => 'M', label: () => msg('Mute or unmute') },
   { key: () => '0-9', label: () => msg('Jump to 0% to 90%') },
+  { key: () => 'F', label: () => msg('Full screen'), videoOnly: true },
 ];
 
 /** What has focus when a key is pressed inside the player's controls. */
@@ -56,7 +58,11 @@ export function avKeyAction(
   key: string,
   zone: AvKeyZone,
   steps: AvKeySteps,
+  video = false,
 ): AvPlayerAction | null {
+  if (video && (key === 'f' || key === 'F')) {
+    return { type: 'toggleFullscreen' };
+  }
   if (key === ' ' || key === 'Enter') {
     return zone === 'button' ? null : { type: 'togglePlay' };
   }

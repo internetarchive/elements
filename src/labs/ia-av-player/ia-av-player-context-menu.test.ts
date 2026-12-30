@@ -238,3 +238,51 @@ describe('IA AV Player shortcuts dialog', () => {
     expect(dialog(el).open).to.be.false;
   });
 });
+
+describe('IA AV Player video menu', () => {
+  const videoPlayer = () =>
+    fixture<IAAvPlayer>(
+      html`<ia-av-player
+        media-type="video"
+        style="width: 800px"
+        .tracks=${tracks()}
+      ></ia-av-player>`,
+    );
+  const surface = (el: IAAvPlayer) =>
+    root(el, 'ia-av-player-video-controls').querySelector('.surface')!;
+
+  test('names the video and offers picture in picture', async () => {
+    const el = await videoPlayer();
+    const video = el.shadowRoot!.querySelector('video')!;
+    const request = vi.fn(async () => ({}) as PictureInPictureWindow);
+    video.requestPictureInPicture = request;
+    contextMenu(surface(el));
+    await vi.waitFor(() => expect(focused(el)).to.equal(items(el)[0]));
+
+    expect(items(el).map(item => item.textContent?.trim())).to.deep.equal([
+      'Copy video link',
+      'Copy video link at current time',
+      'Keyboard shortcuts',
+      'Picture in picture',
+    ]);
+    items(el)[3].click();
+    expect(request).toHaveBeenCalledOnce();
+  });
+
+  test('stays inside the video and lists the full screen key', async () => {
+    const el = await videoPlayer();
+    const box = el.shadowRoot!.querySelector('.stage')!.getBoundingClientRect();
+    contextMenu(surface(el), {
+      clientX: box.right - 5,
+      clientY: box.bottom - 5,
+    });
+    await vi.waitFor(() => expect(focused(el)).to.equal(items(el)[0]));
+    const shown = menu(el)!.getBoundingClientRect();
+
+    expect(shown.right).to.be.at.most(box.right + 0.5);
+    expect(shown.bottom).to.be.at.most(box.bottom + 0.5);
+    items(el)[2].click();
+    await elementUpdated(el);
+    expect(dialog(el).textContent).to.contain('Full screen');
+  });
+});

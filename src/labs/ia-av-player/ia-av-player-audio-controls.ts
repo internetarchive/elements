@@ -1,4 +1,4 @@
-import { localized, msg, str } from '@lit/localize';
+import { localized, msg } from '@lit/localize';
 import {
   css,
   html,
@@ -11,13 +11,11 @@ import { property, query, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { customElement } from '@src/utils/custom-element';
 
-import { formatDuration } from '@src/utils/format-duration';
 import { iconBoxStyles } from '@src/utils/icon-box';
 
-import '@src/elements/ia-scrubber-bar/ia-scrubber-bar';
 import '@src/elements/ia-waveform-progress/ia-waveform-progress';
 
-import { AvControlsBase, CLOCK } from './av-controls-base';
+import { AvControlsBase } from './av-controls-base';
 import { HIDE_TIME_BELOW, HIDE_TOTAL_BELOW } from './constants';
 
 const controlStyles = css`
@@ -437,9 +435,6 @@ export class IAAvPlayerAudioControls extends AvControlsBase {
     const { duration } = this.state;
     const time = this.shownTime;
     const url = this.waveformUrl;
-    const valueText = msg(
-      str`${formatDuration(time, CLOCK)} of ${formatDuration(duration, CLOCK)}`,
-    );
     return html`<div class="wave">
       ${url && url !== this.failedWaveformUrl
         ? html`<ia-waveform-progress
@@ -449,17 +444,7 @@ export class IAAvPlayerAudioControls extends AvControlsBase {
             @waveformerror=${() => (this.failedWaveformUrl = url)}
           ></ia-waveform-progress>`
         : nothing}
-      <ia-scrubber-bar
-        .min=${0}
-        .max=${duration || 1}
-        .step=${0.1}
-        .value=${time}
-        .buffered=${this.state.bufferedEnd}
-        .valueText=${valueText}
-        @valuechange=${this.handleScrub}
-        @userInteractionStarted=${this.handleScrubStart}
-        @userInteractionEnded=${this.handleScrubEnd}
-      ></ia-scrubber-bar>
+      ${this.scrubberTemplate}
     </div>`;
   }
 

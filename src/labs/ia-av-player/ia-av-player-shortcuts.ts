@@ -6,18 +6,23 @@ import {
   type CSSResultGroup,
   type TemplateResult,
 } from 'lit';
-import { query } from 'lit/decorators.js';
+import { property, query } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 
 import closeIcon from '@src/icons/close';
 import { iconBox, iconBoxStyles } from '@src/utils/icon-box';
 
 import { AV_KEY_SHORTCUTS } from './av-key-action';
+import type { AvMediaType } from './models';
 
 /** The keyboard shortcuts dialog of an `<ia-av-player>`. */
 @customElement('ia-av-player-shortcuts')
 @localized()
 export class IAAvPlayerShortcuts extends LitElement {
+  /** Which player's keys to list */
+  @property({ type: String, attribute: 'media-type' })
+  mediaType: AvMediaType = 'audio';
+
   @query('dialog') private dialog!: HTMLDialogElement;
 
   private returnTo: HTMLElement | null = null;
@@ -56,7 +61,9 @@ export class IAAvPlayerShortcuts extends LitElement {
         </button>
         <h2 id="title">${msg('Keyboard shortcuts')}</h2>
         <dl>
-          ${AV_KEY_SHORTCUTS.map(
+          ${AV_KEY_SHORTCUTS.filter(
+            ({ videoOnly }) => !videoOnly || this.mediaType === 'video',
+          ).map(
             ({ key, label }) =>
               html`<div>
                 <dt>${label()}</dt>

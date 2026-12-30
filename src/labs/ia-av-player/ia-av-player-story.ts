@@ -16,13 +16,20 @@ import {
   STORY_START,
 } from './ia-av-player-story-items';
 
-const WIDTHS = [780, 380];
+const WIDTHS = [1140, 780, 380];
+const START_WIDTH = 780;
 
 const propInputSettings: PropInputSettings<IAAvPlayer>[] = [
   {
     label: 'Back button seconds',
     propertyName: 'backSeconds',
     defaultValue: 10,
+    inputType: 'number',
+  },
+  {
+    label: 'Video controls hide delay (ms)',
+    propertyName: 'controlsHideDelay',
+    defaultValue: 2000,
     inputType: 'number',
   },
   {
@@ -65,7 +72,7 @@ const styleInputSettings: StyleInputSettings[] = [
 export class IAAvPlayerStory extends LitElement {
   @state() private item = STORY_START.item;
 
-  @state() private width = WIDTHS[0];
+  @state() private width = START_WIDTH;
 
   /** Keeps the copied link pointing at what's loaded */
   private handleTrackChange(e: CustomEvent<AvTrackDetail>): void {
@@ -89,6 +96,7 @@ export class IAAvPlayerStory extends LitElement {
             style="width: ${this.width}px"
             .initialTrackId=${linked ? STORY_START.trackId : undefined}
             .startTime=${linked ? STORY_START.seconds : 0}
+            .mediaType=${this.item.mediaType ?? 'audio'}
             .tracks=${this.item.tracks}
             .albumTitle=${this.item.albumTitle}
             @trackchange=${this.handleTrackChange}
@@ -120,16 +128,16 @@ export class IAAvPlayerStory extends LitElement {
 
         <div slot="usage-notes">
           <p>
-            An audio player with a playlist. Nothing is downloaded until Play is
-            pressed, apart from waveform images. Give each track its sources
-            best first. The player takes the first one the browser says it can
-            play, and moves to the next if it fails.
+            An audio or video player with a playlist. Nothing is downloaded
+            until Play is pressed, apart from waveform images and posters. Give
+            each track its sources best first. The player takes the first one
+            the browser says it can play, and moves to the next if it fails.
           </p>
           <p>
             Keys, while the controls have focus: Space or Enter plays and
             pauses, Left and Right seek, Up and Down change the volume, M mutes,
-            and 0 to 9 jump through the track. Right-click the controls to copy
-            a link or list the keys.
+            and 0 to 9 jump through the track. F makes a video full screen.
+            Right-click the controls to copy a link or list the keys.
           </p>
           <p>
             This page reads <code>?item=</code>, <code>track=</code> and

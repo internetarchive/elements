@@ -59,5 +59,25 @@ test('lays out under a policy that blocks style attributes', async () => {
   expect(fill.style.width).to.equal('50%');
   expect(rail.style.getPropertyValue('--fill-percent--')).to.equal('50%');
   expect(rail.style.getPropertyValue('--buffer-percent--')).to.equal('0%');
+
+  const videoPlayer = await fixture<IAAvPlayer>(
+    html`<ia-av-player
+      media-type="video"
+      .tracks=${[
+        track('wide', undefined, {
+          sources: [
+            { url: '', mimetype: 'video/webm', width: 320, height: 180 },
+          ],
+        }),
+      ]}
+    ></ia-av-player>`,
+  );
+  videoPlayer.style.width = '640px';
+  await new Promise(resolve => setTimeout(resolve, 100));
+  const stage = root(videoPlayer, '.stage');
+  expect(stage.style.getPropertyValue('--av-player-video-ratio--')).to.equal(
+    String(320 / 180),
+  );
+  expect(stage.getBoundingClientRect().height).to.equal(360);
   expect(blocked).to.deep.equal([]);
 });

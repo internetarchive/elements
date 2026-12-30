@@ -1,0 +1,720 @@
+import { localized, msg } from '@lit/localize';
+import {
+  css,
+  html,
+  nothing,
+  type CSSResultGroup,
+  type PropertyValues,
+  type SVGTemplateResult,
+  type TemplateResult,
+} from 'lit';
+import { property, state } from 'lit/decorators.js';
+import { classMap } from 'lit/directives/class-map.js';
+import { customElement } from '@src/utils/custom-element';
+
+import fullscreenIcon from '@src/icons/fullscreen';
+import fullscreenExitIcon from '@src/icons/fullscreen-exit';
+import gearIcon from '@src/icons/gear-outline';
+import pauseIcon from '@src/icons/pause';
+import pipIcon from '@src/icons/picture-in-picture';
+import { iconBox, iconBoxStyles } from '@src/utils/icon-box';
+
+import { AvControlsBase } from './av-controls-base';
+import { avKeyAction, type AvKeyZone } from './av-key-action';
+import {
+  COMPACT_ELAPSED_ONLY_FROM,
+  COMPACT_VIDEO_BELOW,
+  DEFAULT_CONTROLS_HIDE_DELAY_MS,
+} from './constants';
+import type { AvPlayerAction, AvPlayerState } from './models';
+
+/** A press on one of these is theirs, not a press on the video */
+const OWN_PRESS = 'button, input, .bar';
+
+const buttonStyles = css`
+  button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  button:hover:not([aria-disabled='true']),
+  button:focus-visible {
+    color: var(--av-player-icon-active-color--, #fff);
+  }
+
+  button[aria-disabled='true'] {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  button:focus-visible,
+  .volume-range:focus-visible,
+  .surface:focus-visible {
+    outline: 2px solid var(--av-player-focus-color--, #5b9dff);
+    outline-offset: -2px;
+  }
+
+  .ia-icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .play .ia-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* The pause bars fill under half of their viewBox. */
+  .play.pausable .ia-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .back .ia-icon {
+    width: 22px;
+    height: 20px;
+  }
+
+  .seconds {
+    position: absolute;
+    left: 16px;
+    bottom: 9px;
+    font-size: 10px;
+  }
+
+  .previous .ia-icon,
+  .next .ia-icon,
+  .fullscreen .ia-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* The gear has no fill of its own. */
+  .settings .ia-icon {
+    fill: currentColor;
+  }
+`;
+
+const barStyles = css`
+  .bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 61px;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+    transition: opacity 0.2s;
+  }
+
+  .seek {
+    position: absolute;
+    left: 10px;
+    right: 14px;
+    bottom: 43.5px;
+    height: 17px;
+  }
+
+  /*
+    The scrubber draws its rail 2px above the middle and centres its thumb on
+    the track, so the thumb is raised to meet the rail and both move down.
+  */
+  ia-scrubber-bar {
+    display: block;
+    transform: translateY(2px);
+    --ia-theme-scrubber-bar-height: 17px;
+    --ia-theme-scrubber-track-height: 5px;
+    --ia-theme-scrubber-track-border: none;
+    --ia-theme-scrubber-thumb-diameter: 13px;
+    --ia-theme-scrubber-thumb-border: none;
+    --ia-theme-scrubber-thumb-top-margin: -6px;
+    --ia-theme-scrubber-track-color: var(
+      --ia-theme-av-player-rail-color,
+      rgba(255, 255, 255, 0.2)
+    );
+    --ia-theme-scrubber-track-fill-color: var(
+      --ia-theme-av-player-progress-color,
+      #f2f2f2
+    );
+    --ia-theme-scrubber-buffer-color: var(
+      --ia-theme-av-player-buffered-color,
+      rgba(255, 255, 255, 0.4)
+    );
+    --ia-theme-scrubber-focus-outline: 2px solid
+      var(--av-player-focus-color--, #5b9dff);
+  }
+
+  .buttons {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+  }
+
+  .time {
+    display: flex;
+    gap: 4px;
+    color: var(--av-player-icon-active-color--, #fff);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .gap {
+    flex: 1;
+  }
+`;
+
+const volumeStyles = css`
+  .volume {
+    position: relative;
+  }
+
+  /* Reaches down to the button, so the pointer can cross to the rail. */
+  .slider {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    width: 44px;
+    height: 120px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .volume-open .slider {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .volume-open .mute::after {
+    content: '';
+    position: absolute;
+    left: calc(50% - 12px);
+    bottom: 0;
+    width: 24px;
+    height: 2px;
+    background: var(--av-player-icon-active-color--, #fff);
+  }
+
+  /* A level range turned upright, which every browser draws the same. */
+  .volume-range {
+    -webkit-appearance: none;
+    appearance: none;
+    position: absolute;
+    left: -22px;
+    bottom: 63.5px;
+    width: 88px;
+    height: 13px;
+    margin: 0;
+    transform: rotate(-90deg);
+    background: linear-gradient(currentColor, currentColor) center / 100% 5px
+      no-repeat;
+    color: var(--av-player-icon-active-color--, #fff);
+    cursor: pointer;
+  }
+
+  .volume-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 13px;
+    height: 13px;
+    border: 0;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .volume-range::-moz-range-thumb {
+    width: 13px;
+    height: 13px;
+    border: 0;
+    border-radius: 50%;
+    background: currentColor;
+  }
+`;
+
+const stageStyles = css`
+  :host {
+    display: block;
+    /* The menu's height comes from the stage's. */
+    container-type: size;
+    color: var(--av-player-icon-color--, rgba(255, 255, 255, 0.8));
+  }
+
+  .surface {
+    position: absolute;
+    inset: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .surface:focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  .hidden .bar,
+  .hidden .center.hideable {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .hidden.playing {
+    cursor: none;
+  }
+
+  .center {
+    transition: opacity 0.2s;
+  }
+
+  .big,
+  .spinner-box {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 88px;
+    height: 88px;
+    transform: translate(-50%, -50%);
+  }
+
+  /* A fixed cell, so a glyph box larger than the button stays centred. */
+  .big {
+    grid-template: 100% / 100%;
+    justify-items: center;
+  }
+
+  .big .ia-icon,
+  .big.play .ia-icon {
+    width: 72px;
+    height: 72px;
+  }
+
+  .big.play.pausable .ia-icon {
+    width: 160px;
+    height: 160px;
+  }
+
+  ia-status-indicator {
+    display: block;
+    width: 100%;
+    height: 100%;
+    --indicator-width--: 100%;
+    --loading-ring-color--: var(--av-player-icon-active-color--, #fff);
+  }
+
+  .error {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 0 12px;
+    color: var(--av-player-icon-active-color--, #fff);
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .retry {
+    width: auto;
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid currentColor;
+    border-radius: 15px;
+    font-size: 13px;
+  }
+
+  ia-av-player-menu {
+    position: absolute;
+    z-index: 1;
+    right: 12px;
+    bottom: 57px;
+    width: 284px;
+    --av-player-menu-options-max-height--: min(242px, calc(100cqh - 115px));
+  }
+`;
+
+const compactStyles = css`
+  .compact .buttons {
+    left: 4px;
+    right: 4px;
+    bottom: 6px;
+  }
+
+  .compact .buttons button {
+    width: 32px;
+    height: 32px;
+  }
+
+  .compact .big,
+  .compact .spinner-box {
+    width: 44px;
+    height: 44px;
+  }
+
+  .compact .big .ia-icon,
+  .compact .big.play .ia-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .compact .big.play.pausable .ia-icon {
+    width: 80px;
+    height: 80px;
+  }
+
+  .center .back {
+    position: absolute;
+    top: 50%;
+    left: calc(50% - 100px);
+    transform: translate(-50%, -50%);
+  }
+
+  .center .back .ia-icon {
+    width: 44px;
+    height: 40px;
+  }
+
+  .compact ~ ia-av-player-menu {
+    inset: 0;
+    width: auto;
+    overflow: hidden;
+    background: var(--av-player-menu-color--, #262626);
+    --av-player-menu-options-max-height--: calc(100cqh - 58px);
+  }
+`;
+
+/**
+ * The controls laid over the video of an `<ia-av-player>`: the center button,
+ * and a bar that hides while the video plays. Every press is emitted as
+ * `avaction`, carrying an `AvPlayerAction`.
+ */
+@customElement('ia-av-player-video-controls')
+@localized()
+export class IAAvPlayerVideoControls extends AvControlsBase {
+  @property({ type: Boolean }) fullscreenAvailable = false;
+
+  @property({ type: Boolean }) fullscreen = false;
+
+  @property({ type: Boolean }) pictureInPictureAvailable = false;
+
+  @property({ type: Boolean }) pictureInPicture = false;
+
+  /** How long the bar stays while playing with no input, in ms */
+  @property({ type: Number, attribute: 'controls-hide-delay' })
+  controlsHideDelay = DEFAULT_CONTROLS_HIDE_DELAY_MS;
+
+  /** Whether a press went to closing a menu outside these controls */
+  @property({ attribute: false }) pressDismissed: (e: Event) => boolean = () =>
+    false;
+
+  @state() private compact = false;
+
+  /** Set once the bar has been sent away, by time or by a tap */
+  @state() private dismissed = false;
+
+  @state() private barFocused = false;
+
+  protected scrubAction = 'seekTo' as const;
+
+  private hideTimer?: ReturnType<typeof setTimeout>;
+
+  private pointerOnBar = false;
+
+  private press = { type: '', onlyCloses: false, barShown: true };
+
+  private readonly resizes = new ResizeObserver(([entry]) => {
+    this.compact = entry.contentRect.width < COMPACT_VIDEO_BELOW;
+  });
+
+  protected get keyRoot(): HTMLElement | null | undefined {
+    return this.shadowRoot?.querySelector<HTMLElement>('.surface');
+  }
+
+  protected get settingsIcon(): SVGTemplateResult {
+    return gearIcon;
+  }
+
+  /** Where the center shows the loading ring, the bar keeps its pause glyph */
+  protected get playGlyph(): TemplateResult {
+    return this.state.status === 'loading' && !this.compact
+      ? iconBox(pauseIcon)
+      : super.playGlyph;
+  }
+
+  protected keyAction(key: string, zone: AvKeyZone): AvPlayerAction | null {
+    const steps = { seek: this.seekStep, volume: this.volumeStep };
+    return avKeyAction(key, zone, steps, true);
+  }
+
+  protected handleKeyDown(e: KeyboardEvent): void {
+    this.activity();
+    super.handleKeyDown(e);
+  }
+
+  /** Before playing there's no bar, unless focus is in it */
+  private get barHidden(): boolean {
+    return this.state.status === 'idle' ? !this.barFocused : this.dismissed;
+  }
+
+  render(): TemplateResult {
+    const { status } = this.state;
+    return html`
+      <div
+        class=${classMap({
+          surface: true,
+          compact: this.compact,
+          hidden: this.barHidden,
+          playing: status === 'playing',
+        })}
+        tabindex="-1"
+        @keydown=${this.keyListener}
+        @focusin=${this.activity}
+        @pointerdown=${this.handlePointerDown}
+        @pointermove=${this.handlePointerMove}
+        @click=${this.handleClick}
+      >
+        ${status === 'error'
+          ? this.errorTemplate
+          : [this.centerTemplate, this.barTemplate]}
+      </div>
+      ${this.menuOpen ? this.menuTemplate : nothing}
+    `;
+  }
+
+  private get errorTemplate(): TemplateResult {
+    return html`<div class="error">
+      <span>${msg("This video can't be played.")}</span>
+      <button
+        type="button"
+        class="retry"
+        @click=${() => this.send({ type: 'togglePlay' })}
+      >
+        ${msg('Try again')}
+      </button>
+    </div>`;
+  }
+
+  /**
+   * The compact layout keeps its play button here. A wider one has it here only
+   * before the video starts.
+   */
+  private get centerTemplate(): TemplateResult | typeof nothing {
+    const { status, wantsToPlay } = this.state;
+    const idle = status === 'idle';
+    if (!this.compact) {
+      if (status === 'loading') return this.spinnerTemplate;
+      return idle ? this.bigPlayTemplate(wantsToPlay) : nothing;
+    }
+    return html`<div class=${classMap({ center: true, hideable: !idle })}>
+      ${idle ? nothing : this.backTemplate} ${this.bigPlayTemplate(wantsToPlay)}
+    </div>`;
+  }
+
+  private get spinnerTemplate(): TemplateResult {
+    return html`<div class="spinner-box" aria-hidden="true">
+      <ia-status-indicator mode="loading" hideDots></ia-status-indicator>
+    </div>`;
+  }
+
+  private bigPlayTemplate(wantsToPlay: boolean): TemplateResult {
+    return html`<button
+      type="button"
+      class=${classMap({ play: true, big: true, pausable: wantsToPlay })}
+      aria-label=${wantsToPlay ? msg('Pause') : msg('Play')}
+      @click=${() => this.send({ type: 'togglePlay' })}
+    >
+      ${this.playGlyph}
+    </button>`;
+  }
+
+  private get barTemplate(): TemplateResult {
+    const long = this.state.duration >= COMPACT_ELAPSED_ONLY_FROM;
+    return html`<div
+      class=${classMap({ bar: true, long })}
+      @pointerenter=${() => (this.pointerOnBar = true)}
+      @pointerleave=${() => (this.pointerOnBar = false)}
+      @focusin=${() => (this.barFocused = true)}
+      @focusout=${this.handleBarBlur}
+    >
+      <div class="seek">${this.scrubberTemplate}</div>
+      <div class=${classMap({ buttons: true, 'volume-open': this.volumeOpen })}>
+        ${this.compact ? nothing : [this.playTemplate, this.backTemplate]}
+        ${this.volumeTemplate} ${this.timeTemplate}
+        <span class="gap"></span>
+        ${this.trackCount > 1 ? this.trackButtonsTemplate : nothing}
+        ${this.settingsTemplate} ${this.pictureInPictureTemplate}
+        ${this.fullscreenTemplate}
+      </div>
+    </div>`;
+  }
+
+  private get pictureInPictureTemplate(): TemplateResult | typeof nothing {
+    if (!this.pictureInPictureAvailable || this.compact) return nothing;
+    return html`<button
+      type="button"
+      class="pip"
+      aria-label=${msg('Picture in picture')}
+      aria-pressed=${this.pictureInPicture ? 'true' : 'false'}
+      @click=${() => this.send({ type: 'togglePictureInPicture' })}
+    >
+      ${iconBox(pipIcon)}
+    </button>`;
+  }
+
+  private get fullscreenTemplate(): TemplateResult | typeof nothing {
+    if (!this.fullscreenAvailable) return nothing;
+    return html`<button
+      type="button"
+      class="fullscreen"
+      aria-label=${this.fullscreen
+        ? msg('Exit full screen')
+        : msg('Full screen')}
+      @click=${() => this.send({ type: 'toggleFullscreen' })}
+    >
+      ${iconBox(this.fullscreen ? fullscreenExitIcon : fullscreenIcon)}
+    </button>`;
+  }
+
+  private handleBarBlur(e: FocusEvent): void {
+    const bar = e.currentTarget as HTMLElement;
+    this.barFocused = bar.contains(e.relatedTarget as Node | null);
+  }
+
+  /** Whether something is in use that the bar has to stay up for */
+  private get held(): boolean {
+    const focused = this.shadowRoot?.activeElement;
+    return (
+      this.menuOpen ||
+      this.scrubbing ||
+      this.scrubValue !== null ||
+      this.pointerOnBar ||
+      (!!focused &&
+        !focused.classList.contains('surface') &&
+        focused.matches(':focus-visible'))
+    );
+  }
+
+  /** Shows the bar and starts its time over */
+  private activity(): void {
+    this.dismissed = false;
+    this.armHide();
+  }
+
+  private armHide(): void {
+    clearTimeout(this.hideTimer);
+    if (this.state.status !== 'playing') return;
+    this.hideTimer = setTimeout(() => {
+      if (this.held) this.armHide();
+      else this.dismissed = true;
+    }, this.controlsHideDelay);
+  }
+
+  private handlePointerDown(e: PointerEvent): void {
+    this.press = {
+      type: e.pointerType,
+      onlyCloses: this.dismissedBy === e || this.pressDismissed(e),
+      barShown: !this.barHidden,
+    };
+    // A tap decides what to show when it lands, so the bar doesn't move first.
+    if (e.pointerType !== 'touch') this.activity();
+  }
+
+  private handlePointerMove(e: PointerEvent): void {
+    if (e.pointerType === 'mouse') this.activity();
+  }
+
+  /** A press on the video itself */
+  private handleClick(e: Event): void {
+    const { status } = this.state;
+    if (status === 'error') return;
+    const theirs = e
+      .composedPath()
+      .some(node => node instanceof Element && node.matches(OWN_PRESS));
+    if (theirs || this.press.onlyCloses) {
+      this.activity();
+    } else if (this.press.type === 'touch' && status !== 'idle') {
+      this.toggleBar(this.press.barShown);
+    } else {
+      this.send({ type: 'togglePlay' });
+    }
+  }
+
+  private toggleBar(shown: boolean): void {
+    if (!shown) {
+      this.activity();
+      return;
+    }
+    clearTimeout(this.hideTimer);
+    this.dismissed = true;
+  }
+
+  willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    if (!changed.has('state')) return;
+    const previous = changed.get('state') as AvPlayerState | undefined;
+    const { status } = this.state;
+    if (status === previous?.status) return;
+    // The center button goes away once the video starts.
+    const focused = this.shadowRoot?.activeElement;
+    if (previous?.status === 'idle' && focused?.classList.contains('big')) {
+      this.restoreFocus = !this.compact;
+    }
+    if (status !== 'playing') this.dismissed = false;
+    // The bar leaves without saying the pointer or focus did.
+    if (status === 'error') {
+      this.pointerOnBar = false;
+      this.barFocused = false;
+    }
+  }
+
+  updated(changed: PropertyValues): void {
+    super.updated(changed);
+    const previous = changed.get('state') as AvPlayerState | undefined;
+    if (changed.has('state') && previous?.status !== this.state.status) {
+      this.armHide();
+    }
+  }
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    this.resizes.observe(this);
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.resizes.disconnect();
+    clearTimeout(this.hideTimer);
+    this.pointerOnBar = false;
+    this.barFocused = false;
+  }
+
+  static get styles(): CSSResultGroup {
+    return [
+      iconBoxStyles,
+      stageStyles,
+      barStyles,
+      buttonStyles,
+      volumeStyles,
+      compactStyles,
+      css`
+        .compact .long .total {
+          display: none;
+        }
+      `,
+    ];
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'ia-av-player-video-controls': IAAvPlayerVideoControls;
+  }
+}

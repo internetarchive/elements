@@ -1469,6 +1469,27 @@
 <trans-unit id="s7d09afc329d9995b">
   <source>Page <x id="0" equiv-text="${number}"/> of <x id="1" equiv-text="${pages}"/></source>
 </trans-unit>
+<trans-unit id="sa3d326f1be347f60">
+  <source>Full screen</source>
+</trans-unit>
+<trans-unit id="s3634950fd6659eaa">
+  <source>Picture in picture</source>
+</trans-unit>
+<trans-unit id="sfac71abba06b2399">
+  <source>Copy video link</source>
+</trans-unit>
+<trans-unit id="s9df2378975c5cca8">
+  <source>Copy video link at current time</source>
+</trans-unit>
+<trans-unit id="s4cff0969e9ebefe3">
+  <source>This video can't be played.</source>
+</trans-unit>
+<trans-unit id="s0d178752cb709e42">
+  <source>Exit full screen</source>
+</trans-unit>
+<trans-unit id="s8070cfb10c9aa059">
+  <source>Video player</source>
+</trans-unit>
 </body>
 </file>
 </xliff>

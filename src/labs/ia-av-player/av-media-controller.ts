@@ -31,7 +31,10 @@ export class AvMediaController {
   /** The volume set when unmuting at volume 0 */
   unmuteVolume = DEFAULT_UNMUTE_VOLUME;
 
-  private readonly media: HTMLMediaElement;
+  private media: HTMLMediaElement;
+
+  /** Takes the listeners off the element */
+  private listeners = new AbortController();
 
   private readonly options: AvMediaControllerOptions;
 
@@ -100,9 +103,41 @@ export class AvMediaController {
       volumechange: () => this.handleVolumeChange(),
       ratechange: () => this.handleRateChange(),
     };
+    const { signal } = this.listeners;
     for (const [type, handler] of Object.entries(handlers)) {
-      this.media.addEventListener(type, handler);
+      this.media.addEventListener(type, handler, { signal });
     }
+  }
+
+  /**
+   * Moves playback to another media element, keeping the track, position,
+   * volume, speed and whether it's meant to be playing.
+   */
+  setMedia(media: HTMLMediaElement): void {
+    const old = this.media;
+    if (media === old) return;
+    const position = this.currentTime;
+    this.listeners.abort();
+    old.pause();
+    this.clearSource();
+
+    this.media = media;
+    this.listeners = new AbortController();
+    media.volume = old.volume;
+    media.muted = old.muted;
+    this.applyRate();
+    this.listen();
+    this.rolling = false;
+    if (this.index >= 0 && !this.failed) this.moveSource(position);
+    this.changed();
+  }
+
+  /** Loads the current track on the element, from `position` */
+  private moveSource(position: number): void {
+    this.sourceIndex = this.firstPlayable(0);
+    if (this.sourceIndex >= 0) this.setSource();
+    this.pendingSeek = position || null;
+    if (this.wantsToPlay) this.startPlayback();
   }
 
   get tracks(): AvTrack[] {

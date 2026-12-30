@@ -22,6 +22,7 @@ import volumeMuteIcon from '@src/icons/volume-mute';
 import { formatDuration } from '@src/utils/format-duration';
 import { iconBox } from '@src/utils/icon-box';
 
+import '@src/elements/ia-scrubber-bar/ia-scrubber-bar';
 import '@src/elements/ia-status-indicator/ia-status-indicator';
 import './ia-av-player-menu';
 
@@ -115,11 +116,15 @@ export abstract class AvControlsBase extends LitElement {
     capture: true,
   };
 
+  /** The press that last closed the menu */
+  protected dismissedBy?: Event;
+
   protected readonly outsidePress = (e: Event): void => {
     const path = e.composedPath();
     const menu = this.shadowRoot?.querySelector('ia-av-player-menu');
     if (menu && path.includes(menu)) return;
     if (this.settingsButton && path.includes(this.settingsButton)) return;
+    this.dismissedBy = e;
     this.menuOpen = false;
   };
 
@@ -249,6 +254,25 @@ export abstract class AvControlsBase extends LitElement {
       <span class="elapsed">${formatDuration(this.shownTime, CLOCK)}</span>
       <span class="total">/ ${formatDuration(this.state.duration, CLOCK)}</span>
     </div>`;
+  }
+
+  protected get scrubberTemplate(): TemplateResult {
+    const { duration, bufferedEnd } = this.state;
+    const time = this.shownTime;
+    const valueText = msg(
+      str`${formatDuration(time, CLOCK)} of ${formatDuration(duration, CLOCK)}`,
+    );
+    return html`<ia-scrubber-bar
+      .min=${0}
+      .max=${duration || 1}
+      .step=${0.1}
+      .value=${time}
+      .buffered=${bufferedEnd}
+      .valueText=${valueText}
+      @valuechange=${this.handleScrub}
+      @userInteractionStarted=${this.handleScrubStart}
+      @userInteractionEnded=${this.handleScrubEnd}
+    ></ia-scrubber-bar>`;
   }
 
   protected get settingsTemplate(): TemplateResult {

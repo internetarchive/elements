@@ -3,6 +3,8 @@ import {
   css,
   html,
   LitElement,
+  nothing,
+  unsafeCSS,
   type CSSResultGroup,
   type PropertyValues,
   type TemplateResult,
@@ -14,34 +16,42 @@ import './ia-av-player-audio-controls';
 import './ia-av-player-context-menu';
 import './ia-av-player-playlist';
 import './ia-av-player-shortcuts';
+import './ia-av-player-video-controls';
 
 import type { IAAvPlayerContextMenu } from './ia-av-player-context-menu';
 import type { IAAvPlayerShortcuts } from './ia-av-player-shortcuts';
+import { AvFullscreen } from './av-fullscreen';
 import { AvMediaController } from './av-media-controller';
 import { AvMediaSession, type AvMediaSessionInfo } from './av-media-session';
+import { AvPictureInPicture } from './av-picture-in-picture';
 import {
   DEFAULT_BACK_SECONDS,
+  DEFAULT_CONTROLS_HIDE_DELAY_MS,
   DEFAULT_PLAYBACK_RATES,
   DEFAULT_SEEK_STEP,
+  DEFAULT_VIDEO_RATIO,
   DEFAULT_VOLUME_STEP,
 } from './constants';
 import { shareUrl as withStart } from './share-url';
 import type {
   AvLinkCopiedDetail,
+  AvMediaType,
   AvPageChangeDetail,
   AvPlayerAction,
   AvPlayerEventMap,
+  AvPlayerState,
   AvPlayerStatus,
   AvTrack,
 } from './models';
 
 /**
- * An audio player with a playlist, built on the browser's own `<audio>`.
+ * An audio or video player with a playlist, built on the browser's own
+ * `<audio>` and `<video>`.
  *
  * Its events don't bubble: `trackchange`, `trackstarted`, `trackended`,
  * `playlistended`, `statuschange`, `timeupdate`, `volumechange`,
- * `ratechange`, `playbackblocked`, `playbackerror`, `linkcopied` and
- * `playlistpagechange`. Each event's `detail` is listed in `AvPlayerEventMap`.
+ * `ratechange`, `playbackblocked`, `playbackerror`, `linkcopied`,
+ * `playlistpagechange`, `fullscreenchange` and `pictureinpicturechange`. Each event's `detail` is listed in `AvPlayerEventMap`.
  */
 @customElement('ia-av-player')
 @localized()
@@ -53,7 +63,7 @@ export class IAAvPlayer extends LitElement {
 
   @property({ type: String, attribute: 'artwork-url' }) artworkUrl?: string;
 
-  /** The player's accessible name. Defaults to "Audio player". */
+  /** The player's accessible name. Defaults to "Audio player" or "Video player". */
   @property({ type: String }) label?: string;
 
   /**
@@ -77,6 +87,10 @@ export class IAAvPlayer extends LitElement {
   /** The speeds offered in the settings menu */
   @property({ attribute: false }) playbackRates = DEFAULT_PLAYBACK_RATES;
 
+  /** How long the video controls stay while playing with no input, in ms */
+  @property({ type: Number, attribute: 'controls-hide-delay' })
+  controlsHideDelay = DEFAULT_CONTROLS_HIDE_DELAY_MS;
+
   @state() private announcement = '';
 
   @query('ia-av-player-context-menu')
@@ -87,12 +101,39 @@ export class IAAvPlayer extends LitElement {
 
   private autoplayTried = false;
 
-  /** Exists before the first render, so `play()` works at any time */
-  private readonly media = Object.assign(document.createElement('audio'), {
+  @query('.stage') private stage?: HTMLElement | null;
+
+  /** Both exist before the first render, so `play()` works at any time */
+  private readonly audio = Object.assign(document.createElement('audio'), {
     preload: 'none',
   });
 
-  private readonly controller = new AvMediaController(this.media, {
+  private readonly video = Object.assign(document.createElement('video'), {
+    preload: 'none',
+    playsInline: true,
+  });
+
+  private _mediaType: AvMediaType = 'audio';
+
+  /** Takes the listeners off the element in use */
+  private mediaListeners?: AbortController;
+
+  private readonly fullscreenControl = new AvFullscreen({
+    video: this.video,
+    stage: () => this.stage,
+    play: () => this.play(),
+    onChange: active => {
+      this.requestUpdate();
+      this.emit('fullscreenchange', { active });
+    },
+  });
+
+  private readonly pipControl = new AvPictureInPicture(this.video, active => {
+    this.requestUpdate();
+    this.emit('pictureinpicturechange', { active });
+  });
+
+  private readonly controller = new AvMediaController(this.audio, {
     emit: (type, detail) => this.handleControllerEvent(type, detail),
     onChange: () => this.requestUpdate(),
   });
@@ -128,16 +169,73 @@ export class IAAvPlayer extends LitElement {
     setRate: value => {
       this.playbackRate = value;
     },
+    toggleFullscreen: () => void this.toggleFullscreen(),
+    togglePictureInPicture: () => void this.togglePictureInPicture(),
   };
 
   constructor() {
     super();
-    this.media.addEventListener('playing', () =>
-      this.mediaSession.claim(this.sessionInfo),
+    this.attachMedia(this.audio);
+    // The stage takes the video's shape once that's known.
+    for (const type of ['loadedmetadata', 'resize', 'emptied']) {
+      this.video.addEventListener(type, () => this.requestUpdate());
+    }
+  }
+
+  /** Follows the element in use for the system's media controls */
+  private attachMedia(media: HTMLMediaElement): void {
+    this.mediaListeners?.abort();
+    this.mediaListeners = new AbortController();
+    const { signal } = this.mediaListeners;
+    media.addEventListener(
+      'playing',
+      () => this.mediaSession.claim(this.sessionInfo),
+      { signal },
     );
     for (const type of ['playing', 'durationchange', 'seeked', 'ratechange']) {
-      this.media.addEventListener(type, () => this.updatePosition());
+      media.addEventListener(type, () => this.updatePosition(), { signal });
     }
+  }
+
+  /** Whether this is an audio or a video player. Defaults to audio. */
+  @property({ type: String, attribute: 'media-type' })
+  get mediaType(): AvMediaType {
+    return this._mediaType;
+  }
+
+  set mediaType(value: AvMediaType) {
+    const type = value === 'video' ? 'video' : 'audio';
+    if (type === this._mediaType) return;
+    this.leaveScreenModes();
+    this._mediaType = type;
+    const media = type === 'video' ? this.video : this.audio;
+    this.attachMedia(media);
+    this.controller.setMedia(media);
+  }
+
+  get fullscreen(): boolean {
+    return this.fullscreenControl.active;
+  }
+
+  get pictureInPicture(): boolean {
+    return this.pipControl.active;
+  }
+
+  /** Enters or leaves fullscreen, for a video. Never rejects. */
+  toggleFullscreen(): Promise<void> {
+    if (this.mediaType !== 'video') return Promise.resolve();
+    return this.fullscreenControl.toggle();
+  }
+
+  /** Enters or leaves picture in picture, for a video. Never rejects. */
+  togglePictureInPicture(): Promise<void> {
+    if (this.mediaType !== 'video') return Promise.resolve();
+    return this.pipControl.toggle();
+  }
+
+  private leaveScreenModes(): void {
+    if (this.fullscreen) void this.toggleFullscreen();
+    if (this.pictureInPicture) void this.togglePictureInPicture();
   }
 
   @property({ attribute: false })
@@ -283,22 +381,12 @@ export class IAAvPlayer extends LitElement {
 
   render(): TemplateResult {
     const state = this.controller.state;
+    const video = this.mediaType === 'video';
+    const label = video ? msg('Video player') : msg('Audio player');
     return html`
-      ${this.media}
-      <section role="region" aria-label=${this.label ?? msg('Audio player')}>
-        <ia-av-player-audio-controls
-          exportparts="pill, menu"
-          .state=${state}
-          .trackCount=${this.tracks.length}
-          .canGoNext=${state.trackIndex < this.tracks.length - 1}
-          .waveformUrl=${this.currentTrack?.waveformUrl}
-          .backSeconds=${this.backSeconds}
-          .seekStep=${this.seekStep}
-          .volumeStep=${this.volumeStep}
-          .playbackRates=${this.playbackRates}
-          @avaction=${this.handleAction}
-          @contextmenu=${this.handleContextMenu}
-        ></ia-av-player-audio-controls>
+      ${video ? nothing : this.audio}
+      <section role="region" aria-label=${this.label ?? label}>
+        ${video ? this.stageTemplate(state) : this.audioControlsTemplate(state)}
         <ia-av-player-playlist
           part="playlist"
           .tracks=${this.tracks}
@@ -307,24 +395,110 @@ export class IAAvPlayer extends LitElement {
           @pagechange=${this.handlePageChange}
         ></ia-av-player-playlist>
       </section>
-      <ia-av-player-context-menu
+      ${video ? nothing : this.popupsTemplate}
+      <div class="sr-only" role="status">${this.announcement}</div>
+    `;
+  }
+
+  private audioControlsTemplate(state: AvPlayerState): TemplateResult {
+    return html`<ia-av-player-audio-controls
+      exportparts="pill, menu"
+      .state=${state}
+      .trackCount=${this.tracks.length}
+      .canGoNext=${state.trackIndex < this.tracks.length - 1}
+      .waveformUrl=${this.currentTrack?.waveformUrl}
+      .backSeconds=${this.backSeconds}
+      .seekStep=${this.seekStep}
+      .volumeStep=${this.volumeStep}
+      .playbackRates=${this.playbackRates}
+      @avaction=${this.handleAction}
+      @contextmenu=${this.handleContextMenu}
+    ></ia-av-player-audio-controls>`;
+  }
+
+  /** The video and everything that has to show with it in fullscreen */
+  private stageTemplate(state: AvPlayerState): TemplateResult {
+    return html`<div
+      class="stage"
+      part="stage"
+      @fullscreenchange=${this.handleFullscreenChange}
+    >
+      ${this.video}
+      <ia-av-player-video-controls
+        exportparts="menu"
+        .state=${state}
+        .trackCount=${this.tracks.length}
+        .canGoNext=${state.trackIndex < this.tracks.length - 1}
+        .backSeconds=${this.backSeconds}
+        .seekStep=${this.seekStep}
+        .volumeStep=${this.volumeStep}
+        .playbackRates=${this.playbackRates}
+        .controlsHideDelay=${this.controlsHideDelay}
+        .fullscreenAvailable=${this.fullscreenControl.supported}
+        .fullscreen=${this.fullscreen}
+        .pictureInPictureAvailable=${this.pipControl.supported}
+        .pictureInPicture=${this.pictureInPicture}
+        .pressDismissed=${(e: Event) => this.contextMenu?.dismissedBy === e}
+        @avaction=${this.handleAction}
+        @contextmenu=${this.handleContextMenu}
+      ></ia-av-player-video-controls>
+      ${this.popupsTemplate}
+    </div>`;
+  }
+
+  private get popupsTemplate(): TemplateResult {
+    return html`<ia-av-player-context-menu
         part="context-menu"
+        .mediaType=${this.mediaType}
+        .pictureInPictureAvailable=${this.mediaType === 'video' &&
+        this.pipControl.supported}
         .urlFor=${(atCurrentTime: boolean) =>
           this.getShareUrl({ atCurrentTime })}
         @linkcopied=${this.handleLinkCopied}
         @copyfailed=${this.handleCopyFailed}
         @shortcutsrequest=${this.handleShortcutsRequest}
+        @pictureinpicturerequest=${() => this.togglePictureInPicture()}
       ></ia-av-player-context-menu>
-      <ia-av-player-shortcuts></ia-av-player-shortcuts>
-      <div class="sr-only" role="status">${this.announcement}</div>
-    `;
+      <ia-av-player-shortcuts
+        .mediaType=${this.mediaType}
+      ></ia-av-player-shortcuts>`;
   }
 
   updated(changed: PropertyValues): void {
     if (changed.has('albumTitle') || changed.has('artworkUrl')) {
       this.mediaSession.update(this.sessionInfo);
     }
+    if (this.mediaType === 'video') this.updateStage();
     this.tryAutoplay();
+  }
+
+  private updateStage(): void {
+    const poster = this.currentTrack?.posterUrl;
+    if (!poster) this.video.removeAttribute('poster');
+    else if (this.video.getAttribute('poster') !== poster) {
+      this.video.poster = poster;
+    }
+    // Set through CSSOM, which a page's `style-src-attr` policy allows.
+    this.stage?.style.setProperty(
+      '--av-player-video-ratio--',
+      String(this.videoRatio),
+    );
+  }
+
+  /** Width over height: the video's own, else what a source says it is */
+  private get videoRatio(): number {
+    const { videoWidth, videoHeight } = this.video;
+    if (videoWidth && videoHeight) return videoWidth / videoHeight;
+    const sized = this.currentTrack?.sources.find(
+      source => source.width && source.height,
+    );
+    return sized ? sized.width! / sized.height! : DEFAULT_VIDEO_RATIO;
+  }
+
+  private handleFullscreenChange(e: Event): void {
+    // The player sends its own event of this name, with `active`.
+    e.stopPropagation();
+    this.fullscreenControl.sync();
   }
 
   private tryAutoplay(): void {
@@ -338,6 +512,7 @@ export class IAAvPlayer extends LitElement {
     super.disconnectedCallback();
     this.contextMenu?.close(false);
     this.shortcuts?.close();
+    this.leaveScreenModes();
     this.pause();
     this.mediaSession.release();
   }
@@ -422,7 +597,10 @@ export class IAAvPlayer extends LitElement {
     detail: AvPlayerEventMap[K],
   ): void {
     if (type === 'playbackerror') {
-      this.announcement = msg("This track can't be played.");
+      this.announcement =
+        this.mediaType === 'video'
+          ? msg("This video can't be played.")
+          : msg("This track can't be played.");
       return;
     }
     if (type !== 'trackchange') return;
@@ -467,11 +645,51 @@ export class IAAvPlayer extends LitElement {
           --ia-theme-av-player-focus-color,
           #5b9dff
         );
+        --av-player-video-max-height--: var(
+          --ia-theme-av-player-video-max-height,
+          600px
+        );
 
         display: block;
         position: relative;
         container-type: inline-size;
         font-family: Arial, sans-serif;
+      }
+
+      .stage {
+        position: relative;
+        container-type: inline-size;
+        width: min(
+          100%,
+          calc(
+            var(--av-player-video-max-height--) *
+              var(--av-player-video-ratio--, ${unsafeCSS(DEFAULT_VIDEO_RATIO)})
+          )
+        );
+        aspect-ratio: var(
+          --av-player-video-ratio--,
+          ${unsafeCSS(DEFAULT_VIDEO_RATIO)}
+        );
+        margin: 0 auto;
+        background: #000;
+      }
+
+      .stage:fullscreen {
+        width: 100%;
+        height: 100%;
+        aspect-ratio: auto;
+      }
+
+      video,
+      ia-av-player-video-controls {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      video {
+        object-fit: contain;
       }
 
       .sr-only {
