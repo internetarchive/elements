@@ -1354,17 +1354,29 @@
 <trans-unit id="se7b1c39161535322">
   <source>Go to this item on the Internet Archive</source>
 </trans-unit>
-<trans-unit id="s567ebc0415d4a4d8">
-  <source>Close thumbnails</source>
-<target state="needs-review-translation">Cerrar miniaturas</target>
-</trans-unit>
-<trans-unit id="sddac9fbb7d375c83">
-  <source>Show all images</source>
-<target state="needs-review-translation">Mostrar todas las imágenes</target>
-</trans-unit>
 <trans-unit id="s92ad7bf217a8b53c">
   <source>Thumbnails</source>
 <target state="needs-review-translation">Miniaturas</target>
+</trans-unit>
+<trans-unit id="s25e1a07e454c2c11">
+  <source>Grid</source>
+<target state="needs-review-translation">Cuadrícula</target>
+</trans-unit>
+<trans-unit id="sac66bfd887548bb3">
+  <source>Filmstrip</source>
+<target state="needs-review-translation">Tira de imágenes</target>
+</trans-unit>
+<trans-unit id="scf7e1a20a97a1110">
+  <source>Single image</source>
+<target state="needs-review-translation">Una imagen</target>
+</trans-unit>
+<trans-unit id="s7f59f507e02a2f38">
+  <source>View</source>
+<target state="needs-review-translation">Vista</target>
+</trans-unit>
+<trans-unit id="safc651d3030d6e7c">
+  <source>Thumbnail size</source>
+<target state="needs-review-translation">Tamaño de las miniaturas</target>
 </trans-unit>
 </body>
 </file>

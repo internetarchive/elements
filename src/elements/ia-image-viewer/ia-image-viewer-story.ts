@@ -11,7 +11,12 @@ import { customElement } from '@src/utils/custom-element';
 import { downloadUrl } from '@src/utils/download-url/download-url';
 
 import './ia-image-viewer';
-import type { ImageViewerGalleryMode } from './gallery';
+import {
+  IMAGE_VIEWER_VIEWS,
+  type ImageViewerView,
+  MIN_TILE_SIZE,
+  THUMBNAIL_MAX_SCALE,
+} from './gallery';
 import {
   DEMO_ITEMS,
   type DemoItemKey,
@@ -96,8 +101,13 @@ export class IAImageViewerStory extends LitElement {
 
   @state() private largeImageBytes = LARGE_IMAGE_BYTES;
 
-  @state() private gallery: ImageViewerGalleryMode | '' =
-    readDemoParams().gallery;
+  @state() private views: ImageViewerView[] = readDemoParams().views;
+
+  private startView = readDemoParams().view;
+
+  @state() private rememberView = true;
+
+  @state() private thumbnailMaxScale = THUMBNAIL_MAX_SCALE;
 
   /** A real item to show in place of the placeholders. */
   @state() private item: DemoItemKey | '' = readDemoParams().item;
@@ -133,7 +143,7 @@ export class IAImageViewerStory extends LitElement {
   private async loadItem(item: DemoItemKey): Promise<void> {
     this.itemError = '';
     try {
-      const images = await loadItemImages(DEMO_ITEMS[item].identifier);
+      const images = await loadItemImages(item);
       if (this.item === item) this.itemImages = images;
     } catch {
       this.itemError = 'Could not load the item from archive.org.';
@@ -227,26 +237,32 @@ export class IAImageViewerStory extends LitElement {
     `;
   }
 
-  private get galleryChoiceTemplate(): TemplateResult {
+  private toggleView(view: ImageViewerView): void {
+    this.views = IMAGE_VIEWER_VIEWS.filter(v =>
+      v === view ? !this.views.includes(v) : this.views.includes(v),
+    );
+  }
+
+  private get viewChoiceTemplate(): TemplateResult {
+    const labels = {
+      single: 'Single image',
+      filmstrip: 'Filmstrip',
+      grid: 'Grid',
+    };
     return html`<div class="image-choice">
-      <label>
-        Thumbnails
-        <select
-          id="gallery-mode"
-          @change=${(e: Event) => {
-            const { value } = e.target as HTMLSelectElement;
-            this.gallery = value as ImageViewerGalleryMode | '';
-          }}
-        >
-          <option value="" ?selected=${!this.gallery}>Off</option>
-          <option value="grid" ?selected=${this.gallery === 'grid'}>
-            Grid
-          </option>
-          <option value="filmstrip" ?selected=${this.gallery === 'filmstrip'}>
-            Filmstrip
-          </option>
-        </select>
-      </label>
+      <span>Views</span>
+      ${IMAGE_VIEWER_VIEWS.map(
+        view =>
+          html`<label>
+            <input
+              type="checkbox"
+              data-offer=${view}
+              .checked=${this.views.includes(view)}
+              @change=${() => this.toggleView(view)}
+            />
+            ${labels[view]}
+          </label>`,
+      )}
       <label>
         Real item
         <select id="demo-item" @change=${this.onItemChange}>
@@ -259,6 +275,30 @@ export class IAImageViewerStory extends LitElement {
           )}
         </select>
       </label>
+      <label>
+        <input
+          type="checkbox"
+          .checked=${this.rememberView}
+          @change=${() => {
+            this.rememberView = !this.rememberView;
+          }}
+        />
+        Remember view and size
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          id="soft-tiles"
+          .checked=${this.thumbnailMaxScale > THUMBNAIL_MAX_SCALE}
+          @change=${() => {
+            this.thumbnailMaxScale =
+              this.thumbnailMaxScale > THUMBNAIL_MAX_SCALE
+                ? THUMBNAIL_MAX_SCALE
+                : window.devicePixelRatio;
+          }}
+        />
+        Let tiles go soft on sharp screens (smallest ${MIN_TILE_SIZE}px)
+      </label>
       ${this.itemError ? html`<p>${this.itemError}</p>` : nothing}
     </div>`;
   }
@@ -266,6 +306,55 @@ export class IAImageViewerStory extends LitElement {
   private onLargeImageBytesChange(e: Event): void {
     const { value } = e.target as HTMLInputElement;
     this.largeImageBytes = value ? Number(value) : LARGE_IMAGE_BYTES;
+  }
+
+  private get usageNotesTemplate(): TemplateResult {
+    return html`<div slot="usage-notes">
+      <p>
+        The viewer takes a plain list of
+        <code>{ name, url, title?, thumbnail?, fileSize? }</code> and knows
+        nothing about where the images came from. It reports the image it lands
+        on through <code>imageChanged</code>, so a host can mirror that into its
+        own URL or analytics.
+      </p>
+      <p>
+        Clicking an image opens it in a new tab.
+        <code>imageActivated</code> is cancelable, so a host that wants a
+        lightbox instead can call <code>preventDefault()</code> on it.
+      </p>
+      <p>
+        A file bigger than <code>largeImageBytes</code> (10 MB unless you set
+        it) is only downloaded while it's on screen, with a note saying it may
+        take a while. The neighbors' thumbnails are always preloaded.
+      </p>
+      <p>
+        A large image can also carry a <code>screenSizeUrl</code>, a copy sized
+        for the screen. The viewer shows that and leaves the file at
+        <code>url</code> for the link to open. It falls back to
+        <code>url</code> if the copy fails or takes longer than
+        <code>screenSizeTimeoutMs</code>, preloads
+        <code>screenSizePreloadCount</code> copies on each side one at a time,
+        and fires <code>screenSizeRequestEnded</code> for each request.
+      </p>
+      <p>
+        <code>views="single filmstrip grid"</code> offers thumbnails of the
+        whole set, with a switcher by the counter and a tile size slider.
+        <code>view</code> picks the one to start in, and
+        <code>viewChanged</code> reports a switch. The view and size are
+        remembered in the browser unless <code>no-stored-settings</code> is set.
+        Thumbnails come only from each image's <code>thumbnail</code>, and the
+        slider stops where one would be upscaled
+        (<code>thumbnail-max-scale</code>). Defaults:
+        <code>--image-viewer-tile-size</code>,
+        <code>--image-viewer-strip-tile-size</code> and
+        <code>--image-viewer-tile-gap</code>.
+      </p>
+      <p>
+        Size it with ordinary CSS —
+        <code>ia-image-viewer { height: 400px }</code>. It fills the box it is
+        given, so there is no height custom property to set.
+      </p>
+    </div>`;
   }
 
   render() {
@@ -290,12 +379,17 @@ export class IAImageViewerStory extends LitElement {
               the cache in DevTools and throttle the network to 3G.
             </p>
           </div>
-          ${this.galleryChoiceTemplate}
+          ${this.viewChoiceTemplate}
           <div
-            class=${this.gallery || this.item ? 'stage stage-tall' : 'stage'}
+            class=${this.views.length || this.item
+              ? 'stage stage-tall'
+              : 'stage'}
           >
             <ia-image-viewer
-              gallery=${this.gallery || nothing}
+              .views=${this.views}
+              .view=${this.startView}
+              .thumbnailMaxScale=${this.thumbnailMaxScale}
+              ?no-stored-settings=${!this.rememberView}
               .images=${this.images}
               .largeImageBytes=${this.largeImageBytes}
               @imageChanged=${this.onImageChanged}
@@ -337,49 +431,7 @@ export class IAImageViewerStory extends LitElement {
           </p>
         </div>
 
-        <div slot="usage-notes">
-          <p>
-            The viewer takes a plain list of
-            <code>{ name, url, title?, thumbnail?, fileSize? }</code> and knows
-            nothing about where the images came from. It reports the image it
-            lands on through <code>imageChanged</code>, so a host can mirror
-            that into its own URL or analytics.
-          </p>
-          <p>
-            Clicking an image opens it in a new tab.
-            <code>imageActivated</code> is cancelable, so a host that wants a
-            lightbox instead can call <code>preventDefault()</code> on it.
-          </p>
-          <p>
-            A file bigger than <code>largeImageBytes</code> (10 MB unless you
-            set it) is only downloaded while it's on screen, with a note saying
-            it may take a while. The neighbors' thumbnails are always preloaded.
-          </p>
-          <p>
-            A large image can also carry a <code>screenSizeUrl</code>, a copy
-            sized for the screen. The viewer shows that and leaves the file at
-            <code>url</code> for the link to open. It falls back to
-            <code>url</code> if the copy fails or takes longer than
-            <code>screenSizeTimeoutMs</code>, preloads
-            <code>screenSizePreloadCount</code> copies on each side one at a
-            time, and fires <code>screenSizeRequestEnded</code> for each
-            request.
-          </p>
-          <p>
-            Set <code>gallery="grid"</code> for a button that swaps the image
-            for thumbnails of the whole set, or
-            <code>gallery="filmstrip"</code> for a row of them under it. Both
-            only use each image's <code>thumbnail</code>. Size them with
-            <code>--image-viewer-tile-size</code>,
-            <code>--image-viewer-strip-tile-size</code> and
-            <code>--image-viewer-tile-gap</code>.
-          </p>
-          <p>
-            Size it with ordinary CSS —
-            <code>ia-image-viewer { height: 400px }</code>. It fills the box it
-            is given, so there is no height custom property to set.
-          </p>
-        </div>
+        ${this.usageNotesTemplate}
       </story-template>
     `;
   }
@@ -398,8 +450,9 @@ export class IAImageViewerStory extends LitElement {
         height: min(600px, 75vh);
       }
 
-      .image-choice select {
-        margin-inline: 0.4rem 1.2rem;
+      .image-choice label,
+      .image-choice span {
+        margin-inline-end: 1.2rem;
       }
 
       /* 14px, the same as the settings table and the viewer's counter. */

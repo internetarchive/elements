@@ -17,10 +17,18 @@ import themeStyles from '@src/themes/theme-styles';
 import { customElement } from '@src/utils/custom-element';
 import { prefersReducedMotion } from '@src/utils/prefers-reduced-motion';
 import {
+  anchorIndex,
+  ASSUMED_THUMBNAIL_SIZE,
   GALLERY_OVERSCAN,
   type GalleryLayout,
   galleryLayout,
   type GalleryMetrics,
+  largestTileSize,
+  MIN_TILE_SIZE,
+  THUMBNAIL_MAX_SCALE,
+  tileCentre,
+  type TileRange,
+  type TileRangeChangedDetail,
   type ThumbnailSelectedDetail,
   visibleRange,
 } from './gallery';
@@ -37,6 +45,8 @@ import type { ImageViewerImage } from './models';
  *
  * @fires thumbnailSelected - A tile was picked. The detail is a
  *   `ThumbnailSelectedDetail`.
+ * @fires tileRangeChanged - The tile sizes on offer, or the one in use,
+ *   changed. The detail is a `TileRangeChangedDetail`.
  */
 @customElement('ia-imgview-thumbnails')
 @localized()
@@ -51,6 +61,34 @@ export class IAImageViewerThumbnails extends LitElement {
 
   /** Rows of the grid, or tiles of the strip, rendered beyond the screen. */
   @property({ type: Number }) overscan = GALLERY_OVERSCAN;
+
+  /** The tile size picked, in pixels. Unset uses the stylesheet's. */
+  @property({ type: Number }) tileSize?: number;
+
+  /** The smallest tile the size slider goes down to, in pixels. */
+  @property({ type: Number }) minTileSize = MIN_TILE_SIZE;
+
+  /** How many screen pixels one thumbnail pixel may cover. */
+  @property({ type: Number }) maxScale = THUMBNAIL_MAX_SCALE;
+
+  /** The longest side of the biggest thumbnail loaded so far. 0 before one. */
+  @state() private thumbnailSide = 0;
+
+  @state() private pixelRatio = window.devicePixelRatio;
+
+  private pixelRatioQuery?: MediaQueryList;
+
+  private range?: TileRange;
+
+  /**
+   * The image held still while the tiles change size, and how far down the
+   * screen its middle belongs. Kept across resizes, so one that runs into an
+   * end of the set doesn't shift it for good.
+   */
+  private anchor?: { index: number; offset: number };
+
+  /** Where the last programmatic scroll was headed. */
+  private scrollTarget?: number;
 
   /** The tile that takes keyboard focus. */
   @state() private activeIndex = 0;
@@ -74,12 +112,24 @@ export class IAImageViewerThumbnails extends LitElement {
   connectedCallback(): void {
     super.connectedCallback();
     this.observeSize();
+    this.watchPixelRatio();
   }
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this.resizeObserver.disconnect();
+    this.pixelRatioQuery?.removeEventListener('change', this.watchPixelRatio);
   }
+
+  /** Follows a move to a screen with a different pixel density. */
+  private watchPixelRatio = (): void => {
+    this.pixelRatioQuery?.removeEventListener('change', this.watchPixelRatio);
+    this.pixelRatio = window.devicePixelRatio;
+    this.pixelRatioQuery = window.matchMedia(
+      `(resolution: ${this.pixelRatio}dppx)`,
+    );
+    this.pixelRatioQuery.addEventListener('change', this.watchPixelRatio);
+  };
 
   protected firstUpdated(): void {
     this.observeSize();
@@ -93,7 +143,63 @@ export class IAImageViewerThumbnails extends LitElement {
     this.resizeObserver.observe(this.probe);
   }
 
+  private tileSizeFor(thumbnailSide: number): number {
+    const { pixelRatio, maxScale, minTileSize } = this;
+    const largest = largestTileSize(thumbnailSide, pixelRatio, maxScale);
+    return Math.max(largest, minTileSize);
+  }
+
+  /** Where the size slider stops. */
+  private get maxTileSize(): number {
+    return this.tileSizeFor(this.thumbnailSide || ASSUMED_THUMBNAIL_SIZE);
+  }
+
+  /** The sizes the stylesheet works the tile size out from. */
+  private applySizes(): void {
+    const chosen = this.tileSize;
+    if (chosen) {
+      const wanted = Math.max(chosen, this.minTileSize);
+      this.style.setProperty('--tile-wanted--', `${wanted}px`);
+    } else {
+      this.style.removeProperty('--tile-wanted--');
+    }
+    // The stylesheet's size is held to the assumed thumbnail size, so tiles
+    // don't move as thumbnails load. A picked size is held to the real one.
+    const cap = chosen
+      ? this.thumbnailSide && this.maxTileSize
+      : this.tileSizeFor(ASSUMED_THUMBNAIL_SIZE);
+    if (cap) this.style.setProperty('--tile-max--', `${cap}px`);
+    else this.style.removeProperty('--tile-max--');
+    const scale = (this.maxScale || THUMBNAIL_MAX_SCALE) / this.pixelRatio;
+    this.style.setProperty('--pixel-scale--', String(scale));
+  }
+
+  private reportRange(): void {
+    if (!this.metrics) return;
+    const range = {
+      min: this.minTileSize,
+      max: this.maxTileSize,
+      size: this.metrics.tile,
+    };
+    const old = this.range;
+    if (
+      old?.min === range.min &&
+      old.max === range.max &&
+      old.size === range.size
+    ) {
+      return;
+    }
+    this.range = range;
+    this.dispatchEvent(
+      new CustomEvent<TileRangeChangedDetail>('tileRangeChanged', {
+        detail: range,
+      }),
+    );
+  }
+
   protected willUpdate(changed: PropertyValues): void {
+    this.applySizes();
+    if (changed.has('images')) this.anchor = undefined;
     const previous = changed.get('images') as ImageViewerImage[] | undefined;
     // A host may hand over a fresh array of the same images on every render,
     // which mustn't move someone who is browsing the thumbnails.
@@ -109,8 +215,11 @@ export class IAImageViewerThumbnails extends LitElement {
   }
 
   protected updated(): void {
+    this.reportRange();
     const behavior = this.pendingScroll;
-    if (!behavior || !this.viewport || !this.metrics) return;
+    // The scroll waits for the tiles' area, or there's nowhere to scroll to.
+    const content = this.shadowRoot?.querySelector('.content');
+    if (!behavior || !this.viewport || !content) return;
     this.pendingScroll = undefined;
     this.scrollViewport(behavior);
   }
@@ -119,18 +228,60 @@ export class IAImageViewerThumbnails extends LitElement {
     const { offsetWidth: tile = 0, offsetHeight: gap = 0 } = this.probe ?? {};
     const width = this.viewport?.clientWidth ?? 0;
     const height = this.viewport?.clientHeight ?? 0;
-    if (!width || !tile) return;
+    const next = { width, height, tile, gap };
+    if (!width || !tile || this.sameMetrics(next)) return;
+    const before = this.anchorPosition();
+    this.metrics = next;
+    if (before) this.holdStill(before);
+    else this.showCurrent(false);
+  }
+
+  private sameMetrics(next: GalleryMetrics): boolean {
     const old = this.metrics;
-    if (
-      old?.width === width &&
-      old.height === height &&
-      old.tile === tile &&
-      old.gap === gap
-    ) {
-      return;
-    }
-    this.metrics = { width, height, tile, gap };
-    this.showCurrent(false);
+    return (
+      old?.width === next.width &&
+      old.height === next.height &&
+      old.tile === next.tile &&
+      old.gap === next.gap
+    );
+  }
+
+  /** The anchor to hold through a change of layout. */
+  private anchorPosition(): { index: number; offset: number } | undefined {
+    const layout = this.layout;
+    if (!layout || !this.metrics) return undefined;
+    if (this.anchor) return this.anchor;
+    const { tile } = this.metrics;
+    const index = anchorIndex(
+      this.currentIndex,
+      this.images.length,
+      this.strip,
+      layout,
+      tile,
+      this.viewportLength,
+      this.scrolled,
+    );
+    const centre = tileCentre(index, this.strip, layout, tile);
+    this.anchor = { index, offset: centre - this.scrolled };
+    return this.anchor;
+  }
+
+  /** Scrolls so the anchor stays where it was in the new layout. */
+  private holdStill({
+    index,
+    offset,
+  }: {
+    index: number;
+    offset: number;
+  }): void {
+    const layout = this.layout;
+    if (!layout || !this.metrics) return;
+    const centre = tileCentre(index, this.strip, layout, this.metrics.tile);
+    const length = this.strip ? layout.width : layout.height;
+    const end = Math.max(0, length - this.viewportLength);
+    this.scrolled = Math.max(0, Math.min(centre - offset, end));
+    this.scrollTarget = this.scrolled;
+    this.pendingScroll = 'instant';
   }
 
   private get layout(): GalleryLayout | undefined {
@@ -163,6 +314,7 @@ export class IAImageViewerThumbnails extends LitElement {
     const layout = this.layout;
     if (!layout || this.images.length === 0) return;
     const target = this.centreOf(this.currentIndex, layout);
+    this.anchor = undefined;
     const near = Math.abs(target - this.scrolled) <= this.viewportLength;
     const rendered = !!this.shadowRoot?.querySelector('.content');
     const smooth = smoothAllowed && rendered && near && !prefersReducedMotion();
@@ -182,6 +334,7 @@ export class IAImageViewerThumbnails extends LitElement {
       behavior === 'smooth'
         ? this.centreOf(this.currentIndex, layout)
         : this.scrolled;
+    this.scrollTarget = to;
     if (!this.strip) this.viewport?.scrollTo({ top: to, behavior });
     // Right to left, a scroller counts down from 0.
     else this.viewport?.scrollTo({ left: this.rtl ? -to : to, behavior });
@@ -190,6 +343,11 @@ export class IAImageViewerThumbnails extends LitElement {
   private onScroll(): void {
     const { scrollTop = 0, scrollLeft = 0 } = this.viewport ?? {};
     this.scrolled = this.strip ? Math.abs(scrollLeft) : scrollTop;
+    // A scroll that isn't ours is the person moving on from the anchor.
+    if (Math.abs(this.scrolled - (this.scrollTarget ?? -1)) > 1) {
+      this.anchor = undefined;
+      this.scrollTarget = undefined;
+    }
   }
 
   /** Focuses the current image's tile. */
@@ -219,6 +377,7 @@ export class IAImageViewerThumbnails extends LitElement {
     const min = top + tile + gap - this.viewportLength;
     const to = Math.min(Math.max(this.scrolled, min), top - gap);
     this.scrolled = Math.max(0, to);
+    this.anchor = undefined;
     this.pendingScroll = 'instant';
   }
 
@@ -285,6 +444,19 @@ export class IAImageViewerThumbnails extends LitElement {
     return indices;
   }
 
+  /**
+   * Notes a thumbnail's real size, which caps how large it's drawn and how far
+   * the slider goes.
+   */
+  private onThumbnailLoad(e: Event): void {
+    const img = e.target as HTMLImageElement;
+    const { naturalWidth, naturalHeight } = img;
+    img.style.setProperty('--natural-width--', String(naturalWidth));
+    img.style.setProperty('--natural-height--', String(naturalHeight));
+    const side = Math.max(naturalWidth, naturalHeight);
+    if (side > this.thumbnailSide) this.thumbnailSide = side;
+  }
+
   private markFailed(url: string): void {
     this.failed.add(url);
     this.requestUpdate();
@@ -296,7 +468,10 @@ export class IAImageViewerThumbnails extends LitElement {
     const position = msg(str`Image ${index + 1} of ${this.images.length}`);
     const line = this.strip ? 0 : Math.floor(index / layout.columns);
     const column = this.strip ? index : index % layout.columns;
+    const tile = `${this.metrics?.tile}px`;
     const place = {
+      width: tile,
+      height: tile,
       insetInlineStart: `${layout.startInline + column * layout.pitch}px`,
       top: `${layout.startBlock + line * layout.pitch}px`,
     };
@@ -319,6 +494,7 @@ export class IAImageViewerThumbnails extends LitElement {
               alt=""
               decoding="async"
               draggable="false"
+              @load=${this.onThumbnailLoad}
               @error=${() => this.markFailed(thumbnail)}
             />`,
           )
@@ -360,6 +536,10 @@ export class IAImageViewerThumbnails extends LitElement {
       css`
         :host {
           --tile-size--: var(--image-viewer-tile-size, 128px);
+          --tile-effective--: min(
+            var(--tile-wanted--, var(--tile-size--)),
+            var(--tile-max--, 100000px)
+          );
           --tile-gap--: var(--image-viewer-tile-gap, 8px);
           --tile-background--: var(
             --image-viewer-tile-background,
@@ -376,7 +556,10 @@ export class IAImageViewerThumbnails extends LitElement {
         }
 
         :host([strip]) {
-          --tile-size--: var(--imgview-strip-tile--, 80px);
+          --tile-size--: var(--image-viewer-strip-tile-size, 80px);
+
+          /* A tile, the gap on each side, and room for a scrollbar. */
+          height: calc(var(--tile-effective--) + 2 * var(--tile-gap--) + 8px);
         }
 
         .viewport {
@@ -398,8 +581,9 @@ export class IAImageViewerThumbnails extends LitElement {
 
         .tile {
           position: absolute;
-          width: var(--tile-size--);
-          height: var(--tile-size--);
+          display: flex;
+          align-items: center;
+          justify-content: center;
           padding: 0;
           border: 0;
           border-radius: 2px;
@@ -413,6 +597,12 @@ export class IAImageViewerThumbnails extends LitElement {
           display: block;
           width: 100%;
           height: 100%;
+          max-width: calc(
+            var(--natural-width--, 192) * var(--pixel-scale--, 1) * 1px
+          );
+          max-height: calc(
+            var(--natural-height--, 192) * var(--pixel-scale--, 1) * 1px
+          );
           object-fit: contain;
           border-radius: inherit;
         }
@@ -436,7 +626,7 @@ export class IAImageViewerThumbnails extends LitElement {
           position: absolute;
           visibility: hidden;
           pointer-events: none;
-          width: var(--tile-size--);
+          width: var(--tile-effective--);
           height: var(--tile-gap--);
         }
 
@@ -446,7 +636,7 @@ export class IAImageViewerThumbnails extends LitElement {
           }
 
           :host([strip]) {
-            --tile-size--: var(--imgview-strip-tile--, 64px);
+            --tile-size--: var(--image-viewer-strip-tile-size, 64px);
           }
         }
       `,

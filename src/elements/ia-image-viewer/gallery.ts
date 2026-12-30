@@ -1,10 +1,4 @@
 /**
- * How the viewer offers thumbnails of the whole set: a grid that takes the
- * place of the big image, or a filmstrip under it.
- */
-export type ImageViewerGalleryMode = 'grid' | 'filmstrip';
-
-/**
  * The default for how much the thumbnails render, and so download, beyond what
  * is on screen: rows of the grid, or tiles of the filmstrip, on each side.
  */
@@ -87,4 +81,87 @@ export function visibleRange(
     first: top * perLine,
     last: Math.min(count - 1, (bottom + 1) * perLine - 1),
   };
+}
+
+/** The ways the viewer can show a set, in the order the switcher lists them. */
+export const IMAGE_VIEWER_VIEWS = ['single', 'filmstrip', 'grid'] as const;
+
+export type ImageViewerView = (typeof IMAGE_VIEWER_VIEWS)[number];
+
+/** The default for the smallest tile the size slider goes down to, in pixels. */
+export const MIN_TILE_SIZE = 48;
+
+/** How far one step of the size slider changes a tile, in pixels. */
+export const TILE_SIZE_STEP = 4;
+
+/**
+ * The longest side of an archive.org item thumbnail. Taken as the size of the
+ * thumbnails until one has loaded.
+ */
+export const ASSUMED_THUMBNAIL_SIZE = 192;
+
+/**
+ * The default for how many screen pixels one thumbnail pixel may cover. At 1 a
+ * thumbnail is never upscaled, on any screen.
+ */
+export const THUMBNAIL_MAX_SCALE = 1;
+
+/** The tile sizes the slider offers, and the one in use, in CSS pixels. */
+export type TileRange = { min: number; max: number; size: number };
+
+/** What `tileRangeChanged` carries. */
+export type TileRangeChangedDetail = TileRange;
+
+/** The views named in a list, without repeats, in the switcher's order. */
+export function parseViews(
+  views: readonly string[] | string | null | undefined,
+): ImageViewerView[] {
+  const named = typeof views === 'string' ? views.split(/[\s,]+/) : views;
+  return IMAGE_VIEWER_VIEWS.filter(view => named?.includes(view));
+}
+
+/**
+ * The largest tile, in CSS pixels, that keeps a thumbnail of this longest side
+ * within `maxScale` screen pixels per image pixel.
+ */
+export function largestTileSize(
+  thumbnailSide: number,
+  pixelRatio: number,
+  maxScale: number,
+): number {
+  const scale = maxScale > 0 ? maxScale : THUMBNAIL_MAX_SCALE;
+  return Math.floor((thumbnailSide * scale) / (pixelRatio || 1));
+}
+
+/** Where a tile's middle is along the scrolling axis. */
+export function tileCentre(
+  index: number,
+  strip: boolean,
+  layout: GalleryLayout,
+  tile: number,
+): number {
+  const line = strip ? index : Math.floor(index / layout.columns);
+  const start = strip ? layout.startInline : layout.startBlock;
+  return start + line * layout.pitch + tile / 2;
+}
+
+/**
+ * The image to hold still while the tiles change size: the current one if it's
+ * on screen, otherwise the first one in the middle line of the screen.
+ */
+export function anchorIndex(
+  current: number,
+  count: number,
+  strip: boolean,
+  layout: GalleryLayout,
+  tile: number,
+  viewport: number,
+  scrolled: number,
+): number {
+  const centre = tileCentre(current, strip, layout, tile) - scrolled;
+  if (centre >= 0 && centre <= viewport) return current;
+  const start = strip ? layout.startInline : layout.startBlock;
+  const line = Math.floor((scrolled + viewport / 2 - start) / layout.pitch);
+  const index = Math.max(0, line) * (strip ? 1 : layout.columns);
+  return Math.min(count - 1, index);
 }

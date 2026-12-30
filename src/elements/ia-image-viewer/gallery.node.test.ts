@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'vitest';
 
-import { galleryLayout, visibleRange } from './gallery';
+import {
+  anchorIndex,
+  galleryLayout,
+  largestTileSize,
+  parseViews,
+  visibleRange,
+} from './gallery';
 
 const metrics = { width: 700, height: 400, tile: 128, gap: 8 };
 
@@ -54,5 +60,39 @@ describe('visibleRange', () => {
     expect(visibleRange(500, true, layout, 700, 1360, NaN)).toEqual(
       visibleRange(500, true, layout, 700, 1360, 0),
     );
+  });
+});
+
+describe('parseViews', () => {
+  test('takes a list or a string, once each, in one order', () => {
+    expect(parseViews('grid, single grid')).toEqual(['single', 'grid']);
+    expect(parseViews(['filmstrip', 'x'])).toEqual(['filmstrip']);
+    expect(parseViews(undefined)).toEqual([]);
+  });
+});
+
+describe('largestTileSize', () => {
+  test('keeps a thumbnail pixel to a screen pixel', () => {
+    expect(largestTileSize(192, 1, 1)).toBe(192);
+    expect(largestTileSize(192, 2, 1)).toBe(96);
+    expect(largestTileSize(192, 3, 1)).toBe(64);
+  });
+
+  test('allows more when asked, and ignores a bad scale', () => {
+    expect(largestTileSize(192, 2, 2)).toBe(192);
+    expect(largestTileSize(192, 2, -1)).toBe(96);
+  });
+});
+
+describe('anchorIndex', () => {
+  const layout = galleryLayout(500, false, metrics);
+
+  test('is the current image while it is on screen', () => {
+    expect(anchorIndex(7, 500, false, layout, 128, 400, 0)).toBe(7);
+  });
+
+  test('is the middle of the screen once it is not', () => {
+    const index = anchorIndex(0, 500, false, layout, 128, 400, 5000);
+    expect(index).toBe(Math.floor((5200 - 8) / 136) * 5);
   });
 });

@@ -9,7 +9,6 @@ import { property } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import { localized, msg } from '@lit/localize';
 
-import thumbnailsIcon from '@src/icons/thumbnails';
 import themeStyles from '@src/themes/theme-styles';
 
 /**
@@ -38,16 +37,11 @@ export class IAImageViewerControls extends LitElement {
 
   @property({ type: Number }) totalImages = 0;
 
-  /** Adds the button that opens the thumbnail grid, next to the counter. */
-  @property({ type: Boolean }) hasGalleryButton = false;
+  /** Makes room by the counter for what's slotted in as `views`. */
+  @property({ type: Boolean }) hasViews = false;
 
   /** While the grid is open there is nothing to step through. */
   @property({ type: Boolean }) galleryOpen = false;
-
-  async focusGalleryButton(): Promise<void> {
-    await this.updateComplete;
-    this.shadowRoot?.querySelector<HTMLElement>('.gallery-btn')?.focus();
-  }
 
   render(): TemplateResult {
     return html`
@@ -60,9 +54,10 @@ export class IAImageViewerControls extends LitElement {
         >
           &#8249;
         </button>
-        ${this.hasGalleryButton
+        ${this.hasViews
           ? html`<div class="middle">
-              ${this.counterTemplate} ${this.galleryButtonTemplate}
+              ${this.counterTemplate}
+              <slot name="views"></slot>
             </div>`
           : this.counterTemplate}
         <button
@@ -81,27 +76,6 @@ export class IAImageViewerControls extends LitElement {
     return html`<div class="counter">
       ${this.currentIndex + 1} / ${this.totalImages}
     </div>`;
-  }
-
-  private get galleryButtonTemplate(): TemplateResult {
-    return html`<button
-      type="button"
-      class="gallery-btn"
-      aria-label=${this.galleryOpen
-        ? msg('Close thumbnails')
-        : msg('Show all images')}
-      title=${this.galleryOpen
-        ? msg('Close thumbnails')
-        : msg('Show all images')}
-      aria-expanded=${this.galleryOpen ? 'true' : 'false'}
-      @click=${this.onToggleGallery}
-    >
-      ${thumbnailsIcon}
-    </button>`;
-  }
-
-  private onToggleGallery(): void {
-    this.dispatchEvent(new CustomEvent('toggleGallery'));
   }
 
   private onPrevious(): void {
@@ -161,6 +135,9 @@ export class IAImageViewerControls extends LitElement {
 
         .middle {
           display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          min-width: 0;
           align-items: center;
           gap: 0.8rem;
           margin-inline: auto;
@@ -168,35 +145,6 @@ export class IAImageViewerControls extends LitElement {
 
         .nav-btn[hidden] {
           display: none;
-        }
-
-        .gallery-btn {
-          width: 44px;
-          height: 44px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background: transparent;
-          color: var(--imgview-controls-text-color--);
-          border: none;
-          border-radius: 4px;
-          cursor: pointer;
-          font-size: 20px;
-          opacity: 0.7;
-        }
-
-        .gallery-btn:hover,
-        .gallery-btn[aria-expanded='true'] {
-          opacity: 1;
-        }
-
-        .gallery-btn[aria-expanded='true'] {
-          background: rgba(255, 255, 255, 0.15);
-        }
-
-        .gallery-btn:focus-visible {
-          outline: 2px solid rgba(255, 255, 255, 0.8);
-          outline-offset: -2px;
         }
 
         .counter {
