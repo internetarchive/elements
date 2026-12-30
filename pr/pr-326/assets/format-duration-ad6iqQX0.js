@@ -1,0 +1,1 @@
+function i(r,{clock:o=!1}={}){const s=typeof r=="number"&&Number.isFinite(r);if(!s&&!o)return"";const n=s?Math.max(0,Math.floor(r)):0,a=Math.floor(n/3600),e=Math.floor(n/60)%60,t=u=>String(u).padStart(2,"0"),f=t(n%60);return a===0?`${o?t(e):e}:${f}`:`${o?t(a):a}:${t(e)}:${f}`}export{i as f};
