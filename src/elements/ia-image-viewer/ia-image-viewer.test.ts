@@ -1352,25 +1352,41 @@ describe('IAImageViewer', () => {
     });
 
     test('keeps loading when the viewer is moved in the page', async () => {
+      const downloads = watchDownloads();
       const el = await viewerOf([big(1)]);
       document.body.append(el);
       await Promise.resolve();
-      expect(querySlide(el, '.main-image')?.getAttribute('src')).toBe(
-        big(1).url,
-      );
+      expect(downloads.map(download => download.aborted)).toEqual([false]);
       el.remove();
     });
 
     test('asks again when a removed viewer is put back', async () => {
+      const downloads = watchDownloads();
       const el = await viewerOf([big(1)]);
       const parent = el.parentElement!;
       el.remove();
       await Promise.resolve();
-      expect(querySlide(el, '.main-image')?.hasAttribute('src')).toBe(false);
+      expect(downloads.map(download => download.aborted)).toEqual([true]);
       parent.append(el);
-      expect(querySlide(el, '.main-image')?.getAttribute('src')).toBe(
-        big(1).url,
-      );
+      expect(downloads.map(download => download.aborted)).toEqual([
+        true,
+        false,
+      ]);
     });
+
+    /** Holds each download open, noting whether it gets stopped. */
+    function watchDownloads(): { aborted: boolean }[] {
+      const downloads: { aborted: boolean }[] = [];
+      vi.spyOn(XMLHttpRequest.prototype, 'send').mockImplementation(function (
+        this: XMLHttpRequest,
+      ) {
+        const download = { aborted: false };
+        downloads.push(download);
+        this.abort = () => {
+          download.aborted = true;
+        };
+      });
+      return downloads;
+    }
   });
 });
