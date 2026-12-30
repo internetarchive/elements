@@ -9,6 +9,7 @@ import { property } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import { localized, msg } from '@lit/localize';
 
+import thumbnailsIcon from '@src/icons/thumbnails';
 import themeStyles from '@src/themes/theme-styles';
 
 /**
@@ -37,28 +38,70 @@ export class IAImageViewerControls extends LitElement {
 
   @property({ type: Number }) totalImages = 0;
 
+  /** Adds the button that opens the thumbnail grid, next to the counter. */
+  @property({ type: Boolean }) hasGalleryButton = false;
+
+  /** While the grid is open there is nothing to step through. */
+  @property({ type: Boolean }) galleryOpen = false;
+
+  async focusGalleryButton(): Promise<void> {
+    await this.updateComplete;
+    this.shadowRoot?.querySelector<HTMLElement>('.gallery-btn')?.focus();
+  }
+
   render(): TemplateResult {
     return html`
       <div class="controls">
         <button
           class="nav-btn prev"
           aria-label=${msg('Previous image')}
+          ?hidden=${this.galleryOpen}
           @click=${this.onPrevious}
         >
           &#8249;
         </button>
-        <div class="counter">
-          ${this.currentIndex + 1} / ${this.totalImages}
-        </div>
+        ${this.hasGalleryButton
+          ? html`<div class="middle">
+              ${this.counterTemplate} ${this.galleryButtonTemplate}
+            </div>`
+          : this.counterTemplate}
         <button
           class="nav-btn next"
           aria-label=${msg('Next image')}
+          ?hidden=${this.galleryOpen}
           @click=${this.onNext}
         >
           &#8250;
         </button>
       </div>
     `;
+  }
+
+  private get counterTemplate(): TemplateResult {
+    return html`<div class="counter">
+      ${this.currentIndex + 1} / ${this.totalImages}
+    </div>`;
+  }
+
+  private get galleryButtonTemplate(): TemplateResult {
+    return html`<button
+      type="button"
+      class="gallery-btn"
+      aria-label=${this.galleryOpen
+        ? msg('Close thumbnails')
+        : msg('Show all images')}
+      title=${this.galleryOpen
+        ? msg('Close thumbnails')
+        : msg('Show all images')}
+      aria-expanded=${this.galleryOpen ? 'true' : 'false'}
+      @click=${this.onToggleGallery}
+    >
+      ${thumbnailsIcon}
+    </button>`;
+  }
+
+  private onToggleGallery(): void {
+    this.dispatchEvent(new CustomEvent('toggleGallery'));
   }
 
   private onPrevious(): void {
@@ -116,6 +159,46 @@ export class IAImageViewerControls extends LitElement {
           outline-offset: -2px;
         }
 
+        .middle {
+          display: flex;
+          align-items: center;
+          gap: 0.8rem;
+          margin-inline: auto;
+        }
+
+        .nav-btn[hidden] {
+          display: none;
+        }
+
+        .gallery-btn {
+          width: 44px;
+          height: 44px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: transparent;
+          color: var(--imgview-controls-text-color--);
+          border: none;
+          border-radius: 4px;
+          cursor: pointer;
+          font-size: 20px;
+          opacity: 0.7;
+        }
+
+        .gallery-btn:hover,
+        .gallery-btn[aria-expanded='true'] {
+          opacity: 1;
+        }
+
+        .gallery-btn[aria-expanded='true'] {
+          background: rgba(255, 255, 255, 0.15);
+        }
+
+        .gallery-btn:focus-visible {
+          outline: 2px solid rgba(255, 255, 255, 0.8);
+          outline-offset: -2px;
+        }
+
         .counter {
           color: var(--imgview-controls-text-color--);
           font-size: 14px;
@@ -138,7 +221,7 @@ export class IAImageViewerControls extends LitElement {
           .nav-btn {
             position: absolute;
             top: 0;
-            bottom: 0;
+            bottom: var(--imgview-controls-bottom-inset, 0);
             width: 60px;
             font-size: 60px;
             z-index: 1;
@@ -152,8 +235,13 @@ export class IAImageViewerControls extends LitElement {
             right: 0;
           }
 
-          .counter {
+          .counter,
+          .middle {
             margin-top: 0.8rem;
+          }
+
+          .middle .counter {
+            margin-top: 0;
           }
         }
       `,

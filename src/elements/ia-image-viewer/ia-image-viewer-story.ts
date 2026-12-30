@@ -1,9 +1,23 @@
-import { css, html, LitElement, nothing, type CSSResultGroup } from 'lit';
+import {
+  css,
+  type CSSResultGroup,
+  html,
+  LitElement,
+  nothing,
+  type TemplateResult,
+} from 'lit';
 import { state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import { downloadUrl } from '@src/utils/download-url/download-url';
 
 import './ia-image-viewer';
+import type { ImageViewerGalleryMode } from './gallery';
+import {
+  DEMO_ITEMS,
+  type DemoItemKey,
+  loadItemImages,
+  readDemoParams,
+} from '@demo/image-viewer-items';
 import { type ImageViewerImage, LARGE_IMAGE_BYTES } from './models';
 import type { StyleInputData } from '@demo/story-components/story-styles-settings';
 import '@demo/story-template';
@@ -82,6 +96,16 @@ export class IAImageViewerStory extends LitElement {
 
   @state() private largeImageBytes = LARGE_IMAGE_BYTES;
 
+  @state() private gallery: ImageViewerGalleryMode | '' =
+    readDemoParams().gallery;
+
+  /** A real item to show in place of the placeholders. */
+  @state() private item: DemoItemKey | '' = readDemoParams().item;
+
+  @state() private itemImages: ImageViewerImage[] = [];
+
+  @state() private itemError = '';
+
   /** The image the viewer last reported landing on. */
   @state() private showingName = '';
 
@@ -101,8 +125,31 @@ export class IAImageViewerStory extends LitElement {
     real: REAL_IMAGES,
   };
 
+  connectedCallback(): void {
+    super.connectedCallback();
+    if (this.item) this.loadItem(this.item);
+  }
+
+  private async loadItem(item: DemoItemKey): Promise<void> {
+    this.itemError = '';
+    try {
+      const images = await loadItemImages(DEMO_ITEMS[item].identifier);
+      if (this.item === item) this.itemImages = images;
+    } catch {
+      this.itemError = 'Could not load the item from archive.org.';
+    }
+  }
+
+  private onItemChange(e: Event): void {
+    this.item = (e.target as HTMLSelectElement).value as DemoItemKey | '';
+    this.itemImages = [];
+    this.showingName = '';
+    if (this.item) this.loadItem(this.item);
+  }
+
   private get images(): ImageViewerImage[] {
     const sets = IAImageViewerStory.IMAGE_SETS;
+    if (this.item) return this.itemImages;
     if (this.realImages) return sets.real;
     if (this.singleImage) return sets.single;
     return this.includeBroken ? sets.withBroken : sets.default;
@@ -180,6 +227,42 @@ export class IAImageViewerStory extends LitElement {
     `;
   }
 
+  private get galleryChoiceTemplate(): TemplateResult {
+    return html`<div class="image-choice">
+      <label>
+        Thumbnails
+        <select
+          id="gallery-mode"
+          @change=${(e: Event) => {
+            const { value } = e.target as HTMLSelectElement;
+            this.gallery = value as ImageViewerGalleryMode | '';
+          }}
+        >
+          <option value="" ?selected=${!this.gallery}>Off</option>
+          <option value="grid" ?selected=${this.gallery === 'grid'}>
+            Grid
+          </option>
+          <option value="filmstrip" ?selected=${this.gallery === 'filmstrip'}>
+            Filmstrip
+          </option>
+        </select>
+      </label>
+      <label>
+        Real item
+        <select id="demo-item" @change=${this.onItemChange}>
+          <option value="" ?selected=${!this.item}>None (placeholders)</option>
+          ${Object.entries(DEMO_ITEMS).map(
+            ([key, { label }]) =>
+              html`<option value=${key} ?selected=${this.item === key}>
+                ${label}
+              </option>`,
+          )}
+        </select>
+      </label>
+      ${this.itemError ? html`<p>${this.itemError}</p>` : nothing}
+    </div>`;
+  }
+
   private onLargeImageBytesChange(e: Event): void {
     const { value } = e.target as HTMLInputElement;
     this.largeImageBytes = value ? Number(value) : LARGE_IMAGE_BYTES;
@@ -207,8 +290,12 @@ export class IAImageViewerStory extends LitElement {
               the cache in DevTools and throttle the network to 3G.
             </p>
           </div>
-          <div class="stage">
+          ${this.galleryChoiceTemplate}
+          <div
+            class=${this.gallery || this.item ? 'stage stage-tall' : 'stage'}
+          >
             <ia-image-viewer
+              gallery=${this.gallery || nothing}
               .images=${this.images}
               .largeImageBytes=${this.largeImageBytes}
               @imageChanged=${this.onImageChanged}
@@ -279,6 +366,15 @@ export class IAImageViewerStory extends LitElement {
             request.
           </p>
           <p>
+            Set <code>gallery="grid"</code> for a button that swaps the image
+            for thumbnails of the whole set, or
+            <code>gallery="filmstrip"</code> for a row of them under it. Both
+            only use each image's <code>thumbnail</code>. Size them with
+            <code>--image-viewer-tile-size</code>,
+            <code>--image-viewer-strip-tile-size</code> and
+            <code>--image-viewer-tile-gap</code>.
+          </p>
+          <p>
             Size it with ordinary CSS —
             <code>ia-image-viewer { height: 400px }</code>. It fills the box it
             is given, so there is no height custom property to set.
@@ -294,6 +390,16 @@ export class IAImageViewerStory extends LitElement {
       .stage {
         background: #222;
         height: 400px;
+      }
+
+      /* Room for a few rows of thumbnails, on black as on archive.org. */
+      .stage-tall {
+        background: #000;
+        height: min(600px, 75vh);
+      }
+
+      .image-choice select {
+        margin-inline: 0.4rem 1.2rem;
       }
 
       /* 14px, the same as the settings table and the viewer's counter. */

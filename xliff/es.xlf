@@ -39,7 +39,7 @@
 <target>Mostrar u ocultar la búsqueda rápida</target>
 </trans-unit>
 <trans-unit id="s0661ae8e65d136c7">
-  <source>Image <x id="0" equiv-text="${this.currentIndex + 1}"/> of <x id="1" equiv-text="${this.images.length}"/></source>
+  <source>Image <x id="0" equiv-text="${index + 1}"/> of <x id="1" equiv-text="${this.images.length}"/></source>
 <target>Imagen <x id="0" equiv-text="${this.currentIndex + 1}"/> de <x id="1" equiv-text="${this.images.length}"/></target>
 </trans-unit>
 <trans-unit id="sfcae9f83f7f25e25">
@@ -1353,6 +1353,18 @@
 </trans-unit>
 <trans-unit id="se7b1c39161535322">
   <source>Go to this item on the Internet Archive</source>
+</trans-unit>
+<trans-unit id="s567ebc0415d4a4d8">
+  <source>Close thumbnails</source>
+<target state="needs-review-translation">Cerrar miniaturas</target>
+</trans-unit>
+<trans-unit id="sddac9fbb7d375c83">
+  <source>Show all images</source>
+<target state="needs-review-translation">Mostrar todas las imágenes</target>
+</trans-unit>
+<trans-unit id="s92ad7bf217a8b53c">
+  <source>Thumbnails</source>
+<target state="needs-review-translation">Miniaturas</target>
 </trans-unit>
 </body>
 </file>

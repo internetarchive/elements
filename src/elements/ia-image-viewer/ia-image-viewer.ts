@@ -28,7 +28,14 @@ import {
 } from './models';
 import type { IAImageViewerSlide } from './ia-imgview-slide';
 import './ia-imgview-slide';
+import type { IAImageViewerControls } from './ia-imgview-controls';
 import './ia-imgview-controls';
+import './ia-imgview-thumbnails';
+import {
+  GALLERY_OVERSCAN,
+  type ImageViewerGalleryMode,
+  type ThumbnailSelectedDetail,
+} from './gallery';
 import { type ScreenSizeCopy, ScreenSizeLoader } from './screen-size-loader';
 
 /** Detail carried by the load and failure events a slide reports. */
@@ -92,6 +99,26 @@ export class IAImageViewer extends LitElement {
    */
   @property({ type: Number, attribute: 'screen-size-preload-count' })
   screenSizePreloadCount = 1;
+
+  /**
+   * Offers thumbnails of the whole set: `grid` adds a button that swaps the
+   * image for a grid of them, `filmstrip` keeps a row of them under the image.
+   * Off when unset, and with fewer than two images.
+   */
+  @property({ type: String }) gallery?: ImageViewerGalleryMode;
+
+  /**
+   * Rows of the grid, or tiles of the filmstrip, loaded beyond what's on
+   * screen on each side.
+   */
+  @property({ type: Number, attribute: 'gallery-overscan' })
+  galleryOverscan = GALLERY_OVERSCAN;
+
+  /**
+   * Whether the thumbnail grid is showing in place of the image. Read by the
+   * gesture controller, which leaves the keys to the grid.
+   */
+  @state() galleryOpen = false;
 
   /** Screen-size copies that failed, so they aren't tried again. */
   private failedScreenSizes = new Set<string>();
@@ -180,6 +207,9 @@ export class IAImageViewer extends LitElement {
   }
 
   protected willUpdate(changed: PropertyValues): void {
+    if (this.gallery !== 'grid' || this.images.length < 2) {
+      this.galleryOpen = false;
+    }
     if (changed.has('currentIndex') || changed.has('images')) {
       this.failedOnScreen = undefined;
     }
@@ -296,8 +326,14 @@ export class IAImageViewer extends LitElement {
         : this.currentIndex;
 
     return html`
-      <div class="viewer">
-        <div class="image-area">
+      <div
+        class=${classMap({
+          viewer: true,
+          'has-filmstrip': showControls && this.gallery === 'filmstrip',
+        })}
+        @keydown=${this.onViewerKeydown}
+      >
+        <div class="image-area" ?data-covered=${this.galleryOpen}>
           ${this.wrapEdge
             ? html`<div
                 class="wrap-glow ${this.wrapEdge === 'start'
@@ -327,19 +363,75 @@ export class IAImageViewer extends LitElement {
             </div>`,
           )}
         </div>
+        ${this.galleryOpen ? this.thumbnailsTemplate(displayIndex) : nothing}
         ${showControls
           ? html`
               <ia-imgview-controls
                 .currentIndex=${displayIndex}
                 .totalImages=${this.images.length}
+                .hasGalleryButton=${this.gallery === 'grid'}
+                .galleryOpen=${this.galleryOpen}
                 @showPrevious=${this.showPrevious}
                 @showNext=${this.showNext}
+                @toggleGallery=${this.toggleGallery}
               ></ia-imgview-controls>
             `
+          : nothing}
+        ${showControls && this.gallery === 'filmstrip'
+          ? this.thumbnailsTemplate(displayIndex, true)
           : nothing}
         ${this.announcementTemplate}
       </div>
     `;
+  }
+
+  private thumbnailsTemplate(index: number, strip = false): TemplateResult {
+    return html`<ia-imgview-thumbnails
+      ?strip=${strip}
+      .images=${this.images}
+      .currentIndex=${index}
+      .overscan=${this.galleryOverscan}
+      @thumbnailSelected=${this.onThumbnailSelected}
+    ></ia-imgview-thumbnails>`;
+  }
+
+  private async toggleGallery(): Promise<void> {
+    if (this.galleryOpen) return this.closeGallery();
+    this.galleryOpen = true;
+    await this.updateComplete;
+    await this.shadowRoot
+      ?.querySelector('ia-imgview-thumbnails')
+      ?.focusCurrent();
+  }
+
+  /** Goes back to the image, with focus on the button that opened the grid. */
+  async closeGallery(): Promise<void> {
+    this.galleryOpen = false;
+    await this.updateComplete;
+    await this.shadowRoot
+      ?.querySelector<IAImageViewerControls>('ia-imgview-controls')
+      ?.focusGalleryButton();
+  }
+
+  private onViewerKeydown(e: KeyboardEvent): void {
+    if (e.key !== 'Escape' || !this.galleryOpen) return;
+    e.preventDefault();
+    e.stopPropagation();
+    this.closeGallery();
+  }
+
+  private onThumbnailSelected(e: CustomEvent<ThumbnailSelectedDetail>): void {
+    this.showImageAt(e.detail.index);
+    if (this.galleryOpen) this.closeGallery();
+  }
+
+  /** Jumps straight to an image, without sliding through the ones between. */
+  private showImageAt(index: number): void {
+    if (!this.animating && index === this.currentIndex) return;
+    if (this.animating) this.slideGeneration++;
+    this.direction = index < this.currentIndex ? 'prev' : 'next';
+    this.currentIndex = index;
+    this.settleAtCurrentIndex();
   }
 
   private slideTemplate(
@@ -751,6 +843,44 @@ export class IAImageViewer extends LitElement {
           display: block;
           height: 100%;
           margin: 0 auto;
+          --imgview-strip-tile--: var(--image-viewer-strip-tile-size, 80px);
+        }
+
+        @media (max-width: 600px) {
+          :host {
+            --imgview-strip-tile--: var(--image-viewer-strip-tile-size, 64px);
+          }
+        }
+
+        /* A tile, the gap on each side, and room for a scrollbar. */
+        .viewer {
+          --imgview-strip-height--: calc(
+            var(--imgview-strip-tile--) + 2 *
+              var(--image-viewer-tile-gap, 8px) + 8px
+          );
+        }
+
+        .image-area[data-covered] {
+          display: none;
+        }
+
+        ia-imgview-thumbnails {
+          flex: 1;
+          min-height: 0;
+        }
+
+        ia-imgview-thumbnails[strip] {
+          flex: none;
+          height: var(--imgview-strip-height--);
+          margin-top: 0.8rem;
+          /* Above the full-height previous and next buttons. */
+          z-index: 2;
+        }
+
+        .has-filmstrip ia-imgview-controls {
+          --imgview-controls-bottom-inset: calc(
+            var(--imgview-strip-height--) + 0.8rem
+          );
         }
 
         .viewer {
