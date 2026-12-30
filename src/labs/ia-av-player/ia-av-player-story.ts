@@ -322,10 +322,10 @@ export class IAAvPlayerStory extends LitElement {
           </p>
           <p>
             So tracks can follow each other with no gap, the next one loads in a
-            second audio element <code>preloadSeconds</code> before this one
-            ends. Safari keeps to one element, so that AirPlay stays connected:
-            there, give an <code>hlsUrl</code> with a playlist of the same
-            files. It's used when no track is longer than
+            second audio element <code>standbyPreloadDelayMs</code> after this
+            one starts. Safari keeps to one element, so that AirPlay stays
+            connected: there, give an <code>hlsUrl</code> with a playlist of the
+            same files. It's used when no track is longer than
             <code>hlsMaxTrackSeconds</code>, since Safari downloads a track from
             its start to reach a place in it. While casting, the one element
             changes its source, with a short gap. The live concert has both.

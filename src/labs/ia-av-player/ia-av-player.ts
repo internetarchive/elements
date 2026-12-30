@@ -43,13 +43,13 @@ import {
   type AvMediaSessionInfo,
 } from './av-media-session';
 import { AvPictureInPicture } from './av-picture-in-picture';
-import { AvPreloader } from './av-preload';
+import { AvStandby } from './av-preload';
 import {
   DEFAULT_BACK_SECONDS,
   DEFAULT_CONTROLS_HIDE_DELAY_MS,
   DEFAULT_HLS_MAX_TRACK_SECONDS,
   DEFAULT_PLAYBACK_RATES,
-  DEFAULT_PRELOAD_SECONDS,
+  AV_STANDBY_PRELOAD_DELAY_MS,
   DEFAULT_SEEK_STEP,
   DEFAULT_VIDEO_RATIO,
   DEFAULT_VOLUME_STEP,
@@ -238,12 +238,16 @@ export class IAAvPlayer extends LitElement {
   @query('.stage') private stage?: HTMLElement | null;
 
   /**
-   * How long before a track ends the next starts loading, in seconds, so it can
-   * follow with no gap. 0 loads each track only when it's due. Has no effect
-   * where the player keeps to one element, as in Safari.
+   * How long after a track starts playing the next one starts loading in a
+   * second audio element, so it can follow with no gap. Has no effect where
+   * the player keeps to one element, as in Safari.
    */
-  @property({ type: Number, attribute: 'preload-seconds' })
-  preloadSeconds = DEFAULT_PRELOAD_SECONDS;
+  @property({ type: Number, attribute: 'standby-preload-delay-ms' })
+  standbyPreloadDelayMs = AV_STANDBY_PRELOAD_DELAY_MS;
+
+  /** Loads each track only when it's due, on the one element */
+  @property({ type: Boolean, attribute: 'disable-gapless' })
+  disableGapless = false;
 
   private _hlsUrl?: string;
 
@@ -286,29 +290,34 @@ export class IAAvPlayer extends LitElement {
   }
 
   /** Both exist before the first render, so `play()` works at any time */
-  private audio = makeAudio();
+  private readonly firstAudio = makeAudio();
 
   /**
    * Whether the browser has to keep to one audio element, where a change of
    * element would drop AirPlay
    */
-  private readonly oneElement = playsOnOneElement(this.audio);
+  private readonly oneElement = playsOnOneElement(this.firstAudio);
 
   /**
    * The audio elements, in page order. There's a second one, to load ahead in,
    * unless the browser keeps to the first.
    */
   private readonly audioElements = this.oneElement
-    ? [this.audio]
-    : [this.audio, makeAudio()];
+    ? [this.firstAudio]
+    : [this.firstAudio, makeAudio()];
 
-  private readonly preloader = this.oneElement
+  private readonly standby = this.oneElement
     ? undefined
-    : new AvPreloader(this.audioElements[1]);
+    : new AvStandby(this.firstAudio, this.audioElements[1]);
+
+  /** The audio element in use */
+  private get audio(): HTMLAudioElement {
+    return this.standby?.current ?? this.firstAudio;
+  }
 
   /** Plays the HLS stream on the one element, where that's how it's done */
   private readonly hls = this.oneElement
-    ? new AvHlsMedia(this.audio, { lengthOf: key => this.lengthOf(key) })
+    ? new AvHlsMedia(this.firstAudio, { lengthOf: key => this.lengthOf(key) })
     : undefined;
 
   private readonly video = Object.assign(document.createElement('video'), {
@@ -357,11 +366,12 @@ export class IAAvPlayer extends LitElement {
     onChange: () => {
       this.captions.sync();
       this.syncEndScreen();
-      this.syncPreload();
+      this.syncStandby();
       this.requestUpdate();
     },
-    takePrepared: url => this.takePrepared(url),
-    onSwap: (media, refused) => this.swapAudio(media, refused),
+    takeStandby: url => this.takeStandby(url),
+    onSwap: (_, refused) => this.handleSwap(refused),
+    onPlayRequest: () => this.standby?.unlock(),
     onMove: () => {
       this.endScreenOpened = false;
     },
@@ -383,12 +393,12 @@ export class IAAvPlayer extends LitElement {
     },
     onActive: (active, deviceName) => {
       this.announceCast(active, deviceName);
-      this.syncPreload();
+      this.syncStandby();
       this.requestUpdate();
       this.emit('castchange', { active, deviceName });
     },
     onUpdate: () => {
-      this.syncPreload();
+      this.syncStandby();
       this.requestUpdate();
     },
     onFail: () => {
@@ -497,36 +507,33 @@ export class IAAvPlayer extends LitElement {
     }
   }
 
-  /** Loads the next track ahead, or drops what was loaded */
-  private syncPreload(): void {
-    const preloader = this.preloader;
-    // The controller reports changes while it's still being made.
-    if (!preloader || !this.controller) return;
-    const url = this.controller.upcomingUrl;
-    const wanted =
-      this.preloadSeconds > 0 &&
+  /** Whether the standby element may be loaded and changed to */
+  private get gapless(): boolean {
+    return (
+      !this.disableGapless &&
       this.mediaType === 'audio' &&
       !this.external &&
-      !this.casts.holdsElement;
-    if (!wanted || !url) {
-      preloader.discard();
-      return;
-    }
-    if (!preloader.holds(url)) preloader.discard();
-    const { duration, currentTime, paused } = this.controller;
-    const due = duration > 0 && duration - currentTime <= this.preloadSeconds;
-    if (due && !paused) preloader.prepare(url);
+      !this.casts.holdsElement
+    );
   }
 
-  private takePrepared(url: string): HTMLAudioElement | undefined {
-    if (this.mediaType !== 'audio' || this.casts.holdsElement) return undefined;
-    return this.preloader?.take(url, this.audio);
+  /** Names the next track to the standby, or has it let go */
+  private syncStandby(): void {
+    // The controller reports changes while it's still being made.
+    if (!this.standby || !this.controller) return;
+    this.standby.delayMs = this.standbyPreloadDelayMs;
+    if (this.gapless) this.standby.preloadNext(this.controller.upcomingUrl);
+    else this.standby.release();
+  }
+
+  private takeStandby(url: string): HTMLAudioElement | undefined {
+    return this.gapless ? this.standby?.swap(url) : undefined;
   }
 
   /** The controller has changed audio elements */
-  private swapAudio(media: HTMLMediaElement, refused?: HTMLMediaElement): void {
-    this.audio = media as HTMLAudioElement;
-    if (refused) this.preloader?.restore(refused as HTMLAudioElement);
+  private handleSwap(refused: boolean): void {
+    if (refused) this.standby?.swapBack();
+    else this.standby?.settle();
     this.attachMedia(this.audio);
     this.casts.watch();
   }
@@ -617,7 +624,7 @@ export class IAAvPlayer extends LitElement {
     // A video stage gets a new slot, which says what's in it.
     this.endScreenFilled = false;
     this.endScreenOpened = false;
-    this.preloader?.discard();
+    this.standby?.release();
     this.attachMedia(this.localTarget);
     this.controller.setMedia(this.localTarget);
     if (this.isConnected) this.casts.watch();
@@ -1052,8 +1059,8 @@ export class IAAvPlayer extends LitElement {
 
   updated(changed: PropertyValues): void {
     if (changed.has('castAdapter')) this.followAdapter();
-    if (changed.has('preloadSeconds') || changed.has('externalTracks')) {
-      this.syncPreload();
+    if (changed.has('disableGapless') || changed.has('externalTracks')) {
+      this.syncStandby();
     }
     if (SESSION_PROPERTIES.some(name => changed.has(name))) {
       this.mediaSession.update(this.sessionInfo);
@@ -1122,7 +1129,7 @@ export class IAAvPlayer extends LitElement {
     this.leaveScreenModes();
     this.casts.cancel();
     this.pause();
-    this.preloader?.discard();
+    this.standby?.release();
     this.mediaSession.release();
   }
 

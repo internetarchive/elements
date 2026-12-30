@@ -102,5 +102,8 @@ export const HLS_STRAY_SECONDS = 1;
 /** This close to a track's end, in seconds, a timer watches for it */
 export const HLS_WATCH_END_SECONDS = 1;
 
-/** How long before a track ends the next one starts loading, in seconds */
-export const DEFAULT_PRELOAD_SECONDS = 30;
+/**
+ * How long after a track starts playing the next one starts loading, in ms. A
+ * quick skip downloads nothing.
+ */
+export const AV_STANDBY_PRELOAD_DELAY_MS = 3000;

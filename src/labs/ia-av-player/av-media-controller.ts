@@ -75,15 +75,17 @@ export interface AvMediaControllerOptions {
    */
   onSeek?: () => void;
   /**
-   * An element that already has `url` loaded, to carry on with when a track
-   * ends, in place of loading it on the one in use.
+   * An element that already has `url` loading, to carry on with on a change of
+   * track, in place of loading it on the one in use.
    */
-  takePrepared?: (url: string) => HTMLMediaElement | undefined;
+  takeStandby?: (url: string) => HTMLMediaElement | undefined;
   /**
-   * Called when the controller changes elements itself: to a prepared one, or
+   * Called when the controller has changed elements itself: to the standby, or
    * back from it with `refused` set, when it wasn't allowed to play.
    */
-  onSwap?: (media: HTMLMediaElement, refused?: HTMLMediaElement) => void;
+  onSwap?: (media: HTMLMediaElement, refused: boolean) => void;
+  /** Called on a press that may be a listener's gesture */
+  onPlayRequest?: () => void;
 }
 
 /**
@@ -252,6 +254,7 @@ export class AvMediaController {
   private adopt(media: AvMediaTarget): void {
     const old = this.media;
     this.listeners.abort();
+    old.pause();
     this.clearSource();
     this.attach(media, old);
   }
@@ -448,6 +451,7 @@ export class AvMediaController {
   }
 
   play(): void {
+    this.options.onPlayRequest?.();
     this.commands += 1;
     this.wantsToPlay = true;
     this.options.onMove?.();
@@ -507,10 +511,11 @@ export class AvMediaController {
       if (play && (!this.wantsToPlay || this.media.ended)) this.play();
       return;
     }
+    if (play) this.options.onPlayRequest?.();
     this.wantsToPlay = play;
     if (!play) this.media.pause();
-    this.load(index, 'user');
-    if (play) this.startPlayback();
+    const onRefused = this.load(index, 'user');
+    if (play) this.startPlayback(onRefused);
     this.changed();
   }
 
@@ -620,7 +625,14 @@ export class AvMediaController {
     this.restorePreload = undefined;
   }
 
-  private load(index: number, reason: AvTrackChangeReason): void {
+  /**
+   * Returns what to try if the element it changed to isn't allowed to play,
+   * when it changed to the standby.
+   */
+  private load(
+    index: number,
+    reason: AvTrackChangeReason,
+  ): (() => void) | undefined {
     this.index = index;
     this.failed = false;
     this.finished = false;
@@ -631,17 +643,49 @@ export class AvMediaController {
     this.resetPreload();
     this.failedSources.clear();
     this.sourceIndex = this.startingSource();
-    const url = this._tracks[index].sources[this.sourceIndex]?.url;
-    const prepared =
-      reason === 'auto' && url ? this.options.takePrepared?.(url) : undefined;
-    if (prepared) {
-      this.adopt(prepared);
-      this.options.onSwap?.(prepared);
-    } else if (url) this.setSource();
-    else this.clearSource();
+    const onRefused = this.changeSource(reason);
     this.options.onMove?.();
     const track = this._tracks[index];
     this.options.emit('trackchange', { track, index, reason });
+    return onRefused;
+  }
+
+  private changeSource(reason: AvTrackChangeReason): (() => void) | undefined {
+    const url = this.currentTrack!.sources[this.sourceIndex]?.url;
+    if (!url) {
+      this.clearSource();
+      return undefined;
+    }
+    const old = this.media;
+    const standby =
+      reason === 'initial' ? undefined : this.options.takeStandby?.(url);
+    if (standby) {
+      this.adopt(standby);
+      this.options.onSwap?.(standby, false);
+    } else if (reason === 'auto' && this.holds(url)) {
+      // The same file again, which the element already has.
+      this.media.currentTime = 0;
+    } else {
+      this.setSource();
+    }
+    // What can be heard at once goes on counting as playing.
+    this.rolling =
+      (!!standby || (reason === 'auto' && !this.media.paused)) &&
+      this.media.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA;
+    if (!standby) return undefined;
+    const { commands } = this;
+    return () => {
+      if (this.media === standby && commands === this.commands) {
+        this.returnTo(old);
+      }
+    };
+  }
+
+  /** Whether the element already has `url` as its source */
+  private holds(url: string): boolean {
+    const resolve = (address: string) =>
+      new URL(address, document.baseURI).href;
+    return !!this.media.src && resolve(this.media.src) === resolve(url);
   }
 
   private applyRate(): void {
@@ -768,11 +812,7 @@ export class AvMediaController {
 
     const next = this._tracks[index + 1];
     if (next && next.autoplay !== false) {
-      const ending = this.media;
-      this.load(index + 1, 'auto');
-      this.startPlayback(
-        this.media === ending ? undefined : () => this.returnTo(ending),
-      );
+      this.startPlayback(this.load(index + 1, 'auto'));
       this.changed();
       return;
     }
@@ -784,13 +824,13 @@ export class AvMediaController {
   }
 
   /**
-   * A prepared element wasn't allowed to play, so the one the listener started
+   * The standby wasn't allowed to play, so the element the listener started
    * takes the track instead.
    */
   private returnTo(element: AvMediaTarget): void {
-    const refused = this.media as HTMLMediaElement;
     this.adopt(element);
-    this.options.onSwap?.(element as HTMLMediaElement, refused);
+    this.options.onSwap?.(element as HTMLMediaElement, true);
+    this.rolling = false;
     this.setSource();
     this.startPlayback();
     this.changed();
