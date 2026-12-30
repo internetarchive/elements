@@ -25,7 +25,7 @@ import {
   ROWS_PER_COLUMN,
   TWO_COLUMN_FROM,
 } from './constants';
-import type { AvPageChangeDetail, AvTrack } from './models';
+import type { AvListTrack, AvPageChangeDetail } from './models';
 
 const CLOCK = { clock: true };
 const PAGE_SIZE = ROWS_PER_COLUMN * COLUMNS_PER_PAGE;
@@ -251,10 +251,13 @@ const pageStyles = css`
 @customElement('ia-av-player-playlist')
 @localized()
 export class IAAvPlayerPlaylist extends LitElement {
-  @property({ attribute: false }) tracks: AvTrack[] = [];
+  @property({ attribute: false }) tracks: AvListTrack[] = [];
 
   /** The position of the track that's loaded, or -1 */
   @property({ type: Number }) currentIndex = -1;
+
+  /** Shown for a track with no length */
+  @property({ type: String }) unknownLength = '';
 
   /** The page showing, counted from 0 */
   @state() private page = 0;
@@ -306,7 +309,7 @@ export class IAAvPlayerPlaylist extends LitElement {
     `;
   }
 
-  private rowTemplate(track: AvTrack, index: number): TemplateResult {
+  private rowTemplate(track: AvListTrack, index: number): TemplateResult {
     const current = index === this.currentIndex;
     return html`
       <li class=${classMap({ 'page-start': index % PAGE_SIZE === 0 })}>
@@ -325,7 +328,9 @@ export class IAAvPlayerPlaylist extends LitElement {
               : nothing}
           </span>
           <span class="length">
-            ${track.duration ? formatDuration(track.duration, CLOCK) : ''}
+            ${track.duration
+              ? formatDuration(track.duration, CLOCK)
+              : this.unknownLength}
           </span>
         </button>
       </li>
@@ -372,6 +377,15 @@ export class IAAvPlayerPlaylist extends LitElement {
         </button>`;
       })}
     </div>`;
+  }
+
+  /** Focuses the first row, scrolling the list to it but never the page */
+  focusFirstRow(): void {
+    const list = this.list;
+    const row = list?.querySelector('button');
+    if (!list || !row) return;
+    list.scrollTop = 0;
+    row.focus({ preventScroll: true });
   }
 
   private select(index: number): void {
@@ -496,7 +510,7 @@ export class IAAvPlayerPlaylist extends LitElement {
 
   /** Whether the listed tracks have been swapped for different ones */
   private hasNewTracks(changed: PropertyValues): boolean {
-    const before = changed.get('tracks') as AvTrack[] | undefined;
+    const before = changed.get('tracks') as AvListTrack[] | undefined;
     if (!before?.length) return false;
     return (
       before.length !== this.tracks.length ||

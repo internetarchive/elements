@@ -2,7 +2,13 @@
 import { downloadUrl } from '@src/utils/download-url/download-url';
 
 import { corsUrl } from './cors-url';
-import type { AvCaption, AvMediaType, AvSource, AvTrack } from './models';
+import type {
+  AvCaption,
+  AvListTrack,
+  AvMediaType,
+  AvSource,
+  AvTrack,
+} from './models';
 import testCard from './assets/test-card.webm';
 
 import arrowMp3 from '@src/elements/ia-audio-element/assets/arrow.mp3';
@@ -398,6 +404,17 @@ export const STORY_ITEMS: DemoItem[] = [
       },
     ],
   },
+];
+
+/** The item whose list the demo can also show in external mode */
+export const EXTERNAL_ITEM = 'album';
+
+/** That item's rows, under one for the whole album */
+export const EXTERNAL_LIST: AvListTrack[] = [
+  { id: 'full', title: '[Full Album]' },
+  ...STORY_ITEMS.find(item => item.key === EXTERNAL_ITEM)!.tracks.map(
+    ({ id, title, duration }) => ({ id, title, duration }),
+  ),
 ];
 
 /** The videos the demo's end screen offers, with titles from their metadata */

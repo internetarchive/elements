@@ -27,6 +27,9 @@ export const COLUMNS_PER_PAGE = 2;
 /** Past this many pages, the dots become a "3 / 63" count. */
 export const MAX_PAGE_DOTS = 12;
 
+/** What an external row with no length shows for it. */
+export const UNKNOWN_LENGTH = '-:--';
+
 /** How long a context menu item reads "Link copied". */
 export const COPIED_MESSAGE_MS = 1200;
 

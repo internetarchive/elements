@@ -539,7 +539,8 @@ export class AvMediaController {
   }
 
   private startPlayback(): void {
-    if (this.index < 0) return;
+    // A listener of our events may have paused since the play was decided on.
+    if (this.index < 0 || !this.wantsToPlay) return;
     if (this.sourceIndex < 0) {
       this.fail();
       return;
