@@ -88,8 +88,36 @@ function fakeFullscreen(el: IAAvPlayer) {
   const exit = vi
     .spyOn(document, 'exitFullscreen')
     .mockImplementation(async () => change(null));
-  return { request, exit };
+  /** Leaves as a browser does for a removed stage, which hears nothing */
+  const drop = () => {
+    current = null;
+  };
+  return { request, exit, drop };
 }
+
+/** Stands in for iPhone Safari, where only the video goes fullscreen */
+function webkitOnly(el: IAAvPlayer) {
+  const media = video(el) as HTMLVideoElement & {
+    webkitEnterFullscreen: () => void;
+    webkitExitFullscreen: () => void;
+  };
+  (stage(el) as { requestFullscreen?: unknown }).requestFullscreen = undefined;
+  media.webkitEnterFullscreen = vi.fn(() => {
+    media.dispatchEvent(new Event('webkitbeginfullscreen'));
+  });
+  media.webkitExitFullscreen = vi.fn(() => {
+    media.dispatchEvent(new Event('webkitendfullscreen'));
+  });
+  return media;
+}
+
+const fullscreenEvents = (el: IAAvPlayer) => {
+  const events: boolean[] = [];
+  el.addEventListener('fullscreenchange', e =>
+    events.push((e as CustomEvent<{ active: boolean }>).detail.active),
+  );
+  return events;
+};
 
 afterEach(() => {
   made.splice(0).forEach(el => el.pause());
@@ -135,6 +163,34 @@ describe('IA AV Player video: buttons', () => {
     await settle(el);
 
     expect(controls(el).activeElement).to.equal($(el, '.bar .play'));
+  });
+
+  test('has one Play before the video starts', async () => {
+    const el = await player();
+    const shown = [...controls(el).querySelectorAll('[aria-label="Play"]')];
+
+    expect(
+      shown.filter(b => getComputedStyle(b).visibility !== 'hidden'),
+    ).to.deep.equal([$(el, '.big.play')]);
+  });
+
+  test('keeps focus when play is refused', async () => {
+    const el = await player();
+    let refuse = () => {};
+    video(el).play = () =>
+      new Promise((_, reject) => {
+        refuse = () => reject(new DOMException('', 'NotAllowedError'));
+      });
+    $(el, '.big.play').focus();
+    await userEvent.keyboard('{Enter}');
+    await settle(el);
+    expect(controls(el).activeElement).to.equal($(el, '.bar .play'));
+
+    refuse();
+    await until(el, 'idle');
+    await settle(el);
+
+    expect(controls(el).activeElement).to.equal($(el, '.big.play'));
   });
 
   test('changes the video with every button', async () => {
@@ -370,18 +426,7 @@ describe('IA AV Player video: fullscreen', () => {
 
   test('uses the video itself where an element cannot', async () => {
     const el = await player();
-    const media = video(el) as HTMLVideoElement & {
-      webkitEnterFullscreen: () => void;
-      webkitExitFullscreen: () => void;
-    };
-    (stage(el) as { requestFullscreen?: unknown }).requestFullscreen =
-      undefined;
-    media.webkitEnterFullscreen = vi.fn(() => {
-      media.dispatchEvent(new Event('webkitbeginfullscreen'));
-    });
-    media.webkitExitFullscreen = vi.fn(() => {
-      media.dispatchEvent(new Event('webkitendfullscreen'));
-    });
+    const media = webkitOnly(el);
 
     // Nothing is loaded yet, so it has to start playing first.
     await el.toggleFullscreen();
@@ -392,6 +437,69 @@ describe('IA AV Player video: fullscreen', () => {
     await el.toggleFullscreen();
     expect(media.webkitExitFullscreen).toHaveBeenCalledOnce();
     expect(el.fullscreen).to.be.false;
+  });
+
+  for (const [how, leave] of [
+    ['it switches to audio', (el: IAAvPlayer) => (el.mediaType = 'audio')],
+    ['it leaves the page', (el: IAAvPlayer) => el.remove()],
+  ] as const) {
+    test(`reports leaving when ${how}`, async () => {
+      const el = await player();
+      const { exit, drop } = fakeFullscreen(el);
+      const events = fullscreenEvents(el);
+      await el.toggleFullscreen();
+      exit.mockImplementation(async () => drop());
+      // A removed stage is out of fullscreen before the player hears of it.
+      if (how === 'it leaves the page') drop();
+
+      leave(el);
+
+      await vi.waitFor(() => expect(events).to.deep.equal([true, false]));
+    });
+  }
+
+  test('gives up waiting to enter once paused', async () => {
+    const el = await player();
+    const media = webkitOnly(el);
+
+    await el.toggleFullscreen();
+    el.pause();
+    await oneEvent(media, 'pause');
+    el.play();
+    await until(el, 'playing');
+
+    expect(media.webkitEnterFullscreen).not.toHaveBeenCalled();
+  });
+
+  test('gives up waiting to enter when it switches to audio', async () => {
+    const el = await player();
+    const media = webkitOnly(el);
+
+    await el.toggleFullscreen();
+    el.mediaType = 'audio';
+    el.mediaType = 'video';
+    await settle(el);
+    await until(el, 'playing');
+
+    expect(media.webkitEnterFullscreen).not.toHaveBeenCalled();
+  });
+
+  test('has a way out on the error screen', async () => {
+    const el = await player([broken()]);
+    const { exit } = fakeFullscreen(el);
+    el.play();
+    await until(el, 'error');
+    await settle(el);
+    expect(controls(el).querySelector('.fullscreen')).to.be.null;
+
+    await el.toggleFullscreen();
+    await settle(el);
+    $(el, '.fullscreen').focus();
+    await userEvent.keyboard('{Enter}');
+    await settle(el);
+
+    expect(exit).toHaveBeenCalledOnce();
+    expect(controls(el).activeElement).to.equal($(el, '.retry'));
   });
 
   test('toggles with the f key', async () => {

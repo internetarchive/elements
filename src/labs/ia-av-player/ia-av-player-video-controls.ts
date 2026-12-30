@@ -322,6 +322,17 @@ const stageStyles = css`
     text-align: center;
   }
 
+  .error .fullscreen {
+    position: absolute;
+    right: 12px;
+    bottom: 0;
+  }
+
+  /* The center button is the one Play before the video starts. */
+  .idle .bar .play {
+    visibility: hidden;
+  }
+
   .retry {
     width: auto;
     height: 30px;
@@ -430,6 +441,9 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
 
   private press = { type: '', onlyCloses: false, barShown: true };
 
+  /** What had focus before a render that can take buttons away */
+  private focusedBefore?: Element | null;
+
   private readonly resizes = new ResizeObserver(([entry]) => {
     this.compact = entry.contentRect.width < COMPACT_VIDEO_BELOW;
   });
@@ -471,6 +485,7 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
         class=${classMap({
           surface: true,
           compact: this.compact,
+          idle: status === 'idle',
           hidden: this.barHidden,
           playing: status === 'playing',
         })}
@@ -499,6 +514,7 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
       >
         ${msg('Try again')}
       </button>
+      ${this.fullscreen ? this.fullscreenTemplate : nothing}
     </div>`;
   }
 
@@ -590,7 +606,11 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
 
   /** Whether something is in use that the bar has to stay up for */
   private get held(): boolean {
-    const focused = this.shadowRoot?.activeElement;
+    let focused = this.shadowRoot?.activeElement;
+    // The seek slider is in the scrubber's own shadow root.
+    while (focused?.shadowRoot?.activeElement) {
+      focused = focused.shadowRoot.activeElement;
+    }
     return (
       this.menuOpen ||
       this.scrubbing ||
@@ -658,20 +678,32 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
 
   willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
+    if (changed.has('compact') || changed.has('fullscreen')) {
+      this.focusedBefore = this.shadowRoot?.activeElement;
+    }
     if (!changed.has('state')) return;
     const previous = changed.get('state') as AvPlayerState | undefined;
     const { status } = this.state;
     if (status === previous?.status) return;
-    // The center button goes away once the video starts.
-    const focused = this.shadowRoot?.activeElement;
-    if (previous?.status === 'idle' && focused?.classList.contains('big')) {
-      this.restoreFocus = !this.compact;
-    }
+    this.keepPlayFocused(previous?.status);
     if (status !== 'playing') this.dismissed = false;
     // The bar leaves without saying the pointer or focus did.
     if (status === 'error') {
       this.pointerOnBar = false;
       this.barFocused = false;
+    }
+  }
+
+  /** Moves focus between the two Play buttons as one replaces the other */
+  private keepPlayFocused(previous?: AvPlayerState['status']): void {
+    const focused = this.shadowRoot?.activeElement;
+    // The center button goes away once the video starts.
+    if (previous === 'idle' && focused?.classList.contains('big')) {
+      this.restoreFocus = !this.compact;
+    }
+    // A refused play takes the bar's button away again.
+    if (this.state.status === 'idle' && focused?.matches('.bar .play')) {
+      this.restoreFocus = true;
     }
   }
 
@@ -681,6 +713,20 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
     if (changed.has('state') && previous?.status !== this.state.status) {
       this.armHide();
     }
+    this.handOnFocus();
+  }
+
+  /** Focuses the stand-in for a button that the last render took away */
+  private handOnFocus(): void {
+    const before = this.focusedBefore;
+    this.focusedBefore = undefined;
+    if (!before || before.isConnected) return;
+    const same = before.classList.contains('back') ? '.back' : '.play';
+    const next =
+      this.shadowRoot?.querySelector<HTMLElement>(same) ??
+      this.retryButton ??
+      this.playButton;
+    next?.focus();
   }
 
   connectedCallback(): void {

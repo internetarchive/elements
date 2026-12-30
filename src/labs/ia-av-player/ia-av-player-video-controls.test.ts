@@ -117,6 +117,16 @@ describe('IA AV Player video controls: hiding', () => {
     expect(await hidden()).to.be.false;
   });
 
+  test('stays while the seek slider has keyboard focus', async () => {
+    const { $, hidden, pass } = await controls();
+    $('ia-scrubber-bar')
+      .shadowRoot!.querySelector('input')!
+      .focus({ focusVisible: true } as FocusOptions);
+
+    await pass(10_000);
+    expect(await hidden()).to.be.false;
+  });
+
   test('comes back for focus', async () => {
     const { $, hidden, pass } = await controls();
     await pass(2100);
@@ -175,6 +185,20 @@ describe('IA AV Player video controls: keys', () => {
       Array(4).fill('changeVolume'),
     );
   });
+
+  for (const name of ['play', 'back']) {
+    test(`keeps focus on ${name} as the layout changes`, async () => {
+      const { el, $ } = await controls();
+      vi.useRealTimers();
+      const focused = () => el.shadowRoot!.activeElement;
+      $(`.bar .${name}`).focus();
+
+      el.style.width = '320px';
+      await vi.waitFor(() => expect(focused()).to.equal($(`.center .${name}`)));
+      el.style.width = '800px';
+      await vi.waitFor(() => expect(focused()).to.equal($(`.bar .${name}`)));
+    });
+  }
 
   test('shows elapsed time only for a long video when compact', async () => {
     const { el, $ } = await controls({ ...STATE, duration: 4000 });

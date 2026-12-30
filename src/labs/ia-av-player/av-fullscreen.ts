@@ -40,6 +40,10 @@ export class AvFullscreen {
       this.videoActive = false;
       this.sync();
     });
+    // Pausing gives up on an entry that's still waiting.
+    this.video.addEventListener('pause', () => {
+      if (this.video.paused) this.pending?.abort();
+    });
   }
 
   get supported(): boolean {
@@ -72,9 +76,27 @@ export class AvFullscreen {
     }
   }
 
+  /**
+   * Gets out, and gives up on a waiting entry, for a stage that's going away.
+   * The browser drops a removed stage from fullscreen without telling it, so
+   * the change is reported from here.
+   */
+  leave(): void {
+    this.pending?.abort();
+    if (this.active) void this.toggle();
+    else this.sync();
+  }
+
   private async exit(): Promise<void> {
-    if (this.videoActive) this.video.webkitExitFullscreen?.();
-    else await document.exitFullscreen();
+    if (this.videoActive) {
+      this.video.webkitExitFullscreen?.();
+      return;
+    }
+    try {
+      await document.exitFullscreen();
+    } finally {
+      this.sync();
+    }
   }
 
   private async enter(): Promise<void> {

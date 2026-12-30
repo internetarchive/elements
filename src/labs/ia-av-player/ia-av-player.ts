@@ -234,7 +234,7 @@ export class IAAvPlayer extends LitElement {
   }
 
   private leaveScreenModes(): void {
-    if (this.fullscreen) void this.toggleFullscreen();
+    this.fullscreenControl.leave();
     if (this.pictureInPicture) void this.togglePictureInPicture();
   }
 
