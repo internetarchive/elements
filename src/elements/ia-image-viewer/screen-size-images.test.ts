@@ -210,6 +210,24 @@ describe('screen-size copies', () => {
     expect(shown()).toEqual([images[1].screenSizeUrl, images[4].screenSizeUrl]);
   });
 
+  test('loads no flipped-past copy when moves interrupt the slide', async () => {
+    const images = [1, 2, 3, 4, 5].map(n => image(n, stuck(`mid${n}`)));
+    const el = await viewerOf(images);
+    el.screenSizePreloadCount = 0;
+    const loading: (string | null)[] = [];
+
+    for (let i = 0; i < 4; i += 1) {
+      el.showNext();
+      await el.updateComplete;
+      await settle(el);
+      loading.push(mainImage(el)?.getAttribute('src') ?? null);
+    }
+
+    // Each entry is the slide being left. Only the first image's copy was
+    // still wanted when it was read.
+    expect(loading.slice(1)).toEqual([null, null, null]);
+  });
+
   test('asks for a held copy when the viewer is put back', async () => {
     const images = [1, 2, 3].map(n => image(n, stuck(`back${n}`)));
     const el = await viewerOf(images);
