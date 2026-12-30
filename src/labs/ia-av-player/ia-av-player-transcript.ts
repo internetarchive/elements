@@ -4,6 +4,7 @@ import {
   html,
   LitElement,
   nothing,
+  unsafeCSS,
   type CSSResultGroup,
   type PropertyValues,
   type TemplateResult,
@@ -26,7 +27,11 @@ import '@src/elements/ia-status-indicator/ia-status-indicator';
 import '@src/elements/ia-transcript-view/ia-transcript-view';
 
 import { fetchTimedText } from './av-captions';
-import { SECONDS_PER_HOUR, TRANSCRIPT_LINE_END_TRIM } from './constants';
+import {
+  SECONDS_PER_HOUR,
+  TRANSCRIPT_LINE_EACH_FROM,
+  TRANSCRIPT_LINE_END_TRIM,
+} from './constants';
 import { parseTimedText } from './timed-text';
 
 /** The file's cues as the transcript view takes them */
@@ -301,6 +306,12 @@ export class IAAvPlayerTranscript extends LitElement {
           --ia-theme-transcript-time-column-width: 50px;
           --ia-theme-transcript-time-line-height: 23px;
           --ia-theme-transcript-auto-scroll-button-width: 190px;
+        }
+
+        @container (min-width: ${unsafeCSS(TRANSCRIPT_LINE_EACH_FROM)}px) {
+          ia-transcript-view {
+            --ia-theme-transcript-entry-display: block;
+          }
         }
 
         /* Room for times with hours, up to 99:59:59. */

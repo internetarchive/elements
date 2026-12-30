@@ -311,6 +311,23 @@ describe('IA AV Player transcript', () => {
     });
   }
 
+  for (const [width, each] of [
+    [780, true],
+    [380, false],
+  ] as const) {
+    test(`lays out its lines for a ${width}px player`, async () => {
+      const { el } = await player();
+      el.style.width = `${width}px`;
+      await openPanel(el);
+
+      // The sample lines are short enough to share a row when run together.
+      const [first, second] = lines(el).map(line =>
+        line.getBoundingClientRect(),
+      );
+      expect(second.top > first.top).to.equal(each);
+    });
+  }
+
   test('takes colors from the page', async () => {
     const { el } = await player();
     const style = el.style;

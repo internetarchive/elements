@@ -490,6 +490,15 @@ describe('IA Transcript View keyboard navigation', () => {
     expect(detail.entry.rawText).to.equal('baz');
   });
 
+  test('runs entries together unless the page asks for lines', async () => {
+    const el = await view(false);
+    const display = () => getComputedStyle(entriesIn(el)[0]).display;
+    expect(display()).to.equal('inline');
+
+    el.style.setProperty('--ia-theme-transcript-entry-display', 'block');
+    expect(display()).to.equal('block');
+  });
+
   test('puts the time beside the entry being spoken', async () => {
     const el = await view(false);
     await elementUpdated(el);

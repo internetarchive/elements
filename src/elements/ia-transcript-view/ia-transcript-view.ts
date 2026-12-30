@@ -656,6 +656,8 @@ export class IATranscriptView extends LitElement {
       }
 
       ia-transcript-entry {
+        /* 'block' puts each entry on its own line. */
+        display: var(--ia-theme-transcript-entry-display, inline);
         cursor: pointer;
       }
 
