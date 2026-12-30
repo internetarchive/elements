@@ -611,8 +611,16 @@ test('the demo device plays by its own clock, and can be taken away', async () =
 
   $(el, '.cast').click();
 
-  await vi.waitFor(() => expect(el.currentTime).to.be.greaterThan(0.4), 4000);
-  expect(el.status).to.equal('playing');
+  // The device has the player once it reports playing; only its clock counts.
+  await vi.waitFor(() => {
+    expect(el.casting).to.be.true;
+    expect(el.status).to.equal('playing');
+  }, 4000);
+  const handedOver = el.currentTime;
+  await vi.waitFor(
+    () => expect(el.currentTime).to.be.greaterThan(handedOver + 0.4),
+    4000,
+  );
   $(el, '.cast').click();
   restore();
   undo.pop();
