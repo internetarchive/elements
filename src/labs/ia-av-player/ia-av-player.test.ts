@@ -439,6 +439,93 @@ describe('IA AV Player: keyboard', () => {
     expect($(el, '.volume-open')).to.exist;
   });
 
+  test.each(['.back', '.mute', '.previous', '.next', '.settings'])(
+    'plays or pauses on Space after a click on %s',
+    async selector => {
+      const el = await player();
+      el.selectTrack('two', { play: false });
+      await elementUpdated(el);
+      await userEvent.click($(el, selector));
+      if (selector === '.settings') await userEvent.click($(el, selector));
+      // Previous and Next start playing.
+      el.pause();
+      await elementUpdated(el);
+      const before = [el.currentTrackIndex, el.muted];
+
+      await userEvent.keyboard(' ');
+      await until(el, 'playing');
+      await userEvent.keyboard(' ');
+      await until(el, 'paused');
+
+      expect([el.currentTrackIndex, el.muted]).to.deep.equal(before);
+      expect($(el, 'ia-av-player-menu')).to.be.null;
+    },
+  );
+
+  test('plays on Space after a speed is picked with the pointer', async () => {
+    const el = await player();
+    await userEvent.click($(el, '.settings'));
+    const menu = $(el, 'ia-av-player-menu');
+    await elementUpdated(menu);
+    await userEvent.click(menu.shadowRoot!.querySelectorAll('button')[2]);
+    await elementUpdated(el);
+
+    await userEvent.keyboard(' ');
+
+    await until(el, 'playing');
+    expect($(el, 'ia-av-player-menu')).to.be.null;
+  });
+
+  test.each([' ', '{Enter}'])(
+    'presses a button reached with Tab on "%s"',
+    async key => {
+      const el = await player();
+      $(el, '.back').focus();
+      await userEvent.tab();
+
+      await userEvent.keyboard(key);
+
+      expect(el.muted).to.be.true;
+      expect(el.paused).to.be.true;
+    },
+  );
+
+  test('presses a clicked button again once Tab comes back to it', async () => {
+    const el = await player();
+    await userEvent.click($(el, '.mute'));
+    await userEvent.tab();
+    await userEvent.tab({ shift: true });
+    expect(controls(el).activeElement).to.equal($(el, '.mute'));
+
+    await userEvent.keyboard(' ');
+
+    expect(el.muted).to.be.false;
+    expect(el.paused).to.be.true;
+  });
+
+  test('plays or pauses on Space after a click on a track', async () => {
+    const el = await player();
+    await userEvent.click(rows(el)[1]);
+    await until(el, 'playing');
+
+    await userEvent.keyboard(' ');
+    await until(el, 'paused');
+    await userEvent.keyboard(' ');
+    await until(el, 'playing');
+    expect(el.currentTrackIndex).to.equal(1);
+  });
+
+  test('selects a track reached with Tab on Space', async () => {
+    const el = await player();
+    rows(el)[0].focus();
+    await userEvent.tab();
+
+    await userEvent.keyboard(' ');
+
+    await until(el, 'playing');
+    expect(el.currentTrackIndex).to.equal(1);
+  });
+
   test('closes the menu on Escape and returns focus', async () => {
     const el = await player();
     await press(el, '.settings');
