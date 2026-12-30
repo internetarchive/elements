@@ -295,7 +295,8 @@ export class IAImageViewerStory extends LitElement {
             second. It shows a real percent when the server or
             <code>fileSize</code> says how big the file is. If the file can't be
             fetched (no CORS, sign-in needed), it loads in a plain image with a
-            moving bar.
+            moving bar. Phones and tablets always do that, with no percent, to
+            save memory.
           </p>
           <p>
             Size it with ordinary CSS —

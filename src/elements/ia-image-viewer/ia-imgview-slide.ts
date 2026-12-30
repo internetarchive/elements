@@ -19,7 +19,7 @@ import {
   isLargeImage,
   LARGE_IMAGE_BYTES,
 } from './models';
-import { loadImageFile } from './load-image-file';
+import { canMeasureProgress, loadImageFile } from './load-image-file';
 
 /** How long a large image loads before its progress bar appears. */
 export const PROGRESS_DELAY_MS = 500;
@@ -55,7 +55,7 @@ export class IAImageViewerSlide extends LitElement {
 
   @query('.progress-layer') private progressLayer?: HTMLElement;
 
-  /** A large image is downloaded by script and shown from a `blob:` URL. */
+  /** The image is being downloaded by script, to show from a `blob:` URL. */
   @state() private streamed = false;
 
   /** The `blob:` URL of the downloaded file, until the image has loaded it. */
@@ -134,8 +134,8 @@ export class IAImageViewerSlide extends LitElement {
 
     this.loadingUrl = image.url;
     if (!isLargeImage(image, this.largeImageBytes)) return;
-    this.streamed = true;
-    if (this.loadedFile) {
+    this.streamed = canMeasureProgress();
+    if (this.streamed && this.loadedFile) {
       this.file = this.loadedFile;
       this.fileUrl = URL.createObjectURL(this.file);
       return;
@@ -143,7 +143,7 @@ export class IAImageViewerSlide extends LitElement {
     this.progressTimer = setTimeout(() => {
       if (!this.loaded && !this.failed) this.progressBar = 'shown';
     }, PROGRESS_DELAY_MS);
-    void this.stream(image);
+    if (this.streamed) void this.stream(image);
   }
 
   /** Drops the load altogether, ready for another image. */
@@ -218,6 +218,8 @@ export class IAImageViewerSlide extends LitElement {
     super.connectedCallback();
     if (!this.hasUpdated) return;
     this.startLoad();
+    // Renders again, which restarts the watch for the picture's size.
+    this.requestUpdate();
     if (this.urlRevoked && this.file) {
       this.fileUrl = URL.createObjectURL(this.file);
       this.urlRevoked = false;
@@ -438,7 +440,7 @@ export class IAImageViewerSlide extends LitElement {
    * loads or fails, which end the watch.
    */
   private startSizeWatch(): void {
-    if (this.sizeWatchFrame !== undefined) return;
+    if (this.sizeWatchFrame !== undefined || !this.isConnected) return;
     if (!this.source || this.visible || this.loaded || this.failed) return;
 
     const check = (): void => {

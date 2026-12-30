@@ -22,7 +22,7 @@ const image = (
 /** A download the test feeds by hand. */
 type Download = {
   url: string;
-  signal: AbortSignal;
+  signal: { aborted: boolean };
   send: (bytes: Uint8Array) => Promise<void>;
   end: () => Promise<void>;
   fail: () => Promise<void>;
@@ -31,39 +31,72 @@ type Download = {
 const pause = (ms = 20): Promise<void> =>
   new Promise(resolve => setTimeout(resolve, ms));
 
-/** Stands in for `fetch`, leaving each response open. */
-function fakeFetch(length?: number, status = 200): Download[] {
+/** Stands in for `XMLHttpRequest`, leaving each response to the test. */
+function fakeRequests(length?: number, status = 200): Download[] {
   const downloads: Download[] = [];
-  vi.spyOn(window, 'fetch').mockImplementation(async (url, init) => {
-    let stream!: ReadableStreamDefaultController<Uint8Array>;
-    const body = new ReadableStream<Uint8Array>({
-      start: controller => {
-        stream = controller;
-      },
-    });
-    const signal = init!.signal!;
-    signal.addEventListener('abort', () => stream.error(signal.reason));
-    downloads.push({
-      url: String(url),
-      signal,
-      send: async bytes => {
-        stream.enqueue(bytes);
-        await pause();
-      },
-      end: async () => {
-        stream.close();
-        await pause();
-      },
-      fail: async () => {
-        stream.error(new TypeError('network'));
-        await pause();
-      },
-    });
-    const headers = new Headers({ 'content-type': 'image/gif' });
-    if (length) headers.set('content-length', String(length));
-    return new Response(body, { status, headers });
-  });
+  class FakeRequest {
+    responseType = '';
+    status = status;
+    response?: Blob;
+    onprogress?: (e: Partial<ProgressEvent>) => void;
+    onload?: () => void;
+    onerror?: () => void;
+    onabort?: () => void;
+    private url = '';
+
+    open(_method: string, url: string): void {
+      this.url = url;
+    }
+
+    abort(): void {
+      this.onabort?.();
+    }
+
+    send(): void {
+      const chunks: Uint8Array[] = [];
+      let loaded = 0;
+      const signal = { aborted: false };
+      this.abort = () => {
+        signal.aborted = true;
+        this.onabort?.();
+      };
+      downloads.push({
+        url: this.url,
+        signal,
+        send: async bytes => {
+          chunks.push(bytes);
+          loaded += bytes.length;
+          this.onprogress?.({
+            loaded,
+            lengthComputable: !!length,
+            total: length ?? 0,
+          });
+          await pause();
+        },
+        end: async () => {
+          this.response = new Blob(chunks as BlobPart[], { type: 'image/gif' });
+          this.onload?.();
+          await pause();
+        },
+        fail: async () => {
+          this.onerror?.();
+          await pause();
+        },
+      });
+    }
+  }
+  vi.stubGlobal('XMLHttpRequest', FakeRequest);
   return downloads;
+}
+
+/** Makes the browser answer as a touch-first device. */
+function fakeTouchDevice(): void {
+  const real = window.matchMedia.bind(window);
+  vi.spyOn(window, 'matchMedia').mockImplementation(query =>
+    query === '(pointer: coarse)'
+      ? ({ matches: true } as MediaQueryList)
+      : real(query),
+  );
 }
 
 async function viewerOf(images: ImageViewerImage[]): Promise<IAImageViewer> {
@@ -99,11 +132,12 @@ async function finish(el: IAImageViewer, download: Download): Promise<void> {
 describe('large image progress', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     document.body.querySelectorAll('ia-image-viewer').forEach(e => e.remove());
   });
 
   test('waits a moment before showing a bar', async () => {
-    fakeFetch(100);
+    fakeRequests(100);
     const el = await viewerOf([image(1)]);
     expect(bar(el)).toBeNull();
     await barShown(el);
@@ -111,7 +145,7 @@ describe('large image progress', () => {
   });
 
   test('shows the percent downloaded', async () => {
-    const downloads = fakeFetch(GIF.length * 4);
+    const downloads = fakeRequests(GIF.length * 4);
     const el = await viewerOf([image(1)]);
     await barShown(el);
     await downloads[0].send(GIF);
@@ -123,7 +157,7 @@ describe('large image progress', () => {
   });
 
   test('measures against the known size with no Content-Length', async () => {
-    const downloads = fakeFetch();
+    const downloads = fakeRequests();
     const el = await viewerOf([image(1)]);
     await barShown(el);
     await downloads[0].send(new Uint8Array(2_000_000));
@@ -133,7 +167,7 @@ describe('large image progress', () => {
 
   test('has no percent when the size is unknown', async () => {
     const fractions: (number | null)[] = [];
-    const downloads = fakeFetch();
+    const downloads = fakeRequests();
     const loading = loadImageFile('/big/1', {
       signal: new AbortController().signal,
       onProgress: fraction => fractions.push(fraction),
@@ -146,7 +180,7 @@ describe('large image progress', () => {
   });
 
   test('asks for the file once and shows it from a blob URL', async () => {
-    const downloads = fakeFetch(GIF.length);
+    const downloads = fakeRequests(GIF.length);
     const revoke = vi.spyOn(URL, 'revokeObjectURL');
     const el = await viewerOf([image(1)]);
     expect(mainImage(el).hasAttribute('src')).toBe(false);
@@ -164,7 +198,7 @@ describe('large image progress', () => {
   });
 
   test('has a live URL again when put back', async () => {
-    const downloads = fakeFetch(GIF.length);
+    const downloads = fakeRequests(GIF.length);
     const el = await viewerOf([image(1)]);
     await finish(el, downloads[0]);
     const before = mainImage(el).getAttribute('src');
@@ -183,7 +217,7 @@ describe('large image progress', () => {
   });
 
   test('keeps no file that would not show', async () => {
-    const downloads = fakeFetch(3);
+    const downloads = fakeRequests(3);
     const el = await viewerOf([
       { ...image(1), url: '/__test__/never-starts.gif?bad' },
     ]);
@@ -198,7 +232,7 @@ describe('large image progress', () => {
   });
 
   test('asks for nothing when removed part way', async () => {
-    const downloads = fakeFetch(100);
+    const downloads = fakeRequests(100);
     const el = await viewerOf([image(1)]);
     const img = mainImage(el);
     el.remove();
@@ -208,7 +242,7 @@ describe('large image progress', () => {
   });
 
   test('fades the bar out once the image is in', async () => {
-    const downloads = fakeFetch(GIF.length);
+    const downloads = fakeRequests(GIF.length);
     const el = await viewerOf([image(1)]);
     await barShown(el);
     await finish(el, downloads[0]);
@@ -223,12 +257,13 @@ describe('large image progress', () => {
     ['the request is refused', 403],
     ['the download breaks off', 200],
   ])('falls back to a plain <img> when %s', async (_why, status) => {
-    const downloads = fakeFetch(100, status);
+    const downloads = fakeRequests(100, status);
     // The plain <img> really asks for this, and hears nothing back.
     const url = '/__test__/never-starts.gif?plain';
     const el = await viewerOf([{ ...image(1), url }]);
     await barShown(el);
     if (status === 200) await downloads[0].fail();
+    else await downloads[0].end();
     await settle(el);
     expect(mainImage(el).getAttribute('src')).toBe(url);
     expect(bar(el)?.classList.contains('indeterminate')).toBe(true);
@@ -236,7 +271,7 @@ describe('large image progress', () => {
   });
 
   test('stops the download on moving to another image', async () => {
-    const downloads = fakeFetch(100);
+    const downloads = fakeRequests(100);
     const el = await viewerOf([image(1), image(2)]);
     el.currentImageName = 'p2.gif';
     await settle(el);
@@ -246,7 +281,7 @@ describe('large image progress', () => {
   });
 
   test('keeps the two files last viewed, and asks again for an older one', async () => {
-    const downloads = fakeFetch(GIF.length);
+    const downloads = fakeRequests(GIF.length);
     const el = await viewerOf([image(1), image(2), image(3)]);
     const show = async (n: number): Promise<void> => {
       el.currentImageName = `p${n}.gif`;
@@ -271,8 +306,32 @@ describe('large image progress', () => {
     ]);
   });
 
+  test('leaves a touch device to a plain <img> and a moving bar', async () => {
+    fakeTouchDevice();
+    const downloads = fakeRequests(100);
+    const url = '/__test__/never-starts.gif?touch';
+    const el = await viewerOf([{ ...image(1), url }]);
+    expect(mainImage(el).getAttribute('src')).toBe(url);
+    await barShown(el);
+    expect(downloads).toHaveLength(0);
+    expect(bar(el)?.classList.contains('indeterminate')).toBe(true);
+    expect(bar(el)?.hasAttribute('aria-valuenow')).toBe(false);
+  });
+
+  test('stops watching for the size once removed', async () => {
+    fakeTouchDevice();
+    const url = '/__test__/never-starts.gif?removed';
+    const el = await viewerOf([{ ...image(1), url }]);
+    await barShown(el);
+    el.remove();
+    await pause(50);
+    const frames = vi.spyOn(window, 'requestAnimationFrame');
+    await pause(100);
+    expect(frames).not.toHaveBeenCalled();
+  });
+
   test('leaves a small image to a plain <img>', async () => {
-    const downloads = fakeFetch(100);
+    const downloads = fakeRequests(100);
     const el = await viewerOf([image(1, 500)]);
     await barShown(el);
     expect(downloads).toHaveLength(0);

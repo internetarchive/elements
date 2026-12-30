@@ -1352,33 +1352,41 @@ describe('IAImageViewer', () => {
     });
 
     test('keeps loading when the viewer is moved in the page', async () => {
-      const signals = watchFetches();
+      const downloads = watchDownloads();
       const el = await viewerOf([big(1)]);
       document.body.append(el);
       await Promise.resolve();
-      expect(signals.map(signal => signal.aborted)).toEqual([false]);
+      expect(downloads.map(download => download.aborted)).toEqual([false]);
       el.remove();
     });
 
     test('asks again when a removed viewer is put back', async () => {
-      const signals = watchFetches();
+      const downloads = watchDownloads();
       const el = await viewerOf([big(1)]);
       const parent = el.parentElement!;
       el.remove();
       await Promise.resolve();
-      expect(signals.map(signal => signal.aborted)).toEqual([true]);
+      expect(downloads.map(download => download.aborted)).toEqual([true]);
       parent.append(el);
-      expect(signals.map(signal => signal.aborted)).toEqual([true, false]);
+      expect(downloads.map(download => download.aborted)).toEqual([
+        true,
+        false,
+      ]);
     });
 
-    /** Records the abort signal of each download. */
-    function watchFetches(): AbortSignal[] {
-      const signals: AbortSignal[] = [];
-      vi.spyOn(window, 'fetch').mockImplementation((_url, init) => {
-        signals.push(init!.signal!);
-        return new Promise(() => {});
+    /** Holds each download open, noting whether it gets stopped. */
+    function watchDownloads(): { aborted: boolean }[] {
+      const downloads: { aborted: boolean }[] = [];
+      vi.spyOn(XMLHttpRequest.prototype, 'send').mockImplementation(function (
+        this: XMLHttpRequest,
+      ) {
+        const download = { aborted: false };
+        downloads.push(download);
+        this.abort = () => {
+          download.aborted = true;
+        };
       });
-      return signals;
+      return downloads;
     }
   });
 });
