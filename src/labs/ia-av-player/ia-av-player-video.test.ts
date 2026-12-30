@@ -234,6 +234,41 @@ describe('IA AV Player video: buttons', () => {
     },
   );
 
+  test('keeps Space after a click on the center Play', async () => {
+    const el = await player();
+    await userEvent.click($(el, '.big.play'));
+    await until(el, 'playing');
+    await settle(el);
+    const bar = $(el, '.bar .play');
+    expect(controls(el).activeElement).to.equal(bar);
+
+    await userEvent.keyboard(' ');
+    await until(el, 'paused');
+
+    expect(bar.hasAttribute('data-pointer-focus')).to.be.true;
+    expect(getComputedStyle(bar).outlineStyle).to.equal('none');
+  });
+
+  test('keeps Space after a clicked Back moves to the compact layout', async () => {
+    const el = await player();
+    await press(el, '.big.play');
+    await until(el, 'playing');
+    el.pause();
+    await settle(el);
+    await userEvent.click($(el, '.bar .back'));
+    el.style.width = '400px';
+    await vi.waitFor(() => expect($(el, '.center .back')).to.exist);
+    await settle(el);
+    expect(controls(el).activeElement).to.equal($(el, '.center .back'));
+    video(el).currentTime = 2;
+    await oneEvent(video(el), 'seeked');
+
+    await userEvent.keyboard(' ');
+    await until(el, 'playing');
+
+    expect(video(el).currentTime).to.be.at.least(2);
+  });
+
   test('toggles play on a click on the video', async () => {
     const el = await player();
     await userEvent.click($(el, '.surface'), { position: { x: 100, y: 100 } });
