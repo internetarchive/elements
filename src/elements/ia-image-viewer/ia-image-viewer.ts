@@ -101,6 +101,10 @@ export class IAImageViewer extends LitElement {
   private failedScreenSizes = new Set<string>();
 
   private screenSizeLoader = new ScreenSizeLoader(detail => {
+    const { screenSizeUrl } = detail.image;
+    if (detail.outcome === 'canceled' && screenSizeUrl) {
+      this.unaskedCopies.add(screenSizeUrl);
+    }
     this.dispatchEvent(
       new CustomEvent<ScreenSizeRequestDetail>('screenSizeRequestEnded', {
         detail,
@@ -115,6 +119,12 @@ export class IAImageViewer extends LitElement {
   private heldCopy?: string;
 
   private holdTimer?: ReturnType<typeof setTimeout>;
+
+  /**
+   * Copies held back or canceled, and not asked for since. No slide loads one,
+   * including the slide for an image that a move leaves mid-slide.
+   */
+  private unaskedCopies = new Set<string>();
 
   /** The way the last move went, which is preloaded first. */
   private direction: SlideDirection = 'next';
@@ -251,6 +261,7 @@ export class IAImageViewer extends LitElement {
       if (this.isConnected) return;
       this.releaseHeldCopy();
       this.screenSizeLoader.clear();
+      this.unaskedCopies.clear();
       // So a viewer that's put back doesn't keep waiting on the held copy.
       this.requestUpdate();
     });
@@ -388,9 +399,11 @@ export class IAImageViewer extends LitElement {
   }
 
   private isHeld(image: ImageViewerImage): boolean {
+    const copy = this.screenSizeCopy(image);
     return (
-      this.heldCopy !== undefined &&
-      this.heldCopy === this.screenSizeCopy(image)
+      !!copy &&
+      this.unaskedCopies.has(copy) &&
+      !this.screenSizeLoader.requested(copy)
     );
   }
 
@@ -411,11 +424,17 @@ export class IAImageViewer extends LitElement {
     const copy = this.screenSizeCopy(image);
     if (!flipping || !copy || this.screenSizeLoader.requested(copy)) return;
     this.heldCopy = copy;
+    this.unaskedCopies.add(copy);
     this.holdTimer = setTimeout(() => {
       this.releaseHeldCopy();
-      this.screenSizeLoader.show({ url: copy, image });
+      this.askForCopy(copy, image);
       this.updateNotice();
     }, SCREEN_SIZE_FLIP_DELAY_MS);
+  }
+
+  private askForCopy(url: string, image: ImageViewerImage): void {
+    this.unaskedCopies.delete(url);
+    this.screenSizeLoader.show({ url, image });
   }
 
   private releaseHeldCopy(): void {
@@ -758,9 +777,7 @@ export class IAImageViewer extends LitElement {
       url,
       ...this.screenSizeCopiesAround(index).map(copy => copy.url),
     ]);
-    if (url && url !== this.heldCopy) {
-      this.screenSizeLoader.show({ url, image });
-    }
+    if (url && url !== this.heldCopy) this.askForCopy(url, image);
   }
 
   /** The neighbours' screen-size copies, the way the person is going first. */
