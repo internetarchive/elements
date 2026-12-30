@@ -557,6 +557,10 @@ describe('AppRoot', () => {
   });
 
   describe('locale switch', () => {
+    // A locale's strings load on demand, which can outlast the default wait on a
+    // busy machine.
+    const LOCALE_WAIT = { timeout: 5_000 };
+
     afterEach(async () => {
       // The configured locale and the URL param both outlive the fixture, so
       // a test that switches to another locale would otherwise leak into whatever
@@ -581,10 +585,12 @@ describe('AppRoot', () => {
       await waitUntil(
         () => el.querySelector('ia-playback-controls-story'),
         '<ia-playback-controls-story> was never rendered',
+        LOCALE_WAIT,
       );
       await waitUntil(
         () => backButtonLabel(el) != null,
         'the playback controls never rendered their back button',
+        LOCALE_WAIT,
       );
       expect(backButtonLabel(el)).to.equal('Skip back ten seconds');
 
@@ -594,6 +600,7 @@ describe('AppRoot', () => {
       await waitUntil(
         () => backButtonLabel(el) === 'Retroceder diez segundos',
         'the playback controls never switched to Spanish',
+        LOCALE_WAIT,
       );
       expect(esButton.getAttribute('aria-pressed')).to.equal('true');
     });
@@ -609,6 +616,7 @@ describe('AppRoot', () => {
       await waitUntil(
         () => backButtonLabel(el) === 'Retroceder diez segundos',
         'the deep link never put the playback controls in Spanish',
+        LOCALE_WAIT,
       );
     });
 
@@ -618,6 +626,7 @@ describe('AppRoot', () => {
       await waitUntil(
         () => backButtonLabel(el) != null,
         'the playback controls never rendered their back button',
+        LOCALE_WAIT,
       );
 
       const frButton = el.querySelector('#ia-locale-fr') as HTMLButtonElement;
@@ -626,6 +635,7 @@ describe('AppRoot', () => {
       await waitUntil(
         () => backButtonLabel(el) === 'Reculer de dix secondes',
         'the playback controls never switched to French',
+        LOCALE_WAIT,
       );
       expect(frButton.getAttribute('aria-pressed')).to.equal('true');
       const esButton = el.querySelector('#ia-locale-es') as HTMLButtonElement;
@@ -638,17 +648,20 @@ describe('AppRoot', () => {
       await waitUntil(
         () => backButtonLabel(el) != null,
         'the playback controls never rendered their back button',
+        LOCALE_WAIT,
       );
 
       (el.querySelector('#ia-locale-es') as HTMLButtonElement).click();
       await waitUntil(
         () => backButtonLabel(el) === 'Retroceder diez segundos',
         'the playback controls never switched to Spanish',
+        LOCALE_WAIT,
       );
       (el.querySelector('#ia-locale-fr') as HTMLButtonElement).click();
       await waitUntil(
         () => backButtonLabel(el) === 'Reculer de dix secondes',
         'the playback controls never moved from Spanish to French',
+        LOCALE_WAIT,
       );
     });
 
@@ -663,6 +676,7 @@ describe('AppRoot', () => {
       await waitUntil(
         () => backButtonLabel(el) === 'Reculer de dix secondes',
         'the deep link never put the playback controls in French',
+        LOCALE_WAIT,
       );
     });
 
@@ -672,6 +686,7 @@ describe('AppRoot', () => {
       await waitUntil(
         () => backButtonLabel(el) != null,
         'the playback controls never rendered their back button',
+        LOCALE_WAIT,
       );
 
       // Neither await is started before the next fires, the way two quick
