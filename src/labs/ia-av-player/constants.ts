@@ -62,6 +62,11 @@ export const SAME_SEEK_WITHIN = 0.25;
 export const VIDEO_SEEK_THUMB_WIDTH = 13;
 /** How close the seek preview gets to the stage's edges, in px. */
 export const PREVIEW_STAGE_MARGIN = 12;
+/**
+ * A player at least this wide, in px, shows each transcript line on its own. A
+ * narrower one runs them together.
+ */
+export const TRANSCRIPT_LINE_EACH_FROM = 490;
 /** A time this long, in seconds, is written with hours. */
 export const SECONDS_PER_HOUR = 3600;
 /**
