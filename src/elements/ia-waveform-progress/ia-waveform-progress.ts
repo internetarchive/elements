@@ -59,7 +59,7 @@ export class IAWaveformProgress extends LitElement {
   render(): TemplateResult {
     return html`
       <div class="container">
-        <div id="fill" style="width: ${this.displayedPercent}%"></div>
+        <div id="fill"></div>
         <img
           class="waveform-image"
           src=${this.waveformUrl}
@@ -108,6 +108,11 @@ export class IAWaveformProgress extends LitElement {
   }
 
   updated(changedProperties: PropertyValues): void {
+    // Set through CSSOM, which a page's `style-src-attr` policy allows.
+    this.shadowRoot
+      ?.getElementById('fill')
+      ?.style.setProperty('width', `${this.displayedPercent}%`);
+
     if (!changedProperties.has('percentComplete') || this.userIsInteracting) {
       return;
     }

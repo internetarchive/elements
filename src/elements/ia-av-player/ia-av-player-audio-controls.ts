@@ -22,6 +22,7 @@ import skipBackIcon from '@src/icons/skip-back';
 import skipBack10Icon from '@src/icons/skip-back-10';
 import volumeFullIcon from '@src/icons/volume-full';
 import volumeMuteIcon from '@src/icons/volume-mute';
+import { formatDuration } from '@src/utils/format-duration';
 import { iconBox, iconBoxStyles } from '@src/utils/icon-box';
 
 import '../ia-scrubber-bar/ia-scrubber-bar';
@@ -40,7 +41,6 @@ import {
   HIDE_TOTAL_BELOW,
   SCRUB_SETTLE_MS,
 } from './constants';
-import { formatClock } from './format-clock';
 import type { AvPlayerAction, AvPlayerState } from './models';
 
 /** iOS ignores writes to a media element's volume. */
@@ -120,13 +120,13 @@ const controlStyles = css`
     cursor: pointer;
   }
 
-  button:hover:not(:disabled),
+  button:hover:not([aria-disabled='true']),
   button:focus-visible,
   .pausable {
     color: var(--av-player-icon-active-color--, #fff);
   }
 
-  button:disabled {
+  button[aria-disabled='true'] {
     opacity: 0.4;
     cursor: default;
   }
@@ -412,6 +412,8 @@ const layoutStyles = css`
   }
 `;
 
+const CLOCK = { clock: true };
+
 /**
  * The audio controls of an `<ia-av-player>`: the pill with its buttons, time
  * and waveform scrubber. Every press is emitted as `avaction`, carrying an
@@ -449,6 +451,8 @@ export class IAAvPlayerAudioControls extends LitElement {
   @state() private failedWaveformUrl?: string;
 
   @query('.settings') private settingsButton?: HTMLButtonElement;
+
+  @query('.pill') private pill?: HTMLElement;
 
   @query('.play') private playButton?: HTMLButtonElement | null;
 
@@ -617,11 +621,16 @@ export class IAAvPlayerAudioControls extends LitElement {
         type="button"
         class="next"
         aria-label=${msg('Next track')}
-        ?disabled=${!this.canGoNext}
-        @click=${() => this.send({ type: 'next' })}
+        aria-disabled=${this.canGoNext ? 'false' : 'true'}
+        @click=${this.handleNext}
       >
         ${iconBox(nextIcon)}
       </button>`;
+  }
+
+  /** `aria-disabled` rather than `disabled`, so the button keeps focus */
+  private handleNext(): void {
+    if (this.canGoNext) this.send({ type: 'next' });
   }
 
   private get shownTime(): number {
@@ -630,8 +639,8 @@ export class IAAvPlayerAudioControls extends LitElement {
 
   private get timeTemplate(): TemplateResult {
     return html`<div class="time">
-      <span class="elapsed">${formatClock(this.shownTime)}</span>
-      <span class="total">/ ${formatClock(this.state.duration)}</span>
+      <span class="elapsed">${formatDuration(this.shownTime, CLOCK)}</span>
+      <span class="total">/ ${formatDuration(this.state.duration, CLOCK)}</span>
     </div>`;
   }
 
@@ -640,7 +649,7 @@ export class IAAvPlayerAudioControls extends LitElement {
     const time = this.shownTime;
     const url = this.waveformUrl;
     const valueText = msg(
-      str`${formatClock(time)} of ${formatClock(duration)}`,
+      str`${formatDuration(time, CLOCK)} of ${formatDuration(duration, CLOCK)}`,
     );
     return html`<div class="wave">
       ${url && url !== this.failedWaveformUrl
@@ -680,7 +689,8 @@ export class IAAvPlayerAudioControls extends LitElement {
   }
 
   private toggleMenu(): void {
-    this.menuOpen = !this.menuOpen;
+    if (this.menuOpen) this.closeMenu();
+    else this.menuOpen = true;
   }
 
   private closeMenu(): void {
@@ -691,7 +701,9 @@ export class IAAvPlayerAudioControls extends LitElement {
   /** Closes the menu once focus has moved somewhere else */
   private handleMenuBlur(e: FocusEvent): void {
     const next = e.relatedTarget as Node | null;
-    if (!next || next === this.settingsButton) return;
+    // WebKit doesn't focus a clicked button, so a click on the settings button
+    // lands focus on the pill. Presses elsewhere are `outsidePress`'s job.
+    if (!next || next === this.settingsButton || next === this.pill) return;
     const menu = e.currentTarget as HTMLElement;
     if (menu.shadowRoot?.contains(next)) return;
     this.menuOpen = false;

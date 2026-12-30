@@ -102,7 +102,67 @@ describe('IA AV Player: one press of play', () => {
   });
 });
 
+describe('IA AV Player: a player off the page', () => {
+  const quiet = async (el: IAAvPlayer) => {
+    made.push(el);
+    await elementUpdated(el);
+    expect(el.paused).to.be.true;
+  };
+
+  test('does not autoplay when removed in the same task', async () => {
+    const el = document.createElement('ia-av-player');
+    el.autoplay = true;
+    el.tracks = tracks();
+    document.body.append(el);
+    el.remove();
+
+    await quiet(el);
+  });
+
+  test('does not autoplay tracks set after it is removed', async () => {
+    const el = await fixture<IAAvPlayer>(
+      html`<ia-av-player autoplay></ia-av-player>`,
+    );
+    el.remove();
+    el.tracks = tracks();
+
+    await quiet(el);
+  });
+});
+
+describe('IA AV Player: autoplay skipped off the page', () => {
+  test('does not fire later, after the player is put back', async () => {
+    const el = await fixture<IAAvPlayer>(
+      html`<ia-av-player autoplay></ia-av-player>`,
+    );
+    made.push(el);
+    const parent = el.parentElement!;
+    el.remove();
+    el.tracks = tracks();
+    await elementUpdated(el);
+
+    parent.append(el);
+    el.muted = true;
+    await elementUpdated(el);
+
+    expect(el.paused).to.be.true;
+  });
+});
+
 describe('IA AV Player: every control', () => {
+  test('keeps focus on Next when it becomes unavailable', async () => {
+    const el = await player();
+    el.selectTrack('two', { play: false });
+    await elementUpdated(el);
+    $(el, '.next').focus();
+
+    await press(el, '.next');
+    expect(el.currentTrackIndex).to.equal(2);
+    expect(controls(el).activeElement).to.equal($(el, '.next'));
+    await press(el, '.next');
+    expect(el.currentTrackIndex).to.equal(2);
+  });
+
   test('play and pause', async () => {
     const el = await player();
     await press(el, '.play');
@@ -152,7 +212,7 @@ describe('IA AV Player: every control', () => {
     el.selectTrack('three', { play: false });
     await elementUpdated(el);
 
-    expect($(el, '.next').disabled).to.be.true;
+    expect($(el, '.next').getAttribute('aria-disabled')).to.equal('true');
     expect(el.paused).to.be.true;
   });
 
@@ -387,6 +447,19 @@ describe('IA AV Player: keyboard', () => {
 
     await userEvent.keyboard('{Escape}');
     await elementUpdated(el);
+
+    expect($(el, 'ia-av-player-menu')).to.be.null;
+    expect(controls(el).activeElement).to.equal($(el, '.settings'));
+  });
+
+  test('closes from the button when the click focuses the pill', async () => {
+    const el = await player();
+    await press(el, '.settings');
+    await elementUpdated($(el, 'ia-av-player-menu'));
+
+    // What WebKit does with focus on a click.
+    $<HTMLElement>(el, '.pill').focus();
+    await press(el, '.settings');
 
     expect($(el, 'ia-av-player-menu')).to.be.null;
     expect(controls(el).activeElement).to.equal($(el, '.settings'));

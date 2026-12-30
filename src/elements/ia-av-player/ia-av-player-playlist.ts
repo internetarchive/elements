@@ -12,10 +12,12 @@ import { property, query } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { customElement } from '@src/utils/custom-element';
+import { formatDuration } from '@src/utils/format-duration';
 
 import { SINGLE_COLUMN_MAX_TRACKS, TWO_COLUMN_FROM } from './constants';
-import { formatClock } from './format-clock';
 import type { AvTrack } from './models';
+
+const CLOCK = { clock: true };
 
 /**
  * The track list of an `<ia-av-player>`. It emits `trackselect` with the
@@ -31,13 +33,9 @@ export class IAAvPlayerPlaylist extends LitElement {
   @query('ol') private list?: HTMLOListElement;
 
   render(): TemplateResult {
-    const count = this.tracks.length;
-    const columns = count > SINGLE_COLUMN_MAX_TRACKS ? 2 : 1;
+    const columns = this.columns;
     return html`
-      <ol
-        class=${classMap({ columns: columns === 2 })}
-        style="--rows--: ${Math.ceil(count / columns)}"
-      >
+      <ol class=${classMap({ columns: columns === 2 })}>
         ${repeat(
           this.tracks,
           track => track.id,
@@ -45,6 +43,10 @@ export class IAAvPlayerPlaylist extends LitElement {
         )}
       </ol>
     `;
+  }
+
+  private get columns(): number {
+    return this.tracks.length > SINGLE_COLUMN_MAX_TRACKS ? 2 : 1;
   }
 
   private rowTemplate(track: AvTrack, index: number): TemplateResult {
@@ -64,7 +66,7 @@ export class IAAvPlayerPlaylist extends LitElement {
               : nothing}
           </span>
           <span class="length">
-            ${track.duration ? formatClock(track.duration) : ''}
+            ${track.duration ? formatDuration(track.duration, CLOCK) : ''}
           </span>
         </button>
       </li>
@@ -78,6 +80,9 @@ export class IAAvPlayerPlaylist extends LitElement {
   }
 
   updated(changed: PropertyValues): void {
+    // Set through CSSOM, which a page's `style-src-attr` policy allows.
+    const rows = Math.ceil(this.tracks.length / this.columns);
+    this.list?.style.setProperty('--rows--', String(rows));
     if (changed.has('currentIndex')) this.revealCurrent();
   }
 

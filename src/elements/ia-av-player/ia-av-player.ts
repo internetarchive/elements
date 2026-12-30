@@ -292,7 +292,8 @@ export class IAAvPlayer extends LitElement {
   private tryAutoplay(): void {
     if (!this.autoplay || this.autoplayTried || !this.tracks.length) return;
     this.autoplayTried = true;
-    this.play();
+    // A player that's off the page stays quiet, and its one try is spent.
+    if (this.isConnected) this.play();
   }
 
   disconnectedCallback(): void {

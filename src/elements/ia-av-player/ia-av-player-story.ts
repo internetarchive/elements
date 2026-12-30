@@ -23,12 +23,12 @@ const sources = (identifier: string, mp3: string, ogg: string) => [
 ];
 
 const ART_OF_WAR: [file: string, title: string, seconds: number][] = [
-  ['01-02', '1 Laying Plans - 2 Waging War', 507],
-  ['03-04', '3 Attack By Stratagem - 4 Tactical Dispositions', 466],
-  ['05-06', '5 Energy - 6 Weak Points and Strong', 637],
-  ['07-08', '7 Maneuvering - 8 Variation in Tactics', 531],
-  ['09-10', '9 The Army on the March - 10 Terrain', 883],
-  ['11', '11 The Nine Situations', 777],
+  ['01-02', '1 Laying Plans - 2 Waging War', 506],
+  ['03-04', '3 Attack By Stratagem - 4 Tactical Dispositions', 465],
+  ['05-06', '5 Energy - 6 Weak Points and Strong', 636],
+  ['07-08', '7 Maneuvering - 8 Variation in Tactics', 530],
+  ['09-10', '9 The Army on the March - 10 Terrain', 882],
+  ['11', '11 The Nine Situations', 776],
   ['12-13', '12 The Attack By Fire - 13 The Use of Spies', 539],
 ];
 
@@ -243,6 +243,15 @@ export class IAAvPlayerStory extends LitElement {
       ia-av-player {
         max-width: 100%;
         margin: 0 auto;
+      }
+
+      /* On a phone the player gets the screen's width, less 5px each side. */
+      @media (max-width: 640px) {
+        .stage {
+          max-width: none;
+          margin-inline: calc(50% - 50vw);
+          padding-inline: 5px;
+        }
       }
 
       .choices {

@@ -109,7 +109,7 @@ export class IAScrubberBar extends LitElement {
     const surrounding = this.surroundingMarkers;
 
     return html`
-      <div class="container" style="--fill-percent--: ${this.percentage}%">
+      <div class="container">
         <div class="color-fill"></div>
 
         <div class="marker-container">
@@ -149,6 +149,11 @@ export class IAScrubberBar extends LitElement {
   }
 
   updated(changedProperties: PropertyValues): void {
+    // Set through CSSOM, which a page's `style-src-attr` policy allows.
+    this.shadowRoot
+      ?.querySelector<HTMLElement>('.container')
+      ?.style.setProperty('--fill-percent--', `${this.percentage}%`);
+
     if (this.userIsInteracting || !changedProperties.has('value')) return;
 
     this.currentValue = this.value;

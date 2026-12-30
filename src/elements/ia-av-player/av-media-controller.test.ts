@@ -117,6 +117,14 @@ describe('AvMediaController: one press of play', () => {
 });
 
 describe('AvMediaController: engine', () => {
+  test('loads the empty element on a press before the tracks', () => {
+    const { controller, media } = harness();
+    const load = vi.spyOn(media, 'load');
+
+    controller.play();
+    expect(load).toHaveBeenCalledOnce();
+  });
+
   test('carries rate, volume and mute to the next track', async () => {
     const { controller, media } = harness();
     controller.setTracks(tracks());
@@ -267,6 +275,49 @@ describe('AvMediaController: playlist', () => {
     expect(h.controller.currentTrackIndex).to.equal(0);
     expect(h.controller.paused).to.be.true;
     expect(h.media.paused).to.be.true;
+  });
+
+  test.each<[string, (c: AvMediaController) => void, number, boolean]>([
+    ['picks a track', c => c.select(2), 2, false],
+    ['replays the track', c => c.select(0), 0, false],
+    ['pauses', c => c.pause(), 0, true],
+    ['loops with a seek', c => c.seekTo(0), 0, false],
+  ])('does not advance when a trackended listener %s', async (...row) => {
+    const [, respond, index, paused] = row;
+    const h = harness();
+    h.controller.setTracks(tracks());
+    let answered = false;
+    const push = h.events.push.bind(h.events);
+    h.events.push = event => {
+      const length = push(event);
+      if (event[0] === 'trackended' && !answered) {
+        answered = true;
+        respond(h.controller);
+      }
+      return length;
+    };
+    await finish(h);
+
+    await vi.waitFor(() => expect(answered).to.be.true, 4000);
+    await until(h.controller, paused ? 'paused' : 'playing');
+    expect(h.controller.currentTrackIndex).to.equal(index);
+    expect(h.media.paused).to.equal(paused);
+  });
+
+  test('ends when a trackended listener reselects without playing', async () => {
+    const h = harness();
+    h.controller.setTracks(tracks());
+    const push = h.events.push.bind(h.events);
+    h.events.push = event => {
+      const length = push(event);
+      if (event[0] === 'trackended') h.controller.select(0, false);
+      return length;
+    };
+    await finish(h);
+
+    await until(h.controller, 'ended');
+    expect(h.controller.currentTrackIndex).to.equal(0);
+    expect(h.controller.paused).to.be.true;
   });
 
   test('stops before a track with autoplay off', async () => {

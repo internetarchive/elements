@@ -55,6 +55,9 @@ export class AvMediaController {
 
   private announcedStart = false;
 
+  /** Counts play, pause, seek and track choices */
+  private commands = 0;
+
   /** A position to apply once the media knows its length */
   private pendingSeek: number | null = null;
 
@@ -254,8 +257,12 @@ export class AvMediaController {
   }
 
   play(): void {
+    this.commands += 1;
     this.wantsToPlay = true;
     if (this.index < 0) {
+      // Safari only lets an element play later if a user gesture has touched
+      // it, so load the empty element while this call may be inside one.
+      this.media.load();
       this.changed();
       return;
     }
@@ -266,6 +273,7 @@ export class AvMediaController {
   }
 
   pause(): void {
+    this.commands += 1;
     this.wantsToPlay = false;
     this.media.pause();
     this.changed();
@@ -279,6 +287,7 @@ export class AvMediaController {
   seekTo(seconds: number): void {
     if (this.index < 0 || !Number.isFinite(seconds)) return;
     const target = clamp(seconds, this.duration || Number.MAX_SAFE_INTEGER);
+    this.commands += 1;
     this.finished = false;
     this.startSpent = true;
     if (this.media.readyState === HTMLMediaElement.HAVE_NOTHING) {
@@ -298,8 +307,10 @@ export class AvMediaController {
   select(index: number, play = true): void {
     if (!this._tracks[index]) return;
     this.startSpent = true;
+    this.commands += 1;
     if (index === this.index) {
-      if (play && !this.wantsToPlay) this.play();
+      // A track that has just ended still wants to play, but needs a restart.
+      if (play && (!this.wantsToPlay || this.media.ended)) this.play();
       return;
     }
     this.wantsToPlay = play;
@@ -437,7 +448,13 @@ export class AvMediaController {
     // A seek to the very end while paused also fires `ended`.
     if (!track || !this.wantsToPlay) return;
     const index = this.index;
+    const { commands } = this;
     this.options.emit('trackended', { track, index });
+    // A listener that chose what happens next has the last word.
+    if (commands !== this.commands || this.currentTrack?.id !== track.id) {
+      this.settleAfterEnd();
+      return;
+    }
 
     const next = this._tracks[index + 1];
     if (next && next.autoplay !== false) {
@@ -451,6 +468,22 @@ export class AvMediaController {
     this.rolling = false;
     this.changed();
     if (!next) this.options.emit('playlistended', undefined);
+  }
+
+  /**
+   * After a `trackended` listener has acted, makes sure the media is doing what
+   * the state says: a seek back into the track doesn't restart it by itself.
+   */
+  private settleAfterEnd(): void {
+    if (!this.wantsToPlay || !this.media.paused) return;
+    if (!this.media.ended) {
+      this.startPlayback();
+      return;
+    }
+    this.finished = true;
+    this.wantsToPlay = false;
+    this.rolling = false;
+    this.changed();
   }
 
   private handleError(): void {
