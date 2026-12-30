@@ -16,13 +16,15 @@ const sources = (identifier: string, mp3: string, ogg: string) => [
   { url: downloadUrl(identifier, ogg), mimetype: 'audio/ogg' },
 ];
 
-/** A public video's files, smallest first, with each one's size */
+/**
+ * A public video's MP4 files, smallest first, with each one's size. The items'
+ * Ogg files are left out, since many browsers can't decode Theora.
+ */
 const videoSources = (identifier: string, base: string): AvSource[] =>
   (
     [
       ['_512kb.mp4', 'video/mp4', 320, 240],
       ['.mp4', 'video/mp4', 640, 480],
-      ['.ogv', 'video/ogg', 400, 304],
     ] as const
   ).map(([ending, mimetype, width, height]) => ({
     url: downloadUrl(identifier, `${base}${ending}`),
