@@ -414,6 +414,7 @@ describe('AppRoot', () => {
       ).map(name => name.textContent?.trim());
       expect(names).to.deep.equal([
         'Audio element',
+        'AV player',
         'Image viewer',
         'Playback controls',
         'Radio player',
@@ -1370,7 +1371,7 @@ describe('AppRoot', () => {
         () => window.location.hash === `#${second}`,
         'the next arrow never moved the hash',
       );
-      expect(second).to.equal('elem-ia-book-actions');
+      expect(second).to.equal('elem-ia-av-player');
     });
 
     test('the picker filter works in A–Z too', async () => {

@@ -384,3 +384,32 @@ describe('IA Section Marker', () => {
     });
   });
 });
+
+describe('IA Scrubber Bar accessibility options', () => {
+  test('announces valueText when given one', async () => {
+    const el = await scrubberFixture();
+    expect(sliderIn(el).hasAttribute('aria-valuetext')).to.be.false;
+
+    el.valueText = '01:05 of 08:26';
+    await el.updateComplete;
+
+    expect(sliderIn(el).getAttribute('aria-valuetext')).to.equal(
+      '01:05 of 08:26',
+    );
+  });
+
+  test('has no focus outline unless one is themed', async () => {
+    const el = await scrubberFixture();
+
+    sliderIn(el).focus({ focusVisible: true } as FocusOptions);
+    expect(getComputedStyle(sliderIn(el)).outlineStyle).to.equal('none');
+
+    el.style.setProperty(
+      '--ia-theme-scrubber-focus-outline',
+      '2px solid rgb(1, 2, 3)',
+    );
+    expect(getComputedStyle(sliderIn(el)).outlineColor).to.equal(
+      'rgb(1, 2, 3)',
+    );
+  });
+});

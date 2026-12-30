@@ -28,6 +28,7 @@ export const ELEMENT_GROUPS: Readonly<Record<string, readonly string[]>> = {
   Navigation: ['ia-item-navigator', 'ia-item-title-bar', 'ia-topnav'],
   Media: [
     'ia-audio-element',
+    'ia-av-player',
     'ia-image-viewer',
     'ia-playback-controls',
     'ia-radio-player',

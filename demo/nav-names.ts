@@ -4,6 +4,7 @@
  * or a tag that repeats its own prefix.
  */
 const NAME_OVERRIDES: Record<string, string> = {
+  'ia-av-player': 'AV player',
   'ia-donation-edit-donation': 'Edit donation',
   'ia-otp-form': 'OTP form',
   'ia-otp-input': 'OTP input',

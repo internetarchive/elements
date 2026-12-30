@@ -1,0 +1,200 @@
+import {
+  css,
+  html,
+  LitElement,
+  nothing,
+  unsafeCSS,
+  type CSSResultGroup,
+  type PropertyValues,
+  type TemplateResult,
+} from 'lit';
+import { property, query } from 'lit/decorators.js';
+import { classMap } from 'lit/directives/class-map.js';
+import { repeat } from 'lit/directives/repeat.js';
+import { customElement } from '@src/utils/custom-element';
+
+import { SINGLE_COLUMN_MAX_TRACKS, TWO_COLUMN_FROM } from './constants';
+import { formatClock } from './format-clock';
+import type { AvTrack } from './models';
+
+/**
+ * The track list of an `<ia-av-player>`. It emits `trackselect` with the
+ * chosen track's `index`.
+ */
+@customElement('ia-av-player-playlist')
+export class IAAvPlayerPlaylist extends LitElement {
+  @property({ attribute: false }) tracks: AvTrack[] = [];
+
+  /** The position of the track that's loaded, or -1 */
+  @property({ type: Number }) currentIndex = -1;
+
+  @query('ol') private list?: HTMLOListElement;
+
+  render(): TemplateResult {
+    const count = this.tracks.length;
+    const columns = count > SINGLE_COLUMN_MAX_TRACKS ? 2 : 1;
+    return html`
+      <ol
+        class=${classMap({ columns: columns === 2 })}
+        style="--rows--: ${Math.ceil(count / columns)}"
+      >
+        ${repeat(
+          this.tracks,
+          track => track.id,
+          (track, index) => this.rowTemplate(track, index),
+        )}
+      </ol>
+    `;
+  }
+
+  private rowTemplate(track: AvTrack, index: number): TemplateResult {
+    const current = index === this.currentIndex;
+    return html`
+      <li>
+        <button
+          type="button"
+          aria-current=${current ? 'true' : nothing}
+          @click=${() => this.select(index)}
+        >
+          <span class="number">${index + 1}</span>
+          <span class="title">
+            ${track.title}
+            ${track.artist
+              ? html`<span class="artist">${track.artist}</span>`
+              : nothing}
+          </span>
+          <span class="length">
+            ${track.duration ? formatClock(track.duration) : ''}
+          </span>
+        </button>
+      </li>
+    `;
+  }
+
+  private select(index: number): void {
+    this.dispatchEvent(
+      new CustomEvent<{ index: number }>('trackselect', { detail: { index } }),
+    );
+  }
+
+  updated(changed: PropertyValues): void {
+    if (changed.has('currentIndex')) this.revealCurrent();
+  }
+
+  /** Scrolls the list, never the page, so the current row shows */
+  private revealCurrent(): void {
+    const list = this.list;
+    const row = list?.querySelector<HTMLElement>('[aria-current]');
+    if (!list || !row) return;
+
+    const listBox = list.getBoundingClientRect();
+    const rowBox = row.getBoundingClientRect();
+    if (rowBox.top < listBox.top) {
+      list.scrollTop -= listBox.top - rowBox.top;
+    } else if (rowBox.bottom > listBox.bottom) {
+      list.scrollTop += rowBox.bottom - listBox.bottom;
+    }
+  }
+
+  static get styles(): CSSResultGroup {
+    return css`
+      :host {
+        display: block;
+        margin: 10px 25px 0;
+        color: var(--av-player-text-color--, #fff);
+      }
+
+      ol {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        max-height: 280px;
+        overflow-y: auto;
+      }
+
+      li {
+        display: flex;
+      }
+
+      button {
+        display: grid;
+        grid-template-columns: 9% 60% 1fr;
+        /* The row's text sits in its middle, with every column top aligned. */
+        align-content: center;
+        align-items: start;
+        width: 100%;
+        min-height: 40px;
+        box-sizing: border-box;
+        padding: 0;
+        border: 3px solid transparent;
+        border-radius: 5px;
+        background: none;
+        color: inherit;
+        font-family: inherit;
+        font-size: 13.3px;
+        line-height: 15px;
+        text-align: left;
+        cursor: pointer;
+      }
+
+      button[aria-current] {
+        border-color: var(--av-player-selected-track-color--, #00a1dd);
+      }
+
+      button:focus-visible {
+        outline: 2px solid var(--av-player-focus-color--, #5b9dff);
+        outline-offset: -2px;
+      }
+
+      .number,
+      .length {
+        box-sizing: border-box;
+        padding-right: 10px;
+        text-align: right;
+        font-weight: 100;
+      }
+
+      .title {
+        padding-left: 3px;
+        overflow-wrap: anywhere;
+      }
+
+      .artist {
+        display: block;
+        font-weight: 100;
+      }
+
+      @container (min-width: ${unsafeCSS(TWO_COLUMN_FROM)}px) {
+        ol {
+          display: grid;
+          grid-template-columns: 100%;
+          align-content: start;
+          height: 350px;
+          max-height: none;
+        }
+
+        ol.columns {
+          grid-template-columns: 50% 50%;
+          grid-template-rows: repeat(var(--rows--), max-content);
+          grid-auto-flow: column;
+        }
+
+        li {
+          width: 49%;
+          margin: 0 0.5%;
+        }
+
+        ol.columns li {
+          width: 98%;
+          margin: 0 1%;
+        }
+      }
+    `;
+  }
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'ia-av-player-playlist': IAAvPlayerPlaylist;
+  }
+}

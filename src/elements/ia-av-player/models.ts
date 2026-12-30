@@ -1,0 +1,85 @@
+import type { AudioSource } from '../ia-audio-element/models';
+
+/** One playable file for a track. */
+export interface AvSource extends AudioSource {
+  height?: number;
+  label?: string;
+}
+
+/** One entry in the playlist of an `<ia-av-player>`. */
+export interface AvTrack {
+  /** Stable and unique within the playlist. */
+  id: string;
+  title: string;
+  /** Shown under the title when set. */
+  artist?: string;
+  /** Length in seconds, from metadata. */
+  duration?: number;
+  /** Best first. */
+  sources: AvSource[];
+  waveformUrl?: string;
+  /** `false` means playback never rolls into this track by itself. */
+  autoplay?: boolean;
+}
+
+export type AvPlayerStatus =
+  | 'idle'
+  | 'loading'
+  | 'playing'
+  | 'paused'
+  | 'ended'
+  | 'error';
+
+export interface AvPlayerState {
+  status: AvPlayerStatus;
+  /** Whether the listener wants sound, whether or not it has started. */
+  wantsToPlay: boolean;
+  /** -1 with no tracks. */
+  trackIndex: number;
+  currentTime: number;
+  /** 0 when unknown. */
+  duration: number;
+  volume: number;
+  muted: boolean;
+  playbackRate: number;
+}
+
+export type AvPlayerAction =
+  | { type: 'togglePlay' | 'toggleMute' | 'next' | 'previous' }
+  | {
+      type:
+        | 'seekBy'
+        | 'seekTo'
+        | 'scrubTo'
+        | 'seekToPercent'
+        | 'setVolume'
+        | 'changeVolume'
+        | 'setRate';
+      value: number;
+    };
+
+export type AvTrackChangeReason = 'initial' | 'user' | 'auto';
+
+export interface AvTrackDetail {
+  track: AvTrack;
+  index: number;
+}
+
+/** The events an `<ia-av-player>` emits, and each one's `detail`. */
+export interface AvPlayerEventMap {
+  trackchange: AvTrackDetail & { reason: AvTrackChangeReason };
+  trackstarted: AvTrackDetail;
+  trackended: AvTrackDetail;
+  playlistended: undefined;
+  statuschange: { status: AvPlayerStatus };
+  timeupdate: { currentTime: number; duration: number };
+  volumechange: { volume: number; muted: boolean };
+  ratechange: { playbackRate: number };
+  playbackblocked: undefined;
+  playbackerror: { track: AvTrack };
+}
+
+export type AvEmit = <K extends keyof AvPlayerEventMap>(
+  type: K,
+  detail: AvPlayerEventMap[K],
+) => void;

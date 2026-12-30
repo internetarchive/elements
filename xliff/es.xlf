@@ -1354,6 +1354,48 @@
 <trans-unit id="se7b1c39161535322">
   <source>Go to this item on the Internet Archive</source>
 </trans-unit>
+<trans-unit id="s1ab71a2ba215afdf">
+  <source>This track can't be played.</source>
+</trans-unit>
+<trans-unit id="scd1dd6ff53d0d01a">
+  <source>Try again</source>
+</trans-unit>
+<trans-unit id="sb483cea4670742c9">
+  <source>Playback settings</source>
+</trans-unit>
+<trans-unit id="s09a236c36ab3c3c5">
+  <source>Back <x id="0" equiv-text="${seconds}"/> seconds</source>
+</trans-unit>
+<trans-unit id="sc07837c309cc699b">
+  <source>Unmute</source>
+</trans-unit>
+<trans-unit id="se0f67eae944f8f94">
+  <source>Mute</source>
+</trans-unit>
+<trans-unit id="s5b528a7f6c0c40af">
+  <source>Volume</source>
+</trans-unit>
+<trans-unit id="sc551187ef8ab16c0">
+  <source><x id="0" equiv-text="${Math.round(shown * 100)}"/> percent</source>
+</trans-unit>
+<trans-unit id="s9c2cfded8ecff47f">
+  <source>Previous track</source>
+</trans-unit>
+<trans-unit id="sdc4932d8aabb325f">
+  <source>Next track</source>
+</trans-unit>
+<trans-unit id="sb2b44de8a70ae954">
+  <source><x id="0" equiv-text="${formatClock(time)}"/> of <x id="1" equiv-text="${formatClock(duration)}"/></source>
+</trans-unit>
+<trans-unit id="sd7b61a3aef0fc1ef">
+  <source>Playback speed</source>
+</trans-unit>
+<trans-unit id="sddd265e80aabafea">
+  <source>Audio player</source>
+</trans-unit>
+<trans-unit id="s1cfb24fa28794e0b">
+  <source>Now playing: <x id="0" equiv-text="${track.title}"/></source>
+</trans-unit>
 </body>
 </file>
 </xliff>
