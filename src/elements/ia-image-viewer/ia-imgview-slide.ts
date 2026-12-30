@@ -19,6 +19,13 @@ import {
   isLargeImage,
   LARGE_IMAGE_BYTES,
 } from './models';
+import { loadImageFile } from './load-image-file';
+
+/** How long a large image loads before its progress bar appears. */
+export const PROGRESS_DELAY_MS = 500;
+
+/** Detail of the event a slide sends once it has a large image's file. */
+export type ImageFileDetail = { url: string; file: Blob };
 
 /**
  * A single image in the viewer's track.
@@ -39,7 +46,41 @@ export class IAImageViewerSlide extends LitElement {
   /** A file bigger than this has its download stopped when nobody's waiting. */
   @property({ attribute: false }) largeImageBytes: number = LARGE_IMAGE_BYTES;
 
+  /** A large image's file, already downloaded, to show without asking again. */
+  @property({ attribute: false }) loadedFile?: Blob;
+
   @query('.main-image') private imageElement?: HTMLImageElement;
+
+  @query('.progress-fill') private progressFill?: HTMLElement;
+
+  @query('.progress-layer') private progressLayer?: HTMLElement;
+
+  /** A large image is downloaded by script and shown from a `blob:` URL. */
+  @state() private streamed = false;
+
+  /** The `blob:` URL of the downloaded file, until the image has loaded it. */
+  @state() private fileUrl?: string;
+
+  @state() private progressBar: 'hidden' | 'shown' | 'done' = 'hidden';
+
+  /** Whole percent downloaded, or `null` when there's no knowing. */
+  @state() private percent: number | null = null;
+
+  /** The thumbnail's width over its height, to put the bar on its edge. */
+  private ratio?: number;
+
+  /** The URL being loaded, so that each is only asked for once. */
+  private loadingUrl?: string;
+
+  private download?: AbortController;
+
+  /** The downloaded file behind `fileUrl`. */
+  private file?: Blob;
+
+  /** Set when the slide left the page and gave up its `blob:` URL. */
+  private urlRevoked = false;
+
+  private progressTimer?: ReturnType<typeof setTimeout>;
 
   @state() private loaded = false;
 
@@ -70,18 +111,120 @@ export class IAImageViewerSlide extends LitElement {
       this.thumbnailFailed = false;
       this.stopSizeWatch();
     }
+    if (changed.has('image') || changed.has('thumbnailOnly')) this.startLoad();
   }
 
   protected updated(): void {
     this.checkAlreadyResolved();
     this.startSizeWatch();
+    this.drawProgress();
+  }
+
+  /** Where the `<img>` loads from. A streamed image has nowhere until it's in. */
+  private get source(): string | undefined {
+    return this.streamed ? this.fileUrl : this.image?.url;
+  }
+
+  /** Starts on the image, unless that's already under way. */
+  private startLoad(): void {
+    const image = this.thumbnailOnly ? undefined : this.image;
+    if (image?.url === this.loadingUrl) return;
+    this.stopLoad();
+    if (!image) return;
+
+    this.loadingUrl = image.url;
+    if (!isLargeImage(image, this.largeImageBytes)) return;
+    this.streamed = true;
+    if (this.loadedFile) {
+      this.file = this.loadedFile;
+      this.fileUrl = URL.createObjectURL(this.file);
+      return;
+    }
+    this.progressTimer = setTimeout(() => {
+      if (!this.loaded && !this.failed) this.progressBar = 'shown';
+    }, PROGRESS_DELAY_MS);
+    void this.stream(image);
+  }
+
+  /** Drops the load altogether, ready for another image. */
+  private stopLoad(): void {
+    this.abortLoad();
+    this.streamed = false;
+    this.ratio = undefined;
+  }
+
+  /**
+   * Stops loading but stays a streamed image, so that the `<img>` is left with
+   * no `src` and nothing gets asked for while the slide is out of the page.
+   */
+  private abortLoad(): void {
+    this.download?.abort();
+    this.download = undefined;
+    clearTimeout(this.progressTimer);
+    this.releaseFileUrl();
+    this.stopSizeWatch();
+    this.visible = false;
+    this.loadingUrl = undefined;
+    this.progressBar = 'hidden';
+    this.percent = null;
+  }
+
+  private releaseFileUrl(): void {
+    if (this.fileUrl) URL.revokeObjectURL(this.fileUrl);
+    this.fileUrl = undefined;
+    this.file = undefined;
+    this.urlRevoked = false;
+  }
+
+  private async stream(image: ImageViewerImage): Promise<void> {
+    const download = new AbortController();
+    this.download = download;
+    try {
+      const file = await loadImageFile(image.url, {
+        signal: download.signal,
+        knownBytes: image.fileSize,
+        onProgress: fraction => {
+          this.percent = fraction === null ? null : Math.floor(fraction * 100);
+        },
+      });
+      if (download.signal.aborted) return;
+      this.file = file;
+      this.fileUrl = URL.createObjectURL(file);
+    } catch {
+      // Blocked by CORS, a sign-in or the network. An <img> may still manage.
+      if (!download.signal.aborted) this.loadPlainly();
+    }
+  }
+
+  /** Hands the image to a plain `<img>`, which can't say how far it has got. */
+  private loadPlainly(): void {
+    this.releaseFileUrl();
+    this.streamed = false;
+    this.percent = null;
+  }
+
+  /** Set through the CSSOM, which a strict Content-Security-Policy allows. */
+  private drawProgress(): void {
+    if (this.progressFill) {
+      this.progressFill.style.width =
+        this.percent === null ? '' : `${this.percent}%`;
+    }
+    if (this.ratio) {
+      this.progressLayer?.style.setProperty('--ratio', `${this.ratio}`);
+    }
   }
 
   connectedCallback(): void {
     super.connectedCallback();
+    if (!this.hasUpdated) return;
+    this.startLoad();
+    if (this.urlRevoked && this.file) {
+      this.fileUrl = URL.createObjectURL(this.file);
+      this.urlRevoked = false;
+    }
     const img = this.imageElement;
-    if (img && this.image && !img.hasAttribute('src')) {
-      img.src = this.image.url;
+    if (img && this.source && !img.hasAttribute('src')) {
+      img.src = this.source;
     }
   }
 
@@ -92,12 +235,19 @@ export class IAImageViewerSlide extends LitElement {
     queueMicrotask(() => {
       if (!this.isConnected && this.image) {
         this.cancelLargeDownload(this.image);
+        // A finished image stays as it is, ready if the slide comes back. It
+        // has its picture, so its file can be freed.
+        if (!this.loaded) this.abortLoad();
+        else if (this.fileUrl) {
+          URL.revokeObjectURL(this.fileUrl);
+          this.urlRevoked = true;
+        }
       }
     });
   }
 
   /**
-   * Stops a large file that nobody is waiting for any more. Removing the
+   * Stops a large file that a plain `<img>` is still downloading. Removing the
    * `<img>` alone lets the download run on, taking bandwidth from the image on
    * screen. WebKit keeps downloading either way.
    */
@@ -140,7 +290,7 @@ export class IAImageViewerSlide extends LitElement {
               this.image.url,
               html`<img
                 class=${classMap(imageClasses)}
-                src=${this.image.url}
+                src=${this.source ?? nothing}
                 alt=${this.image.title ?? this.image.name}
                 data-image-name=${this.image.name}
                 draggable="false"
@@ -155,7 +305,36 @@ export class IAImageViewerSlide extends LitElement {
             </p>`
           : nothing}
       </a>
+      ${this.progressTemplate}
     `;
+  }
+
+  /**
+   * A thin bar along the bottom of the picture. It's outside the link, so it
+   * isn't part of the link's name, and it isn't a live region, so a screen
+   * reader doesn't read out every step.
+   */
+  private get progressTemplate(): TemplateResult | typeof nothing {
+    if (this.progressBar === 'hidden') return nothing;
+    const known = this.percent !== null;
+    return html`<div class="progress-layer">
+      <div class="progress-frame">
+        <div
+          class=${classMap({
+            'progress-bar': true,
+            indeterminate: !known,
+            done: this.progressBar === 'done',
+          })}
+          role="progressbar"
+          aria-label=${msg('Loading image')}
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow=${this.percent ?? nothing}
+        >
+          <div class="progress-fill"></div>
+        </div>
+      </div>
+    </div>`;
   }
 
   /**
@@ -177,10 +356,17 @@ export class IAImageViewerSlide extends LitElement {
         alt=""
         aria-hidden="true"
         draggable="false"
+        @load=${this.noteRatio}
         @error=${this.markThumbnailFailed}
       />`,
     )}`;
   }
+
+  private noteRatio = (e: Event): void => {
+    const { naturalWidth, naturalHeight } = e.target as HTMLImageElement;
+    if (naturalHeight) this.ratio = naturalWidth / naturalHeight;
+    this.drawProgress();
+  };
 
   private markThumbnailFailed = (): void => {
     this.thumbnailFailed = true;
@@ -207,16 +393,43 @@ export class IAImageViewerSlide extends LitElement {
     this.loaded = true;
     this.failed = false;
     this.stopSizeWatch();
+    this.finishProgress('done');
+    this.offerFile();
     this.report('imageLoaded');
   };
 
   private markFailed = (): void => {
+    // A file that won't show from its blob may still show from its own URL.
+    if (this.fileUrl && !this.loaded) {
+      this.loadPlainly();
+      return;
+    }
+    this.finishProgress('hidden');
     this.loaded = false;
     this.visible = false;
     this.failed = true;
     this.stopSizeWatch();
     this.report('imageFailed');
   };
+
+  /** Hands over a fresh download, now that it has shown it's a picture. */
+  private offerFile(): void {
+    const { file, image } = this;
+    if (!file || !image || file === this.loadedFile) return;
+    this.dispatchEvent(
+      new CustomEvent<ImageFileDetail>('imageFile', {
+        detail: { url: image.url, file },
+        bubbles: true,
+      }),
+    );
+  }
+
+  private finishProgress(to: 'done' | 'hidden'): void {
+    clearTimeout(this.progressTimer);
+    if (this.progressBar === 'hidden') return;
+    if (to === 'done' && this.percent !== null) this.percent = 100;
+    this.progressBar = to;
+  }
 
   /**
    * Watches for the moment the image's size is known (`naturalWidth` > 0),
@@ -226,7 +439,7 @@ export class IAImageViewerSlide extends LitElement {
    */
   private startSizeWatch(): void {
     if (this.sizeWatchFrame !== undefined) return;
-    if (!this.image || this.visible || this.loaded || this.failed) return;
+    if (!this.source || this.visible || this.loaded || this.failed) return;
 
     const check = (): void => {
       this.sizeWatchFrame = undefined;
@@ -270,7 +483,9 @@ export class IAImageViewerSlide extends LitElement {
    */
   private checkAlreadyResolved(): void {
     const img = this.imageElement;
-    if (!img || this.loaded || this.failed || !img.complete) return;
+    // An <img> with no `src` counts as complete.
+    if (!img?.hasAttribute('src') || this.loaded || this.failed) return;
+    if (!img.complete) return;
     if (img.naturalWidth > 0) this.markLoaded();
     else this.markFailed();
   }
@@ -347,6 +562,75 @@ export class IAImageViewerSlide extends LitElement {
           }
         }
 
+        .progress-layer {
+          position: absolute;
+          inset: 0;
+          container-type: size;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          pointer-events: none;
+        }
+
+        /* The thumbnail's box, so the bar lands on the picture's own edge. */
+        .progress-frame {
+          position: relative;
+          width: min(100cqw, calc(100cqh * var(--ratio, 1000)));
+          height: min(100cqh, calc(100cqw / var(--ratio, 0.001)));
+        }
+
+        .progress-bar {
+          position: absolute;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          height: var(--image-viewer-progress-height, 3px);
+          background: var(
+            --image-viewer-progress-track-color,
+            rgba(0, 0, 0, 0.5)
+          );
+          overflow: hidden;
+          animation: progress-in 0.2s ease;
+        }
+
+        .progress-bar.done {
+          opacity: 0;
+          visibility: hidden;
+          transition:
+            opacity 0.3s ease 0.2s,
+            visibility 0s 0.5s;
+        }
+
+        .progress-fill {
+          width: 0;
+          height: 100%;
+          background: var(
+            --image-viewer-progress-color,
+            rgba(255, 255, 255, 0.8)
+          );
+          transition: width 0.2s linear;
+        }
+
+        .indeterminate .progress-fill {
+          width: 30%;
+          animation: progress-sweep 1.4s ease-in-out infinite;
+        }
+
+        @keyframes progress-in {
+          from {
+            opacity: 0;
+          }
+        }
+
+        @keyframes progress-sweep {
+          from {
+            transform: translateX(-100%);
+          }
+          to {
+            transform: translateX(334%);
+          }
+        }
+
         .image-failed {
           position: absolute;
           margin: 0;
@@ -361,8 +645,18 @@ export class IAImageViewerSlide extends LitElement {
             animation: none;
           }
 
-          .main-image {
+          .main-image,
+          .progress-fill,
+          .progress-bar,
+          .progress-bar.done {
+            animation: none;
             transition: none;
+          }
+
+          /* A still, faint bar says "working" without moving. */
+          .indeterminate .progress-fill {
+            width: 100%;
+            opacity: 0.4;
           }
         }
       `,

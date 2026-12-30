@@ -262,6 +262,7 @@ export const templates = {
   sa5c2a4b46a1df9dc: `再显示1条评论`,
   sa6623b14511dc879: `广播新闻档案`,
   sa79693645604876a: `删除此评论`,
+  sab09aa21c8921bea: `正在加载图片`,
   sab374637600f308b: `收起网页菜单`,
   sab459038e3c6bcb8: `名`,
   sac330cdfd2a92c75: `上一个搜索结果`,

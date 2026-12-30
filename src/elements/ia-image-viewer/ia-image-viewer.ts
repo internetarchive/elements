@@ -23,9 +23,15 @@ import {
   type SlideDirection,
   type WrapEdge,
 } from './models';
-import type { IAImageViewerSlide } from './ia-imgview-slide';
+import type { IAImageViewerSlide, ImageFileDetail } from './ia-imgview-slide';
 import './ia-imgview-slide';
 import './ia-imgview-controls';
+
+/**
+ * How many of the most recently viewed large files to hold on to, so that flipping back to one doesn't
+ * download it again. Not every browser reuses its cache for a second request.
+ */
+export const KEPT_LARGE_FILES = 2;
 
 /** Detail carried by the load and failure events a slide reports. */
 type SlideImageEvent = CustomEvent<{ image: ImageViewerImage }>;
@@ -129,6 +135,9 @@ export class IAImageViewer extends LitElement {
    */
   private preloadPendingIndex: number | null = null;
 
+  /** Downloaded large files by URL, oldest first. */
+  private largeFiles = new Map<string, Blob>();
+
   /** Thumbnails already asked for, so that each is only asked for once. */
   private requestedThumbnails = new Set<string>();
 
@@ -157,6 +166,7 @@ export class IAImageViewer extends LitElement {
       this.slideDirection = null;
       this.wrapEdge = null;
       this.reportedFailures.clear();
+      this.forgetFilesNotIn(this.images);
       this.preloadAdjacentImages();
     } else if (changed.has('largeImageBytes')) {
       // A neighbour that was too big to preload may not be any more.
@@ -196,7 +206,8 @@ export class IAImageViewer extends LitElement {
     return named >= 0 ? named : 0;
   }
 
-  protected updated(): void {
+  protected updated(changed: PropertyValues): void {
+    if (changed.has('currentIndex')) this.noteFileViewed();
     if (this.images.length === 0) {
       this.noticeReady = false;
     } else if (!this.noticeReady) {
@@ -269,6 +280,7 @@ export class IAImageViewer extends LitElement {
               class=${classMap(trackClasses)}
               @animationend=${this.onSlideEnd}
               @imageLoaded=${this.onImageLoaded}
+              @imageFile=${this.onImageFile}
               @imageFailed=${this.onImageFailed}
               @imageActivated=${this.onImageActivated}
             >
@@ -305,6 +317,7 @@ export class IAImageViewer extends LitElement {
       .image=${image}
       .thumbnailOnly=${offscreen && this.shouldHoldBack(image)}
       .largeImageBytes=${this.largeImageBytes}
+      .loadedFile=${this.largeFiles.get(image.url)}
     ></ia-imgview-slide>`;
   }
 
@@ -380,6 +393,38 @@ export class IAImageViewer extends LitElement {
     this.dispatchEvent(
       new CustomEvent('imageLoaded', { detail: { image: e.detail.image } }),
     );
+  }
+
+  private onImageFile(e: CustomEvent<ImageFileDetail>): void {
+    const { url, file } = e.detail;
+    this.largeFiles.delete(url);
+    this.largeFiles.set(url, file);
+    for (const oldest of this.largeFiles.keys()) {
+      if (this.largeFiles.size <= KEPT_LARGE_FILES) break;
+      this.forgetFile(oldest);
+    }
+  }
+
+  /** Counts the file of the image on screen as the newest one. */
+  private noteFileViewed(): void {
+    const url = this.images[this.currentIndex]?.url;
+    const file = url ? this.largeFiles.get(url) : undefined;
+    if (!url || !file) return;
+    this.largeFiles.delete(url);
+    this.largeFiles.set(url, file);
+  }
+
+  /** Lets a file go, after which its image counts as not loaded. */
+  private forgetFile(url: string): void {
+    this.largeFiles.delete(url);
+    this.loadedUrls.delete(url);
+  }
+
+  private forgetFilesNotIn(images: ImageViewerImage[]): void {
+    const kept = new Set(images.map(image => image.url));
+    for (const url of this.largeFiles.keys()) {
+      if (!kept.has(url)) this.forgetFile(url);
+    }
   }
 
   /** Opens the preload gate if this is the image it was waiting for. */
@@ -462,6 +507,7 @@ export class IAImageViewer extends LitElement {
     slide.image = image;
     slide.thumbnailOnly = this.shouldHoldBack(image);
     slide.largeImageBytes = this.largeImageBytes;
+    slide.loadedFile = this.largeFiles.get(image.url);
     slide.dataset.dragSlide = '';
     return slide;
   }

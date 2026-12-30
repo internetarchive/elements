@@ -258,6 +258,7 @@ export const templates = {
   sa5c2a4b46a1df9dc: `Mostrar 1 reseña más`,
   sa6623b14511dc879: `Archivo de noticias de radio`,
   sa79693645604876a: `Eliminar esta reseña`,
+  sab09aa21c8921bea: `Cargando imagen`,
   sab374637600f308b: `Contraer el menú web`,
   sab459038e3c6bcb8: `Nombre`,
   sac330cdfd2a92c75: `Resultado anterior`,

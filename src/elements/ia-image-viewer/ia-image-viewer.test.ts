@@ -1352,25 +1352,33 @@ describe('IAImageViewer', () => {
     });
 
     test('keeps loading when the viewer is moved in the page', async () => {
+      const signals = watchFetches();
       const el = await viewerOf([big(1)]);
       document.body.append(el);
       await Promise.resolve();
-      expect(querySlide(el, '.main-image')?.getAttribute('src')).toBe(
-        big(1).url,
-      );
+      expect(signals.map(signal => signal.aborted)).toEqual([false]);
       el.remove();
     });
 
     test('asks again when a removed viewer is put back', async () => {
+      const signals = watchFetches();
       const el = await viewerOf([big(1)]);
       const parent = el.parentElement!;
       el.remove();
       await Promise.resolve();
-      expect(querySlide(el, '.main-image')?.hasAttribute('src')).toBe(false);
+      expect(signals.map(signal => signal.aborted)).toEqual([true]);
       parent.append(el);
-      expect(querySlide(el, '.main-image')?.getAttribute('src')).toBe(
-        big(1).url,
-      );
+      expect(signals.map(signal => signal.aborted)).toEqual([true, false]);
     });
+
+    /** Records the abort signal of each download. */
+    function watchFetches(): AbortSignal[] {
+      const signals: AbortSignal[] = [];
+      vi.spyOn(window, 'fetch').mockImplementation((_url, init) => {
+        signals.push(init!.signal!);
+        return new Promise(() => {});
+      });
+      return signals;
+    }
   });
 });

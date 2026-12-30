@@ -117,6 +117,7 @@ export const templates = {
   sa135b299b78d517d: `[Transcription indisponible]`,
   sa28e46550c1f7944: `Se connecter et rejoindre la liste d’attente`,
   sa5639b33fec73666: `OUI, je ferai un don mensuel`,
+  sab09aa21c8921bea: `Chargement de l’image`,
   sab459038e3c6bcb8: `Prénom`,
   sac330cdfd2a92c75: `Résultat de recherche précédent`,
   sac40746f1d52bde5: `Choisissez une fréquence`,

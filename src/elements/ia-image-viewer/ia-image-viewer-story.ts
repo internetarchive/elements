@@ -133,6 +133,27 @@ export class IAImageViewerStory extends LitElement {
           step: 50,
           unit: 'ms',
         },
+        {
+          label: 'Progress bar height',
+          cssVariable: '--image-viewer-progress-height',
+          defaultValue: 3,
+          inputType: 'range',
+          min: 1,
+          max: 12,
+          unit: 'px',
+        },
+        {
+          label: 'Progress color',
+          cssVariable: '--image-viewer-progress-color',
+          defaultValue: 'rgba(255, 255, 255, 0.8)',
+          inputType: 'text',
+        },
+        {
+          label: 'Progress track color',
+          cssVariable: '--image-viewer-progress-track-color',
+          defaultValue: 'rgba(0, 0, 0, 0.5)',
+          inputType: 'text',
+        },
       ],
     };
   }
@@ -241,7 +262,8 @@ export class IAImageViewerStory extends LitElement {
           </table>
           <p class="hint">
             Set it to 1000000 with the archive.org images on to see the large
-            image note on the 1.7 MB scan.
+            image note and the progress bar on the 1.7 MB scan. Throttle the
+            network to watch the bar fill.
           </p>
           <p class="hint">
             Arrow keys navigate, and so does a horizontal trackpad swipe. Narrow
@@ -267,6 +289,13 @@ export class IAImageViewerStory extends LitElement {
             A file bigger than <code>largeImageBytes</code> (10 MB unless you
             set it) is only downloaded while it's on screen, with a note saying
             it may take a while. The neighbors' thumbnails are always preloaded.
+          </p>
+          <p>
+            That file also shows a progress bar if it takes more than half a
+            second. It shows a real percent when the server or
+            <code>fileSize</code> says how big the file is. If the file can't be
+            fetched (no CORS, sign-in needed), it loads in a plain image with a
+            moving bar.
           </p>
           <p>
             Size it with ordinary CSS —
