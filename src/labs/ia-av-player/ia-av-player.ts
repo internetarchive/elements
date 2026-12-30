@@ -522,6 +522,7 @@ export class IAAvPlayer extends LitElement {
       .label=${this.transcriptLabel ?? msg('Transcript')}
       .open=${this.transcriptOpen}
       .currentTime=${state.currentTime}
+      .duration=${state.duration}
       .load=${this.loadTranscript}
       @transcripttoggle=${this.handleTranscriptToggle}
       @transcriptpick=${this.handleTranscriptPick}

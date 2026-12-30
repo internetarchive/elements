@@ -26,7 +26,7 @@ import '@src/elements/ia-status-indicator/ia-status-indicator';
 import '@src/elements/ia-transcript-view/ia-transcript-view';
 
 import { fetchTimedText } from './av-captions';
-import { TRANSCRIPT_LINE_END_TRIM } from './constants';
+import { SECONDS_PER_HOUR, TRANSCRIPT_LINE_END_TRIM } from './constants';
 import { parseTimedText } from './timed-text';
 
 /** The file's cues as the transcript view takes them */
@@ -66,6 +66,9 @@ export class IAAvPlayerTranscript extends LitElement {
   @property({ type: Boolean }) open = false;
 
   @property({ type: Number }) currentTime = 0;
+
+  /** The track's length in seconds, 0 when unknown */
+  @property({ type: Number }) duration = 0;
 
   @property({ attribute: false }) load = fetchTimedText;
 
@@ -168,9 +171,11 @@ export class IAAvPlayerTranscript extends LitElement {
       </div>`;
     }
     // A view of its own for each file, so none keeps another's place.
+    const longest = Math.max(this.duration, this.currentTime);
     return keyed(
       result.url,
       html`<ia-transcript-view
+        class=${classMap({ hours: longest >= SECONDS_PER_HOUR })}
         .config=${result.transcript}
         .currentTime=${this.currentTime}
         .keyboardNavigation=${true}
@@ -254,14 +259,26 @@ export class IAAvPlayerTranscript extends LitElement {
         }
 
         .panel {
+          /* The player's color, else the page's for any transcript. */
+          --av-player-transcript-text-color--: var(
+            --ia-theme-av-player-transcript-text-color,
+            var(--ia-theme-transcript-normal-text-color, #999)
+          );
           box-sizing: border-box;
           width: calc(100% - 24px);
           margin: 0 0 8px 14px;
           padding: 10px;
-          border: 1px solid rgba(255, 255, 255, 0.2);
+          border: 1px solid
+            var(
+              --ia-theme-av-player-transcript-border-color,
+              rgba(255, 255, 255, 0.2)
+            );
           border-radius: 4px;
-          background: rgba(0, 0, 0, 0.85);
-          color: #999;
+          background: var(
+            --ia-theme-av-player-transcript-background-color,
+            rgba(0, 0, 0, 0.85)
+          );
+          color: var(--av-player-transcript-text-color--);
           font-size: 16px;
           line-height: 23px;
         }
@@ -277,10 +294,18 @@ export class IAAvPlayerTranscript extends LitElement {
             --ia-theme-av-player-transcript-height,
             175px
           );
-          --ia-theme-transcript-normal-text-color: #999;
-          --ia-theme-transcript-time-column-width: 45px;
+          --ia-theme-transcript-normal-text-color: var(
+            --av-player-transcript-text-color--
+          );
+          /* Each width holds its longest time and a gap before the lines. */
+          --ia-theme-transcript-time-column-width: 50px;
           --ia-theme-transcript-time-line-height: 23px;
           --ia-theme-transcript-auto-scroll-button-width: 190px;
+        }
+
+        /* Room for times with hours, up to 99:59:59. */
+        ia-transcript-view.hours {
+          --ia-theme-transcript-time-column-width: 75px;
         }
 
         .note {
@@ -292,7 +317,7 @@ export class IAAvPlayerTranscript extends LitElement {
           width: 24px;
           height: 24px;
           --indicator-width--: 24px;
-          --loading-ring-color--: #fff;
+          --loading-ring-color--: var(--av-player-icon-active-color--, #fff);
         }
       `,
     ];

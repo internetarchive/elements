@@ -59,6 +59,8 @@ export const SAME_SEEK_WITHIN = 0.25;
 export const VIDEO_SEEK_THUMB_WIDTH = 13;
 /** How close the seek preview gets to the stage's edges, in px. */
 export const PREVIEW_STAGE_MARGIN = 12;
+/** A time this long, in seconds, is written with hours. */
+export const SECONDS_PER_HOUR = 3600;
 /**
  * Taken off a transcript line's end, in seconds, so a seek to the next line
  * doesn't light both.
