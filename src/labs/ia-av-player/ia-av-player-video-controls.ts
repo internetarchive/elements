@@ -793,20 +793,17 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
 
   /**
    * A compact bar has no room for both a play button and the time, so while the
-   * end screen covers the center button, Play takes the time's place.
+   * end screen covers the center button, Play takes the time's place. Each
+   * control keeps its place in the list, so a focused one isn't rebuilt.
    */
-  private get barStartTemplate(): unknown {
-    if (!this.compact) {
-      return [
-        this.playTemplate,
-        this.backTemplate,
-        this.volumeTemplate,
-        this.timeTemplate,
-      ];
-    }
-    return this.endScreenShown
-      ? [this.playTemplate, this.volumeTemplate]
-      : [this.volumeTemplate, this.timeTemplate];
+  private get barStartTemplate(): unknown[] {
+    const { compact, endScreenShown } = this;
+    return [
+      !compact || endScreenShown ? this.playTemplate : nothing,
+      compact ? nothing : this.backTemplate,
+      this.volumeTemplate,
+      !compact || !endScreenShown ? this.timeTemplate : nothing,
+    ];
   }
 
   /** It can't take down an end screen that the end of the video put up */

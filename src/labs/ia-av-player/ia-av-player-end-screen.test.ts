@@ -323,6 +323,40 @@ describe('IA AV Player end screen: the button', () => {
   });
 });
 
+describe('IA AV Player end screen: focus in the bar', () => {
+  for (const selector of ['.mute', '.volume-range']) {
+    test(`stays on ${selector} as a compact end screen comes and goes`, async () => {
+      const el = await player({ list: [clip('one')], width: 320 });
+      const control = $<HTMLElement>(el, selector);
+      control.focus();
+
+      await finish(el);
+      expect(screen(el).hidden).to.be.false;
+      expect(controls(el).activeElement).to.equal(control);
+
+      el.seekTo(1);
+      await settle(el);
+      expect(screen(el).hidden).to.be.true;
+      expect(controls(el).activeElement).to.equal(control);
+    });
+
+    test(`stays on ${selector} across the compact layout`, async () => {
+      const el = await player();
+      const control = $<HTMLElement>(el, selector);
+      control.focus();
+
+      for (const width of [320, 800]) {
+        el.style.width = `${width}px`;
+        await settle(el);
+        expect($(el, '.surface').classList.contains('compact')).to.equal(
+          width === 320,
+        );
+        expect(controls(el).activeElement).to.equal(control);
+      }
+    });
+  }
+});
+
 describe('IA AV Player end screen: layout', () => {
   for (const width of [800, 590, 540, 480, 479, 320]) {
     test(`fits at ${width}px`, async () => {
