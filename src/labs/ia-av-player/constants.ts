@@ -59,5 +59,10 @@ export const SAME_SEEK_WITHIN = 0.25;
 export const VIDEO_SEEK_THUMB_WIDTH = 13;
 /** How close the seek preview gets to the stage's edges, in px. */
 export const PREVIEW_STAGE_MARGIN = 12;
+/**
+ * Taken off a transcript line's end, in seconds, so a seek to the next line
+ * doesn't light both.
+ */
+export const TRANSCRIPT_LINE_END_TRIM = 0.001;
 /** A thumbnail takes over this many seconds before the time in its name. */
 export const THUMBNAIL_LEAD_SECONDS = 5;

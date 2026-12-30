@@ -63,6 +63,16 @@ export class IATranscriptView extends LitElement {
   /** How long to wait after a manual scroll before following playback again */
   @property({ type: Number }) scrollTimerDelay = 15000;
 
+  /**
+   * Whether the entries can be reached and picked with the keyboard. They share
+   * one Tab stop: Up, Down, Home and End move between them, and Enter or Space
+   * picks one.
+   */
+  @property({ type: Boolean }) keyboardNavigation = false;
+
+  /** The entry with focus, which holds the Tab stop while it has it */
+  @state() private focusedEntryId?: number;
+
   @state() private timeScrollTop = 0;
 
   @state() private currentEntries: TranscriptEntryConfig[] = [];
@@ -87,16 +97,14 @@ export class IATranscriptView extends LitElement {
         <div
           class="scroll-container"
           id="scroll-container"
+          tabindex=${this.keyboardNavigation ? '-1' : nothing}
           @wheel=${this.didScroll}
           @touchmove=${this.didScroll}
         >
           <div class="col time">${this.timeDisplayTemplate}</div>
 
-          <div class="col">
-            ${this.autoScrollButtonTemplate}
-            ${this.transcriptEntries.map(entry =>
-              this.transcriptEntryTemplate(entry),
-            )}
+          <div class="col" @focusout=${this.handleEntryBlur}>
+            ${this.autoScrollButtonTemplate} ${this.entryTemplates}
           </div>
         </div>
       </div>
@@ -145,18 +153,34 @@ export class IATranscriptView extends LitElement {
 
   private get timeDisplayTemplate(): TemplateResult {
     return html`
-      <div class="time-display" style="top: ${this.timeScrollTop}px">
-        ${formatDuration(this.currentTime)}
-      </div>
+      <div class="time-display">${formatDuration(this.currentTime)}</div>
     `;
+  }
+
+  private get entryTemplates(): TemplateResult[] {
+    const tabStop = this.tabStopId;
+    return this.transcriptEntries.map(entry =>
+      this.transcriptEntryTemplate(entry, entry.id === tabStop),
+    );
+  }
+
+  /** The focused entry, else the one being spoken, else the first */
+  private get tabStopId(): number | undefined {
+    const entries = this.transcriptEntries;
+    const listed = [this.focusedEntryId, this.currentEntries[0]?.id].find(id =>
+      entries.some(entry => entry.id === id),
+    );
+    return listed ?? entries[0]?.id;
   }
 
   private transcriptEntryTemplate(
     entry: TranscriptEntryConfig,
+    isTabStop: boolean,
   ): TemplateResult {
     const isActive = this.currentEntries.some(
       currentEntry => currentEntry.id === entry.id,
     );
+    const keys = this.keyboardNavigation;
 
     return html`
       <ia-transcript-entry
@@ -168,9 +192,63 @@ export class IATranscriptView extends LitElement {
         isClickable
         data-search-result-index=${ifDefined(entry.searchMatchIndex)}
         data-identifier=${entry.id}
+        role=${keys ? 'button' : nothing}
+        tabindex=${keys ? (isTabStop ? '0' : '-1') : nothing}
+        aria-current=${keys && isActive ? 'true' : nothing}
         @click=${this.transcriptEntrySelected}
+        @keydown=${this.handleEntryKeyDown}
+        @focus=${() => (this.focusedEntryId = entry.id)}
       ></ia-transcript-entry>
     `;
+  }
+
+  private handleEntryKeyDown(e: KeyboardEvent): void {
+    if (!this.keyboardNavigation) return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const entry = e.currentTarget as HTMLElement;
+    const picks = e.key === 'Enter' || e.key === ' ';
+    const target = picks ? undefined : this.entryForKey(e.key, entry);
+    if (!picks && target === undefined) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+    if (picks) {
+      entry.click();
+      return;
+    }
+    // Moving through the lines is reading by hand, like a manual scroll.
+    this.cancelScrollAnimation();
+    this.didScroll(e);
+    target?.focus();
+  }
+
+  /**
+   * The entry a movement key goes to, `null` past either end, or `undefined`
+   * for any other key.
+   */
+  private entryForKey(
+    key: string,
+    from: HTMLElement,
+  ): HTMLElement | null | undefined {
+    const all = Array.from(
+      this.shadowRoot!.querySelectorAll<HTMLElement>('ia-transcript-entry'),
+    );
+    const at = all.indexOf(from);
+    const moves: Record<string, number> = {
+      ArrowUp: at - 1,
+      ArrowDown: at + 1,
+      Home: 0,
+      End: all.length - 1,
+    };
+    return key in moves ? (all[moves[key]] ?? null) : undefined;
+  }
+
+  /** Gives the Tab stop back to the spoken entry once focus leaves the list */
+  private handleEntryBlur(e: FocusEvent): void {
+    const next = e.relatedTarget as Element | null;
+    if (next?.localName !== 'ia-transcript-entry') {
+      this.focusedEntryId = undefined;
+    }
   }
 
   private get contextZoneTemplates(): TemplateResult {
@@ -191,6 +269,10 @@ export class IATranscriptView extends LitElement {
   }
 
   updated(changedProperties: PropertyValues): void {
+    // Set through CSSOM, which a page's `style-src-attr` policy allows.
+    this.shadowRoot
+      ?.querySelector<HTMLElement>('.time-display')
+      ?.style.setProperty('top', `${this.timeScrollTop}px`);
     if (changedProperties.has('currentTime')) this.handleCurrentTimeChange();
     if (changedProperties.has('selectedSearchResultIndex')) {
       this.scrollToSelectedSearchResult();

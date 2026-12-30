@@ -95,5 +95,20 @@ test('lays out under a policy that blocks style attributes', async () => {
   const preview = root(videoControls, 'ia-av-player-preview');
   expect(preview.style.left).not.to.equal('');
   expect(preview.style.getPropertyValue('--caret-x--')).not.to.equal('');
+
+  const transcribed = await fixture<IAAvPlayer>(
+    html`<ia-av-player
+      transcript-open
+      .loadTimedText=${async () => 'WEBVTT\n\n00:01.000 --> 00:02.000\nLine'}
+      .tracks=${[track('words', undefined, { transcriptUrl: 'words.vtt' })]}
+    ></ia-av-player>`,
+  );
+  transcribed.seekTo(1.5);
+  await new Promise(resolve => setTimeout(resolve, 100));
+  const view = root(
+    root(transcribed, 'ia-av-player-transcript'),
+    'ia-transcript-view',
+  );
+  expect(root(view, '.time-display').style.top).not.to.equal('');
   expect(blocked).to.deep.equal([]);
 });

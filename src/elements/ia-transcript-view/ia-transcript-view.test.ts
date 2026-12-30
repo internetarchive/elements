@@ -411,6 +411,95 @@ describe('IA Transcript View', () => {
   });
 });
 
+describe('IA Transcript View keyboard navigation', () => {
+  async function view(keys: boolean): Promise<IATranscriptView> {
+    return fixture<IATranscriptView>(
+      html`<ia-transcript-view
+        .config=${sampleConfig()}
+        currentTime="69"
+        .keyboardNavigation=${keys}
+      ></ia-transcript-view>`,
+    );
+  }
+
+  const focused = (el: IATranscriptView) => el.shadowRoot?.activeElement;
+
+  function press(el: IATranscriptView, key: string): boolean {
+    const event = new KeyboardEvent('keydown', { key, cancelable: true });
+    focused(el)?.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+
+  test('adds no tab stops or roles by default', async () => {
+    const el = await view(false);
+
+    for (const entry of entriesIn(el)) {
+      expect(entry.hasAttribute('tabindex')).to.be.false;
+      expect(entry.hasAttribute('role')).to.be.false;
+      expect(entry.hasAttribute('aria-current')).to.be.false;
+    }
+    expect(
+      el.shadowRoot
+        ?.querySelector('.scroll-container')
+        ?.hasAttribute('tabindex'),
+    ).to.be.false;
+  });
+
+  test('gives the entries one tab stop, on the one being spoken', async () => {
+    const el = await view(true);
+    await elementUpdated(el);
+
+    const entries = entriesIn(el);
+    expect(entries.map(e => e.getAttribute('role'))).to.deep.equal([
+      'button',
+      'button',
+      'button',
+    ]);
+    expect(entries.map(e => e.tabIndex)).to.deep.equal([-1, 0, -1]);
+    expect(entries.map(e => e.getAttribute('aria-current'))).to.deep.equal([
+      null,
+      'true',
+      null,
+    ]);
+  });
+
+  test('moves with Up, Down, Home and End, pausing auto-scroll', async () => {
+    const el = await view(true);
+    entriesIn(el)[1].focus();
+
+    expect(press(el, 'ArrowDown')).to.be.true;
+    expect(focused(el)).to.equal(entriesIn(el)[2]);
+    press(el, 'ArrowDown');
+    expect(focused(el)).to.equal(entriesIn(el)[2]);
+    press(el, 'Home');
+    expect(focused(el)).to.equal(entriesIn(el)[0]);
+    press(el, 'End');
+    press(el, 'ArrowUp');
+    expect(focused(el)).to.equal(entriesIn(el)[1]);
+    expect(el.autoScroll).to.be.false;
+    expect(press(el, 'a')).to.be.false;
+  });
+
+  test.each(['Enter', ' '])('picks an entry with "%s"', async key => {
+    const el = await view(true);
+    entriesIn(el)[2].focus();
+
+    setTimeout(() => press(el, key));
+    const { detail } = await oneEvent(el, 'transcriptEntrySelected');
+
+    expect(detail.entry.rawText).to.equal('baz');
+  });
+
+  test('puts the time beside the entry being spoken', async () => {
+    const el = await view(false);
+    await elementUpdated(el);
+    await elementUpdated(el);
+
+    const time = el.shadowRoot?.querySelector<HTMLElement>('.time-display');
+    expect(time?.style.top).to.match(/px$/);
+  });
+});
+
 describe('IA Transcript Entry', () => {
   test('has no entry, and is neither active nor selected, by default', async () => {
     const el = await fixture<IATranscriptEntry>(
