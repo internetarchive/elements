@@ -527,7 +527,7 @@ describe('casting through an adapter', () => {
     session.report();
     await settle(el);
 
-    expect($<HTMLElement>(el, '.casting').textContent).to.equal(
+    expect($<HTMLElement>(el, '.casting').textContent!.trim()).to.equal(
       'Playing on Kitchen TV',
     );
     expect(media(el).getAttribute('poster')).to.equal('poster.jpg');
@@ -539,6 +539,33 @@ describe('casting through an adapter', () => {
     const results = await axe.run(el);
     expect(results.violations).to.deep.equal([]);
   });
+
+  test.each([480, 800])(
+    'the device name stays clear of the loading ring at %ipx',
+    async width => {
+      const { el, session } = await casting({
+        mediaType: 'video',
+        list: [videoClip],
+        width,
+      });
+      el.play();
+      await settle(el);
+      await connect(el);
+      const box = (s: string) => $<HTMLElement>(el, s).getBoundingClientRect();
+
+      // Connecting, then buffering once the device has been playing.
+      for (const buffering of [false, true]) {
+        if (buffering) {
+          session.report();
+          session.report({ buffering });
+          await settle(el);
+        }
+        expect(el.status).to.equal('loading');
+        expect(box('.casting').bottom).to.be.at.most(box('.spinner-box').top);
+        expect(box('.casting').top).to.be.at.least(box('.surface').top);
+      }
+    },
+  );
 
   test.each([320, 480, 560, 640, 800])(
     'the video bar fits at %ipx',

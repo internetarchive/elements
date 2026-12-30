@@ -437,6 +437,11 @@ const captionStyles = css`
     pointer-events: none;
   }
 
+  /* Above the loading ring, which takes the center. */
+  .casting.busy {
+    top: calc(50% - 68px);
+  }
+
   /* Clear of the compact layout's center buttons. */
   .compact .casting {
     top: calc(50% - 40px);
@@ -776,7 +781,10 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
   private get castingTemplate(): TemplateResult | typeof nothing {
     const device = this.castDevice;
     if (!this.casting || !device || this.endScreenShown) return nothing;
-    return html`<div class="casting">${msg(str`Playing on ${device}`)}</div>`;
+    const busy = this.state.status === 'loading' && !this.compact;
+    return html`<div class=${classMap({ casting: true, busy })}>
+      ${msg(str`Playing on ${device}`)}
+    </div>`;
   }
 
   /** `hidden` keeps its links out of the Tab order while it's away */
