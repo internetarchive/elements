@@ -32,13 +32,27 @@ export interface AvQuality {
   source: AvSource;
 }
 
+/** A picture for the system's media controls and cast devices. */
+export interface AvArtwork {
+  /** Absolute, or relative to the page. */
+  src: string;
+  /** As on a `<link>` icon, such as "512x512". */
+  sizes?: string;
+  /** Such as "image/png". */
+  type?: string;
+}
+
 /** One entry in the playlist of an `<ia-av-player>`. */
 export interface AvTrack {
   /** Stable and unique within the playlist. */
   id: string;
   title: string;
-  /** Shown under the title when set. */
+  /** Shown under the title when set. Falls back to the player's `artist`. */
   artist?: string;
+  /** Falls back to the player's `albumTitle`. */
+  album?: string;
+  /** One picture at several sizes. Comes before `posterUrl`. */
+  artwork?: AvArtwork[];
   /** Length in seconds, from metadata. */
   duration?: number;
   /** Best first. */

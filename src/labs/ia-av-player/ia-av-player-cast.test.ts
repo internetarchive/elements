@@ -324,6 +324,25 @@ describe('casting through an adapter', () => {
     expect($(el, '.cast').getAttribute('aria-pressed')).to.equal('true');
   });
 
+  test('tells the device what the system controls would show', async () => {
+    const list = tracks();
+    list[0].artwork = [
+      { src: 'small.png', sizes: '96x96' },
+      { src: 'large.png', sizes: '512x512' },
+    ];
+    const { el, session } = await casting({ list });
+    el.artist = 'Player artist';
+    el.albumTitle = 'Player album';
+
+    await connect(el);
+
+    expect(session.loads[0].media).to.include({
+      artist: 'Player artist',
+      album: 'Player album',
+      imageUrl: new URL('large.png', document.baseURI).href,
+    });
+  });
+
   test('connects while playing and carries on there', async () => {
     const play = vi.spyOn(proto, 'play');
     const { el, session } = await casting();

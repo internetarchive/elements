@@ -216,8 +216,29 @@ export class IAAvPlayerStory extends LitElement {
     </div>`;
   }
 
-  render() {
+  private get playerTemplate() {
     const linked = this.item === STORY_START.item;
+    return html`<ia-av-player
+      style="width: ${this.width}px"
+      .initialTrackId=${linked ? STORY_START.trackId : undefined}
+      .startTime=${linked ? STORY_START.seconds : 0}
+      .mediaType=${this.item.mediaType ?? 'audio'}
+      .tracks=${this.previewed[this.item.key] ?? this.item.tracks}
+      .albumTitle=${this.item.albumTitle}
+      .artist=${this.item.artist}
+      .artwork=${this.item.artwork}
+      .transcriptLabel=${this.item.transcriptLabel}
+      .externalTracks=${this.externalShown ? EXTERNAL_LIST : null}
+      .externalTrackId=${this.picked?.id}
+      .castAdapter=${this.removeFakeDevice ? this.fakeAdapter : undefined}
+      @trackchange=${this.handleTrackChange}
+      @externaltrackselect=${this.handleExternalSelect}
+    >
+      ${this.embedTemplate} ${this.endScreenTemplate}
+    </ia-av-player>`;
+  }
+
+  render() {
     return html`
       <story-template
         elementTag="ia-av-player"
@@ -227,24 +248,7 @@ export class IAAvPlayerStory extends LitElement {
         .styleInputData=${{ settings: styleInputSettings }}
         .defaultUsageProps=${'.tracks=${[{ id: "1", title: "Track", sources: [{ url: "/track.mp3", mimetype: "audio/mpeg" }] }]}'}
       >
-        <div slot="demo" class="stage">
-          <ia-av-player
-            style="width: ${this.width}px"
-            .initialTrackId=${linked ? STORY_START.trackId : undefined}
-            .startTime=${linked ? STORY_START.seconds : 0}
-            .mediaType=${this.item.mediaType ?? 'audio'}
-            .tracks=${this.previewed[this.item.key] ?? this.item.tracks}
-            .albumTitle=${this.item.albumTitle}
-            .transcriptLabel=${this.item.transcriptLabel}
-            .externalTracks=${this.externalShown ? EXTERNAL_LIST : null}
-            .externalTrackId=${this.picked?.id}
-            .castAdapter=${this.removeFakeDevice ? this.fakeAdapter : undefined}
-            @trackchange=${this.handleTrackChange}
-            @externaltrackselect=${this.handleExternalSelect}
-          >
-            ${this.embedTemplate} ${this.endScreenTemplate}
-          </ia-av-player>
-        </div>
+        <div slot="demo" class="stage">${this.playerTemplate}</div>
 
         <div slot="demo" class="choices">
           <span>Item</span>
@@ -314,6 +318,13 @@ export class IAAvPlayerStory extends LitElement {
             A video's <code>endscreen</code> slot shows once its playlist has
             ended, or from its button, which pauses. The tiles here are the
             page's own.
+          </p>
+          <p>
+            The system's media controls show each track's <code>artist</code>,
+            <code>album</code> and <code>artwork</code>, else the player's
+            <code>artist</code>, <code>albumTitle</code> and
+            <code>artwork</code> or <code>artworkUrl</code>. A track's
+            <code>posterUrl</code> comes before the player's pictures.
           </p>
           <p>
             While <code>externalTracks</code> is set, the player stays paused,

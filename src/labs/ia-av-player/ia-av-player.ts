@@ -29,7 +29,12 @@ import type { AvCastAdapter, AvCastMedia } from './av-cast';
 import { AvCasting } from './av-casting';
 import { AvFullscreen } from './av-fullscreen';
 import { AvMediaController, type AvMediaTarget } from './av-media-controller';
-import { AvMediaSession, type AvMediaSessionInfo } from './av-media-session';
+import {
+  AvMediaSession,
+  describeTrack,
+  largestArtwork,
+  type AvMediaSessionInfo,
+} from './av-media-session';
 import { AvPictureInPicture } from './av-picture-in-picture';
 import {
   DEFAULT_BACK_SECONDS,
@@ -42,6 +47,7 @@ import {
 } from './constants';
 import { shareUrl as withStart } from './share-url';
 import type {
+  AvArtwork,
   AvCaption,
   AvEndScreenDetail,
   AvLinkCopiedDetail,
@@ -58,6 +64,14 @@ import type {
 
 const NO_CAPTIONS: readonly AvCaption[] = [];
 const NO_THUMBNAILS: readonly AvThumbnail[] = [];
+/** The properties that change what the system's media controls show or do */
+const SESSION_PROPERTIES = [
+  'albumTitle',
+  'artist',
+  'artwork',
+  'artworkUrl',
+  'backSeconds',
+] as const;
 
 /**
  * An audio or video player with a playlist, built on the browser's own
@@ -82,7 +96,17 @@ export class IAAvPlayer extends LitElement {
   /** Whether to try once to start playing as soon as there are tracks */
   @property({ type: Boolean }) autoplay = false;
 
+  /** For tracks with no `album` of their own */
   @property({ type: String, attribute: 'album-title' }) albumTitle?: string;
+
+  /** The artist or creator, for tracks with no `artist` of their own */
+  @property({ type: String }) artist?: string;
+
+  /**
+   * One picture at several sizes, for tracks with no `artwork` or `posterUrl`.
+   * Comes before `artworkUrl`.
+   */
+  @property({ attribute: false }) artwork?: AvArtwork[];
 
   @property({ type: String, attribute: 'artwork-url' }) artworkUrl?: string;
 
@@ -346,17 +370,16 @@ export class IAAvPlayer extends LitElement {
 
   /** What a cast device is told about the file it's given */
   private castMedia(url: string): AvCastMedia {
-    const track = this.currentTrack;
-    const image = track?.posterUrl ?? this.artworkUrl;
-    const absolute = (path: string) => new URL(path, location.href).href;
+    const { title, artist, album, artwork } = this.trackDescription;
     return {
-      url: absolute(url),
+      url: new URL(url, location.href).href,
       mimetype:
-        track?.sources.find(source => source.url === url)?.mimetype ?? '',
-      title: track?.title ?? '',
-      artist: track?.artist,
-      album: this.albumTitle,
-      imageUrl: image ? absolute(image) : undefined,
+        this.currentTrack?.sources.find(source => source.url === url)
+          ?.mimetype ?? '',
+      title,
+      artist,
+      album,
+      imageUrl: largestArtwork(artwork)?.src,
       startTime: this.currentTime,
     };
   }
@@ -486,8 +509,8 @@ export class IAAvPlayer extends LitElement {
 
   set tracks(tracks: AvTrack[]) {
     this.controller.setTracks(tracks ?? []);
-    // The titles, or whether there's a next track, may have changed.
-    this.mediaSession.update(this.sessionInfo);
+    // The track's details, or whether there's a next one, may have changed.
+    this.refreshMediaSession();
   }
 
   /** The track to start on. Falls back to the first one. */
@@ -851,7 +874,7 @@ export class IAAvPlayer extends LitElement {
 
   updated(changed: PropertyValues): void {
     if (changed.has('castAdapter')) this.followAdapter();
-    if (changed.has('albumTitle') || changed.has('artworkUrl')) {
+    if (SESSION_PROPERTIES.some(name => changed.has(name))) {
       this.mediaSession.update(this.sessionInfo);
     }
     if (this.mediaType === 'video') this.updateStage();
@@ -972,16 +995,28 @@ export class IAAvPlayer extends LitElement {
     this.dispatchEvent(new CustomEvent(type, { detail }));
   }
 
-  private get sessionInfo(): AvMediaSessionInfo {
-    const track = this.currentTrack;
-    return {
-      title: track?.title ?? '',
-      artist: track?.artist,
+  private get trackDescription() {
+    return describeTrack(this.currentTrack, {
+      artist: this.artist,
       album: this.albumTitle,
+      artwork: this.artwork,
       artworkUrl: this.artworkUrl,
+    });
+  }
+
+  private get sessionInfo(): AvMediaSessionInfo {
+    return {
+      ...this.trackDescription,
       multiTrack: this.tracks.length > 1,
       seekSeconds: this.backSeconds,
     };
+  }
+
+  /** For a change of track, whose position may have no media event to tell it */
+  private refreshMediaSession(): void {
+    this.mediaSession.update(this.sessionInfo);
+    this.mediaSession.clearPosition();
+    this.updatePosition();
   }
 
   private updatePosition(): void {
@@ -998,7 +1033,9 @@ export class IAAvPlayer extends LitElement {
     detail: AvPlayerEventMap[K],
   ): void {
     this.announce(type, detail);
-    if (type === 'trackchange') this.mediaSession.update(this.sessionInfo);
+    if (type === 'trackchange') this.refreshMediaSession();
+    // A paused seek before the media has loaded has no `seeked`.
+    if (type === 'timeupdate' && this.paused) this.updatePosition();
     if (type === 'statuschange') {
       this.mediaSession.setPlaying(!this.paused);
     }

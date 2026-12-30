@@ -3,6 +3,7 @@ import { downloadUrl } from '@src/utils/download-url/download-url';
 
 import { corsUrl } from './cors-url';
 import type {
+  AvArtwork,
   AvCaption,
   AvListTrack,
   AvMediaType,
@@ -143,6 +144,27 @@ const MARY_OF_ARGYLE = {
   base: "Mary of Argyle - Colin O'More - Nelson - Jefferys",
 };
 
+/** A JPEG in a public item, with its size */
+const jpeg = (identifier: string, file: string, sizes: string): AvArtwork => ({
+  src: downloadUrl(identifier, file),
+  sizes,
+  type: 'image/jpeg',
+});
+
+/** For items with no cover of their own */
+const ARCHIVE_LOGO: AvArtwork[] = [
+  {
+    src: 'https://archive.org/offshoot_assets/apple-touch-icon.png',
+    sizes: '180x180',
+    type: 'image/png',
+  },
+  {
+    src: 'https://archive.org/images/glogo.png',
+    sizes: '79x79',
+    type: 'image/png',
+  },
+];
+
 /** A made-up waveform: black, with the audio's shape cut out of it */
 const generatedWaveform = `data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="60" viewBox="0 0 800 60" preserveAspectRatio="none"><path fill-rule="evenodd" d="M0 0H800V60H0Z${Array.from(
@@ -173,6 +195,10 @@ export interface DemoItem {
   key: string;
   name: string;
   albumTitle: string;
+  /** The artist or creator */
+  artist: string;
+  /** For tracks with no picture of their own */
+  artwork?: AvArtwork[];
   /** Audio unless set */
   mediaType?: AvMediaType;
   /**
@@ -190,6 +216,11 @@ export const STORY_ITEMS: DemoItem[] = [
     key: 'album',
     name: 'Album',
     albumTitle: 'The Art of War',
+    artist: 'Sun Tzu',
+    artwork: [
+      jpeg('art_of_war_librivox', 'Art_War_1107.jpg', '300x300'),
+      jpeg('art_of_war_librivox', 'Art_War_1107_thumb.jpg', '192x192'),
+    ],
     tracks: ART_OF_WAR.map(([number, title, duration]) =>
       librivoxTrack(
         'art_of_war_librivox',
@@ -203,6 +234,8 @@ export const STORY_ITEMS: DemoItem[] = [
     key: 'single',
     name: 'Single track',
     albumTitle: 'I Have a Dream',
+    artist: 'Dr. Martin Luther King Jr.',
+    artwork: ARCHIVE_LOGO,
     tracks: [
       {
         id: 'MLKDream',
@@ -217,6 +250,8 @@ export const STORY_ITEMS: DemoItem[] = [
     key: 'formats',
     name: 'Two formats',
     albumTitle: 'Democracy Now! November 25, 1997',
+    artist: 'DN Studios',
+    artwork: ARCHIVE_LOGO,
     tracks: (['mp3', 'ogg'] as const).map(format => ({
       id: format,
       title: `Democracy Now! (${format.toUpperCase()} only)`,
@@ -234,6 +269,19 @@ export const STORY_ITEMS: DemoItem[] = [
     key: 'long',
     name: 'Long album',
     albumTitle: 'Pride and Prejudice',
+    artist: 'Jane Austen',
+    artwork: [
+      jpeg(
+        'pride_and_prejudice_librivox',
+        'Pride_Prejudice_1104.jpg',
+        '300x300',
+      ),
+      jpeg(
+        'pride_and_prejudice_librivox',
+        'Pride_Prejudice_1104_thumb.jpg',
+        '150x150',
+      ),
+    ],
     tracks: PRIDE_AND_PREJUDICE.map(([number, title, duration]) => {
       const file = `prideandprejudice_${number}_austen`;
       return librivoxTrack(
@@ -248,6 +296,15 @@ export const STORY_ITEMS: DemoItem[] = [
     key: 'lyrics',
     name: 'Lyrics',
     albumTitle: 'Mary of Argyle',
+    artist: "Colin O'More",
+    artwork: [
+      jpeg(
+        MARY_OF_ARGYLE.item,
+        `${MARY_OF_ARGYLE.item}_itemimage.jpg`,
+        '1680x1680',
+      ),
+      jpeg(MARY_OF_ARGYLE.item, `${MARY_OF_ARGYLE.item}_thumb.jpg`, '192x192'),
+    ],
     transcriptLabel: 'Lyrics (AI)',
     tracks: [
       {
@@ -275,6 +332,7 @@ export const STORY_ITEMS: DemoItem[] = [
     key: 'film',
     name: 'Film',
     albumTitle: 'A Case of Spring Fever',
+    artist: 'Handy (Jam) Organization',
     mediaType: 'video',
     thumbnailsFrom: 'CaseofSp1940',
     tracks: [
@@ -287,6 +345,13 @@ export const STORY_ITEMS: DemoItem[] = [
           'CaseofSp1940',
           'CaseofSp1940.thumbs/CaseofSp1940_000030.jpg',
         ),
+        artwork: [
+          jpeg(
+            'CaseofSp1940',
+            'CaseofSp1940.thumbs/CaseofSp1940_000030.jpg',
+            '160x110',
+          ),
+        ],
         captions: aiCaptions('CaseofSp1940', 'CaseofSp1940.asr.vtt'),
         transcriptUrl: corsUrl('CaseofSp1940', 'CaseofSp1940.asr.vtt'),
       },
@@ -296,6 +361,7 @@ export const STORY_ITEMS: DemoItem[] = [
     key: 'videos',
     name: 'Video playlist',
     albumTitle: 'Hitchcock Trailers',
+    artist: 'Alfred Hitchcock',
     mediaType: 'video',
     thumbnailsFrom: 'HitchcockTrailers',
     tracks: HITCHCOCK_TRAILERS.map(([base, title, duration]) => ({
@@ -307,6 +373,13 @@ export const STORY_ITEMS: DemoItem[] = [
         'HitchcockTrailers',
         `HitchcockTrailers.thumbs/${base}_000001.jpg`,
       ),
+      artwork: [
+        jpeg(
+          'HitchcockTrailers',
+          `HitchcockTrailers.thumbs/${base}_000001.jpg`,
+          '160x110',
+        ),
+      ],
       captions: aiCaptions('HitchcockTrailers', `${base}.asr.srt`),
     })),
   },
@@ -314,6 +387,7 @@ export const STORY_ITEMS: DemoItem[] = [
     key: 'languages',
     name: 'Captions in nine languages',
     albumTitle: 'Sintel',
+    artist: 'Blender Foundation',
     mediaType: 'video',
     thumbnailsFrom: 'sintel_202409',
     tracks: [
@@ -333,6 +407,14 @@ export const STORY_ITEMS: DemoItem[] = [
           'sintel_202409',
           'sintel_202409.thumbs/Sintel/Sintel_000245.jpg',
         ),
+        artwork: [
+          jpeg('sintel_202409', 'Sintel/poster.jpg', '1143x486'),
+          jpeg(
+            'sintel_202409',
+            'sintel_202409.thumbs/Sintel/Sintel_000245.jpg',
+            '720x306',
+          ),
+        ],
         captions: SINTEL_CAPTIONS.map(([lang, label]) => ({
           url: corsUrl('sintel_202409', `Sintel/Sintel.${lang}.srt`),
           label,
@@ -345,6 +427,8 @@ export const STORY_ITEMS: DemoItem[] = [
     key: 'offline-video',
     name: 'Offline video',
     albumTitle: 'Bundled clips',
+    artist: 'Internet Archive',
+    artwork: ARCHIVE_LOGO,
     mediaType: 'video',
     tracks: [
       ...['one', 'two'].map(id => ({
@@ -366,6 +450,8 @@ export const STORY_ITEMS: DemoItem[] = [
     key: 'offline-end',
     name: 'Offline end screen',
     albumTitle: 'Bundled clips',
+    artist: 'Internet Archive',
+    artwork: ARCHIVE_LOGO,
     mediaType: 'video',
     tracks: ['one', 'two'].map(id => ({
       id,
@@ -378,6 +464,8 @@ export const STORY_ITEMS: DemoItem[] = [
     key: 'offline',
     name: 'Offline',
     albumTitle: 'Bundled clips',
+    artist: 'Internet Archive',
+    artwork: ARCHIVE_LOGO,
     tracks: [
       {
         id: 'arrow',
