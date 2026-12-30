@@ -1,0 +1,417 @@
+import{r as g,n as u,e as k,d as C,i as D,A as h,v as $,b as o,m as v,t as L,c as O,s as W}from"./index-CxyD4T7k.js";import{i as I}from"./keyed-D6vyBFFz.js";import{l as _}from"./localized-decorator-G5JGe6K-.js";function A(){return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches??!1}const R=30,H=.25,U=.3,j=300,q=200,G=80,Y=300,V=10;class K{constructor(t){this.dragging=!1,this.listeningTo=null,this.touchStartX=null,this.touchStartY=null,this.touchStartTime=0,this.swiping=!1,this.swipeHandled=!1,this.dragOffsetX=0,this.wheelDeltaX=0,this.wheelAnimating=!1,this.wheelAnimationEndTime=0,this.onTouchStart=i=>{if(this.host.imageCount<=1)return;this.host.settleIfAnimating();const a=i.touches[0];this.touchStartX=a.clientX,this.touchStartY=a.clientY,this.touchStartTime=i.timeStamp,this.swiping=!1,this.dragOffsetX=0},this.onTouchMove=i=>{if(this.touchStartX===null||this.touchStartY===null)return;const a=i.touches[0].clientX-this.touchStartX,s=i.touches[0].clientY-this.touchStartY,n=Math.abs(a)>Math.abs(s)&&Math.abs(a)>V;!this.swiping&&n&&(this.swiping=!0,this.dragging=!0,this.host.preloadAroundIndex(this.host.currentIndex),this.host.insertDragSlides()),this.swiping&&(i.preventDefault(),this.dragOffsetX=a,this.applyDragTransform())},this.onTouchEnd=i=>{if(this.touchStartX===null)return;const a=i.changedTouches[0].clientX-this.touchStartX,s=i.timeStamp-this.touchStartTime;if(this.touchStartX=null,this.touchStartY=null,!this.swiping)return;this.swiping=!1;const n=this.host.slideTrack,r=this.host.imageArea;if(!n||!r){this.dragging=!1;return}const p=r.offsetWidth,x=Math.abs(a)/Math.max(s,1),T=Math.abs(a)>p*H,E=x>U,f=(T||E)&&Math.abs(a)>=R,N=a<0?"next":"prev";this.swipeHandled=!0;const B=(p-Math.abs(a))/p,F=f?Math.round(Math.max(100,Math.min(j,B*j))):q,P=f?N==="next"?"translateX(-200%)":"translateX(0%)":"translateX(-100%)",M=()=>{n.style.transition="",n.style.transform="",f&&this.host.commitDrag(N),this.dragging=!1,this.dragOffsetX=0,this.host.removeDragSlides(),this.host.preloadAroundIndex(this.host.currentIndex),this.host.requestUpdate()};if(A()){n.style.transform=P,M();return}n.style.transition=`transform ${F}ms ease-out`,n.style.transform=P;let z=!1;const S=()=>{z||(z=!0,n.removeEventListener("transitionend",S),M())};n.addEventListener("transitionend",S),setTimeout(S,F+50)},this.onWheel=i=>{if(this.host.imageCount<=1||Math.abs(i.deltaY)>Math.abs(i.deltaX)||i.deltaX===0)return;i.preventDefault();const a=performance.now()-this.wheelAnimationEndTime<Y;if(this.wheelAnimating||a){this.wheelDeltaX=0;return}if(this.wheelDeltaX+=i.deltaX,Math.abs(this.wheelDeltaX)<G)return;const s=this.wheelDeltaX>0;this.wheelDeltaX=0,this.wheelAnimating=!0,s?this.host.showNext():this.host.showPrevious()},this.onKeydown=i=>{if(this.host.imageCount<=1)return;const a=i.target;a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.isContentEditable||(i.key==="ArrowLeft"?this.host.showPrevious():i.key==="ArrowRight"&&this.host.showNext())},this.host=t,t.addController(this)}hostConnected(){document.addEventListener("keydown",this.onKeydown),this.attachListeners()}hostUpdated(){this.attachListeners()}hostDisconnected(){document.removeEventListener("keydown",this.onKeydown),this.detachListeners()}consumeSwipeTap(){return this.swipeHandled?(this.swipeHandled=!1,!0):!1}animationSettled(){this.wheelAnimating=!1,this.wheelAnimationEndTime=performance.now(),this.wheelDeltaX=0}attachListeners(){const t=this.host.imageArea;t!==this.listeningTo&&(this.detachListeners(),t&&(this.listeningTo=t,t.addEventListener("touchstart",this.onTouchStart,{passive:!0}),t.addEventListener("touchmove",this.onTouchMove,{passive:!1}),t.addEventListener("touchend",this.onTouchEnd,{passive:!0}),t.addEventListener("wheel",this.onWheel,{passive:!1})))}detachListeners(){const t=this.listeningTo;t&&(t.removeEventListener("touchstart",this.onTouchStart),t.removeEventListener("touchmove",this.onTouchMove),t.removeEventListener("touchend",this.onTouchEnd),t.removeEventListener("wheel",this.onWheel),this.listeningTo=null)}applyDragTransform(){const t=this.host.slideTrack;!this.dragging||!t||(t.style.transform=`translateX(calc(-100% + ${this.dragOffsetX}px))`)}}const w=10*1e3*1e3;function b(e,t=w){const i=typeof t=="number"&&t>=0?t:w;return(e.fileSize??0)>i}var J=Object.defineProperty,Q=Object.getOwnPropertyDescriptor,c=(e,t,i,a)=>{for(var s=a>1?void 0:a?Q(t,i):t,n=e.length-1,r;n>=0;n--)(r=e[n])&&(s=(a?r(t,i,s):r(s))||s);return a&&s&&J(t,i,s),s};let d=class extends D{constructor(){super(...arguments),this.thumbnailOnly=!1,this.largeImageBytes=w,this.loaded=!1,this.visible=!1,this.failed=!1,this.thumbnailFailed=!1,this.markThumbnailFailed=()=>{this.thumbnailFailed=!0},this.markLoaded=()=>{this.loaded=!0,this.failed=!1,this.stopSizeWatch(),this.report("imageLoaded")},this.markFailed=()=>{this.loaded=!1,this.visible=!1,this.failed=!0,this.stopSizeWatch(),this.report("imageFailed")}}willUpdate(e){if(e.has("image")){const t=e.get("image");t&&t.url!==this.image?.url&&this.cancelLargeDownload(t),this.loaded=!1,this.visible=!1,this.failed=!1,this.thumbnailFailed=!1,this.stopSizeWatch()}}updated(){this.checkAlreadyResolved(),this.startSizeWatch()}connectedCallback(){super.connectedCallback();const e=this.imageElement;e&&this.image&&!e.hasAttribute("src")&&(e.src=this.image.url)}disconnectedCallback(){super.disconnectedCallback(),this.stopSizeWatch(),queueMicrotask(()=>{!this.isConnected&&this.image&&this.cancelLargeDownload(this.image)})}cancelLargeDownload(e){const t=this.imageElement;t&&!t.complete&&b(e,this.largeImageBytes)&&t.removeAttribute("src")}render(){if(!this.image)return h;const e={"main-image":!0,loaded:this.loaded,visible:this.visible||this.loaded},t={"image-link":!0,failed:this.failed};return o`
+      <a
+        class=${$(t)}
+        href=${this.image.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        @click=${this.onClick}
+      >
+        ${this.thumbnailTemplate}
+        ${this.thumbnailOnly?h:I(this.image.url,o`<img
+                class=${$(e)}
+                src=${this.image.url}
+                alt=${this.image.title??this.image.name}
+                data-image-name=${this.image.name}
+                draggable="false"
+                @load=${this.markLoaded}
+                @error=${this.markFailed}
+              />`)}
+        <div class="loading-spinner"></div>
+        ${this.failed?o`<p class="image-failed">
+              ${v("This image could not be loaded.")}
+            </p>`:h}
+      </a>
+    `}get thumbnailTemplate(){const e=this.image?.thumbnail;return!e||this.loaded||this.failed||this.thumbnailFailed?h:o`${I(`${this.image?.url}|${e}`,o`<img
+        class="thumbnail"
+        src=${e}
+        alt=""
+        aria-hidden="true"
+        draggable="false"
+        @error=${this.markThumbnailFailed}
+      />`)}`}onClick(e){if(!this.image)return;this.dispatchEvent(new CustomEvent("imageActivated",{detail:{image:this.image},bubbles:!0,cancelable:!0}))||e.preventDefault()}startSizeWatch(){if(this.sizeWatchFrame!==void 0||!this.image||this.visible||this.loaded||this.failed)return;const e=()=>{this.sizeWatchFrame=void 0;const t=this.imageElement;if(!(!t||this.visible||this.loaded||this.failed)){if(t.naturalWidth>0){this.visible=!0;return}this.sizeWatchFrame=requestAnimationFrame(e)}};this.sizeWatchFrame=requestAnimationFrame(e)}stopSizeWatch(){this.sizeWatchFrame!==void 0&&cancelAnimationFrame(this.sizeWatchFrame),this.sizeWatchFrame=void 0}report(e){this.image&&this.dispatchEvent(new CustomEvent(e,{detail:{image:this.image},bubbles:!0}))}checkAlreadyResolved(){const e=this.imageElement;!e||this.loaded||this.failed||!e.complete||(e.naturalWidth>0?this.markLoaded():this.markFailed())}static get styles(){return[L,O`
+        :host {
+          --imgview-slide-text-color--: var(
+            --image-viewer-text-color,
+            var(--true-white)
+          );
+
+          flex: 0 0 100%;
+          height: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          position: relative;
+        }
+
+        .image-link {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          height: 100%;
+          cursor: pointer;
+        }
+
+        .main-image {
+          display: block;
+          max-height: 100%;
+          max-width: 100%;
+          object-fit: contain;
+          opacity: 0;
+          transition: opacity 0.2s ease;
+          user-select: none;
+          position: relative;
+        }
+
+        .thumbnail {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
+          pointer-events: none;
+          user-select: none;
+        }
+
+        .main-image.visible {
+          opacity: 1;
+        }
+
+        .main-image.visible + .loading-spinner,
+        .image-link.failed .loading-spinner {
+          display: none;
+        }
+
+        .loading-spinner {
+          position: absolute;
+          width: 24px;
+          height: 24px;
+          border: 2px solid rgba(255, 255, 255, 0.15);
+          border-top-color: rgba(255, 255, 255, 0.5);
+          border-radius: 50%;
+          animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+          to {
+            transform: rotate(360deg);
+          }
+        }
+
+        .image-failed {
+          position: absolute;
+          margin: 0;
+          padding: 0 1.6rem;
+          color: var(--imgview-slide-text-color--);
+          font-size: 1.4rem;
+          text-align: center;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .loading-spinner {
+            animation: none;
+          }
+
+          .main-image {
+            transition: none;
+          }
+        }
+      `]}};c([u({type:Object})],d.prototype,"image",2);c([u({type:Boolean})],d.prototype,"thumbnailOnly",2);c([u({attribute:!1})],d.prototype,"largeImageBytes",2);c([k(".main-image")],d.prototype,"imageElement",2);c([g()],d.prototype,"loaded",2);c([g()],d.prototype,"visible",2);c([g()],d.prototype,"failed",2);c([g()],d.prototype,"thumbnailFailed",2);d=c([C("ia-imgview-slide"),_()],d);var Z=Object.defineProperty,ee=Object.getOwnPropertyDescriptor,X=(e,t,i,a)=>{for(var s=a>1?void 0:a?ee(t,i):t,n=e.length-1,r;n>=0;n--)(r=e[n])&&(s=(a?r(t,i,s):r(s))||s);return a&&s&&Z(t,i,s),s};let y=class extends D{constructor(){super(...arguments),this.currentIndex=0,this.totalImages=0}render(){return o`
+      <div class="controls">
+        <button
+          class="nav-btn prev"
+          aria-label=${v("Previous image")}
+          @click=${this.onPrevious}
+        >
+          &#8249;
+        </button>
+        <div class="counter">
+          ${this.currentIndex+1} / ${this.totalImages}
+        </div>
+        <button
+          class="nav-btn next"
+          aria-label=${v("Next image")}
+          @click=${this.onNext}
+        >
+          &#8250;
+        </button>
+      </div>
+    `}onPrevious(){this.dispatchEvent(new CustomEvent("showPrevious"))}onNext(){this.dispatchEvent(new CustomEvent("showNext"))}static get styles(){return[L,O`
+        :host {
+          --imgview-controls-text-color--: var(
+            --image-viewer-text-color,
+            var(--true-white)
+          );
+
+          display: block;
+          width: 100%;
+          container-type: inline-size;
+        }
+
+        .controls {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          width: 100%;
+          margin-top: 0.8rem;
+        }
+
+        .nav-btn {
+          width: 40px;
+          background: transparent;
+          color: var(--imgview-controls-text-color--);
+          border: none;
+          cursor: pointer;
+          font-size: 30px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          opacity: 0.5;
+          text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+          transition: opacity 0.15s;
+        }
+
+        .nav-btn:hover {
+          opacity: 1;
+        }
+
+        .nav-btn:focus-visible {
+          outline: 2px solid rgba(255, 255, 255, 0.8);
+          outline-offset: -2px;
+        }
+
+        .counter {
+          color: var(--imgview-controls-text-color--);
+          font-size: 14px;
+          font-weight: 200;
+          letter-spacing: 0.05em;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .nav-btn {
+            transition: none;
+          }
+        }
+
+        @container (min-width: 890px) {
+          .controls {
+            justify-content: center;
+            margin-top: 0;
+          }
+
+          .nav-btn {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 60px;
+            font-size: 60px;
+            z-index: 1;
+          }
+
+          .prev {
+            left: 0;
+          }
+
+          .next {
+            right: 0;
+          }
+
+          .counter {
+            margin-top: 0.8rem;
+          }
+        }
+      `]}};X([u({type:Number})],y.prototype,"currentIndex",2);X([u({type:Number})],y.prototype,"totalImages",2);y=X([C("ia-imgview-controls"),_()],y);var te=Object.defineProperty,ie=Object.getOwnPropertyDescriptor,m=(e,t,i,a)=>{for(var s=a>1?void 0:a?ie(t,i):t,n=e.length-1,r;n>=0;n--)(r=e[n])&&(s=(a?r(t,i,s):r(s))||s);return a&&s&&te(t,i,s),s};let l=class extends D{constructor(){super(...arguments),this.images=[],this.largeImageBytes=w,this.currentIndex=0,this.animating=!1,this.slideGeneration=0,this.wrapEdge=null,this.reportedFailures=new Set,this.slideTarget=null,this.slideDirection=null,this.resolvedUrls=new Set,this.loadedUrls=new Set,this.noticeReady=!1,this.preloadPendingIndex=null,this.requestedThumbnails=new Set,this.gestures=new K(this)}get imageCount(){return this.images.length}get currentImage(){return this.images[this.currentIndex]}willUpdate(e){if((e.has("currentIndex")||e.has("images"))&&(this.failedOnScreen=void 0),e.has("images")||e.has("currentImageName")){const t=e.get("images");this.currentIndex=this.indexToShow(e,t),this.animating=!1,this.slideGeneration=0,this.slideTarget=null,this.slideDirection=null,this.wrapEdge=null,this.reportedFailures.clear(),this.preloadAdjacentImages()}else e.has("largeImageBytes")&&this.preloadAroundIndex(this.slideTarget??this.currentIndex)}indexToShow(e,t){if(e.has("currentImageName")&&this.currentImageName){const s=this.images.findIndex(n=>n.name===this.currentImageName);if(s>=0)return s}const i=t?.[this.currentIndex]?.name;if(i){const s=this.images.findIndex(n=>n.name===i);if(s>=0)return s}const a=this.currentImageName?this.images.findIndex(s=>s.name===this.currentImageName):-1;return a>=0?a:0}updated(){this.images.length===0?this.noticeReady=!1:this.noticeReady||requestAnimationFrame(()=>{this.noticeReady=!0,this.updateNotice()})}updateNotice(){this.gestures.dragging||this.requestUpdate()}render(){if(this.images.length===0)return h;const{dragging:e}=this.gestures,t=this.images[this.currentIndex],i=this.images.length>1,a={"slide-track":!0,"sliding-next":this.animating&&!e&&this.slideDirection==="next","sliding-prev":this.animating&&!e&&this.slideDirection==="prev",dragging:e},s=(this.currentIndex-1+this.images.length)%this.images.length,n=(this.currentIndex+1)%this.images.length,r=this.animating&&!e&&this.slideTarget!==null?this.images[this.slideTarget]:null,p=e?this.images[s]:r,x=e?this.images[n]:r,T=e||r!==null&&this.slideDirection==="prev",E=e||r!==null&&this.slideDirection==="next",f=this.animating&&this.slideTarget!==null?this.slideTarget:this.currentIndex;return o`
+      <div class="viewer">
+        <div class="image-area">
+          ${this.wrapEdge?o`<div
+                class="wrap-glow ${this.wrapEdge==="start"?"glow-start":"glow-end"}"
+                @animationend=${this.onWrapGlowEnd}
+              ></div>`:h}
+          ${this.largeImageNoticeTemplate}
+          ${I(this.slideGeneration,o`<div
+              class=${$(a)}
+              @animationend=${this.onSlideEnd}
+              @imageLoaded=${this.onImageLoaded}
+              @imageFailed=${this.onImageFailed}
+              @imageActivated=${this.onImageActivated}
+            >
+              ${T&&p?this.slideTemplate(p,!0):h}
+              ${this.slideTemplate(t)}
+              ${E&&x?this.slideTemplate(x,!0):h}
+            </div>`)}
+        </div>
+        ${i?o`
+              <ia-imgview-controls
+                .currentIndex=${f}
+                .totalImages=${this.images.length}
+                @showPrevious=${this.showPrevious}
+                @showNext=${this.showNext}
+              ></ia-imgview-controls>
+            `:h}
+        ${this.announcementTemplate}
+      </div>
+    `}slideTemplate(e,t=!1){return o`<ia-imgview-slide
+      .image=${e}
+      .thumbnailOnly=${t&&this.shouldHoldBack(e)}
+      .largeImageBytes=${this.largeImageBytes}
+    ></ia-imgview-slide>`}shouldHoldBack(e){return b(e,this.largeImageBytes)&&!this.loadedUrls.has(e.url)}get largeImageNoticeTemplate(){const e=this.images[this.currentIndex],t=this.noticeReady&&!this.animating&&this.shouldHoldBack(e)&&e.url!==this.failedOnScreen,i=Math.max(1,Math.round((e.fileSize??0)/1e6));return o`<div class="large-image-notice" role="status">
+      ${t?I(e.url,o`<p>
+              ${v(W`This is a large image (${i} MB), so it may take a while to load.`)}
+            </p>`):h}
+    </div>`}get announcementTemplate(){const e=this.images[this.currentIndex],t=v(W`Image ${this.currentIndex+1} of ${this.images.length}`),i=e?.title??e?.name;return o`
+      <div class="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        ${i?`${t}: ${i}`:t}
+      </div>
+    `}onImageLoaded(e){this.loadedUrls.add(e.detail.image.url),this.noteResolved(e.detail.image),this.reportedFailures.delete(e.detail.image.name),this.dispatchEvent(new CustomEvent("imageLoaded",{detail:{image:e.detail.image}}))}noteResolved(e){this.resolvedUrls.add(e.url),b(e,this.largeImageBytes)&&this.updateNotice();const t=this.preloadPendingIndex;t!==null&&this.images[t]?.url===e.url&&(this.preloadPendingIndex=null,this.preloadNeighbours(t))}onImageFailed(e){const{image:t}=e.detail;t.url===this.currentImage?.url&&(this.failedOnScreen=t.url),this.noteResolved(t),!this.reportedFailures.has(t.name)&&(this.reportedFailures.add(t.name),this.dispatchEvent(new CustomEvent("imageLoadFailed",{detail:{image:t}})))}onImageActivated(e){if(this.gestures.consumeSwipeTap()){e.preventDefault();return}this.dispatchEvent(new CustomEvent("imageActivated",{detail:{image:e.detail.image},cancelable:!0}))||e.preventDefault()}insertDragSlides(){const e=this.slideTrack;if(!e)return;const t=(this.currentIndex-1+this.images.length)%this.images.length,i=(this.currentIndex+1)%this.images.length;e.insertBefore(this.createDragSlide(this.images[t]),e.firstChild),e.appendChild(this.createDragSlide(this.images[i])),e.classList.add("dragging")}removeDragSlides(){const e=this.slideTrack;e&&(e.querySelectorAll("[data-drag-slide]").forEach(t=>t.remove()),e.classList.remove("dragging"))}createDragSlide(e){const t=document.createElement("ia-imgview-slide");return t.image=e,t.thumbnailOnly=this.shouldHoldBack(e),t.largeImageBytes=this.largeImageBytes,t.dataset.dragSlide="",t}showNext(){this.settleIfAnimating(),this.moveTo((this.currentIndex+1)%this.images.length,"next")}showPrevious(){this.settleIfAnimating(),this.moveTo((this.currentIndex-1+this.images.length)%this.images.length,"prev")}moveTo(e,t){const i=t==="next"?this.currentIndex===this.images.length-1:this.currentIndex===0;if(this.preloadAroundIndex(e),A()){this.currentIndex=e,this.settleAtCurrentIndex();return}this.slideTarget=e,this.slideDirection=t,this.animating=!0,this.wrapEdge=i?t==="next"?"end":"start":null}commitDrag(e){const t=e==="next"?this.currentIndex===this.images.length-1:this.currentIndex===0,i=e==="next"?1:-1;this.currentIndex=(this.currentIndex+i+this.images.length)%this.images.length,t&&!A()&&(this.wrapEdge=e==="next"?"end":"start"),this.emitImageChanged()}settleIfAnimating(){!this.animating||this.slideTarget===null||(this.currentIndex=this.slideTarget,this.slideGeneration++)}onWrapGlowEnd(){this.wrapEdge=null}onSlideEnd(){this.slideTarget!==null&&(this.currentIndex=this.slideTarget,this.settleAtCurrentIndex())}settleAtCurrentIndex(){this.slideTarget=null,this.slideDirection=null,this.animating=!1,this.gestures.animationSettled(),this.emitImageChanged(),this.preloadAdjacentImages()}emitImageChanged(){const e=this.images[this.currentIndex];e&&this.dispatchEvent(new CustomEvent("imageChanged",{detail:{image:e,index:this.currentIndex}}))}preloadAdjacentImages(){this.preloadAroundIndex(this.currentIndex)}preloadAroundIndex(e){if(this.images.length<=1)return;const t=this.images[e]?.url;t!==void 0&&(this.preloadThumbnails(e),this.resolvedUrls.has(t)?(this.preloadPendingIndex=null,this.preloadNeighbours(e)):this.preloadPendingIndex=e)}neighboursOf(e){const t=(e+1)%this.images.length,i=(e-1+this.images.length)%this.images.length;return[this.images[t],this.images[i]]}preloadThumbnails(e){for(const{thumbnail:t}of this.neighboursOf(e)){if(!t||this.requestedThumbnails.has(t))continue;this.requestedThumbnails.add(t);const i=new Image;i.src=t}}preloadNeighbours(e){for(const t of this.neighboursOf(e)){if(b(t,this.largeImageBytes))continue;const i=new Image;i.src=t.url}}static get styles(){return[L,O`
+        :host {
+          --image-viewer-slide-duration--: var(
+            --image-viewer-slide-duration,
+            500ms
+          );
+          --image-viewer-glow-color--: var(
+            --image-viewer-glow-color,
+            rgba(255, 255, 255, 0.25)
+          );
+          /*
+           * Size and placement are the host's business, set with ordinary CSS
+           * on the element. These are only defaults for a host that sets
+           * neither; a rule in the outer tree beats them.
+           */
+          display: block;
+          height: 100%;
+          margin: 0 auto;
+        }
+
+        .viewer {
+          position: relative;
+          width: 100%;
+          height: 100%;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+        }
+
+        .image-area {
+          position: relative;
+          flex: 1;
+          min-height: 0;
+          width: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          overflow: hidden;
+          touch-action: pan-y pinch-zoom;
+        }
+
+        .large-image-notice {
+          position: absolute;
+          left: 0;
+          right: 0;
+          top: 1rem;
+          z-index: 1;
+          display: flex;
+          justify-content: center;
+          pointer-events: none;
+        }
+
+        .large-image-notice p {
+          margin: 0 1.6rem;
+          padding: 0.6rem 1.2rem;
+          border-radius: 4px;
+          background: rgba(0, 0, 0, 0.75);
+          color: var(--image-viewer-text-color, var(--true-white));
+          font-size: 1.4rem;
+          text-align: center;
+        }
+
+        .wrap-glow {
+          position: absolute;
+          top: 0;
+          bottom: 0;
+          width: 100px;
+          pointer-events: none;
+          z-index: 2;
+          animation: glow-fade 700ms ease-out both;
+        }
+
+        .glow-start {
+          left: 0;
+          background: linear-gradient(
+            to right,
+            var(--image-viewer-glow-color--),
+            transparent
+          );
+        }
+
+        .glow-end {
+          right: 0;
+          background: linear-gradient(
+            to left,
+            var(--image-viewer-glow-color--),
+            transparent
+          );
+        }
+
+        @keyframes glow-fade {
+          0% {
+            opacity: 0;
+          }
+          20% {
+            opacity: 1;
+          }
+          100% {
+            opacity: 0;
+          }
+        }
+
+        .slide-track {
+          display: flex;
+          width: 100%;
+          height: 100%;
+          flex-shrink: 0;
+        }
+
+        @keyframes slide-next {
+          from {
+            transform: translateX(0);
+          }
+          to {
+            transform: translateX(-100%);
+          }
+        }
+
+        @keyframes slide-prev {
+          from {
+            transform: translateX(-100%);
+          }
+          to {
+            transform: translateX(0);
+          }
+        }
+
+        .slide-track.dragging {
+          transform: translateX(-100%);
+        }
+
+        .slide-track.sliding-next {
+          animation: slide-next var(--image-viewer-slide-duration--) ease-in-out
+            both;
+        }
+
+        .slide-track.sliding-prev {
+          animation: slide-prev var(--image-viewer-slide-duration--) ease-in-out
+            both;
+        }
+
+        .sr-only {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          margin: -1px;
+          padding: 0;
+          border: 0;
+          overflow: hidden;
+          white-space: nowrap;
+          clip-path: inset(50%);
+        }
+      `]}};m([u({type:Array})],l.prototype,"images",2);m([u({type:String})],l.prototype,"currentImageName",2);m([u({attribute:"large-image-bytes",converter:e=>e?.trim()?Number(e):w})],l.prototype,"largeImageBytes",2);m([k(".image-area")],l.prototype,"imageArea",2);m([k(".slide-track")],l.prototype,"slideTrack",2);m([g()],l.prototype,"currentIndex",2);m([g()],l.prototype,"animating",2);m([g()],l.prototype,"slideGeneration",2);m([g()],l.prototype,"wrapEdge",2);l=m([C("ia-image-viewer"),_()],l);const re=Object.freeze(Object.defineProperty({__proto__:null,get IAImageViewer(){return l}},Symbol.toStringTag,{value:"Module"}));export{w as L,re as i};
