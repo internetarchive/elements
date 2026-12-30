@@ -29,6 +29,7 @@ export const ELEMENT_GROUPS: Readonly<Record<string, readonly string[]>> = {
   Media: [
     'ia-audio-element',
     'ia-image-viewer',
+    'ia-pdf-theater',
     'ia-playback-controls',
     'ia-radio-player',
     'ia-scrubber-bar',
