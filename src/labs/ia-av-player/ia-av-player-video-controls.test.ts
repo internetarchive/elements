@@ -3,10 +3,10 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { html } from 'lit';
 
 import './ia-av-player-video-controls';
-import type { IAAvPlayerVideoControls } from './ia-av-player-video-controls';
-import type { AvPlayerAction, AvPlayerState } from './models';
+import type { IAAVPlayerVideoControls } from './ia-av-player-video-controls';
+import type { AVPlayerAction, AVPlayerState } from './models';
 
-const STATE: AvPlayerState = {
+const STATE: AVPlayerState = {
   status: 'playing',
   wantsToPlay: true,
   trackIndex: 0,
@@ -20,13 +20,13 @@ const STATE: AvPlayerState = {
 };
 
 async function controls(state = STATE) {
-  const actions: AvPlayerAction[] = [];
+  const actions: AVPlayerAction[] = [];
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-  const el = await fixture<IAAvPlayerVideoControls>(
+  const el = await fixture<IAAVPlayerVideoControls>(
     html`<ia-av-player-video-controls
       style="position: relative; width: 800px; height: 600px"
       .state=${state}
-      @avaction=${(e: CustomEvent<AvPlayerAction>) => actions.push(e.detail)}
+      @avaction=${(e: CustomEvent<AVPlayerAction>) => actions.push(e.detail)}
     ></ia-av-player-video-controls>`,
   );
   const $ = (selector: string) =>

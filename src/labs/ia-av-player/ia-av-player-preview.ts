@@ -17,7 +17,7 @@ import { CLOCK } from './av-controls-base';
 import { PREVIEW_STAGE_MARGIN, VIDEO_SEEK_THUMB_WIDTH } from './constants';
 
 /** Where the pointer is along the seek row */
-export interface AvSeekPointer {
+export interface AVSeekPointer {
   /** Pixels from the stage's left edge */
   x: number;
   stageWidth: number;
@@ -34,7 +34,7 @@ export function seekPointer(
   row: DOMRect,
   stage: DOMRect,
   thumbWidth = VIDEO_SEEK_THUMB_WIDTH,
-): AvSeekPointer {
+): AVSeekPointer {
   const along =
     (clientX - row.left - thumbWidth / 2) / (row.width - thumbWidth);
   return {
@@ -48,8 +48,8 @@ export function seekPointer(
  * Follows a mouse over the seek row, and any pointer dragging from it, so the
  * controls can preview that time. Bind its handlers to the row.
  */
-export class AvSeekHover implements ReactiveController {
-  pointer: AvSeekPointer | null = null;
+export class AVSeekHover implements ReactiveController {
+  pointer: AVSeekPointer | null = null;
 
   private dragging?: AbortController;
 
@@ -126,7 +126,7 @@ export class AvSeekHover implements ReactiveController {
     );
   }
 
-  private set(pointer: AvSeekPointer | null): void {
+  private set(pointer: AVSeekPointer | null): void {
     if (!pointer && !this.pointer) return;
     this.pointer = pointer;
     this.host.requestUpdate();
@@ -138,7 +138,7 @@ export class AvSeekHover implements ReactiveController {
  * on the pointer and stays inside the stage, with its caret on the pointer.
  */
 @customElement('ia-av-player-preview')
-export class IAAvPlayerPreview extends LitElement {
+export class IAAVPlayerPreview extends LitElement {
   @property({ type: Number }) seconds = 0;
 
   /** The thumbnail for that time. Without one, only the time shows. */
@@ -224,6 +224,6 @@ export class IAAvPlayerPreview extends LitElement {
 
 declare global {
   interface HTMLElementTagNameMap {
-    'ia-av-player-preview': IAAvPlayerPreview;
+    'ia-av-player-preview': IAAVPlayerPreview;
   }
 }

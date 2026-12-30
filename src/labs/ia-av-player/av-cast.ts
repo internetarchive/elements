@@ -1,11 +1,11 @@
 /**
  * The casting types, and finding out whether a media element has a device to
  * play on. The player loads no cast script: a host that wants one passes an
- * `AvCastAdapter`.
+ * `AVCastAdapter`.
  */
 
 /** What a device is asked to play. */
-export interface AvCastMedia {
+export interface AVCastMedia {
   url: string;
   mimetype: string;
   title: string;
@@ -17,7 +17,7 @@ export interface AvCastMedia {
 }
 
 /** What a device says it's doing. */
-export interface AvCastState {
+export interface AVCastState {
   currentTime: number;
   duration: number;
   paused: boolean;
@@ -29,10 +29,10 @@ export interface AvCastState {
 }
 
 /** A connection to one device. */
-export interface AvCastSession {
+export interface AVCastSession {
   readonly deviceName: string;
   /** Resolves once the device has the media, and rejects if it can't. */
-  load(media: AvCastMedia, play: boolean): Promise<void>;
+  load(media: AVCastMedia, play: boolean): Promise<void>;
   play(): void;
   pause(): void;
   seekTo(seconds: number): void;
@@ -40,18 +40,18 @@ export interface AvCastSession {
   setMuted(muted: boolean): void;
   /** Without it, the player offers no speeds while casting. */
   setRate?(rate: number): void;
-  onState(listener: (state: AvCastState) => void): void;
+  onState(listener: (state: AVCastState) => void): void;
   /** Called when the connection ends from the device's side. */
   onEnd(listener: () => void): void;
   end(): void;
 }
 
 /** Called on the press. May load the sender script. Null if cancelled. */
-export interface AvCastAdapter {
-  connect(): Promise<AvCastSession | null>;
+export interface AVCastAdapter {
+  connect(): Promise<AVCastSession | null>;
 }
 
-export interface AvCastChangeDetail {
+export interface AVCastChangeDetail {
   active: boolean;
   /** Known only for a device reached through a `castAdapter`. */
   deviceName?: string;
@@ -61,7 +61,7 @@ export interface AvCastChangeDetail {
  * How the cast button reaches a device: Safari's AirPlay picker, the host's
  * adapter, or the browser's own Remote Playback prompt.
  */
-export type AvCastKind = 'airplay' | 'adapter' | 'remote';
+export type AVCastKind = 'airplay' | 'adapter' | 'remote';
 
 /** Safari's AirPlay, on a media element */
 export type AirPlayMedia = HTMLMediaElement & {
@@ -72,13 +72,13 @@ export type AirPlayMedia = HTMLMediaElement & {
 export function castKind(
   media: HTMLMediaElement,
   hasAdapter: boolean,
-): AvCastKind | null {
+): AVCastKind | null {
   if ((media as AirPlayMedia).webkitShowPlaybackTargetPicker) return 'airplay';
   if (!media.remote) return null;
   return hasAdapter ? 'adapter' : 'remote';
 }
 
-export interface AvCastWatchHandlers {
+export interface AVCastWatchHandlers {
   /** Whether there's a device to offer */
   available: (available: boolean) => void;
   /** Whether the browser itself is playing the element on a device */
@@ -87,7 +87,7 @@ export interface AvCastWatchHandlers {
 
 function watchAirPlay(
   media: AirPlayMedia,
-  handlers: AvCastWatchHandlers,
+  handlers: AVCastWatchHandlers,
   signal: AbortSignal,
 ): void {
   media.addEventListener(
@@ -108,7 +108,7 @@ function watchAirPlay(
 function watchRemote(
   media: HTMLMediaElement,
   shownIfUnsupported: boolean,
-  handlers: AvCastWatchHandlers,
+  handlers: AVCastWatchHandlers,
   signal: AbortSignal,
 ): void {
   const { remote } = media;
@@ -137,8 +137,8 @@ function watchRemote(
 /** Watches for devices until `signal` aborts */
 export function watchCastDevices(
   media: HTMLMediaElement,
-  kind: AvCastKind | null,
-  handlers: AvCastWatchHandlers,
+  kind: AVCastKind | null,
+  handlers: AVCastWatchHandlers,
   signal: AbortSignal,
 ): void {
   if (kind === 'airplay') watchAirPlay(media, handlers, signal);

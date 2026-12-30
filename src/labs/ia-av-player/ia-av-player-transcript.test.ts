@@ -7,8 +7,8 @@ import axe from 'axe-core';
 import type { IATranscriptView } from '@src/elements/ia-transcript-view/ia-transcript-view';
 
 import './ia-av-player';
-import type { IAAvPlayer } from './ia-av-player';
-import type { AvTrack } from './models';
+import type { IAAVPlayer } from './ia-av-player';
+import type { AVTrack } from './models';
 import { arrowMp3, springMp3, track } from './player.test-helpers';
 import testCard from './assets/test-card.webm';
 
@@ -24,13 +24,13 @@ Second line
 Third line
 `;
 
-const list = (): AvTrack[] => [
+const list = (): AVTrack[] => [
   track('one', [arrowMp3], { transcriptUrl: 'one.vtt' }),
   track('two', [springMp3], { transcriptUrl: 'two.vtt' }),
   track('three', [arrowMp3]),
 ];
 
-const made: IAAvPlayer[] = [];
+const made: IAAVPlayer[] = [];
 
 /** A loader that answers every file with `text` */
 const loader = (text: string) =>
@@ -41,7 +41,7 @@ async function player({
   load = loader(VTT),
   mediaType = 'audio',
 } = {}) {
-  const el = await fixture<IAAvPlayer>(
+  const el = await fixture<IAAVPlayer>(
     html`<ia-av-player
       style="width: 780px; background: #000"
       media-type=${mediaType}
@@ -54,29 +54,29 @@ async function player({
   return { el, load };
 }
 
-const host = (el: IAAvPlayer) =>
+const host = (el: IAAVPlayer) =>
   el.shadowRoot!.querySelector('ia-av-player-transcript')!;
-const panelRoot = (el: IAAvPlayer) => host(el).shadowRoot!;
-const toggle = (el: IAAvPlayer) =>
+const panelRoot = (el: IAAVPlayer) => host(el).shadowRoot!;
+const toggle = (el: IAAVPlayer) =>
   panelRoot(el).querySelector<HTMLButtonElement>('.toggle');
-const panel = (el: IAAvPlayer) =>
+const panel = (el: IAAVPlayer) =>
   panelRoot(el).querySelector<HTMLElement>('.panel')!;
-const view = (el: IAAvPlayer) =>
+const view = (el: IAAVPlayer) =>
   panelRoot(el).querySelector<IATranscriptView>('ia-transcript-view');
-const lines = (el: IAAvPlayer) =>
+const lines = (el: IAAVPlayer) =>
   Array.from(
     view(el)?.shadowRoot?.querySelectorAll<HTMLElement>(
       'ia-transcript-entry',
     ) ?? [],
   );
-const activeText = (el: IAAvPlayer) =>
+const activeText = (el: IAAVPlayer) =>
   lines(el)
     .filter(line => line.hasAttribute('isactive'))
     .map(line => line.shadowRoot!.textContent!.trim());
-const status = (el: IAAvPlayer) =>
+const status = (el: IAAVPlayer) =>
   el.shadowRoot!.querySelector('[role="status"]')!.textContent!.trim();
 
-async function settle(el: IAAvPlayer): Promise<void> {
+async function settle(el: IAAVPlayer): Promise<void> {
   await elementUpdated(el);
   await aTimeout(30);
   await elementUpdated(host(el));
@@ -85,7 +85,7 @@ async function settle(el: IAAvPlayer): Promise<void> {
   await aTimeout(30);
 }
 
-async function openPanel(el: IAAvPlayer): Promise<void> {
+async function openPanel(el: IAAVPlayer): Promise<void> {
   toggle(el)!.click();
   await settle(el);
 }

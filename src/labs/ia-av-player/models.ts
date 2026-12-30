@@ -1,18 +1,18 @@
 import type { AudioSource } from '@src/elements/ia-audio-element/models';
-import type { AvCastChangeDetail } from './av-cast';
-import type { AvRepeatMode } from './av-play-order';
+import type { AVCastChangeDetail } from './av-cast';
+import type { AVRepeatMode } from './av-play-order';
 
-export type { AvRepeatMode };
+export type { AVRepeatMode };
 
 /** One playable file for a track. */
-export interface AvSource extends AudioSource {
+export interface AVSource extends AudioSource {
   width?: number;
   height?: number;
   label?: string;
 }
 
 /** A caption or subtitle file, SRT or WebVTT. */
-export interface AvCaption {
+export interface AVCaption {
   /** Fetched by the page, so its server has to allow that. */
   url: string;
   label: string;
@@ -22,21 +22,21 @@ export interface AvCaption {
 }
 
 /** A picture of a video at one time. */
-export interface AvThumbnail {
+export interface AVThumbnail {
   /** Seconds from the start. */
   start: number;
   url: string;
 }
 
 /** A height the current track can be watched at. */
-export interface AvQuality {
+export interface AVQuality {
   /** Into the track's `sources`. */
   index: number;
-  source: AvSource;
+  source: AVSource;
 }
 
 /** A picture for the system's media controls and cast devices. */
-export interface AvArtwork {
+export interface AVArtwork {
   /** Absolute, or relative to the page. */
   src: string;
   /** As on a `<link>` icon, such as "512x512". */
@@ -46,7 +46,7 @@ export interface AvArtwork {
 }
 
 /** One entry in the playlist of an `<ia-av-player>`. */
-export interface AvTrack {
+export interface AVTrack {
   /** Stable and unique within the playlist. */
   id: string;
   title: string;
@@ -55,18 +55,18 @@ export interface AvTrack {
   /** Falls back to the player's `albumTitle`. */
   album?: string;
   /** One picture at several sizes. Comes before `posterUrl`. */
-  artwork?: AvArtwork[];
+  artwork?: AVArtwork[];
   /** Length in seconds, from metadata. */
   duration?: number;
   /** Best first. */
-  sources: AvSource[];
+  sources: AVSource[];
   waveformUrl?: string;
   /** The picture shown before a video starts. */
   posterUrl?: string;
   /** For a video. */
-  captions?: AvCaption[];
+  captions?: AVCaption[];
   /** For a video's seek preview, in ascending order of `start`. */
-  thumbnails?: AvThumbnail[];
+  thumbnails?: AVThumbnail[];
   /**
    * The words or lyrics, as SRT or WebVTT. Fetched by the page, so its server
    * has to allow that.
@@ -77,11 +77,11 @@ export interface AvTrack {
 }
 
 /** A row the playlist can show. External ones have no files of their own. */
-export type AvListTrack = Omit<AvTrack, 'sources'>;
+export type AVListTrack = Omit<AVTrack, 'sources'>;
 
-export type AvMediaType = 'audio' | 'video';
+export type AVMediaType = 'audio' | 'video';
 
-export type AvPlayerStatus =
+export type AVPlayerStatus =
   | 'idle'
   | 'loading'
   | 'playing'
@@ -89,8 +89,8 @@ export type AvPlayerStatus =
   | 'ended'
   | 'error';
 
-export interface AvPlayerState {
-  status: AvPlayerStatus;
+export interface AVPlayerState {
+  status: AVPlayerStatus;
   /** Whether the listener wants sound, whether or not it has started. */
   wantsToPlay: boolean;
   /** -1 with no tracks. */
@@ -107,7 +107,7 @@ export interface AvPlayerState {
   playbackRate: number;
 }
 
-export type AvPlayerAction =
+export type AVPlayerAction =
   | {
       type:
         | 'togglePlay'
@@ -140,64 +140,64 @@ export type AvPlayerAction =
       value: number;
     };
 
-export type AvTrackChangeReason = 'initial' | 'user' | 'auto';
+export type AVTrackChangeReason = 'initial' | 'user' | 'auto';
 
-export interface AvTrackDetail {
-  track: AvTrack;
+export interface AVTrackDetail {
+  track: AVTrack;
   index: number;
 }
 
-export interface AvExternalSelectDetail {
-  track: AvListTrack;
+export interface AVExternalSelectDetail {
+  track: AVListTrack;
   /** Into `externalTracks`. */
   index: number;
 }
 
-export interface AvPageChangeDetail {
+export interface AVPageChangeDetail {
   /** Counted from 1. */
   page: number;
   pages: number;
   control: 'arrow' | 'dot';
 }
 
-export interface AvLinkCopiedDetail {
+export interface AVLinkCopiedDetail {
   url: string;
   atCurrentTime: boolean;
 }
 
-export interface AvEndScreenDetail {
+export interface AVEndScreenDetail {
   shown: boolean;
   /** What showed it, or `closed` once it's gone. */
   reason: 'ended' | 'button' | 'closed';
 }
 
 /** The events an `<ia-av-player>` emits, and each one's `detail`. */
-export interface AvPlayerEventMap {
-  trackchange: AvTrackDetail & { reason: AvTrackChangeReason };
-  trackstarted: AvTrackDetail;
-  trackended: AvTrackDetail;
+export interface AVPlayerEventMap {
+  trackchange: AVTrackDetail & { reason: AVTrackChangeReason };
+  trackstarted: AVTrackDetail;
+  trackended: AVTrackDetail;
   playlistended: undefined;
-  statuschange: { status: AvPlayerStatus };
+  statuschange: { status: AVPlayerStatus };
   timeupdate: { currentTime: number; duration: number };
   volumechange: { volume: number; muted: boolean };
   ratechange: { playbackRate: number };
   playbackblocked: undefined;
-  playbackerror: { track: AvTrack };
-  linkcopied: AvLinkCopiedDetail;
-  playlistpagechange: AvPageChangeDetail;
+  playbackerror: { track: AVTrack };
+  linkcopied: AVLinkCopiedDetail;
+  playlistpagechange: AVPageChangeDetail;
   fullscreenchange: { active: boolean };
   pictureinpicturechange: { active: boolean };
-  captionchange: { caption: AvCaption | null };
-  qualitychange: { source: AvSource };
-  endscreenchange: AvEndScreenDetail;
+  captionchange: { caption: AVCaption | null };
+  qualitychange: { source: AVSource };
+  endscreenchange: AVEndScreenDetail;
   transcripttoggle: { open: boolean };
-  externaltrackselect: AvExternalSelectDetail;
-  castchange: AvCastChangeDetail;
+  externaltrackselect: AVExternalSelectDetail;
+  castchange: AVCastChangeDetail;
   shufflechange: { shuffle: boolean };
-  repeatchange: { repeat: AvRepeatMode };
+  repeatchange: { repeat: AVRepeatMode };
 }
 
-export type AvEmit = <K extends keyof AvPlayerEventMap>(
+export type AVEmit = <K extends keyof AVPlayerEventMap>(
   type: K,
-  detail: AvPlayerEventMap[K],
+  detail: AVPlayerEventMap[K],
 ) => void;

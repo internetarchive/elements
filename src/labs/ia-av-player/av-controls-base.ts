@@ -33,9 +33,9 @@ import '@src/elements/ia-scrubber-bar/ia-scrubber-bar';
 import '@src/elements/ia-status-indicator/ia-status-indicator';
 import './ia-av-player-menu';
 
-import type { AvMenuSection, AvOptionSelectDetail } from './ia-av-player-menu';
-import { avKeyAction, type AvKeyZone } from './av-key-action';
-import { AV_REPEAT_MODES, type AvRepeatMode } from './av-play-order';
+import type { AVMenuSection, AVOptionSelectDetail } from './ia-av-player-menu';
+import { avKeyAction, type AVKeyZone } from './av-key-action';
+import { AV_REPEAT_MODES, type AVRepeatMode } from './av-play-order';
 import {
   hasPointerFocus,
   markPointerFocus,
@@ -49,7 +49,7 @@ import {
   DEFAULT_VOLUME_STEP,
   SCRUB_SETTLE_MS,
 } from './constants';
-import type { AvPlayerAction, AvPlayerState } from './models';
+import type { AVPlayerAction, AVPlayerState } from './models';
 
 /** iOS ignores writes to a media element's volume. */
 export function canSetVolume(): boolean {
@@ -58,7 +58,7 @@ export function canSetVolume(): boolean {
   return probe.volume === 0.5;
 }
 
-const IDLE_STATE: AvPlayerState = {
+const IDLE_STATE: AVPlayerState = {
   status: 'idle',
   wantsToPlay: false,
   trackIndex: -1,
@@ -71,7 +71,7 @@ const IDLE_STATE: AvPlayerState = {
   playbackRate: 1,
 };
 
-function keyZone(target: EventTarget | undefined): AvKeyZone {
+function keyZone(target: EventTarget | undefined): AVKeyZone {
   if (target instanceof HTMLButtonElement) {
     return hasPointerFocus(target) ? 'pill' : 'button';
   }
@@ -110,10 +110,10 @@ export const orderButtonStyles = css`
 /**
  * What the player's control sets share: the buttons, volume, settings menu,
  * scrubbing and keys. Every press is emitted as `avaction`, carrying an
- * `AvPlayerAction`.
+ * `AVPlayerAction`.
  */
-export abstract class AvControlsBase extends LitElement {
-  @property({ attribute: false }) state: AvPlayerState = IDLE_STATE;
+export abstract class AVControlsBase extends LitElement {
+  @property({ attribute: false }) state: AVPlayerState = IDLE_STATE;
 
   @property({ type: Number }) trackCount = 0;
 
@@ -127,7 +127,7 @@ export abstract class AvControlsBase extends LitElement {
   /** Whether to offer repeat */
   @property({ type: Boolean }) repeatAvailable = false;
 
-  @property({ type: String }) repeat: AvRepeatMode = 'off';
+  @property({ type: String }) repeat: AVRepeatMode = 'off';
 
   @property({ type: Number }) backSeconds = DEFAULT_BACK_SECONDS;
 
@@ -228,9 +228,9 @@ export abstract class AvControlsBase extends LitElement {
     this.menuOpen = false;
   };
 
-  protected send(action: AvPlayerAction): void {
+  protected send(action: AVPlayerAction): void {
     this.dispatchEvent(
-      new CustomEvent<AvPlayerAction>('avaction', { detail: action }),
+      new CustomEvent<AVPlayerAction>('avaction', { detail: action }),
     );
   }
 
@@ -385,7 +385,7 @@ export abstract class AvControlsBase extends LitElement {
   }
 
   /** A single track has no list to repeat */
-  private get repeatModes(): readonly AvRepeatMode[] {
+  private get repeatModes(): readonly AVRepeatMode[] {
     return this.trackCount > 1
       ? AV_REPEAT_MODES
       : AV_REPEAT_MODES.filter(mode => mode !== 'all');
@@ -468,14 +468,14 @@ export abstract class AvControlsBase extends LitElement {
     return this.settingsButton ? [this.settingsButton] : [];
   }
 
-  protected get menuSections(): AvMenuSection[] {
+  protected get menuSections(): AVMenuSection[] {
     const sections = this.speedAvailable ? [this.speedSection] : [];
     return this.orderButtonsFit === false
       ? [...sections, ...this.orderSections]
       : sections;
   }
 
-  private get speedSection(): AvMenuSection {
+  private get speedSection(): AVMenuSection {
     return {
       id: 'speed',
       label: msg('Playback speed'),
@@ -488,8 +488,8 @@ export abstract class AvControlsBase extends LitElement {
     };
   }
 
-  private get orderSections(): AvMenuSection[] {
-    const sections: AvMenuSection[] = [];
+  private get orderSections(): AVMenuSection[] {
+    const sections: AVMenuSection[] = [];
     if (this.shuffleAvailable) {
       sections.push({
         id: 'shuffle',
@@ -520,8 +520,8 @@ export abstract class AvControlsBase extends LitElement {
 
   /** What choosing an option in a section of the menu asks for */
   protected optionAction(
-    detail: AvOptionSelectDetail,
-  ): AvPlayerAction | undefined {
+    detail: AVOptionSelectDetail,
+  ): AVPlayerAction | undefined {
     const types = {
       speed: 'setRate',
       shuffle: 'setShuffle',
@@ -537,7 +537,7 @@ export abstract class AvControlsBase extends LitElement {
       class=${this.menuClass}
       .sections=${this.menuSections}
       .openSection=${this.menuSection}
-      @optionselect=${(e: CustomEvent<AvOptionSelectDetail>) => {
+      @optionselect=${(e: CustomEvent<AVOptionSelectDetail>) => {
         const action = this.optionAction(e.detail);
         if (action) this.send(action);
         this.closeMenu();
@@ -665,7 +665,7 @@ export abstract class AvControlsBase extends LitElement {
     this.send(action);
   }
 
-  protected keyAction(key: string, zone: AvKeyZone): AvPlayerAction | null {
+  protected keyAction(key: string, zone: AVKeyZone): AVPlayerAction | null {
     return avKeyAction(key, zone, {
       seek: this.seekStep,
       volume: this.volumeStep,
@@ -678,7 +678,7 @@ export abstract class AvControlsBase extends LitElement {
     const focused = this.shadowRoot?.activeElement;
     this.focusedOrderButton = focused?.matches(ORDER_BUTTONS) ? focused : null;
     if (changed.has('state')) {
-      const previous = changed.get('state') as AvPlayerState | undefined;
+      const previous = changed.get('state') as AVPlayerState | undefined;
       // The scrub belongs to the track it was made on.
       if (previous && previous.trackIndex !== this.state.trackIndex) {
         clearTimeout(this.scrubTimer);

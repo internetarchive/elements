@@ -1,6 +1,6 @@
-import type { AvArtwork, AvTrack } from './models';
+import type { AVArtwork, AVTrack } from './models';
 
-export interface AvMediaSessionHandlers {
+export interface AVMediaSessionHandlers {
   play: () => void;
   pause: () => void;
   seekTo: (seconds: number) => void;
@@ -9,11 +9,11 @@ export interface AvMediaSessionHandlers {
   next: () => void;
 }
 
-export interface AvMediaSessionInfo {
+export interface AVMediaSessionInfo {
   title: string;
   artist?: string;
   album?: string;
-  artwork?: AvArtwork[];
+  artwork?: AVArtwork[];
   /** With several tracks the OS gets previous and next, else back and forward */
   multiTrack: boolean;
   /** How far the OS back and forward buttons move */
@@ -21,15 +21,15 @@ export interface AvMediaSessionInfo {
 }
 
 /** The player's own details, for a track that doesn't have them */
-export interface AvTrackFallbacks {
+export interface AVTrackFallbacks {
   artist?: string;
   album?: string;
-  artwork?: AvArtwork[];
+  artwork?: AVArtwork[];
   artworkUrl?: string;
 }
 
 /** The pictures with a usable address, made absolute */
-function usable(artwork: AvArtwork[] = []): AvArtwork[] {
+function usable(artwork: AVArtwork[] = []): AVArtwork[] {
   return artwork.flatMap(image => {
     if (!image.src) return [];
     try {
@@ -41,13 +41,13 @@ function usable(artwork: AvArtwork[] = []): AvArtwork[] {
   });
 }
 
-const single = (src?: string): AvArtwork[] => (src ? [{ src }] : []);
+const single = (src?: string): AVArtwork[] => (src ? [{ src }] : []);
 
 /** What to call a track, and picture it with */
 export function describeTrack(
-  track: AvTrack | undefined,
-  fallbacks: AvTrackFallbacks,
-): Pick<AvMediaSessionInfo, 'title' | 'artist' | 'album' | 'artwork'> {
+  track: AVTrack | undefined,
+  fallbacks: AVTrackFallbacks,
+): Pick<AVMediaSessionInfo, 'title' | 'artist' | 'album' | 'artwork'> {
   const choices = [
     track?.artwork,
     single(track?.posterUrl),
@@ -63,7 +63,7 @@ export function describeTrack(
 }
 
 /** The pixel count of the biggest size listed, 0 when none is */
-function area({ sizes = '' }: AvArtwork): number {
+function area({ sizes = '' }: AVArtwork): number {
   const areas = [...sizes.matchAll(/(\d+)x(\d+)/gi)].map(
     ([, width, height]) => Number(width) * Number(height),
   );
@@ -72,8 +72,8 @@ function area({ sizes = '' }: AvArtwork): number {
 
 /** For where there's room for only one picture: the biggest, else the first */
 export function largestArtwork(
-  artwork: AvArtwork[] = [],
-): AvArtwork | undefined {
+  artwork: AVArtwork[] = [],
+): AVArtwork | undefined {
   return [...artwork].sort((a, b) => area(b) - area(a))[0];
 }
 
@@ -102,12 +102,12 @@ const ACTIONS: MediaSessionAction[] = [
 ];
 
 /** Connects one player to `navigator.mediaSession`. */
-export class AvMediaSession {
-  private readonly handlers: AvMediaSessionHandlers;
+export class AVMediaSession {
+  private readonly handlers: AVMediaSessionHandlers;
 
   private readonly id = Symbol('av-media-session');
 
-  constructor(handlers: AvMediaSessionHandlers) {
+  constructor(handlers: AVMediaSessionHandlers) {
     this.handlers = handlers;
   }
 
@@ -120,7 +120,7 @@ export class AvMediaSession {
   }
 
   /** Takes over the OS controls */
-  claim(info: AvMediaSessionInfo): void {
+  claim(info: AVMediaSessionInfo): void {
     if (!this.available) return;
     const takenOver = owner !== null && !this.isOwner;
     owner = this.id;
@@ -131,7 +131,7 @@ export class AvMediaSession {
   }
 
   /** Refreshes what the OS shows, if this player holds the controls */
-  update(info: AvMediaSessionInfo): void {
+  update(info: AVMediaSessionInfo): void {
     if (!this.isOwner) return;
     const { title, artist, album, artwork, multiTrack } = info;
     if (typeof MediaMetadata !== 'undefined') {

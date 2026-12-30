@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { html } from 'lit';
 
 import './ia-av-player';
-import type { IAAvPlayer } from './ia-av-player';
-import type { AvTrack } from './models';
+import type { IAAVPlayer } from './ia-av-player';
+import type { AVTrack } from './models';
 import { track, tracks } from './player.test-helpers';
 
 const fake = () => ({
@@ -15,7 +15,7 @@ const fake = () => ({
 });
 
 let session: ReturnType<typeof fake>;
-const made: IAAvPlayer[] = [];
+const made: IAAVPlayer[] = [];
 
 beforeEach(() => {
   session = fake();
@@ -32,10 +32,10 @@ afterEach(() => {
 
 /** A player that has started, so it holds the system's controls */
 async function playing(
-  list: AvTrack[] = tracks(),
+  list: AVTrack[] = tracks(),
   mediaType = 'audio',
-): Promise<IAAvPlayer> {
-  const el = await fixture<IAAvPlayer>(
+): Promise<IAAVPlayer> {
+  const el = await fixture<IAAVPlayer>(
     html`<ia-av-player media-type=${mediaType} .tracks=${list}></ia-av-player>`,
   );
   made.push(el);

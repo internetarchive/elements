@@ -2,20 +2,20 @@ import {
   castKind,
   watchCastDevices,
   type AirPlayMedia,
-  type AvCastAdapter,
-  type AvCastKind,
-  type AvCastMedia,
-  type AvCastSession,
+  type AVCastAdapter,
+  type AVCastKind,
+  type AVCastMedia,
+  type AVCastSession,
 } from './av-cast';
-import { AvRemoteMedia } from './av-remote-media';
+import { AVRemoteMedia } from './av-remote-media';
 
-export interface AvCastingOptions {
-  adapter: () => AvCastAdapter | undefined;
+export interface AVCastingOptions {
+  adapter: () => AVCastAdapter | undefined;
   /** The element the player uses when it isn't casting */
   media: () => HTMLMediaElement;
-  describe: (url: string) => AvCastMedia;
+  describe: (url: string) => AVCastMedia;
   /** Moves playback to the device */
-  onStart: (remote: AvRemoteMedia) => void;
+  onStart: (remote: AVRemoteMedia) => void;
   /** Brings playback back to the player's own element */
   onStop: () => void;
   onActive: (active: boolean, deviceName?: string) => void;
@@ -25,30 +25,30 @@ export interface AvCastingOptions {
 }
 
 /** A player's casting: which devices there are, and the one in use */
-export class AvCasting {
-  private readonly options: AvCastingOptions;
+export class AVCasting {
+  private readonly options: AVCastingOptions;
 
   private watcher?: AbortController;
 
-  private _kind: AvCastKind | null = null;
+  private _kind: AVCastKind | null = null;
 
   private available = false;
 
   /** Whether the browser itself is playing on a device */
   private native = false;
 
-  private remote?: AvRemoteMedia;
+  private remote?: AVRemoteMedia;
 
   private connecting = false;
 
   /** Moves on when a connection still being made is no longer wanted */
   private generation = 0;
 
-  constructor(options: AvCastingOptions) {
+  constructor(options: AVCastingOptions) {
     this.options = options;
   }
 
-  get kind(): AvCastKind | null {
+  get kind(): AVCastKind | null {
     return this._kind;
   }
 
@@ -131,11 +131,11 @@ export class AvCasting {
     }
   }
 
-  private async connect(adapter: AvCastAdapter): Promise<void> {
+  private async connect(adapter: AVCastAdapter): Promise<void> {
     if (this.connecting) return;
     this.connecting = true;
     const { generation } = this;
-    let session: AvCastSession | null = null;
+    let session: AVCastSession | null = null;
     try {
       session = await adapter.connect();
     } catch {
@@ -148,8 +148,8 @@ export class AvCasting {
     else this.start(session);
   }
 
-  private start(session: AvCastSession): void {
-    const remote = new AvRemoteMedia(session, this.options.describe);
+  private start(session: AVCastSession): void {
+    const remote = new AVRemoteMedia(session, this.options.describe);
     this.remote = remote;
     // The element being left has nothing more to say about devices.
     this.watcher?.abort();

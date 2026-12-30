@@ -5,8 +5,8 @@ import { html } from 'lit';
 import axe from 'axe-core';
 
 import './ia-av-player';
-import type { IAAvPlayer } from './ia-av-player';
-import type { AvCaption, AvPlayerStatus, AvTrack } from './models';
+import type { IAAVPlayer } from './ia-av-player';
+import type { AVCaption, AVPlayerStatus, AVTrack } from './models';
 import testCard from './assets/test-card.webm';
 
 const FILES: Record<string, string> = {
@@ -31,10 +31,10 @@ zwei`,
 const caption = (
   url: string,
   lang = url,
-  extra: Partial<AvCaption> = {},
-): AvCaption => ({ url, lang, label: lang, ...extra });
+  extra: Partial<AVCaption> = {},
+): AVCaption => ({ url, lang, label: lang, ...extra });
 
-const clip = (id: string, captions?: AvCaption[]): AvTrack => ({
+const clip = (id: string, captions?: AVCaption[]): AVTrack => ({
   id,
   title: `Video ${id}`,
   duration: 3,
@@ -42,7 +42,7 @@ const clip = (id: string, captions?: AvCaption[]): AvTrack => ({
   captions,
 });
 
-const made: IAAvPlayer[] = [];
+const made: IAAVPlayer[] = [];
 
 const loader = () =>
   vi.fn(async (url: string) => {
@@ -51,11 +51,11 @@ const loader = () =>
   });
 
 async function player(
-  tracks: AvTrack[] = [clip('a', [caption('en'), caption('de')])],
+  tracks: AVTrack[] = [clip('a', [caption('en'), caption('de')])],
   load: (url: string) => Promise<string> = loader(),
   width = 800,
-): Promise<IAAvPlayer> {
-  const el = await fixture<IAAvPlayer>(
+): Promise<IAAVPlayer> {
+  const el = await fixture<IAAVPlayer>(
     html`<ia-av-player
       media-type="video"
       style="width: ${width}px"
@@ -68,41 +68,41 @@ async function player(
   return el;
 }
 
-const host = (el: IAAvPlayer) =>
+const host = (el: IAAVPlayer) =>
   el.shadowRoot!.querySelector('ia-av-player-video-controls')!;
-const controls = (el: IAAvPlayer) => host(el).shadowRoot!;
-const $ = (el: IAAvPlayer, selector: string) =>
+const controls = (el: IAAVPlayer) => host(el).shadowRoot!;
+const $ = (el: IAAVPlayer, selector: string) =>
   controls(el).querySelector<HTMLElement>(selector)!;
-const video = (el: IAAvPlayer) => el.shadowRoot!.querySelector('video')!;
-const overlay = (el: IAAvPlayer) => $(el, '.captions')?.textContent ?? '';
-const status = (el: IAAvPlayer) =>
+const video = (el: IAAVPlayer) => el.shadowRoot!.querySelector('video')!;
+const overlay = (el: IAAVPlayer) => $(el, '.captions')?.textContent ?? '';
+const status = (el: IAAVPlayer) =>
   el.shadowRoot!.querySelector('[role="status"]')!.textContent?.trim();
 
-async function settle(el: IAAvPlayer): Promise<void> {
+async function settle(el: IAAVPlayer): Promise<void> {
   await elementUpdated(el);
   await aTimeout(50);
   await elementUpdated(host(el));
 }
 
-const until = (el: IAAvPlayer, value: AvPlayerStatus) =>
+const until = (el: IAAVPlayer, value: AVPlayerStatus) =>
   vi.waitFor(() => expect(el.status).to.equal(value), 4000);
 
-const shows = (el: IAAvPlayer, text: string) =>
+const shows = (el: IAAVPlayer, text: string) =>
   vi.waitFor(() => expect(overlay(el)).to.equal(text), 4000);
 
 /** Plays then pauses, so there's media to hang cues on, and goes to `time` */
-async function pausedAt(el: IAAvPlayer, time: number): Promise<void> {
+async function pausedAt(el: IAAVPlayer, time: number): Promise<void> {
   el.play();
   await until(el, 'playing');
   el.pause();
   el.seekTo(time);
 }
 
-const events = (el: IAAvPlayer) => {
+const events = (el: IAAVPlayer) => {
   const seen: (string | null)[] = [];
   el.addEventListener('captionchange', e =>
     seen.push(
-      (e as CustomEvent<{ caption: AvCaption | null }>).detail.caption?.url ??
+      (e as CustomEvent<{ caption: AVCaption | null }>).detail.caption?.url ??
         null,
     ),
   );
@@ -110,7 +110,7 @@ const events = (el: IAAvPlayer) => {
 };
 
 /** The option labelled so in the open menu */
-const option = (el: IAAvPlayer, label: string) =>
+const option = (el: IAAVPlayer, label: string) =>
   [
     ...$(el, 'ia-av-player-menu').shadowRoot!.querySelectorAll<HTMLElement>(
       '[role="menuitemradio"]',

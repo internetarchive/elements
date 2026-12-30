@@ -4,25 +4,25 @@ import { html } from 'lit';
 import axe from 'axe-core';
 
 import './ia-av-player';
-import type { IAAvPlayer } from './ia-av-player';
+import type { IAAVPlayer } from './ia-av-player';
 import type {
-  AvCastAdapter,
-  AvCastChangeDetail,
-  AvCastMedia,
-  AvCastSession,
-  AvCastState,
+  AVCastAdapter,
+  AVCastChangeDetail,
+  AVCastMedia,
+  AVCastSession,
+  AVCastState,
 } from './av-cast';
 import {
   fakeCastAdapter,
   pretendDeviceNearby,
 } from './ia-av-player-story-cast';
-import type { AvTrack } from './models';
+import type { AVTrack } from './models';
 import { arrowMp3, tracks } from './player.test-helpers';
 import testCard from './assets/test-card.webm';
 
 const proto = HTMLMediaElement.prototype;
 const undo: (() => void)[] = [];
-const made: IAAvPlayer[] = [];
+const made: IAAVPlayer[] = [];
 
 /** Replaces a property of every media element until the test ends */
 function stub(name: string, descriptor: PropertyDescriptor): void {
@@ -52,18 +52,18 @@ function fakeRemote(answer: 'yes' | 'no' | 'unsupported' = 'yes') {
   return remote;
 }
 
-class Session implements AvCastSession {
+class Session implements AVCastSession {
   readonly deviceName = 'Kitchen TV';
 
-  loads: { media: AvCastMedia; play: boolean }[] = [];
+  loads: { media: AVCastMedia; play: boolean }[] = [];
 
   calls: [string, unknown?][] = [];
 
-  private listener: (state: AvCastState) => void = () => {};
+  private listener: (state: AVCastState) => void = () => {};
 
   private ender: () => void = () => {};
 
-  state: AvCastState = {
+  state: AVCastState = {
     currentTime: 0,
     duration: 90,
     paused: true,
@@ -73,7 +73,7 @@ class Session implements AvCastSession {
     muted: false,
   };
 
-  async load(media: AvCastMedia, play: boolean): Promise<void> {
+  async load(media: AVCastMedia, play: boolean): Promise<void> {
     this.loads.push({ media, play });
     this.state = {
       ...this.state,
@@ -97,7 +97,7 @@ class Session implements AvCastSession {
 
   end = () => this.log('end');
 
-  onState(listener: (state: AvCastState) => void): void {
+  onState(listener: (state: AVCastState) => void): void {
     this.listener = listener;
   }
 
@@ -105,7 +105,7 @@ class Session implements AvCastSession {
     this.ender = listener;
   }
 
-  report(change: Partial<AvCastState> = {}): void {
+  report(change: Partial<AVCastState> = {}): void {
     this.state = { ...this.state, ...change };
     this.listener({ ...this.state });
   }
@@ -128,12 +128,12 @@ const adapterFor = (session: Session | null) => ({
 });
 
 async function player({
-  adapter = undefined as AvCastAdapter | undefined,
-  list = tracks() as AvTrack[],
+  adapter = undefined as AVCastAdapter | undefined,
+  list = tracks() as AVTrack[],
   mediaType = 'audio',
   width = 780,
 } = {}) {
-  const el = await fixture<IAAvPlayer>(
+  const el = await fixture<IAAVPlayer>(
     html`<ia-av-player
       style="width: ${width}px; background: #000"
       media-type=${mediaType}
@@ -146,31 +146,31 @@ async function player({
   return el;
 }
 
-const controlsHost = (el: IAAvPlayer) =>
+const controlsHost = (el: IAAVPlayer) =>
   el.shadowRoot!.querySelector(
     'ia-av-player-audio-controls, ia-av-player-video-controls',
   )!;
 const $ = <T extends HTMLElement = HTMLButtonElement>(
-  el: IAAvPlayer,
+  el: IAAVPlayer,
   selector: string,
 ) => controlsHost(el).shadowRoot!.querySelector<T>(selector)!;
-const media = (el: IAAvPlayer) =>
+const media = (el: IAAVPlayer) =>
   el.shadowRoot!.querySelector<HTMLMediaElement>('audio, video')!;
-const status = (el: IAAvPlayer) =>
+const status = (el: IAAVPlayer) =>
   el.shadowRoot!.querySelector('[role="status"]')!.textContent;
 
-async function settle(el: IAAvPlayer): Promise<void> {
+async function settle(el: IAAVPlayer): Promise<void> {
   await elementUpdated(el);
   await aTimeout(50);
   await elementUpdated(controlsHost(el));
 }
 
-async function connect(el: IAAvPlayer): Promise<void> {
+async function connect(el: IAAVPlayer): Promise<void> {
   $(el, '.cast').click();
   await settle(el);
 }
 
-const videoClip: AvTrack = {
+const videoClip: AVTrack = {
   id: 'clip',
   title: 'Clip',
   duration: 3,
@@ -205,9 +205,9 @@ describe('which way the button casts', () => {
     expect(picker).toHaveBeenCalledOnce();
     expect(adapter.connect).not.toHaveBeenCalled();
 
-    const changes: AvCastChangeDetail[] = [];
+    const changes: AVCastChangeDetail[] = [];
     el.addEventListener('castchange', e =>
-      changes.push((e as CustomEvent<AvCastChangeDetail>).detail),
+      changes.push((e as CustomEvent<AVCastChangeDetail>).detail),
     );
     Object.defineProperty(media(el), 'webkitCurrentPlaybackTargetIsWireless', {
       value: true,
@@ -292,9 +292,9 @@ describe('casting through an adapter', () => {
 
   test('connects while paused, keeping the device volume', async () => {
     const { el, session } = await casting();
-    const changes: AvCastChangeDetail[] = [];
+    const changes: AVCastChangeDetail[] = [];
     el.addEventListener('castchange', e =>
-      changes.push((e as CustomEvent<AvCastChangeDetail>).detail),
+      changes.push((e as CustomEvent<AVCastChangeDetail>).detail),
     );
     el.albumTitle = 'Album';
     el.seekTo(12);

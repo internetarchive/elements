@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import { AvMediaController } from './av-media-controller';
-import type { AvPlayerEventMap, AvPlayerStatus } from './models';
+import { AVMediaController } from './av-media-controller';
+import type { AVPlayerEventMap, AVPlayerStatus } from './models';
 import {
   arrowMp3,
   BROKEN_URL,
@@ -12,11 +12,11 @@ import {
 
 interface Harness {
   media: HTMLAudioElement;
-  controller: AvMediaController;
-  events: [keyof AvPlayerEventMap, unknown][];
+  controller: AVMediaController;
+  events: [keyof AVPlayerEventMap, unknown][];
   /** How many times `src` has been assigned */
   assigned: () => number;
-  count: (type: keyof AvPlayerEventMap) => number;
+  count: (type: keyof AVPlayerEventMap) => number;
 }
 
 const made: HTMLAudioElement[] = [];
@@ -27,7 +27,7 @@ function harness(): Harness {
   made.push(media);
   const spy = vi.spyOn(media, 'src', 'set');
   const events: Harness['events'] = [];
-  const controller = new AvMediaController(media, {
+  const controller = new AVMediaController(media, {
     emit: (type, detail) => events.push([type, detail]),
     onChange: () => {},
   });
@@ -40,14 +40,14 @@ function harness(): Harness {
   };
 }
 
-const until = (controller: AvMediaController, status: AvPlayerStatus) =>
+const until = (controller: AVMediaController, status: AVPlayerStatus) =>
   vi.waitFor(() => expect(controller.status).to.equal(status), 4000);
 
 afterEach(() => {
   made.splice(0).forEach(media => media.pause());
 });
 
-describe('AvMediaController: one press of play', () => {
+describe('AVMediaController: one press of play', () => {
   test('starts on a press made before there are tracks', async () => {
     const { controller, assigned } = harness();
     controller.play();
@@ -116,7 +116,7 @@ describe('AvMediaController: one press of play', () => {
   });
 });
 
-describe('AvMediaController: engine', () => {
+describe('AVMediaController: engine', () => {
   test('loads the empty element on a press before the tracks', () => {
     const { controller, media } = harness();
     const load = vi.spyOn(media, 'load');
@@ -236,7 +236,7 @@ describe('AvMediaController: engine', () => {
   });
 });
 
-describe('AvMediaController: playlist', () => {
+describe('AVMediaController: playlist', () => {
   /** Plays the current track from just before its end */
   async function finish({ controller, media }: Harness): Promise<void> {
     controller.play();
@@ -277,7 +277,7 @@ describe('AvMediaController: playlist', () => {
     expect(h.media.paused).to.be.true;
   });
 
-  test.each<[string, (c: AvMediaController) => void, number, boolean]>([
+  test.each<[string, (c: AVMediaController) => void, number, boolean]>([
     ['picks a track', c => c.select(2), 2, false],
     ['replays the track', c => c.select(0), 0, false],
     ['pauses', c => c.pause(), 0, true],
@@ -375,7 +375,7 @@ describe('AvMediaController: playlist', () => {
   });
 });
 
-describe('AvMediaController: startTime and initial track', () => {
+describe('AVMediaController: startTime and initial track', () => {
   test('shows the start time before play, and applies it once', async () => {
     const { controller, media } = harness();
     controller.setTracks(tracks());
@@ -415,7 +415,7 @@ describe('AvMediaController: startTime and initial track', () => {
   });
 });
 
-describe('AvMediaController: volume', () => {
+describe('AVMediaController: volume', () => {
   test('unmutes when the listener turns it up', () => {
     const { controller } = harness();
     controller.muted = true;
@@ -448,7 +448,7 @@ describe('AvMediaController: volume', () => {
   });
 });
 
-describe('AvMediaController: buffered', () => {
+describe('AVMediaController: buffered', () => {
   test('reports the end of the range holding the current time', async () => {
     const { controller, media } = harness();
     expect(controller.state.bufferedEnd).to.equal(0);

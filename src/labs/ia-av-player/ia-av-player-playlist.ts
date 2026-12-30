@@ -30,7 +30,7 @@ import {
   ROWS_PER_COLUMN,
   TWO_COLUMN_FROM,
 } from './constants';
-import type { AvListTrack, AvPageChangeDetail } from './models';
+import type { AVListTrack, AVPageChangeDetail } from './models';
 
 const CLOCK = { clock: true };
 const PAGE_SIZE = ROWS_PER_COLUMN * COLUMNS_PER_PAGE;
@@ -255,14 +255,14 @@ const pageStyles = css`
 
 /**
  * The track list of an `<ia-av-player>`. It emits `trackselect` with the
- * chosen track's `index`, and `pagechange` with an `AvPageChangeDetail` when a
+ * chosen track's `index`, and `pagechange` with an `AVPageChangeDetail` when a
  * page control is pressed. Space or Enter on a clicked row emits a cancelable
  * `playtoggle`, and canceling it keeps the key from the row.
  */
 @customElement('ia-av-player-playlist')
 @localized()
-export class IAAvPlayerPlaylist extends LitElement {
-  @property({ attribute: false }) tracks: AvListTrack[] = [];
+export class IAAVPlayerPlaylist extends LitElement {
+  @property({ attribute: false }) tracks: AVListTrack[] = [];
 
   /** The position of the track that's loaded, or -1 */
   @property({ type: Number }) currentIndex = -1;
@@ -325,7 +325,7 @@ export class IAAvPlayerPlaylist extends LitElement {
     `;
   }
 
-  private rowTemplate(track: AvListTrack, index: number): TemplateResult {
+  private rowTemplate(track: AVListTrack, index: number): TemplateResult {
     const current = index === this.currentIndex;
     return html`
       <li class=${classMap({ 'page-start': index % PAGE_SIZE === 0 })}>
@@ -414,11 +414,11 @@ export class IAAvPlayerPlaylist extends LitElement {
     );
   }
 
-  private press(page: number, control: AvPageChangeDetail['control']): void {
+  private press(page: number, control: AVPageChangeDetail['control']): void {
     if (page === this.headedFor || page < 0 || page >= this.pages) return;
     this.scrollToPage(page, this.motion);
     this.dispatchEvent(
-      new CustomEvent<AvPageChangeDetail>('pagechange', {
+      new CustomEvent<AVPageChangeDetail>('pagechange', {
         detail: { page: page + 1, pages: this.pages, control },
       }),
     );
@@ -565,7 +565,7 @@ export class IAAvPlayerPlaylist extends LitElement {
 
   /** Whether the listed tracks have been swapped for different ones */
   private hasNewTracks(changed: PropertyValues): boolean {
-    const before = changed.get('tracks') as AvListTrack[] | undefined;
+    const before = changed.get('tracks') as AVListTrack[] | undefined;
     if (!before?.length) return false;
     return (
       before.length !== this.tracks.length ||
@@ -602,6 +602,6 @@ export class IAAvPlayerPlaylist extends LitElement {
 
 declare global {
   interface HTMLElementTagNameMap {
-    'ia-av-player-playlist': IAAvPlayerPlaylist;
+    'ia-av-player-playlist': IAAVPlayerPlaylist;
   }
 }

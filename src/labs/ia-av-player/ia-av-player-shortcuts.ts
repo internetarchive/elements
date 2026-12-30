@@ -13,15 +13,15 @@ import closeIcon from '@src/icons/close';
 import { iconBox, iconBoxStyles } from '@src/utils/icon-box';
 
 import { AV_KEY_SHORTCUTS } from './av-key-action';
-import type { AvMediaType } from './models';
+import type { AVMediaType } from './models';
 
 /** The keyboard shortcuts dialog of an `<ia-av-player>`. */
 @customElement('ia-av-player-shortcuts')
 @localized()
-export class IAAvPlayerShortcuts extends LitElement {
+export class IAAVPlayerShortcuts extends LitElement {
   /** Which player's keys to list */
   @property({ type: String, attribute: 'media-type' })
-  mediaType: AvMediaType = 'audio';
+  mediaType: AVMediaType = 'audio';
 
   @query('dialog') private dialog!: HTMLDialogElement;
 
@@ -165,6 +165,6 @@ export class IAAvPlayerShortcuts extends LitElement {
 
 declare global {
   interface HTMLElementTagNameMap {
-    'ia-av-player-shortcuts': IAAvPlayerShortcuts;
+    'ia-av-player-shortcuts': IAAVPlayerShortcuts;
   }
 }

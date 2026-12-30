@@ -3,7 +3,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { html } from 'lit';
 
 import './ia-av-player-playlist';
-import type { IAAvPlayerPlaylist } from './ia-av-player-playlist';
+import type { IAAVPlayerPlaylist } from './ia-av-player-playlist';
 import { track } from './player.test-helpers';
 
 const list = (count: number) =>
@@ -12,7 +12,7 @@ const list = (count: number) =>
 async function playlist(
   count: number,
   width = 780,
-): Promise<IAAvPlayerPlaylist> {
+): Promise<IAAVPlayerPlaylist> {
   const box = await fixture<HTMLElement>(
     html`<div style="width: ${width}px; container-type: inline-size">
       <ia-av-player-playlist .tracks=${list(count)}></ia-av-player-playlist>
@@ -24,14 +24,14 @@ async function playlist(
 }
 
 const $ = <T extends HTMLElement = HTMLElement>(
-  el: IAAvPlayerPlaylist,
+  el: IAAVPlayerPlaylist,
   selector: string,
 ) => el.shadowRoot!.querySelector<T>(selector)!;
-const $$ = (el: IAAvPlayerPlaylist, selector: string) => [
+const $$ = (el: IAAVPlayerPlaylist, selector: string) => [
   ...el.shadowRoot!.querySelectorAll<HTMLElement>(selector),
 ];
-const rows = (el: IAAvPlayerPlaylist) => $$(el, 'li button');
-const shown = (el: IAAvPlayerPlaylist, selector: string) => {
+const rows = (el: IAAVPlayerPlaylist) => $$(el, 'li button');
+const shown = (el: IAAVPlayerPlaylist, selector: string) => {
   const node = $(el, selector);
   return !!node && getComputedStyle(node).display !== 'none';
 };
@@ -42,7 +42,7 @@ const nextFrames = () =>
   );
 
 /** Waits for the list to settle on a page, counted from 0 */
-const onPage = (el: IAAvPlayerPlaylist, page: number) =>
+const onPage = (el: IAAVPlayerPlaylist, page: number) =>
   vi.waitFor(() => {
     const ol = $(el, 'ol');
     expect(Math.abs(ol.scrollLeft - page * ol.clientWidth)).to.be.lessThan(2);
@@ -195,7 +195,7 @@ describe('IA AV Player playlist paging', () => {
   });
 
   /** A list whose offset stays as it is when its width changes */
-  async function unsnapped(width: number): Promise<IAAvPlayerPlaylist> {
+  async function unsnapped(width: number): Promise<IAAVPlayerPlaylist> {
     const el = await playlist(128, width);
     $(el, 'ol').style.scrollSnapType = 'none';
     el.currentIndex = 40;

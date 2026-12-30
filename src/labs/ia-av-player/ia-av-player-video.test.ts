@@ -10,11 +10,11 @@ import { html, LitElement } from 'lit';
 import axe from 'axe-core';
 
 import './ia-av-player';
-import type { IAAvPlayer } from './ia-av-player';
-import type { AvPlayerStatus, AvTrack } from './models';
+import type { IAAVPlayer } from './ia-av-player';
+import type { AVPlayerStatus, AVTrack } from './models';
 import testCard from './assets/test-card.webm';
 
-const clip = (id: string, extra: Partial<AvTrack> = {}): AvTrack => ({
+const clip = (id: string, extra: Partial<AVTrack> = {}): AVTrack => ({
   id,
   title: `Video ${id}`,
   duration: 3,
@@ -27,13 +27,13 @@ const broken = () =>
     sources: [{ url: 'data:video/webm;base64,AAAA', mimetype: 'video/webm' }],
   });
 
-const made: IAAvPlayer[] = [];
+const made: IAAVPlayer[] = [];
 
 async function player(
-  list: AvTrack[] = clips(),
+  list: AVTrack[] = clips(),
   width = 800,
-): Promise<IAAvPlayer> {
-  const el = await fixture<IAAvPlayer>(
+): Promise<IAAVPlayer> {
+  const el = await fixture<IAAVPlayer>(
     html`<ia-av-player
       media-type="video"
       style="width: ${width}px"
@@ -46,32 +46,32 @@ async function player(
 }
 
 /** Lets the controls hear their size and draw again */
-async function settle(el: IAAvPlayer): Promise<void> {
+async function settle(el: IAAVPlayer): Promise<void> {
   await elementUpdated(el);
   await aTimeout(50);
   await elementUpdated(controlsHost(el));
 }
 
-const video = (el: IAAvPlayer) => el.shadowRoot!.querySelector('video')!;
-const stage = (el: IAAvPlayer) =>
+const video = (el: IAAVPlayer) => el.shadowRoot!.querySelector('video')!;
+const stage = (el: IAAVPlayer) =>
   el.shadowRoot!.querySelector<HTMLElement>('.stage')!;
-const controlsHost = (el: IAAvPlayer) =>
+const controlsHost = (el: IAAVPlayer) =>
   el.shadowRoot!.querySelector('ia-av-player-video-controls')!;
-const controls = (el: IAAvPlayer) => controlsHost(el).shadowRoot!;
+const controls = (el: IAAVPlayer) => controlsHost(el).shadowRoot!;
 const $ = <T extends HTMLElement = HTMLButtonElement>(
-  el: IAAvPlayer,
+  el: IAAVPlayer,
   selector: string,
 ) => controls(el).querySelector<T>(selector)!;
-const until = (el: IAAvPlayer, status: AvPlayerStatus) =>
+const until = (el: IAAVPlayer, status: AVPlayerStatus) =>
   vi.waitFor(() => expect(el.status).to.equal(status), 4000);
 
-async function press(el: IAAvPlayer, selector: string): Promise<void> {
+async function press(el: IAAVPlayer, selector: string): Promise<void> {
   $(el, selector).click();
   await elementUpdated(controlsHost(el));
 }
 
 /** Gives the stage a fullscreen that works without a real gesture */
-function fakeFullscreen(el: IAAvPlayer) {
+function fakeFullscreen(el: IAAVPlayer) {
   let current: Element | null = null;
   const change = (to: Element | null) => {
     current = to;
@@ -96,7 +96,7 @@ function fakeFullscreen(el: IAAvPlayer) {
 }
 
 /** Stands in for iPhone Safari, where only the video goes fullscreen */
-function webkitOnly(el: IAAvPlayer) {
+function webkitOnly(el: IAAVPlayer) {
   const media = video(el) as HTMLVideoElement & {
     webkitEnterFullscreen: () => void;
     webkitExitFullscreen: () => void;
@@ -111,7 +111,7 @@ function webkitOnly(el: IAAvPlayer) {
   return media;
 }
 
-const fullscreenEvents = (el: IAAvPlayer) => {
+const fullscreenEvents = (el: IAAVPlayer) => {
   const events: boolean[] = [];
   el.addEventListener('fullscreenchange', e =>
     events.push((e as CustomEvent<{ active: boolean }>).detail.active),
@@ -141,7 +141,7 @@ describe('IA AV Player video: buttons', () => {
   });
 
   test('plays on one press right after the first render', async () => {
-    const el = await fixture<IAAvPlayer>(
+    const el = await fixture<IAAVPlayer>(
       html`<ia-av-player
         media-type="video"
         style="width: 800px"
@@ -494,8 +494,8 @@ describe('IA AV Player video: fullscreen', () => {
   });
 
   for (const [how, leave] of [
-    ['it switches to audio', (el: IAAvPlayer) => (el.mediaType = 'audio')],
-    ['it leaves the page', (el: IAAvPlayer) => el.remove()],
+    ['it switches to audio', (el: IAAVPlayer) => (el.mediaType = 'audio')],
+    ['it leaves the page', (el: IAAVPlayer) => el.remove()],
   ] as const) {
     test(`reports leaving when ${how}`, async () => {
       const el = await player();

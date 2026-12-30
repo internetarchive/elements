@@ -5,11 +5,11 @@ import { html } from 'lit';
 import axe from 'axe-core';
 
 import './ia-av-player';
-import type { IAAvPlayer } from './ia-av-player';
-import type { AvEndScreenDetail, AvPlayerStatus, AvTrack } from './models';
+import type { IAAVPlayer } from './ia-av-player';
+import type { AVEndScreenDetail, AVPlayerStatus, AVTrack } from './models';
 import testCard from './assets/test-card.webm';
 
-const clip = (id: string, extra: Partial<AvTrack> = {}): AvTrack => ({
+const clip = (id: string, extra: Partial<AVTrack> = {}): AVTrack => ({
   id,
   title: `Video ${id}`,
   duration: 3,
@@ -18,15 +18,15 @@ const clip = (id: string, extra: Partial<AvTrack> = {}): AvTrack => ({
 });
 const clips = () => [clip('one'), clip('two')];
 
-const made: IAAvPlayer[] = [];
+const made: IAAVPlayer[] = [];
 
 async function player({
   list = clips(),
   width = 800,
   filled = true,
   autoplay = false,
-} = {}): Promise<IAAvPlayer> {
-  const el = await fixture<IAAvPlayer>(
+} = {}): Promise<IAAVPlayer> {
+  const el = await fixture<IAAVPlayer>(
     html`<ia-av-player
       media-type="video"
       style="width: ${width}px"
@@ -43,36 +43,36 @@ async function player({
   return el;
 }
 
-const controlsHost = (el: IAAvPlayer) =>
+const controlsHost = (el: IAAVPlayer) =>
   el.shadowRoot!.querySelector('ia-av-player-video-controls')!;
-const controls = (el: IAAvPlayer) => controlsHost(el).shadowRoot!;
+const controls = (el: IAAVPlayer) => controlsHost(el).shadowRoot!;
 const $ = <T extends HTMLElement = HTMLButtonElement>(
-  el: IAAvPlayer,
+  el: IAAVPlayer,
   selector: string,
 ) => controls(el).querySelector<T>(selector)!;
-const video = (el: IAAvPlayer) => el.shadowRoot!.querySelector('video')!;
-const screen = (el: IAAvPlayer) => $<HTMLElement>(el, '.endscreen');
-const link = (el: IAAvPlayer) => el.querySelector('a')!;
-const until = (el: IAAvPlayer, status: AvPlayerStatus) =>
+const video = (el: IAAVPlayer) => el.shadowRoot!.querySelector('video')!;
+const screen = (el: IAAVPlayer) => $<HTMLElement>(el, '.endscreen');
+const link = (el: IAAVPlayer) => el.querySelector('a')!;
+const until = (el: IAAVPlayer, status: AVPlayerStatus) =>
   vi.waitFor(() => expect(el.status).to.equal(status), 4000);
 
-async function settle(el: IAAvPlayer): Promise<void> {
+async function settle(el: IAAVPlayer): Promise<void> {
   await elementUpdated(el);
   await aTimeout(50);
   await elementUpdated(el);
   await elementUpdated(controlsHost(el));
 }
 
-function reports(el: IAAvPlayer): AvEndScreenDetail[] {
-  const seen: AvEndScreenDetail[] = [];
+function reports(el: IAAVPlayer): AVEndScreenDetail[] {
+  const seen: AVEndScreenDetail[] = [];
   el.addEventListener('endscreenchange', e =>
-    seen.push((e as CustomEvent<AvEndScreenDetail>).detail),
+    seen.push((e as CustomEvent<AVEndScreenDetail>).detail),
   );
   return seen;
 }
 
 /** Plays out the current track from just before its end */
-async function finish(el: IAAvPlayer): Promise<void> {
+async function finish(el: IAAVPlayer): Promise<void> {
   el.play();
   await until(el, 'playing');
   el.seekTo(2.8);
@@ -80,13 +80,13 @@ async function finish(el: IAAvPlayer): Promise<void> {
   await settle(el);
 }
 
-async function playToEnd(el: IAAvPlayer): Promise<void> {
+async function playToEnd(el: IAAVPlayer): Promise<void> {
   el.selectTrack(el.tracks[el.tracks.length - 1].id, { play: false });
   await finish(el);
 }
 
 /** Puts the end screen up with its button, part way through */
-async function open(el: IAAvPlayer): Promise<void> {
+async function open(el: IAAVPlayer): Promise<void> {
   el.play();
   await until(el, 'playing');
   await settle(el);
@@ -194,7 +194,7 @@ describe('IA AV Player end screen: at the end', () => {
 });
 
 describe('IA AV Player end screen: moving on', () => {
-  const ways: [string, (el: IAAvPlayer) => unknown][] = [
+  const ways: [string, (el: IAAVPlayer) => unknown][] = [
     [
       'Space',
       async el => {

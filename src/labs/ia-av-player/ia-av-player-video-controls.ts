@@ -26,11 +26,11 @@ import { iconBox, iconBoxStyles } from '@src/utils/icon-box';
 import './ia-av-player-preview';
 
 import {
-  AvControlsBase,
+  AVControlsBase,
   ORDER_BUTTONS,
   orderButtonStyles,
 } from './av-controls-base';
-import { avKeyAction, type AvKeyZone } from './av-key-action';
+import { avKeyAction, type AVKeyZone } from './av-key-action';
 import {
   hasPointerFocus,
   markPointerFocus,
@@ -49,14 +49,14 @@ import {
   VIDEO_ORDER_BUTTONS_FROM,
   VIDEO_SEEK_THUMB_WIDTH,
 } from './constants';
-import type { AvMenuSection, AvOptionSelectDetail } from './ia-av-player-menu';
-import { AvSeekHover } from './ia-av-player-preview';
+import type { AVMenuSection, AVOptionSelectDetail } from './ia-av-player-menu';
+import { AVSeekHover } from './ia-av-player-preview';
 import type {
-  AvCaption,
-  AvPlayerAction,
-  AvPlayerState,
-  AvQuality,
-  AvThumbnail,
+  AVCaption,
+  AVPlayerAction,
+  AVPlayerState,
+  AVQuality,
+  AVThumbnail,
 } from './models';
 import { thumbnailAt } from './thumbnails';
 
@@ -578,11 +578,11 @@ const compactStyles = css`
 /**
  * The controls laid over the video of an `<ia-av-player>`: the center button,
  * and a bar that hides while the video plays. Every press is emitted as
- * `avaction`, carrying an `AvPlayerAction`.
+ * `avaction`, carrying an `AVPlayerAction`.
  */
 @customElement('ia-av-player-video-controls')
 @localized()
-export class IAAvPlayerVideoControls extends AvControlsBase {
+export class IAAVPlayerVideoControls extends AVControlsBase {
   @property({ type: Boolean }) fullscreenAvailable = false;
 
   @property({ type: Boolean }) fullscreen = false;
@@ -592,7 +592,7 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
   @property({ type: Boolean }) pictureInPicture = false;
 
   /** The current track's captions */
-  @property({ attribute: false }) captions: readonly AvCaption[] = [];
+  @property({ attribute: false }) captions: readonly AVCaption[] = [];
 
   /** Which captions are on, -1 for none */
   @property({ type: Number }) captionIndex = -1;
@@ -601,13 +601,13 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
   @property({ type: String }) captionText = '';
 
   /** The heights the current track can be watched at, lowest first */
-  @property({ attribute: false }) qualities: readonly AvQuality[] = [];
+  @property({ attribute: false }) qualities: readonly AVQuality[] = [];
 
   /** The source index of the height being watched */
   @property({ type: Number }) quality = -1;
 
   /** The current track's thumbnails, for the seek preview */
-  @property({ attribute: false }) thumbnails: readonly AvThumbnail[] = [];
+  @property({ attribute: false }) thumbnails: readonly AVThumbnail[] = [];
 
   /** How long the bar stays while playing with no input, in ms */
   @property({ type: Number, attribute: 'controls-hide-delay' })
@@ -641,7 +641,7 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
   private hideTimer?: ReturnType<typeof setTimeout>;
 
   /** A compact stage previews only while dragging */
-  private readonly seekHover = new AvSeekHover(this, () => !this.compact);
+  private readonly seekHover = new AVSeekHover(this, () => !this.compact);
 
   private pointerOnBar = false;
 
@@ -681,14 +681,14 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
     return captions ? [...buttons, captions] : buttons;
   }
 
-  protected get menuSections(): AvMenuSection[] {
+  protected get menuSections(): AVMenuSection[] {
     const sections = super.menuSections;
     if (this.qualities.length > 1) sections.unshift(this.qualitySection);
     if (this.captions.length) sections.push(this.captionSection);
     return sections;
   }
 
-  private get qualitySection(): AvMenuSection {
+  private get qualitySection(): AVMenuSection {
     return {
       id: 'quality',
       label: msg('Quality'),
@@ -701,7 +701,7 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
     };
   }
 
-  private get captionSection(): AvMenuSection {
+  private get captionSection(): AVMenuSection {
     return {
       id: 'captions',
       label: msg('Captions'),
@@ -715,15 +715,15 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
   }
 
   protected optionAction(
-    detail: AvOptionSelectDetail,
-  ): AvPlayerAction | undefined {
+    detail: AVOptionSelectDetail,
+  ): AVPlayerAction | undefined {
     const { section, value } = detail;
     if (section === 'quality') return { type: 'setQuality', value };
     if (section === 'captions') return { type: 'setCaption', value };
     return super.optionAction(detail);
   }
 
-  protected keyAction(key: string, zone: AvKeyZone): AvPlayerAction | null {
+  protected keyAction(key: string, zone: AVKeyZone): AVPlayerAction | null {
     const steps = { seek: this.seekStep, volume: this.volumeStep };
     return avKeyAction(key, zone, steps, true);
   }
@@ -1083,7 +1083,7 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
       this.focusedBefore = this.shadowRoot?.activeElement;
     }
     if (!changed.has('state')) return;
-    const previous = changed.get('state') as AvPlayerState | undefined;
+    const previous = changed.get('state') as AVPlayerState | undefined;
     const { status } = this.state;
     if (status === previous?.status) return;
     this.keepPlayFocused(previous?.status);
@@ -1097,7 +1097,7 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
   }
 
   /** Moves focus between the two Play buttons as one replaces the other */
-  private keepPlayFocused(previous?: AvPlayerState['status']): void {
+  private keepPlayFocused(previous?: AVPlayerState['status']): void {
     const focused = this.shadowRoot?.activeElement;
     // The center button goes away once the video starts.
     if (previous === 'idle' && focused?.classList.contains('big')) {
@@ -1111,7 +1111,7 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
 
   updated(changed: PropertyValues): void {
     super.updated(changed);
-    const previous = changed.get('state') as AvPlayerState | undefined;
+    const previous = changed.get('state') as AVPlayerState | undefined;
     if (changed.has('state') && previous?.status !== this.state.status) {
       this.armHide();
     }
@@ -1183,6 +1183,6 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
 
 declare global {
   interface HTMLElementTagNameMap {
-    'ia-av-player-video-controls': IAAvPlayerVideoControls;
+    'ia-av-player-video-controls': IAAVPlayerVideoControls;
   }
 }

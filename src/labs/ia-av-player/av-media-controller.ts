@@ -3,19 +3,19 @@ import {
   DEFAULT_VOLUME,
   SAME_SEEK_WITHIN,
 } from './constants';
-import { AvPlayOrder, type AvRepeatMode } from './av-play-order';
+import { AVPlayOrder, type AVRepeatMode } from './av-play-order';
 import type {
-  AvEmit,
-  AvPlayerState,
-  AvPlayerStatus,
-  AvQuality,
-  AvSource,
-  AvTrack,
-  AvTrackChangeReason,
+  AVEmit,
+  AVPlayerState,
+  AVPlayerStatus,
+  AVQuality,
+  AVSource,
+  AVTrack,
+  AVTrackChangeReason,
 } from './models';
 
 /** What the controller uses of a media element, so a cast session can be one */
-export type AvMediaTarget = EventTarget &
+export type AVMediaTarget = EventTarget &
   Pick<
     HTMLMediaElement,
     | 'src'
@@ -47,20 +47,20 @@ const OGG_VIDEO = 'video/ogg';
  */
 const THEORA_VIDEO = `${OGG_VIDEO}; codecs="theora"`;
 
-const isOggVideo = (source: AvSource): boolean =>
+const isOggVideo = (source: AVSource): boolean =>
   source.mimetype.startsWith(OGG_VIDEO);
 
 const clamp = (value: number, max: number): number =>
   Math.min(Math.max(value, 0), max);
 
-const sourceKey = (track: AvTrack): string =>
+const sourceKey = (track: AVTrack): string =>
   JSON.stringify(track.sources.map(source => source.url));
 
-const sameTrack = (a: AvTrack, b: AvTrack | undefined): boolean =>
+const sameTrack = (a: AVTrack, b: AVTrack | undefined): boolean =>
   !!b && a.id === b.id && sourceKey(a) === sourceKey(b);
 
-export interface AvMediaControllerOptions {
-  emit: AvEmit;
+export interface AVMediaControllerOptions {
+  emit: AVEmit;
   /** Called after any change to what `state` returns. */
   onChange: () => void;
   /**
@@ -80,21 +80,21 @@ export interface AvMediaControllerOptions {
  * player renders from. It sets `src` on the element directly, and calls
  * `play()` synchronously so a user gesture carries through to the browser.
  */
-export class AvMediaController {
+export class AVMediaController {
   /** The volume set when unmuting at volume 0 */
   unmuteVolume = DEFAULT_UNMUTE_VOLUME;
 
-  private media: AvMediaTarget;
+  private media: AVMediaTarget;
 
   /** What follows what, with shuffle and repeat */
-  private readonly order = new AvPlayOrder();
+  private readonly order = new AVPlayOrder();
 
   /** Takes the listeners off the element */
   private listeners = new AbortController();
 
-  private readonly options: AvMediaControllerOptions;
+  private readonly options: AVMediaControllerOptions;
 
-  private _tracks: AvTrack[] = [];
+  private _tracks: AVTrack[] = [];
 
   private index = -1;
 
@@ -141,13 +141,13 @@ export class AvMediaController {
 
   private _rate = 1;
 
-  private lastStatus: AvPlayerStatus = 'idle';
+  private lastStatus: AVPlayerStatus = 'idle';
 
   private lastVolume = '';
 
   private lastRate = 1;
 
-  constructor(media: AvMediaTarget, options: AvMediaControllerOptions) {
+  constructor(media: AVMediaTarget, options: AVMediaControllerOptions) {
     this.media = media;
     this.options = options;
     media.volume = DEFAULT_VOLUME;
@@ -184,7 +184,7 @@ export class AvMediaController {
    * `keepVolume` leaves the new element's own.
    */
   setMedia(
-    media: AvMediaTarget,
+    media: AVMediaTarget,
     { keepVolume = false }: { keepVolume?: boolean } = {},
   ): void {
     const old = this.media;
@@ -220,11 +220,11 @@ export class AvMediaController {
     if (this.wantsToPlay) this.startPlayback();
   }
 
-  get tracks(): AvTrack[] {
+  get tracks(): AVTrack[] {
     return this._tracks;
   }
 
-  get currentTrack(): AvTrack | undefined {
+  get currentTrack(): AVTrack | undefined {
     return this._tracks[this.index];
   }
 
@@ -257,7 +257,7 @@ export class AvMediaController {
     return 0;
   }
 
-  get status(): AvPlayerStatus {
+  get status(): AVPlayerStatus {
     if (this.failed) return 'error';
     if (this.finished) return 'ended';
     if (this.wantsToPlay) return this.rolling ? 'playing' : 'loading';
@@ -309,11 +309,11 @@ export class AvMediaController {
     this.options.emit('shufflechange', { shuffle: value });
   }
 
-  get repeat(): AvRepeatMode {
+  get repeat(): AVRepeatMode {
     return this.order.repeat;
   }
 
-  set repeat(value: AvRepeatMode) {
+  set repeat(value: AVRepeatMode) {
     if (value === this.order.repeat) return;
     this.order.repeat = value;
     this.changed();
@@ -359,7 +359,7 @@ export class AvMediaController {
     return Math.max(found, 0);
   }
 
-  get state(): AvPlayerState {
+  get state(): AVPlayerState {
     return {
       status: this.status,
       wantsToPlay: this.wantsToPlay,
@@ -374,7 +374,7 @@ export class AvMediaController {
     };
   }
 
-  setTracks(tracks: AvTrack[]): void {
+  setTracks(tracks: AVTrack[]): void {
     const previous = this._tracks;
     const current = this.currentTrack;
     this._tracks = tracks;
@@ -519,7 +519,7 @@ export class AvMediaController {
     return this._tracks.findIndex(track => track.id === id);
   }
 
-  private playable(source: AvSource): boolean {
+  private playable(source: AVSource): boolean {
     const bareOgg =
       source.mimetype === OGG_VIDEO && this.media instanceof HTMLVideoElement;
     const type = bareOgg ? THEORA_VIDEO : source.mimetype;
@@ -549,7 +549,7 @@ export class AvMediaController {
    * The current track's playable heights, one source each, lowest first. Ogg
    * video is listed only when there's nothing else.
    */
-  get qualities(): AvQuality[] {
+  get qualities(): AVQuality[] {
     const usable = (this.currentTrack?.sources ?? [])
       .map((source, index) => ({ source, index }))
       .filter(
@@ -557,7 +557,7 @@ export class AvMediaController {
           !this.failedSources.has(index) && this.playable(source),
       );
     const onlyOgg = usable.every(({ source }) => isOggVideo(source));
-    const heights = new Map<number, AvQuality>();
+    const heights = new Map<number, AVQuality>();
     for (const quality of usable) {
       const { height } = quality.source;
       if (!height || heights.has(height)) continue;
@@ -608,7 +608,7 @@ export class AvMediaController {
     this.restorePreload = undefined;
   }
 
-  private load(index: number, reason: AvTrackChangeReason): void {
+  private load(index: number, reason: AVTrackChangeReason): void {
     const { id } = this._tracks[index];
     if (reason === 'initial' && !this.startSpent) this.order.start(id);
     else this.order.jump(id);

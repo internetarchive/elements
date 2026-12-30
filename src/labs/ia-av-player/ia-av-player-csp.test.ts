@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { html } from 'lit';
 
 import './ia-av-player';
-import type { IAAvPlayer } from './ia-av-player';
+import type { IAAVPlayer } from './ia-av-player';
 import { track } from './player.test-helpers';
 import testCard from './assets/test-card.webm';
 
@@ -24,7 +24,7 @@ test('lays out under a policy that blocks style attributes', async () => {
         'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>',
     }),
   );
-  const el = await fixture<IAAvPlayer>(
+  const el = await fixture<IAAVPlayer>(
     html`<ia-av-player .tracks=${list}></ia-av-player>`,
   );
   el.style.width = '780px';
@@ -61,7 +61,7 @@ test('lays out under a policy that blocks style attributes', async () => {
   expect(rail.style.getPropertyValue('--fill-percent--')).to.equal('50%');
   expect(rail.style.getPropertyValue('--buffer-percent--')).to.equal('0%');
 
-  const videoPlayer = await fixture<IAAvPlayer>(
+  const videoPlayer = await fixture<IAAVPlayer>(
     html`<ia-av-player
       media-type="video"
       .tracks=${[
@@ -96,7 +96,7 @@ test('lays out under a policy that blocks style attributes', async () => {
   expect(preview.style.left).not.to.equal('');
   expect(preview.style.getPropertyValue('--caret-x--')).not.to.equal('');
 
-  const transcribed = await fixture<IAAvPlayer>(
+  const transcribed = await fixture<IAAVPlayer>(
     html`<ia-av-player
       transcript-open
       .loadTimedText=${async () => 'WEBVTT\n\n00:01.000 --> 00:02.000\nLine'}
