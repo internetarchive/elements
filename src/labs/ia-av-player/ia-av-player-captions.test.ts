@@ -170,6 +170,72 @@ describe('IA AV Player captions', () => {
     expect(media.textTracks[0].mode).to.equal('hidden');
   });
 
+  /** A video playing captions, with its events and its one track's mode */
+  async function captioned() {
+    const el = await player();
+    await pausedAt(el, 0.5);
+    el.selectCaption(0);
+    await shows(el, 'one');
+    const media = video(el) as HTMLVideoElement & {
+      webkitPresentationMode?: string;
+    };
+    const send = (type: string) => media.dispatchEvent(new Event(type));
+    const present = (mode: string) => {
+      media.webkitPresentationMode = mode;
+      send('webkitpresentationmodechanged');
+    };
+    const mode = () => media.textTracks[0].mode;
+    return { el, send, present, mode };
+  }
+
+  test('are drawn by the browser in picture in picture', async () => {
+    const { send, mode } = await captioned();
+
+    send('enterpictureinpicture');
+    expect(mode()).to.equal('showing');
+    send('leavepictureinpicture');
+    expect(mode()).to.equal('hidden');
+  });
+
+  test("follow Safari's presentation mode", async () => {
+    const { present, mode } = await captioned();
+
+    present('picture-in-picture');
+    expect(mode()).to.equal('showing');
+    present('inline');
+    expect(mode()).to.equal('hidden');
+  });
+
+  test('stay shown until neither fullscreen nor PiP is left', async () => {
+    const { send, present, mode } = await captioned();
+
+    send('webkitbeginfullscreen');
+    send('enterpictureinpicture');
+    send('leavepictureinpicture');
+    expect(mode()).to.equal('showing');
+    send('enterpictureinpicture');
+    send('webkitendfullscreen');
+    expect(mode()).to.equal('showing');
+    send('leavepictureinpicture');
+    expect(mode()).to.equal('hidden');
+
+    send('webkitbeginfullscreen');
+    present('fullscreen');
+    expect(mode()).to.equal('showing');
+  });
+
+  test('turned on during picture in picture are shown there', async () => {
+    const el = await player();
+    await pausedAt(el, 0.5);
+    video(el).dispatchEvent(new Event('enterpictureinpicture'));
+
+    el.selectCaption(0);
+
+    await vi.waitFor(() =>
+      expect(video(el).textTracks[0]?.mode).to.equal('showing'),
+    );
+  });
+
   test('turn on by default, until the listener says otherwise', async () => {
     const on = caption('en', 'en', { default: true });
     const el = await player([clip('a', [on]), clip('b', [on])]);
