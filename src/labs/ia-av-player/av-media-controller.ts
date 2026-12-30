@@ -13,6 +13,30 @@ import type {
   AvTrackChangeReason,
 } from './models';
 
+/** What the controller uses of a media element, so a cast session can be one */
+export type AvMediaTarget = EventTarget &
+  Pick<
+    HTMLMediaElement,
+    | 'src'
+    | 'preload'
+    | 'volume'
+    | 'muted'
+    | 'paused'
+    | 'ended'
+    | 'currentTime'
+    | 'duration'
+    | 'buffered'
+    | 'readyState'
+    | 'playbackRate'
+    | 'defaultPlaybackRate'
+    | 'canPlayType'
+    | 'hasAttribute'
+    | 'removeAttribute'
+    | 'load'
+    | 'play'
+    | 'pause'
+  >;
+
 const clamp = (value: number, max: number): number =>
   Math.min(Math.max(value, 0), max);
 
@@ -42,7 +66,7 @@ export class AvMediaController {
   /** The volume set when unmuting at volume 0 */
   unmuteVolume = DEFAULT_UNMUTE_VOLUME;
 
-  private media: HTMLMediaElement;
+  private media: AvMediaTarget;
 
   /** Takes the listeners off the element */
   private listeners = new AbortController();
@@ -102,7 +126,7 @@ export class AvMediaController {
 
   private lastRate = 1;
 
-  constructor(media: HTMLMediaElement, options: AvMediaControllerOptions) {
+  constructor(media: AvMediaTarget, options: AvMediaControllerOptions) {
     this.media = media;
     this.options = options;
     media.volume = DEFAULT_VOLUME;
@@ -135,9 +159,13 @@ export class AvMediaController {
 
   /**
    * Moves playback to another media element, keeping the track, position,
-   * volume, speed and whether it's meant to be playing.
+   * speed and whether it's meant to be playing. The volume moves too, unless
+   * `keepVolume` leaves the new element's own.
    */
-  setMedia(media: HTMLMediaElement): void {
+  setMedia(
+    media: AvMediaTarget,
+    { keepVolume = false }: { keepVolume?: boolean } = {},
+  ): void {
     const old = this.media;
     if (media === old) return;
     const position = this.currentTime;
@@ -148,12 +176,17 @@ export class AvMediaController {
 
     this.media = media;
     this.listeners = new AbortController();
-    media.volume = old.volume;
-    media.muted = old.muted;
+    if (!keepVolume) {
+      media.volume = old.volume;
+      media.muted = old.muted;
+    }
+    this.lastVolume = this.volumeKey;
     this.applyRate();
     this.listen();
     this.rolling = false;
-    if (this.index >= 0 && !this.failed) this.moveSource(position);
+    // What failed on the old element gets a fresh try on the new one.
+    this.failed = false;
+    if (this.index >= 0) this.moveSource(position);
     this.changed();
   }
 

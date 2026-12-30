@@ -25,8 +25,10 @@ import type { IAAvPlayerContextMenu } from './ia-av-player-context-menu';
 import type { IAAvPlayerPlaylist } from './ia-av-player-playlist';
 import type { IAAvPlayerShortcuts } from './ia-av-player-shortcuts';
 import { AvCaptions, fetchTimedText } from './av-captions';
+import type { AvCastAdapter, AvCastMedia } from './av-cast';
+import { AvCasting } from './av-casting';
 import { AvFullscreen } from './av-fullscreen';
-import { AvMediaController } from './av-media-controller';
+import { AvMediaController, type AvMediaTarget } from './av-media-controller';
 import { AvMediaSession, type AvMediaSessionInfo } from './av-media-session';
 import { AvPictureInPicture } from './av-picture-in-picture';
 import {
@@ -65,8 +67,8 @@ const NO_THUMBNAILS: readonly AvThumbnail[] = [];
  * `playlistended`, `statuschange`, `timeupdate`, `volumechange`,
  * `ratechange`, `playbackblocked`, `playbackerror`, `linkcopied`,
  * `playlistpagechange`, `fullscreenchange`, `pictureinpicturechange`,
- * `captionchange`, `qualitychange`, `endscreenchange`, `transcripttoggle` and
- * `externaltrackselect`.
+ * `captionchange`, `qualitychange`, `endscreenchange`, `transcripttoggle`,
+ * `externaltrackselect` and `castchange`.
  * Each event's `detail` is listed in `AvPlayerEventMap`.
  *
  * @slot endscreen - For a video: what to offer once the playlist has ended, or
@@ -178,6 +180,12 @@ export class IAAvPlayer extends LitElement {
 
   private readonly loadTranscript = (url: string) => this.loadTimedText(url);
 
+  /**
+   * Casts through the host's own sender, which the cast button uses where the
+   * browser has no AirPlay. The player loads no cast script of its own.
+   */
+  @property({ attribute: false }) castAdapter?: AvCastAdapter;
+
   @state() private announcement = '';
 
   @state() private captionText = '';
@@ -250,6 +258,29 @@ export class IAAvPlayer extends LitElement {
     },
   });
 
+  private readonly casts = new AvCasting({
+    adapter: () => this.castAdapter,
+    media: () => this.localMedia,
+    describe: url => this.castMedia(url),
+    onStart: remote => {
+      if (this.pictureInPicture) void this.pipControl.toggle();
+      this.moveTo(remote);
+    },
+    onStop: () => {
+      this.controller.pause();
+      this.moveTo(this.localMedia);
+    },
+    onActive: (active, deviceName) => {
+      this.announceCast(active, deviceName);
+      this.requestUpdate();
+      this.emit('castchange', { active, deviceName });
+    },
+    onUpdate: () => this.requestUpdate(),
+    onFail: () => {
+      this.announcement = msg("Couldn't connect to the device.");
+    },
+  });
+
   private readonly mediaSession = new AvMediaSession({
     play: () => this.play(),
     pause: () => this.pause(),
@@ -285,12 +316,16 @@ export class IAAvPlayer extends LitElement {
     togglePictureInPicture: () => void this.togglePictureInPicture(),
     toggleCaptions: () => this.captions.toggle(),
     toggleEndScreen: () => this.toggleEndScreen(),
+    toggleCast: () => this.casts.toggle(),
     setCaption: value => this.selectCaption(value),
     setQuality: value => this.selectQuality(value),
   };
 
   constructor() {
     super();
+    for (const media of [this.audio, this.video]) {
+      media.setAttribute('x-webkit-airplay', 'allow');
+    }
     this.attachMedia(this.audio);
     // The stage takes the video's shape once that's known.
     for (const type of ['loadedmetadata', 'resize', 'emptied']) {
@@ -298,8 +333,53 @@ export class IAAvPlayer extends LitElement {
     }
   }
 
+  /** The element in use when nothing is being cast through the adapter */
+  private get localMedia(): HTMLMediaElement {
+    return this.mediaType === 'video' ? this.video : this.audio;
+  }
+
+  /** Takes playback to or from a cast device, leaving each one's volume */
+  private moveTo(media: AvMediaTarget): void {
+    this.attachMedia(media);
+    this.controller.setMedia(media, { keepVolume: true });
+  }
+
+  /** What a cast device is told about the file it's given */
+  private castMedia(url: string): AvCastMedia {
+    const track = this.currentTrack;
+    const image = track?.posterUrl ?? this.artworkUrl;
+    const absolute = (path: string) => new URL(path, location.href).href;
+    return {
+      url: absolute(url),
+      mimetype:
+        track?.sources.find(source => source.url === url)?.mimetype ?? '',
+      title: track?.title ?? '',
+      artist: track?.artist,
+      album: this.albumTitle,
+      imageUrl: image ? absolute(image) : undefined,
+      startTime: this.currentTime,
+    };
+  }
+
+  private announceCast(active: boolean, device?: string): void {
+    if (active) {
+      this.announcement = device
+        ? msg(str`Connected to ${device}.`)
+        : msg('Connected to another device.');
+    } else {
+      this.announcement = device
+        ? msg(str`Stopped playing on ${device}.`)
+        : msg('Stopped playing on another device.');
+    }
+  }
+
+  /** Whether it's playing on another device */
+  get casting(): boolean {
+    return this.casts.active;
+  }
+
   /** Follows the element in use for the system's media controls */
-  private attachMedia(media: HTMLMediaElement): void {
+  private attachMedia(media: AvMediaTarget): void {
     this.mediaListeners?.abort();
     this.mediaListeners = new AbortController();
     const { signal } = this.mediaListeners;
@@ -333,13 +413,14 @@ export class IAAvPlayer extends LitElement {
     const type = value === 'video' ? 'video' : 'audio';
     if (type === this._mediaType) return;
     this.leaveScreenModes();
+    this.casts.cancel();
     this._mediaType = type;
     // A video stage gets a new slot, which says what's in it.
     this.endScreenFilled = false;
     this.endScreenOpened = false;
-    const media = type === 'video' ? this.video : this.audio;
-    this.attachMedia(media);
-    this.controller.setMedia(media);
+    this.attachMedia(this.localMedia);
+    this.controller.setMedia(this.localMedia);
+    if (this.isConnected) this.casts.watch();
   }
 
   get fullscreen(): boolean {
@@ -359,6 +440,7 @@ export class IAAvPlayer extends LitElement {
   /** Enters or leaves picture in picture, for a video. Never rejects. */
   togglePictureInPicture(): Promise<void> {
     if (this.mediaType !== 'video' || this.external) return Promise.resolve();
+    if (this.casts.remoteControlled) return Promise.resolve();
     return this.pipControl.toggle();
   }
 
@@ -380,6 +462,7 @@ export class IAAvPlayer extends LitElement {
     this.announcement = '';
     this.endScreenOpened = false;
     this.transcriptOpen = false;
+    this.casts.stop();
     this.pause();
     this.mediaSession.release();
     this.contextMenu?.close(false);
@@ -601,6 +684,11 @@ export class IAAvPlayer extends LitElement {
       .seekStep=${this.seekStep}
       .volumeStep=${this.volumeStep}
       .playbackRates=${this.playbackRates}
+      .speedAvailable=${this.casts.speedAvailable}
+      .castAvailable=${this.casts.offered}
+      .casting=${this.casting}
+      .castDevice=${this.casts.deviceName}
+      .airPlay=${this.casts.kind === 'airplay'}
       @avaction=${this.handleAction}
       @contextmenu=${this.handleContextMenu}
     ></ia-av-player-audio-controls>`;
@@ -641,6 +729,8 @@ export class IAAvPlayer extends LitElement {
 
   /** The video and everything that has to show with it in fullscreen */
   private stageTemplate(state: AvPlayerState): TemplateResult {
+    // A cast device gets no captions, and has no picture in picture.
+    const away = this.casts.remoteControlled;
     return html`<div
       class="stage"
       part="stage"
@@ -660,11 +750,17 @@ export class IAAvPlayer extends LitElement {
         .controlsHideDelay=${this.controlsHideDelay}
         .fullscreenAvailable=${this.fullscreenControl.supported}
         .fullscreen=${this.fullscreen}
-        .pictureInPictureAvailable=${this.pipControl.supported}
+        .pictureInPictureAvailable=${this.pipControl.supported && !away}
         .pictureInPicture=${this.pictureInPicture}
-        .captions=${this.currentTrack?.captions ?? NO_CAPTIONS}
+        .captions=${(away ? undefined : this.currentTrack?.captions) ??
+        NO_CAPTIONS}
         .captionIndex=${this.captions.index}
-        .captionText=${this.captionText}
+        .captionText=${away ? '' : this.captionText}
+        .speedAvailable=${this.casts.speedAvailable}
+        .castAvailable=${this.casts.offered}
+        .casting=${this.casting}
+        .castDevice=${this.casts.deviceName}
+        .airPlay=${this.casts.kind === 'airplay'}
         .qualities=${this.controller.qualities}
         .quality=${this.qualityIndex(state.sourceIndex)}
         .thumbnails=${this.currentTrack?.thumbnails ?? NO_THUMBNAILS}
@@ -739,7 +835,8 @@ export class IAAvPlayer extends LitElement {
         part="context-menu"
         .mediaType=${this.mediaType}
         .pictureInPictureAvailable=${this.mediaType === 'video' &&
-        this.pipControl.supported}
+        this.pipControl.supported &&
+        !this.casts.remoteControlled}
         .urlFor=${(atCurrentTime: boolean) =>
           this.getShareUrl({ atCurrentTime })}
         @linkcopied=${this.handleLinkCopied}
@@ -753,6 +850,7 @@ export class IAAvPlayer extends LitElement {
   }
 
   updated(changed: PropertyValues): void {
+    if (changed.has('castAdapter')) this.followAdapter();
     if (changed.has('albumTitle') || changed.has('artworkUrl')) {
       this.mediaSession.update(this.sessionInfo);
     }
@@ -802,11 +900,23 @@ export class IAAvPlayer extends LitElement {
     if (this.isConnected) this.play();
   }
 
+  /** An adapter that's taken away ends its session */
+  private followAdapter(): void {
+    if (!this.castAdapter) this.casts.stop();
+    this.casts.watch();
+  }
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    this.casts.watch();
+  }
+
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this.contextMenu?.close(false);
     this.shortcuts?.close();
     this.leaveScreenModes();
+    this.casts.cancel();
     this.pause();
     this.mediaSession.release();
   }
@@ -878,7 +988,8 @@ export class IAAvPlayer extends LitElement {
     this.mediaSession.setPosition(
       this.duration,
       this.currentTime,
-      this.playbackRate,
+      // A device that can't change speed plays at its normal one.
+      this.casts.speedAvailable ? this.playbackRate : 1,
     );
   }
 

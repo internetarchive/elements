@@ -1,4 +1,4 @@
-import { localized, msg } from '@lit/localize';
+import { localized, msg, str } from '@lit/localize';
 import {
   css,
   html,
@@ -28,6 +28,10 @@ import './ia-av-player-preview';
 import { AvControlsBase } from './av-controls-base';
 import { avKeyAction, type AvKeyZone } from './av-key-action';
 import {
+  CAST_COMPACT_ELAPSED_BELOW,
+  CAST_ELAPSED_ONLY_BELOW,
+  CAST_NARROW_BAR_BELOW,
+  CAST_NARROWEST_BAR_BELOW,
   COMPACT_ELAPSED_ONLY_FROM,
   COMPACT_VIDEO_BELOW,
   DEFAULT_CONTROLS_HIDE_DELAY_MS,
@@ -73,6 +77,10 @@ const buttonStyles = css`
 
   button:hover:not([aria-disabled='true']),
   button:focus-visible {
+    color: var(--av-player-icon-active-color--, #fff);
+  }
+
+  .cast[aria-pressed='true'] {
     color: var(--av-player-icon-active-color--, #fff);
   }
 
@@ -416,6 +424,24 @@ const captionStyles = css`
     display: none;
   }
 
+  .casting {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--av-player-icon-active-color--, #fff);
+    font-size: 16px;
+    text-align: center;
+    text-shadow: 0 0 4px #000;
+    pointer-events: none;
+  }
+
+  /* Clear of the compact layout's center buttons. */
+  .compact .casting {
+    top: calc(50% - 40px);
+  }
+
   @container (max-width: ${unsafeCSS(NARROW_BAR_BELOW - 0.02)}px) {
     .surface:not(.compact) .buttons button {
       width: 40px;
@@ -429,6 +455,34 @@ const captionStyles = css`
   @container (max-width: ${unsafeCSS(END_SCREEN_NARROW_BAR_BELOW - 0.02)}px) {
     .surface.has-end-screen:not(.compact) .buttons button {
       width: 40px;
+    }
+  }
+
+  /*
+    With the cast button, the full bar has to give up room sooner. These come
+    after the rules above, to win over them.
+  */
+  @container (max-width: ${unsafeCSS(CAST_NARROW_BAR_BELOW - 0.02)}px) {
+    .surface.has-cast:not(.compact) .buttons button {
+      width: 40px;
+    }
+  }
+
+  @container (max-width: ${unsafeCSS(CAST_ELAPSED_ONLY_BELOW - 0.02)}px) {
+    .surface.has-cast:not(.compact) .total {
+      display: none;
+    }
+  }
+
+  @container (max-width: ${unsafeCSS(CAST_NARROWEST_BAR_BELOW - 0.02)}px) {
+    .surface.has-cast:not(.compact) .buttons button {
+      width: 36px;
+    }
+  }
+
+  @container (max-width: ${unsafeCSS(CAST_COMPACT_ELAPSED_BELOW - 0.02)}px) {
+    .surface.has-cast.compact .total {
+      display: none;
     }
   }
 `;
@@ -664,7 +718,8 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
    * screen.
    */
   private get barHidden(): boolean {
-    if (this.endScreenShown) return false;
+    // While casting, the bar is all there is to the picture's controls.
+    if (this.endScreenShown || this.casting) return false;
     return this.state.status === 'idle' ? !this.barFocused : this.dismissed;
   }
 
@@ -675,10 +730,11 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
         class=${classMap({
           surface: true,
           compact: this.compact,
-          idle: status === 'idle' && !this.endScreenShown,
+          idle: status === 'idle' && !this.endScreenShown && !this.casting,
           hidden: this.barHidden,
           playing: status === 'playing',
           'has-end-screen': this.hasEndScreen,
+          'has-cast': this.castAvailable,
         })}
         tabindex="-1"
         @keydown=${this.keyListener}
@@ -690,6 +746,7 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
         ${status === 'error'
           ? this.errorTemplate
           : [
+              this.castingTemplate,
               this.captionTemplate,
               this.endScreenTemplate,
               this.centerTemplate,
@@ -711,8 +768,15 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
       >
         ${msg('Try again')}
       </button>
+      ${this.casting ? this.castTemplate : nothing}
       ${this.fullscreen ? this.fullscreenTemplate : nothing}
     </div>`;
+  }
+
+  private get castingTemplate(): TemplateResult | typeof nothing {
+    const device = this.castDevice;
+    if (!this.casting || !device || this.endScreenShown) return nothing;
+    return html`<div class="casting">${msg(str`Playing on ${device}`)}</div>`;
   }
 
   /** `hidden` keeps its links out of the Tab order while it's away */
@@ -738,7 +802,10 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
     if (this.endScreenShown) return nothing;
     if (!this.compact) {
       if (status === 'loading') return this.spinnerTemplate;
-      return idle ? this.bigPlayTemplate(wantsToPlay) : nothing;
+      // While casting, the bar's Play is there and the device is named here.
+      return idle && !this.casting
+        ? this.bigPlayTemplate(wantsToPlay)
+        : nothing;
     }
     return html`<div class=${classMap({ center: true, hideable: !idle })}>
       ${idle ? nothing : this.backTemplate} ${this.bigPlayTemplate(wantsToPlay)}
@@ -784,7 +851,7 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
         ${this.barStartTemplate}
         <span class="gap"></span>
         ${this.trackCount > 1 ? this.trackButtonsTemplate : nothing}
-        ${this.endButtonTemplate} ${this.captionsTemplate}
+        ${this.endButtonTemplate} ${this.castTemplate} ${this.captionsTemplate}
         ${this.settingsTemplate} ${this.pictureInPictureTemplate}
         ${this.fullscreenTemplate}
       </div>
@@ -974,7 +1041,8 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
     if (
       changed.has('compact') ||
       changed.has('fullscreen') ||
-      changed.has('endScreenShown')
+      changed.has('endScreenShown') ||
+      changed.has('casting')
     ) {
       this.focusedBefore = this.shadowRoot?.activeElement;
     }

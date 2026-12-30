@@ -75,6 +75,10 @@ const controlStyles = css`
     color: var(--av-player-icon-active-color--, #fff);
   }
 
+  .cast[aria-pressed='true'] {
+    color: var(--av-player-icon-active-color--, #fff);
+  }
+
   button[aria-disabled='true'] {
     opacity: 0.4;
     cursor: default;
@@ -305,15 +309,20 @@ const layoutStyles = css`
     position: absolute;
     z-index: 1;
     top: 60px;
-    left: 59px;
+    left: calc(59px + var(--cast-shift--, 0px));
     width: 322px;
     /* The caret sits under the settings button's centre. */
     --caret-x--: 162.5px;
   }
 
   ia-av-player-menu.single {
-    left: 0;
+    left: var(--cast-shift--, 0px);
     --caret-x--: 151.5px;
+  }
+
+  /* The cast button moves the settings button over by its width. */
+  ia-av-player-menu.with-cast {
+    --cast-shift--: 35px;
   }
 
   ia-av-player-menu::before {
@@ -345,13 +354,13 @@ const layoutStyles = css`
     }
 
     ia-av-player-menu {
-      left: 50px;
+      left: calc(50px + var(--cast-shift--, 0px));
       width: 223px;
       --caret-x--: 171.5px;
     }
 
     ia-av-player-menu.single {
-      left: 40px;
+      left: calc(40px + var(--cast-shift--, 0px));
       --caret-x--: 111.5px;
     }
   }
@@ -385,7 +394,8 @@ export class IAAvPlayerAudioControls extends AvControlsBase {
   }
 
   protected get menuClass(): string {
-    return this.trackCount <= 1 ? 'single' : '';
+    const single = this.trackCount <= 1 ? 'single' : '';
+    return this.castAvailable ? `${single} with-cast` : single;
   }
 
   render(): TemplateResult {
@@ -415,6 +425,7 @@ export class IAAvPlayerAudioControls extends AvControlsBase {
       >
         ${msg('Try again')}
       </button>
+      ${this.casting ? this.castTemplate : nothing}
     </div>`;
   }
 
@@ -425,7 +436,8 @@ export class IAAvPlayerAudioControls extends AvControlsBase {
     >
       ${this.playTemplate} ${this.backTemplate} ${this.volumeTemplate}
       <div class="after-volume">
-        ${multi ? this.trackButtonsTemplate : nothing} ${this.settingsTemplate}
+        ${multi ? this.trackButtonsTemplate : nothing} ${this.castTemplate}
+        ${this.settingsTemplate}
       </div>
       ${this.timeTemplate}
     </div>`;

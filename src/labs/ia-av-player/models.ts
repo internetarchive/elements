@@ -1,4 +1,5 @@
 import type { AudioSource } from '@src/elements/ia-audio-element/models';
+import type { AvCastChangeDetail } from './av-cast';
 
 /** One playable file for a track. */
 export interface AvSource extends AudioSource {
@@ -99,7 +100,8 @@ export type AvPlayerAction =
         | 'toggleFullscreen'
         | 'togglePictureInPicture'
         | 'toggleCaptions'
-        | 'toggleEndScreen';
+        | 'toggleEndScreen'
+        | 'toggleCast';
     }
   | {
       type:
@@ -169,6 +171,7 @@ export interface AvPlayerEventMap {
   endscreenchange: AvEndScreenDetail;
   transcripttoggle: { open: boolean };
   externaltrackselect: AvExternalSelectDetail;
+  castchange: AvCastChangeDetail;
 }
 
 export type AvEmit = <K extends keyof AvPlayerEventMap>(
