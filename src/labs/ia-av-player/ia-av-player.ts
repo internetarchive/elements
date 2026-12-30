@@ -7,12 +7,16 @@ import {
   type PropertyValues,
   type TemplateResult,
 } from 'lit';
-import { property, state } from 'lit/decorators.js';
+import { property, query, state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 
 import './ia-av-player-audio-controls';
+import './ia-av-player-context-menu';
 import './ia-av-player-playlist';
+import './ia-av-player-shortcuts';
 
+import type { IAAvPlayerContextMenu } from './ia-av-player-context-menu';
+import type { IAAvPlayerShortcuts } from './ia-av-player-shortcuts';
 import { AvMediaController } from './av-media-controller';
 import { AvMediaSession, type AvMediaSessionInfo } from './av-media-session';
 import {
@@ -21,7 +25,10 @@ import {
   DEFAULT_SEEK_STEP,
   DEFAULT_VOLUME_STEP,
 } from './constants';
+import { shareUrl as withStart } from './share-url';
 import type {
+  AvLinkCopiedDetail,
+  AvPageChangeDetail,
   AvPlayerAction,
   AvPlayerEventMap,
   AvPlayerStatus,
@@ -33,8 +40,8 @@ import type {
  *
  * Its events don't bubble: `trackchange`, `trackstarted`, `trackended`,
  * `playlistended`, `statuschange`, `timeupdate`, `volumechange`,
- * `ratechange`, `playbackblocked` and `playbackerror`. Each event's `detail`
- * is listed in `AvPlayerEventMap`.
+ * `ratechange`, `playbackblocked`, `playbackerror`, `linkcopied` and
+ * `playlistpagechange`. Each event's `detail` is listed in `AvPlayerEventMap`.
  */
 @customElement('ia-av-player')
 @localized()
@@ -48,6 +55,12 @@ export class IAAvPlayer extends LitElement {
 
   /** The player's accessible name. Defaults to "Audio player". */
   @property({ type: String }) label?: string;
+
+  /**
+   * The page's link, which the right-click menu copies. Defaults to the
+   * current address. Update it on `trackchange` if the link names the track.
+   */
+  @property({ type: String, attribute: 'share-url' }) shareUrl?: string;
 
   /** How far the back button moves, in seconds */
   @property({ type: Number, attribute: 'back-seconds' })
@@ -65,6 +78,12 @@ export class IAAvPlayer extends LitElement {
   @property({ attribute: false }) playbackRates = DEFAULT_PLAYBACK_RATES;
 
   @state() private announcement = '';
+
+  @query('ia-av-player-context-menu')
+  private contextMenu?: IAAvPlayerContextMenu;
+
+  @query('ia-av-player-shortcuts')
+  private shortcuts?: IAAvPlayerShortcuts;
 
   private autoplayTried = false;
 
@@ -213,6 +232,14 @@ export class IAAvPlayer extends LitElement {
     return this.controller.paused;
   }
 
+  /** The page's link, with `start` set to the current time if asked */
+  getShareUrl({
+    atCurrentTime = false,
+  }: { atCurrentTime?: boolean } = {}): string {
+    const base = new URL(this.shareUrl || location.href, location.href);
+    return withStart(base.href, atCurrentTime ? this.currentTime : undefined);
+  }
+
   play(): void {
     this.announcement = '';
     this.controller.play();
@@ -270,14 +297,25 @@ export class IAAvPlayer extends LitElement {
           .volumeStep=${this.volumeStep}
           .playbackRates=${this.playbackRates}
           @avaction=${this.handleAction}
+          @contextmenu=${this.handleContextMenu}
         ></ia-av-player-audio-controls>
         <ia-av-player-playlist
           part="playlist"
           .tracks=${this.tracks}
           .currentIndex=${state.trackIndex}
           @trackselect=${this.handleTrackSelect}
+          @pagechange=${this.handlePageChange}
         ></ia-av-player-playlist>
       </section>
+      <ia-av-player-context-menu
+        part="context-menu"
+        .urlFor=${(atCurrentTime: boolean) =>
+          this.getShareUrl({ atCurrentTime })}
+        @linkcopied=${this.handleLinkCopied}
+        @copyfailed=${this.handleCopyFailed}
+        @shortcutsrequest=${this.handleShortcutsRequest}
+      ></ia-av-player-context-menu>
+      <ia-av-player-shortcuts></ia-av-player-shortcuts>
       <div class="sr-only" role="status">${this.announcement}</div>
     `;
   }
@@ -298,6 +336,8 @@ export class IAAvPlayer extends LitElement {
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.contextMenu?.close(false);
+    this.shortcuts?.close();
     this.pause();
     this.mediaSession.release();
   }
@@ -311,6 +351,37 @@ export class IAAvPlayer extends LitElement {
   private handleTrackSelect(e: CustomEvent<{ index: number }>): void {
     this.announcement = '';
     this.controller.select(e.detail.index);
+  }
+
+  private handleContextMenu(e: MouseEvent): void {
+    this.announcement = '';
+    this.contextMenu?.handleContextMenu(e);
+  }
+
+  private handlePageChange(e: CustomEvent<AvPageChangeDetail>): void {
+    this.emit('playlistpagechange', e.detail);
+  }
+
+  private handleLinkCopied(e: CustomEvent<AvLinkCopiedDetail>): void {
+    this.announcement = msg('Link copied');
+    this.emit('linkcopied', e.detail);
+  }
+
+  private handleCopyFailed(): void {
+    this.announcement = msg("Couldn't copy the link.");
+  }
+
+  private handleShortcutsRequest(
+    e: CustomEvent<{ returnTo: HTMLElement | null }>,
+  ): void {
+    this.shortcuts?.open(e.detail.returnTo);
+  }
+
+  private emit<K extends keyof AvPlayerEventMap>(
+    type: K,
+    detail: AvPlayerEventMap[K],
+  ): void {
+    this.dispatchEvent(new CustomEvent(type, { detail }));
   }
 
   private get sessionInfo(): AvMediaSessionInfo {
@@ -342,7 +413,7 @@ export class IAAvPlayer extends LitElement {
     if (type === 'statuschange') {
       this.mediaSession.setPlaying(!this.paused);
     }
-    this.dispatchEvent(new CustomEvent(type, { detail }));
+    this.emit(type, detail);
   }
 
   /** Speaks up only for what the listener didn't ask for */
@@ -381,6 +452,10 @@ export class IAAvPlayer extends LitElement {
           --ia-theme-av-player-progress-color,
           #000
         );
+        --av-player-buffered-color--: var(
+          --ia-theme-av-player-buffered-color,
+          #999
+        );
         --av-player-rail-color--: var(--ia-theme-av-player-rail-color, #ccc);
         --av-player-text-color--: var(--ia-theme-av-player-text-color, #fff);
         --av-player-selected-track-color--: var(
@@ -394,6 +469,7 @@ export class IAAvPlayer extends LitElement {
         );
 
         display: block;
+        position: relative;
         container-type: inline-size;
         font-family: Arial, sans-serif;
       }

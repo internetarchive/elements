@@ -1,131 +1,20 @@
 import { css, html, LitElement, type CSSResultGroup } from 'lit';
 import { state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
-import { downloadUrl } from '@src/utils/download-url/download-url';
 
 import type { PropInputSettings } from '@demo/story-components/story-prop-settings';
 import type { StyleInputSettings } from '@demo/story-components/story-styles-settings';
 import type { IAAvPlayer } from './ia-av-player';
-import type { AvTrack } from './models';
+import type { AvTrackDetail } from './models';
 
 import './ia-av-player';
 import '@demo/story-template';
 
-import arrowMp3 from '@src/elements/ia-audio-element/assets/arrow.mp3';
-import arrowOgg from '@src/elements/ia-audio-element/assets/arrow.ogg';
-import springMp3 from '@src/elements/ia-audio-element/assets/spring.mp3';
-import springOgg from '@src/elements/ia-audio-element/assets/spring.ogg';
-
-/** A file in a public item, as an MP3 with an Ogg behind it */
-const sources = (identifier: string, mp3: string, ogg: string) => [
-  { url: downloadUrl(identifier, mp3), mimetype: 'audio/mpeg' },
-  { url: downloadUrl(identifier, ogg), mimetype: 'audio/ogg' },
-];
-
-const ART_OF_WAR: [file: string, title: string, seconds: number][] = [
-  ['01-02', '1 Laying Plans - 2 Waging War', 506],
-  ['03-04', '3 Attack By Stratagem - 4 Tactical Dispositions', 465],
-  ['05-06', '5 Energy - 6 Weak Points and Strong', 636],
-  ['07-08', '7 Maneuvering - 8 Variation in Tactics', 530],
-  ['09-10', '9 The Army on the March - 10 Terrain', 882],
-  ['11', '11 The Nine Situations', 776],
-  ['12-13', '12 The Attack By Fire - 13 The Use of Spies', 539],
-];
-
-/** A made-up waveform: black, with the audio's shape cut out of it */
-const generatedWaveform = `data:image/svg+xml,${encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="60" viewBox="0 0 800 60" preserveAspectRatio="none"><path fill-rule="evenodd" d="M0 0H800V60H0Z${Array.from(
-    { length: 200 },
-    (_, i) => {
-      const h = 4 + Math.abs(Math.sin(i / 3) * 24 + Math.sin(i / 11) * 24);
-      return `M${i * 4} ${30 - h / 2}h3v${h}h-3Z`;
-    },
-  ).join('')}"/></svg>`,
-)}`;
-
-interface DemoItem {
-  name: string;
-  albumTitle: string;
-  tracks: AvTrack[];
-}
-
-const ITEMS: DemoItem[] = [
-  {
-    name: 'Album',
-    albumTitle: 'The Art of War',
-    tracks: ART_OF_WAR.map(([number, title, duration]) => {
-      const file = `art_of_war_${number}_sun_tzu`;
-      const identifier = 'art_of_war_librivox';
-      return {
-        id: file,
-        title,
-        duration,
-        sources: sources(identifier, `${file}_64kb.mp3`, `${file}.ogg`),
-        waveformUrl: downloadUrl(identifier, `${file}.png`),
-      };
-    }),
-  },
-  {
-    name: 'Single track',
-    albumTitle: 'I Have a Dream',
-    tracks: [
-      {
-        id: 'MLKDream',
-        title: 'I Have a Dream',
-        duration: 987,
-        sources: sources('MLKDream', 'MLKDream.mp3', 'MLKDream.ogg'),
-        waveformUrl: downloadUrl('MLKDream', 'MLKDream.png'),
-      },
-    ],
-  },
-  {
-    name: 'Two formats',
-    albumTitle: 'Democracy Now! November 25, 1997',
-    tracks: (['mp3', 'ogg'] as const).map(format => ({
-      id: format,
-      title: `Democracy Now! (${format.toUpperCase()} only)`,
-      duration: 3525,
-      sources: [
-        {
-          url: downloadUrl('dn1997-1125', `dn1997-1125.${format}`),
-          mimetype: format === 'mp3' ? 'audio/mpeg' : 'audio/ogg',
-        },
-      ],
-      waveformUrl: downloadUrl('dn1997-1125', 'dn1997-1125.png'),
-    })),
-  },
-  {
-    name: 'Offline',
-    albumTitle: 'Bundled clips',
-    tracks: [
-      {
-        id: 'arrow',
-        title: 'Arrow',
-        sources: [
-          { url: arrowMp3, mimetype: 'audio/mpeg' },
-          { url: arrowOgg, mimetype: 'audio/ogg' },
-        ],
-        waveformUrl: generatedWaveform,
-      },
-      {
-        id: 'spring',
-        title: 'Spring',
-        sources: [
-          { url: springMp3, mimetype: 'audio/mpeg' },
-          { url: springOgg, mimetype: 'audio/ogg' },
-        ],
-        waveformUrl: generatedWaveform,
-      },
-      {
-        id: 'broken',
-        title: 'A broken file',
-        sources: [
-          { url: 'data:audio/mpeg;base64,AAAA', mimetype: 'audio/mpeg' },
-        ],
-      },
-    ],
-  },
-];
+import {
+  storyLink,
+  STORY_ITEMS,
+  STORY_START,
+} from './ia-av-player-story-items';
 
 const WIDTHS = [780, 380];
 
@@ -159,6 +48,12 @@ const styleInputSettings: StyleInputSettings[] = [
     inputType: 'color',
   },
   {
+    label: 'Buffered color',
+    cssVariable: '--ia-theme-av-player-buffered-color',
+    defaultValue: '#999999',
+    inputType: 'color',
+  },
+  {
     label: 'Selected track color',
     cssVariable: '--ia-theme-av-player-selected-track-color',
     defaultValue: '#00a1dd',
@@ -168,12 +63,18 @@ const styleInputSettings: StyleInputSettings[] = [
 
 @customElement('ia-av-player-story')
 export class IAAvPlayerStory extends LitElement {
-  /* The bundled clips, so nothing is downloaded until an item is picked. */
-  @state() private item = ITEMS[ITEMS.length - 1];
+  @state() private item = STORY_START.item;
 
   @state() private width = WIDTHS[0];
 
+  /** Keeps the copied link pointing at what's loaded */
+  private handleTrackChange(e: CustomEvent<AvTrackDetail>): void {
+    const player = e.target as IAAvPlayer;
+    player.shareUrl = storyLink(this.item.key, e.detail.track.id);
+  }
+
   render() {
+    const linked = this.item === STORY_START.item;
     return html`
       <story-template
         elementTag="ia-av-player"
@@ -186,14 +87,17 @@ export class IAAvPlayerStory extends LitElement {
         <div slot="demo" class="stage">
           <ia-av-player
             style="width: ${this.width}px"
+            .initialTrackId=${linked ? STORY_START.trackId : undefined}
+            .startTime=${linked ? STORY_START.seconds : 0}
             .tracks=${this.item.tracks}
             .albumTitle=${this.item.albumTitle}
+            @trackchange=${this.handleTrackChange}
           ></ia-av-player>
         </div>
 
         <div slot="demo" class="choices">
           <span>Item</span>
-          ${ITEMS.map(
+          ${STORY_ITEMS.map(
             item =>
               html`<button
                 aria-pressed=${item === this.item}
@@ -224,7 +128,13 @@ export class IAAvPlayerStory extends LitElement {
           <p>
             Keys, while the controls have focus: Space or Enter plays and
             pauses, Left and Right seek, Up and Down change the volume, M mutes,
-            and 0 to 9 jump through the track.
+            and 0 to 9 jump through the track. Right-click the controls to copy
+            a link or list the keys.
+          </p>
+          <p>
+            This page reads <code>?item=</code>, <code>track=</code> and
+            <code>start=</code> from the address, so a copied link reopens the
+            same place.
           </p>
         </div>
       </story-template>
@@ -235,7 +145,7 @@ export class IAAvPlayerStory extends LitElement {
     return css`
       .stage {
         max-width: 100%;
-        min-height: 430px;
+        min-height: 465px;
         padding: 10px 0;
         background: linear-gradient(#3d3c32, #000);
         overflow-x: auto;

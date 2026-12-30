@@ -12,6 +12,7 @@ const STATE: AvPlayerState = {
   trackIndex: 0,
   currentTime: 10,
   duration: 100,
+  bufferedEnd: 0,
   volume: 0.9,
   muted: false,
   playbackRate: 1,

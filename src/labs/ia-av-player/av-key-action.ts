@@ -1,4 +1,23 @@
+import { msg } from '@lit/localize';
+
 import type { AvPlayerAction } from './models';
+
+/** A row of the keyboard shortcuts dialog. */
+export interface AvShortcut {
+  /** Called at render time, so the text follows the locale. */
+  key: () => string;
+  label: () => string;
+}
+
+export const AV_KEY_SHORTCUTS: readonly AvShortcut[] = [
+  { key: () => msg('Space'), label: () => msg('Play or pause') },
+  { key: () => '↑', label: () => msg('Increase volume') },
+  { key: () => '↓', label: () => msg('Decrease volume') },
+  { key: () => '→', label: () => msg('Seek forward') },
+  { key: () => '←', label: () => msg('Seek backward') },
+  { key: () => 'M', label: () => msg('Mute or unmute') },
+  { key: () => '0-9', label: () => msg('Jump to 0% to 90%') },
+];
 
 /** What has focus when a key is pressed inside the player's controls. */
 export type AvKeyZone = 'pill' | 'button' | 'seek' | 'volume';

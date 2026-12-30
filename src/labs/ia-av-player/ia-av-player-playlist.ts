@@ -1,3 +1,4 @@
+import { localized, msg, str } from '@lit/localize';
 import {
   css,
   html,
@@ -8,59 +9,316 @@ import {
   type PropertyValues,
   type TemplateResult,
 } from 'lit';
-import { property, query } from 'lit/decorators.js';
+import { property, query, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { customElement } from '@src/utils/custom-element';
 import { formatDuration } from '@src/utils/format-duration';
 
-import { SINGLE_COLUMN_MAX_TRACKS, TWO_COLUMN_FROM } from './constants';
-import type { AvTrack } from './models';
+import arrowLeftIcon from '@src/icons/arrow-left';
+import arrowRightIcon from '@src/icons/arrow-right';
+import { iconBox, iconBoxStyles } from '@src/utils/icon-box';
+
+import {
+  COLUMNS_PER_PAGE,
+  MAX_PAGE_DOTS,
+  ROWS_PER_COLUMN,
+  TWO_COLUMN_FROM,
+} from './constants';
+import type { AvPageChangeDetail, AvTrack } from './models';
 
 const CLOCK = { clock: true };
+const PAGE_SIZE = ROWS_PER_COLUMN * COLUMNS_PER_PAGE;
+
+const rowStyles = css`
+  :host {
+    display: block;
+    margin: 10px 25px 0;
+    color: var(--av-player-text-color--, #fff);
+  }
+
+  .list {
+    position: relative;
+  }
+
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+
+  li {
+    display: flex;
+  }
+
+  li button {
+    display: grid;
+    grid-template-columns: 9% 60% 1fr;
+    /* The row's text sits in its middle, with every column top aligned. */
+    align-content: center;
+    align-items: start;
+    width: 100%;
+    min-height: 40px;
+    box-sizing: border-box;
+    padding: 0;
+    border: 3px solid transparent;
+    border-radius: 5px;
+    background: none;
+    color: inherit;
+    font-family: inherit;
+    font-size: 13.3px;
+    line-height: 15px;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  button[aria-current] {
+    border-color: var(--av-player-selected-track-color--, #00a1dd);
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--av-player-focus-color--, #5b9dff);
+    outline-offset: -2px;
+  }
+
+  .number,
+  .length {
+    box-sizing: border-box;
+    padding-right: 10px;
+    text-align: right;
+    font-weight: 100;
+  }
+
+  .title {
+    padding-left: 3px;
+    overflow-wrap: anywhere;
+  }
+
+  .artist {
+    display: block;
+    font-weight: 100;
+  }
+`;
+
+/* Paging shows only where the list is wide enough to have two columns. */
+const pageStyles = css`
+  .arrow,
+  .pages {
+    display: none;
+  }
+
+  @container (min-width: ${unsafeCSS(TWO_COLUMN_FROM)}px) {
+    ol {
+      display: grid;
+      grid-template-columns: 100%;
+      align-content: start;
+      height: 350px;
+      max-height: none;
+    }
+
+    li {
+      width: 49%;
+      margin: 0 0.5%;
+    }
+
+    ol.paged {
+      grid-template-columns: none;
+      grid-template-rows: repeat(${unsafeCSS(ROWS_PER_COLUMN)}, 40px);
+      grid-auto-flow: column;
+      grid-auto-columns: ${unsafeCSS(100 / COLUMNS_PER_PAGE)}%;
+      overflow: auto hidden;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+
+    ol.paged::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Padding, not margin, so a page's snap point is its column's edge. */
+    ol.paged li {
+      box-sizing: border-box;
+      width: 100%;
+      margin: 0;
+      padding: 0 1%;
+    }
+
+    li.page-start {
+      scroll-snap-align: start;
+    }
+
+    /* Fills out a short last page, so it can still line up. */
+    ol.paged.short-end::after {
+      content: '';
+      grid-row: 1;
+      grid-column: var(--last-column--);
+    }
+
+    .paged .title-text,
+    .paged .artist {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+    }
+
+    /* A row with an artist has one line for each. */
+    .paged .with-artist .title-text,
+    .paged .artist {
+      -webkit-line-clamp: 1;
+    }
+
+    .arrow {
+      position: absolute;
+      z-index: 1;
+      top: 145px;
+      display: grid;
+      place-items: center;
+      width: 37px;
+      height: 27px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      opacity: 0.6;
+      cursor: pointer;
+    }
+
+    .arrow[hidden] {
+      display: none;
+    }
+
+    .arrow:hover,
+    .arrow:focus-visible {
+      opacity: 1;
+    }
+
+    /* Flush with the player's edges, so nothing sticks out of it. */
+    .previous {
+      left: -25px;
+    }
+
+    .next {
+      right: -25px;
+    }
+
+    .arrow .ia-icon {
+      width: 25px;
+      height: 25px;
+    }
+
+    .pages {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 22px;
+      font-size: 13px;
+    }
+
+    .dot {
+      display: grid;
+      place-items: center;
+      width: 29px;
+      height: 22px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .dot span {
+      box-sizing: border-box;
+      width: 15px;
+      height: 15px;
+      border: 1px solid currentColor;
+      border-radius: 50%;
+    }
+
+    .dot[aria-current] span {
+      background: currentColor;
+    }
+  }
+`;
 
 /**
  * The track list of an `<ia-av-player>`. It emits `trackselect` with the
- * chosen track's `index`.
+ * chosen track's `index`, and `pagechange` with an `AvPageChangeDetail` when a
+ * page control is pressed.
  */
 @customElement('ia-av-player-playlist')
+@localized()
 export class IAAvPlayerPlaylist extends LitElement {
   @property({ attribute: false }) tracks: AvTrack[] = [];
 
   /** The position of the track that's loaded, or -1 */
   @property({ type: Number }) currentIndex = -1;
 
+  /** The page showing, counted from 0 */
+  @state() private page = 0;
+
   @query('ol') private list?: HTMLOListElement;
 
-  render(): TemplateResult {
-    const columns = this.columns;
-    return html`
-      <ol class=${classMap({ columns: columns === 2 })}>
-        ${repeat(
-          this.tracks,
-          track => track.id,
-          (track, index) => this.rowTemplate(track, index),
-        )}
-      </ol>
-    `;
+  /** The page a scroll is on its way to, so a second press counts from it */
+  private target: number | null = null;
+
+  private focusedArrow: Element | null = null;
+
+  private resizeObserver?: ResizeObserver;
+
+  /** Whether the list was laid out sideways at the last resize */
+  private sideways?: boolean;
+
+  private get paged(): boolean {
+    return this.tracks.length > ROWS_PER_COLUMN;
+  }
+
+  private get pages(): number {
+    return Math.max(1, Math.ceil(this.tracks.length / PAGE_SIZE));
   }
 
   private get columns(): number {
-    return this.tracks.length > SINGLE_COLUMN_MAX_TRACKS ? 2 : 1;
+    return Math.ceil(this.tracks.length / ROWS_PER_COLUMN);
+  }
+
+  render(): TemplateResult {
+    const shortEnd = this.pages > 1 && this.columns % COLUMNS_PER_PAGE !== 0;
+    return html`
+      <div class="list">
+        ${this.pages > 1 ? this.arrowsTemplate : nothing}
+        <ol
+          class=${classMap({ paged: this.paged, 'short-end': shortEnd })}
+          @scroll=${this.syncPage}
+          @wheel=${this.dropTarget}
+          @pointerdown=${this.dropTarget}
+        >
+          ${repeat(
+            this.tracks,
+            track => track.id,
+            (track, index) => this.rowTemplate(track, index),
+          )}
+        </ol>
+      </div>
+      ${this.pages > 1 ? this.pagesTemplate : nothing}
+    `;
   }
 
   private rowTemplate(track: AvTrack, index: number): TemplateResult {
     const current = index === this.currentIndex;
     return html`
-      <li>
+      <li class=${classMap({ 'page-start': index % PAGE_SIZE === 0 })}>
         <button
           type="button"
+          class=${classMap({ 'with-artist': !!track.artist })}
           aria-current=${current ? 'true' : nothing}
           @click=${() => this.select(index)}
+          @focus=${() => this.showPageOf(index)}
         >
           <span class="number">${index + 1}</span>
-          <span class="title">
-            ${track.title}
+          <span class="title" title=${this.paged ? track.title : nothing}>
+            <span class="title-text">${track.title}</span>
             ${track.artist
               ? html`<span class="artist">${track.artist}</span>`
               : nothing}
@@ -73,25 +331,177 @@ export class IAAvPlayerPlaylist extends LitElement {
     `;
   }
 
+  private get arrowsTemplate(): TemplateResult {
+    return html`<button
+        type="button"
+        class="arrow previous"
+        aria-label=${msg('Previous page of tracks')}
+        ?hidden=${this.page === 0}
+        @click=${() => this.press(this.headedFor - 1, 'arrow')}
+      >
+        ${iconBox(arrowLeftIcon)}
+      </button>
+      <button
+        type="button"
+        class="arrow next"
+        aria-label=${msg('Next page of tracks')}
+        ?hidden=${this.page >= this.pages - 1}
+        @click=${() => this.press(this.headedFor + 1, 'arrow')}
+      >
+        ${iconBox(arrowRightIcon)}
+      </button>`;
+  }
+
+  private get pagesTemplate(): TemplateResult {
+    const { pages } = this;
+    if (pages > MAX_PAGE_DOTS) {
+      return html`<div class="pages">${this.page + 1} / ${pages}</div>`;
+    }
+    return html`<div class="pages">
+      ${Array.from({ length: pages }, (_, i) => {
+        const number = i + 1;
+        return html`<button
+          type="button"
+          class="dot"
+          aria-label=${msg(str`Page ${number} of ${pages}`)}
+          aria-current=${i === this.page ? 'true' : nothing}
+          @click=${() => this.press(i, 'dot')}
+        >
+          <span></span>
+        </button>`;
+      })}
+    </div>`;
+  }
+
   private select(index: number): void {
     this.dispatchEvent(
       new CustomEvent<{ index: number }>('trackselect', { detail: { index } }),
     );
   }
 
+  private press(page: number, control: AvPageChangeDetail['control']): void {
+    if (page === this.headedFor || page < 0 || page >= this.pages) return;
+    this.scrollToPage(page, this.motion);
+    this.dispatchEvent(
+      new CustomEvent<AvPageChangeDetail>('pagechange', {
+        detail: { page: page + 1, pages: this.pages, control },
+      }),
+    );
+  }
+
+  private get motion(): ScrollBehavior {
+    return matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? 'auto'
+      : 'smooth';
+  }
+
+  /**
+   * The browser's own scroll to a focused row can stop between two pages,
+   * where snapping may take the row out of view again.
+   */
+  private showPageOf(index: number): void {
+    if (this.isSideways) {
+      this.scrollToPage(Math.floor(index / PAGE_SIZE), 'auto');
+    }
+  }
+
+  private scrollToPage(page: number, behavior: ScrollBehavior): void {
+    const list = this.list;
+    this.target = page;
+    list?.scrollTo({ left: page * list.clientWidth, behavior });
+  }
+
+  private get headedFor(): number {
+    return this.target ?? this.page;
+  }
+
+  /** The listener is scrolling by hand */
+  private dropTarget(): void {
+    this.target = null;
+  }
+
+  private syncPage(): void {
+    const list = this.list;
+    if (!list?.clientWidth) return;
+    this.page = Math.min(
+      Math.round(list.scrollLeft / list.clientWidth),
+      this.pages - 1,
+    );
+    if (this.page === this.target) this.target = null;
+  }
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    if (this.hasUpdated) this.watchSize();
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.resizeObserver?.disconnect();
+  }
+
+  firstUpdated(): void {
+    this.watchSize();
+  }
+
+  private watchSize(): void {
+    const list = this.list;
+    if (!list) return;
+    this.sideways = undefined;
+    this.resizeObserver ??= new ResizeObserver(() => this.handleResize());
+    this.resizeObserver.observe(list);
+  }
+
+  private handleResize(): void {
+    const sideways = this.isSideways;
+    if (sideways === this.sideways) return;
+    this.sideways = sideways;
+    this.revealCurrent('auto');
+    this.syncPage();
+  }
+
+  private get isSideways(): boolean {
+    return !!this.list && getComputedStyle(this.list).gridAutoFlow === 'column';
+  }
+
+  willUpdate(changed: PropertyValues): void {
+    if (changed.has('tracks')) {
+      this.page = Math.min(this.page, this.pages - 1);
+      this.target = null;
+    }
+    // Read before rendering, since hiding a focused button can blur it.
+    const focused = this.shadowRoot?.activeElement;
+    this.focusedArrow = focused?.matches('.arrow') ? focused : null;
+  }
+
   updated(changed: PropertyValues): void {
-    // Set through CSSOM, which a page's `style-src-attr` policy allows.
-    const rows = Math.ceil(this.tracks.length / this.columns);
-    this.list?.style.setProperty('--rows--', String(rows));
-    if (changed.has('currentIndex')) this.revealCurrent();
+    // An arrow that goes away hands its focus to the other one.
+    if (this.focusedArrow?.matches('[hidden]')) {
+      this.shadowRoot
+        ?.querySelector<HTMLElement>('.arrow:not([hidden])')
+        ?.focus({ preventScroll: true });
+    }
+    if (changed.has('tracks')) {
+      // Set through CSSOM, which a page's `style-src-attr` policy allows.
+      this.list?.style.setProperty('--last-column--', String(this.columns + 1));
+      this.syncPage();
+    }
+    if (changed.has('currentIndex')) this.revealCurrent(this.motion);
   }
 
   /** Scrolls the list, never the page, so the current row shows */
-  private revealCurrent(): void {
+  private revealCurrent(behavior: ScrollBehavior): void {
     const list = this.list;
     const row = list?.querySelector<HTMLElement>('[aria-current]');
     if (!list || !row) return;
 
+    if (this.isSideways) {
+      this.scrollToPage(
+        Math.floor(this.currentIndex / PAGE_SIZE),
+        list.classList.contains('paged') ? behavior : 'auto',
+      );
+      return;
+    }
     const listBox = list.getBoundingClientRect();
     const rowBox = row.getBoundingClientRect();
     if (rowBox.top < listBox.top) {
@@ -102,99 +512,7 @@ export class IAAvPlayerPlaylist extends LitElement {
   }
 
   static get styles(): CSSResultGroup {
-    return css`
-      :host {
-        display: block;
-        margin: 10px 25px 0;
-        color: var(--av-player-text-color--, #fff);
-      }
-
-      ol {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        max-height: 280px;
-        overflow-y: auto;
-      }
-
-      li {
-        display: flex;
-      }
-
-      button {
-        display: grid;
-        grid-template-columns: 9% 60% 1fr;
-        /* The row's text sits in its middle, with every column top aligned. */
-        align-content: center;
-        align-items: start;
-        width: 100%;
-        min-height: 40px;
-        box-sizing: border-box;
-        padding: 0;
-        border: 3px solid transparent;
-        border-radius: 5px;
-        background: none;
-        color: inherit;
-        font-family: inherit;
-        font-size: 13.3px;
-        line-height: 15px;
-        text-align: left;
-        cursor: pointer;
-      }
-
-      button[aria-current] {
-        border-color: var(--av-player-selected-track-color--, #00a1dd);
-      }
-
-      button:focus-visible {
-        outline: 2px solid var(--av-player-focus-color--, #5b9dff);
-        outline-offset: -2px;
-      }
-
-      .number,
-      .length {
-        box-sizing: border-box;
-        padding-right: 10px;
-        text-align: right;
-        font-weight: 100;
-      }
-
-      .title {
-        padding-left: 3px;
-        overflow-wrap: anywhere;
-      }
-
-      .artist {
-        display: block;
-        font-weight: 100;
-      }
-
-      @container (min-width: ${unsafeCSS(TWO_COLUMN_FROM)}px) {
-        ol {
-          display: grid;
-          grid-template-columns: 100%;
-          align-content: start;
-          height: 350px;
-          max-height: none;
-        }
-
-        ol.columns {
-          grid-template-columns: 50% 50%;
-          grid-template-rows: repeat(var(--rows--), max-content);
-          grid-auto-flow: column;
-        }
-
-        li {
-          width: 49%;
-          margin: 0 0.5%;
-        }
-
-        ol.columns li {
-          width: 98%;
-          margin: 0 1%;
-        }
-      }
-    `;
+    return [iconBoxStyles, rowStyles, pageStyles];
   }
 }
 

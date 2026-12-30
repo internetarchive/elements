@@ -39,6 +39,8 @@ export interface AvPlayerState {
   currentTime: number;
   /** 0 when unknown. */
   duration: number;
+  /** End of the buffered range holding `currentTime`, in seconds, else 0. */
+  bufferedEnd: number;
   volume: number;
   muted: boolean;
   playbackRate: number;
@@ -65,6 +67,18 @@ export interface AvTrackDetail {
   index: number;
 }
 
+export interface AvPageChangeDetail {
+  /** Counted from 1. */
+  page: number;
+  pages: number;
+  control: 'arrow' | 'dot';
+}
+
+export interface AvLinkCopiedDetail {
+  url: string;
+  atCurrentTime: boolean;
+}
+
 /** The events an `<ia-av-player>` emits, and each one's `detail`. */
 export interface AvPlayerEventMap {
   trackchange: AvTrackDetail & { reason: AvTrackChangeReason };
@@ -77,6 +91,8 @@ export interface AvPlayerEventMap {
   ratechange: { playbackRate: number };
   playbackblocked: undefined;
   playbackerror: { track: AvTrack };
+  linkcopied: AvLinkCopiedDetail;
+  playlistpagechange: AvPageChangeDetail;
 }
 
 export type AvEmit = <K extends keyof AvPlayerEventMap>(

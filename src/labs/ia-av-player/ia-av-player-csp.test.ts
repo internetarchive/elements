@@ -29,6 +29,17 @@ test('lays out under a policy that blocks style attributes', async () => {
   el.style.width = '780px';
   el.seekTo(45);
   await elementUpdated(el);
+  el.shadowRoot!.querySelector('ia-av-player-audio-controls')!
+    .shadowRoot!.querySelector('.pill')!
+    .dispatchEvent(
+      new MouseEvent('contextmenu', {
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+        clientX: 60,
+        clientY: 40,
+      }),
+    );
   await new Promise(resolve => setTimeout(resolve, 100));
 
   const root = (node: Element, selector: string) =>
@@ -39,11 +50,14 @@ test('lays out under a policy that blocks style attributes', async () => {
   const fill = root(root(controls, 'ia-waveform-progress'), '#fill');
   const rail = root(root(controls, 'ia-scrubber-bar'), '.container');
 
-  expect(rows.style.getPropertyValue('--rows--')).to.equal('10');
-  expect(getComputedStyle(rows).gridTemplateRows.split(' ').length).to.equal(
-    10,
-  );
+  expect(rows.style.getPropertyValue('--last-column--')).to.equal('4');
+  expect(getComputedStyle(rows).gridTemplateRows.split(' ').length).to.equal(8);
+  const menu = el.shadowRoot!.querySelector<HTMLElement>(
+    'ia-av-player-context-menu',
+  )!;
+  expect(menu.style.left).not.to.equal('');
   expect(fill.style.width).to.equal('50%');
   expect(rail.style.getPropertyValue('--fill-percent--')).to.equal('50%');
+  expect(rail.style.getPropertyValue('--buffer-percent--')).to.equal('0%');
   expect(blocked).to.deep.equal([]);
 });
