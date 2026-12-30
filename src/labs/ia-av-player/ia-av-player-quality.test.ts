@@ -11,6 +11,7 @@ import './ia-av-player';
 import type { IAAvPlayer } from './ia-av-player';
 import type { AvPlayerStatus, AvSource, AvTrack } from './models';
 import testCard from './assets/test-card.webm';
+import arrowMp3 from '@src/elements/ia-audio-element/assets/arrow.mp3';
 
 const BROKEN = 'data:video/webm;base64,AAAA';
 
@@ -73,7 +74,12 @@ const text = (items: HTMLElement[]) => items.map(i => i.textContent?.trim());
 
 afterEach(() => {
   made.splice(0).forEach(el => el.pause());
+  vi.restoreAllMocks();
 });
+
+/** A browser that answers "maybe" for every type, set before a player asks */
+const mayPlayAnything = () =>
+  vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockReturnValue('maybe');
 
 describe('IA AV Player quality', () => {
   test('lists each playable height once, lowest first', async () => {
@@ -184,5 +190,88 @@ describe('IA AV Player quality', () => {
     el.play();
 
     await until(el, 'error');
+  });
+});
+
+describe('IA AV Player quality, sources with no picture', () => {
+  const ogg = (height: number): AvSource => ({
+    ...source(height, `${testCard}#ogg${height}`),
+    mimetype: 'video/ogg',
+  });
+  /** Sound only under a video type: loads with a videoWidth of 0 */
+  const soundOnly = (height: number): AvSource => ({
+    url: arrowMp3,
+    mimetype: 'video/mp4',
+    height,
+  });
+
+  test('leaves out Ogg video the browser cannot decode', async () => {
+    const el = await player([clip('a', [...two(), ogg(304)])]);
+
+    expect(text(await qualityMenu(el))).to.deep.equal(['240p', '480p']);
+  });
+
+  test('leaves out Ogg video beside another format, even if it may play', async () => {
+    mayPlayAnything();
+    const el = await player([clip('a', [...two(), ogg(304)])]);
+
+    expect(text(await qualityMenu(el))).to.deep.equal(['240p', '480p']);
+  });
+
+  test('lists Ogg video when there is nothing else', async () => {
+    mayPlayAnything();
+    const el = await player([clip('a', [ogg(240), ogg(304)])]);
+
+    expect(text(await qualityMenu(el))).to.deep.equal(['240p', '304p']);
+  });
+
+  test('passes over a Theora source for one it can decode', async () => {
+    const el = await player([clip('a', [ogg(304), source(240)])]);
+
+    el.play();
+
+    await until(el, 'playing');
+    expect(video(el).src).to.contain('#240');
+  });
+
+  test('falls back from a video that loads with no picture', async () => {
+    const el = await player([clip('a', [soundOnly(304), ...two()])]);
+
+    el.play();
+
+    await vi.waitFor(() => expect(video(el).videoWidth).to.be.above(0), 4000);
+    expect(video(el).src).to.contain('#240');
+    expect(text(await qualityMenu(el))).to.deep.equal(['240p', '480p']);
+  });
+
+  test('falls back after switching to a quality with no picture', async () => {
+    const el = await player([clip('a', [source(240), soundOnly(480)])]);
+    el.play();
+    await until(el, 'playing');
+
+    el.selectQuality(1);
+
+    await vi.waitFor(() => expect(video(el).src).to.contain('#240'), 4000);
+    await until(el, 'playing');
+  });
+
+  test('is an error, and silent, when no source has a picture', async () => {
+    const el = await player([clip('a', [soundOnly(304)])]);
+
+    el.play();
+
+    await until(el, 'error');
+    expect(video(el).paused).to.be.true;
+    expect(video(el).hasAttribute('src')).to.be.false;
+  });
+
+  test('plays a source typed as audio, which needs no picture', async () => {
+    const el = await player([
+      clip('a', [{ url: arrowMp3, mimetype: 'audio/mpeg' }]),
+    ]);
+
+    el.play();
+
+    await until(el, 'playing');
   });
 });
