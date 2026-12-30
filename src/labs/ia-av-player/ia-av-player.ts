@@ -822,6 +822,8 @@ export class IAAvPlayer extends LitElement {
 
   /** A key on a clicked row, which the player takes */
   private handlePlayToggle(e: Event): void {
+    // In external mode there's nothing of ours to play, so the row has the key.
+    if (this.external) return;
     e.preventDefault();
     this.togglePlay();
   }
