@@ -33,6 +33,47 @@ function failOnceScript(): Plugin {
   };
 }
 
+/**
+ * Adds `/__test__/never-finishes.gif` to the dev server for the image viewer's
+ * slow-download test. It sends a whole 1x1 GIF but claims a much larger
+ * `Content-Length` and then holds the response open, the way a very large file
+ * looks partway through: the browser knows the image's size and can paint it,
+ * but `load` never fires. The response is closed after a while so a stray
+ * request can't keep the test server from shutting down.
+ *
+ * Also adds `/__test__/never-starts.gif`, which holds the response open before
+ * sending any of the image.
+ */
+function neverFinishesImage(): Plugin {
+  const gif = Buffer.from(
+    'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+    'base64',
+  );
+  return {
+    name: 'never-finishes-image',
+    configureServer(server) {
+      server.middlewares.use('/__test__/never-finishes.gif', (req, res) => {
+        res.setHeader('Content-Type', 'image/gif');
+        res.setHeader('Content-Length', String(gif.length + 1_000_000));
+        res.setHeader('Cache-Control', 'no-store');
+        res.write(gif);
+        const timer = setTimeout(() => res.destroy(), 30_000);
+        req.on('close', () => clearTimeout(timer));
+      });
+      // The same, but holding the response open before any of the image has
+      // been sent: an image the browser has started on but can't paint yet.
+      server.middlewares.use('/__test__/never-starts.gif', (req, res) => {
+        res.setHeader('Content-Type', 'image/gif');
+        res.setHeader('Content-Length', String(gif.length + 1_000_000));
+        res.setHeader('Cache-Control', 'no-store');
+        res.flushHeaders();
+        const timer = setTimeout(() => res.destroy(), 30_000);
+        req.on('close', () => clearTimeout(timer));
+      });
+    },
+  };
+}
+
 const alias = {
   '@src': path.resolve(__dirname, './src'),
   '@demo': path.resolve(__dirname, './demo'),
@@ -77,7 +118,7 @@ export default defineConfig({
       {
         // Element tests, run in a real browser.
         extends: true,
-        plugins: [failOnceScript()],
+        plugins: [failOnceScript(), neverFinishesImage()],
         test: {
           name: 'browser',
           include: ['**/*.{test,spec}.?(c|m)[jt]s?(x)'],

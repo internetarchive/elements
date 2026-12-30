@@ -131,6 +131,7 @@ export const templates = {
   s374cfbe25c1f1d77: `Informe os dados de contato.`,
   s37a9e8aec5713460: `Mais`,
   s381d9645b95c884a: str`Total: ${0}/mês`,
+  s39a1c0fba3c4237c: str`Esta é uma imagem grande (${0} MB), por isso pode demorar um pouco para carregar.`,
   s3aa2789183447d53: str`Alternar ${0}`,
   s3d14b1dc76186864: `Você tem privilégios administrativos para ler este livro.`,
   s3d634633eebc2fd8: `Selecione um voto.`,

@@ -132,6 +132,7 @@ export const templates = {
   s374cfbe25c1f1d77: `Bitte geben Sie Ihre Kontaktdaten ein.`,
   s37a9e8aec5713460: `Mehr`,
   s381d9645b95c884a: str`Gesamt: ${0}/Monat`,
+  s39a1c0fba3c4237c: str`Dies ist ein großes Bild (${0} MB), daher kann das Laden etwas dauern.`,
   s3aa2789183447d53: str`${0} ein-/ausblenden`,
   s3d14b1dc76186864: `Sie haben Administratorrechte, um dieses Buch zu lesen.`,
   s3d634633eebc2fd8: `Bitte wählen Sie eine Bewertung.`,

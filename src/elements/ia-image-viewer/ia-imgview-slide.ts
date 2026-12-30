@@ -10,10 +10,15 @@ import {
 import { property, query, state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 import { classMap } from 'lit/directives/class-map.js';
+import { keyed } from 'lit/directives/keyed.js';
 import { localized, msg } from '@lit/localize';
 
 import themeStyles from '@src/themes/theme-styles';
-import type { ImageViewerImage } from './models';
+import {
+  type ImageViewerImage,
+  isLargeImage,
+  LARGE_IMAGE_BYTES,
+} from './models';
 
 /**
  * A single image in the viewer's track.
@@ -28,27 +33,96 @@ import type { ImageViewerImage } from './models';
 export class IAImageViewerSlide extends LitElement {
   @property({ type: Object }) image?: ImageViewerImage;
 
+  /** Shows the thumbnail and spinner without asking for the full image. */
+  @property({ type: Boolean }) thumbnailOnly = false;
+
+  /** A file bigger than this has its download stopped when nobody's waiting. */
+  @property({ attribute: false }) largeImageBytes: number = LARGE_IMAGE_BYTES;
+
   @query('.main-image') private imageElement?: HTMLImageElement;
 
   @state() private loaded = false;
 
+  /**
+   * True once the browser knows the image's size and can start painting it.
+   * For a very large file that can be long before `load` fires, so the image
+   * is shown from this point rather than held back until the whole file is in.
+   */
+  @state() private visible = false;
+
   @state() private failed = false;
+
+  /** True when the thumbnail couldn't load, so the spinner stands alone. */
+  @state() private thumbnailFailed = false;
+
+  /** The pending frame of the size watch, if one is running. */
+  private sizeWatchFrame?: number;
 
   protected willUpdate(changed: PropertyValues): void {
     if (changed.has('image')) {
+      const previous = changed.get('image') as ImageViewerImage | undefined;
+      if (previous && previous.url !== this.image?.url) {
+        this.cancelLargeDownload(previous);
+      }
       this.loaded = false;
+      this.visible = false;
       this.failed = false;
+      this.thumbnailFailed = false;
+      this.stopSizeWatch();
     }
   }
 
   protected updated(): void {
     this.checkAlreadyResolved();
+    this.startSizeWatch();
   }
 
+  connectedCallback(): void {
+    super.connectedCallback();
+    const img = this.imageElement;
+    if (img && this.image && !img.hasAttribute('src')) {
+      img.src = this.image.url;
+    }
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.stopSizeWatch();
+    // Waits to see that the slide is gone for good and not just being moved.
+    queueMicrotask(() => {
+      if (!this.isConnected && this.image) {
+        this.cancelLargeDownload(this.image);
+      }
+    });
+  }
+
+  /**
+   * Stops a large file that nobody is waiting for any more. Removing the
+   * `<img>` alone lets the download run on, taking bandwidth from the image on
+   * screen. WebKit keeps downloading either way.
+   */
+  private cancelLargeDownload(image: ImageViewerImage): void {
+    const img = this.imageElement;
+    if (img && !img.complete && isLargeImage(image, this.largeImageBytes)) {
+      img.removeAttribute('src');
+    }
+  }
+
+  /**
+   * Each image URL gets its own `<img>`. When the viewer reuses this slide for
+   * another image, changing an existing `<img>`'s `src` would keep the old
+   * picture on screen until the new file had fully downloaded (and in Firefox
+   * keep reporting the old size), so the size watch would show the old picture
+   * as the new image.
+   */
   render(): TemplateResult | typeof nothing {
     if (!this.image) return nothing;
 
-    const imageClasses = { 'main-image': true, loaded: this.loaded };
+    const imageClasses = {
+      'main-image': true,
+      loaded: this.loaded,
+      visible: this.visible || this.loaded,
+    };
     const linkClasses = { 'image-link': true, failed: this.failed };
 
     return html`
@@ -59,15 +133,21 @@ export class IAImageViewerSlide extends LitElement {
         rel="noopener noreferrer"
         @click=${this.onClick}
       >
-        <img
-          class=${classMap(imageClasses)}
-          src=${this.image.url}
-          alt=${this.image.title ?? this.image.name}
-          data-image-name=${this.image.name}
-          draggable="false"
-          @load=${this.markLoaded}
-          @error=${this.markFailed}
-        />
+        ${this.thumbnailTemplate}
+        ${this.thumbnailOnly
+          ? nothing
+          : keyed(
+              this.image.url,
+              html`<img
+                class=${classMap(imageClasses)}
+                src=${this.image.url}
+                alt=${this.image.title ?? this.image.name}
+                data-image-name=${this.image.name}
+                draggable="false"
+                @load=${this.markLoaded}
+                @error=${this.markFailed}
+              />`,
+            )}
         <div class="loading-spinner"></div>
         ${this.failed
           ? html`<p class="image-failed">
@@ -77,6 +157,34 @@ export class IAImageViewerSlide extends LitElement {
       </a>
     `;
   }
+
+  /**
+   * The placeholder shown until the full image has loaded. It stays under the
+   * full image while that paints, so a large file draws in over the thumbnail
+   * rather than over a blank area. A thumbnail that fails to load is dropped
+   * quietly: it isn't the image, so it isn't reported.
+   */
+  private get thumbnailTemplate(): TemplateResult | typeof nothing {
+    const thumbnail = this.image?.thumbnail;
+    if (!thumbnail || this.loaded || this.failed || this.thumbnailFailed) {
+      return nothing;
+    }
+    return html`${keyed(
+      `${this.image?.url}|${thumbnail}`,
+      html`<img
+        class="thumbnail"
+        src=${thumbnail}
+        alt=""
+        aria-hidden="true"
+        draggable="false"
+        @error=${this.markThumbnailFailed}
+      />`,
+    )}`;
+  }
+
+  private markThumbnailFailed = (): void => {
+    this.thumbnailFailed = true;
+  };
 
   /**
    * Lets the viewer veto opening the image, which it does when the click is
@@ -98,14 +206,47 @@ export class IAImageViewerSlide extends LitElement {
   private markLoaded = (): void => {
     this.loaded = true;
     this.failed = false;
+    this.stopSizeWatch();
     this.report('imageLoaded');
   };
 
   private markFailed = (): void => {
     this.loaded = false;
+    this.visible = false;
     this.failed = true;
+    this.stopSizeWatch();
     this.report('imageFailed');
   };
+
+  /**
+   * Watches for the moment the image's size is known (`naturalWidth` > 0),
+   * which is when the browser can start painting it. There is no event for
+   * that, so this checks once per frame until it happens, or until the image
+   * loads or fails, which end the watch.
+   */
+  private startSizeWatch(): void {
+    if (this.sizeWatchFrame !== undefined) return;
+    if (!this.image || this.visible || this.loaded || this.failed) return;
+
+    const check = (): void => {
+      this.sizeWatchFrame = undefined;
+      const img = this.imageElement;
+      if (!img || this.visible || this.loaded || this.failed) return;
+      if (img.naturalWidth > 0) {
+        this.visible = true;
+        return;
+      }
+      this.sizeWatchFrame = requestAnimationFrame(check);
+    };
+    this.sizeWatchFrame = requestAnimationFrame(check);
+  }
+
+  private stopSizeWatch(): void {
+    if (this.sizeWatchFrame !== undefined) {
+      cancelAnimationFrame(this.sizeWatchFrame);
+    }
+    this.sizeWatchFrame = undefined;
+  }
 
   /**
    * Tells the viewer what happened to this image, so it can pass failures on
@@ -168,13 +309,24 @@ export class IAImageViewerSlide extends LitElement {
           opacity: 0;
           transition: opacity 0.2s ease;
           user-select: none;
+          position: relative;
         }
 
-        .main-image.loaded {
+        .thumbnail {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
+          pointer-events: none;
+          user-select: none;
+        }
+
+        .main-image.visible {
           opacity: 1;
         }
 
-        .main-image.loaded + .loading-spinner,
+        .main-image.visible + .loading-spinner,
         .image-link.failed .loading-spinner {
           display: none;
         }

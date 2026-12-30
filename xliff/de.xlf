@@ -1369,6 +1369,16 @@
 <trans-unit id="s160b7cc9656b1e74">
   <source>We couldn't load Google reCAPTCHA, which we use to check card donations. Please allow recaptcha.net and gstatic.com, then reload the page. You can also donate with another payment method.</source>
 </trans-unit>
+<trans-unit id="s39a1c0fba3c4237c">
+  <source>This is a large image (<x id="0" equiv-text="${megabytes}"/> MB), so it may take a while to load.</source>
+<target state="needs-review-translation">Dies ist ein großes Bild (<x id="0" equiv-text="${megabytes}"/> MB), daher kann das Laden etwas dauern.</target>
+</trans-unit>
+<trans-unit id="sb7f3d648248811bb">
+  <source>Go to <x id="0" equiv-text="${title}"/> on the Internet Archive</source>
+</trans-unit>
+<trans-unit id="se7b1c39161535322">
+  <source>Go to this item on the Internet Archive</source>
+</trans-unit>
 </body>
 </file>
 </xliff>
