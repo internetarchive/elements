@@ -252,7 +252,8 @@ export class IAImageViewerSlide extends LitElement {
     )}`;
   }
 
-  private markThumbnailFailed = (): void => {
+  private markThumbnailFailed = (e: Event): void => {
+    if (!this.isShowing(e)) return;
     this.thumbnailFailed = true;
   };
 
@@ -273,14 +274,25 @@ export class IAImageViewerSlide extends LitElement {
     if (!allowed) e.preventDefault();
   }
 
-  private markLoaded = (): void => {
+  /**
+   * Whether an event is from an `<img>` this slide is showing. One that has
+   * been replaced keeps its listeners, and can still finish loading or fail.
+   * No event means the caller read the current `<img>` itself.
+   */
+  private isShowing(e?: Event): boolean {
+    return !e || (e.target as Node).isConnected;
+  }
+
+  private markLoaded = (e?: Event): void => {
+    if (!this.isShowing(e)) return;
     this.loaded = true;
     this.failed = false;
     this.stopSizeWatch();
     this.report('imageLoaded');
   };
 
-  private markFailed = (): void => {
+  private markFailed = (e?: Event): void => {
+    if (!this.isShowing(e)) return;
     const copy = this.screenSizeUrl;
     if (copy) return this.giveUpOnScreenSize(copy, 'failed');
     this.loaded = false;
