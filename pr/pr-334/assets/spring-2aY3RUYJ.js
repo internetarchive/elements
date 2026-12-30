@@ -1,0 +1,1 @@
+const r=""+new URL("arrow-Mvsiq3dP.ogg",import.meta.url).href,g=""+new URL("spring-DUrlU9jj.ogg",import.meta.url).href,s=""+new URL("spring-gwRd3wbj.mp3",import.meta.url).href;export{s as a,r as b,g as s};
