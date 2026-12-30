@@ -138,6 +138,33 @@ const PRIDE_AND_PREJUDICE: [file: string, title: string, seconds: number][] = [
   ['60-61', 'Chapters 60-61', 1035],
 ];
 
+/** A live concert, whose songs run into one another */
+const CONCERT = 'jj2008-06-14.mk4';
+const CONCERT_TRACKS: [file: string, title: string, seconds: number][] = [
+  ['d1t01', 'Intro', 23],
+  ['d1t02', 'All At Once', 256],
+  ['d1t03', 'Better Together', 258],
+  ['d1t04', 'Hope Your Not Alone', 240],
+  ['d1t05', 'Taylor', 253],
+  ['d1t06', 'Flake', 288],
+  ['d1t07', 'Sleep Through The Static', 312],
+  ['d1t08', 'Staple It Together $', 247],
+  ['d1t09', 'Monsoon', 247],
+  ['d1t10', 'Sitting, Waiting, Wishing', 235],
+  ['d2t01', 'Go On', 312],
+  ['d2t02', 'Bubble Toes', 313],
+  ['d2t03', 'Wasting Time', 346],
+  ['d2t04', 'Constellations *', 241],
+  ['d2t05', 'Breakdown', 262],
+  ['d2t06', 'Banana Pancakes', 213],
+  ['d2t07', 'Same Girl', 148],
+  ['d2t08', 'Horizon Has Been Defeated >', 173],
+  ['d2t09', 'Mother and Child Reunion >', 89],
+  ['d2t10', 'Good People', 204],
+  ['d2t11', 'Inaudible Melodies', 233],
+  ['d2t12', 'If I Had Eyes', 316],
+];
+
 /** A 78rpm side with a speech-to-text file of its words */
 const MARY_OF_ARGYLE = {
   item: '78_mary-of-argyle_colin-omore-nelson-jefferys_gbia0079739a',
@@ -208,6 +235,8 @@ export interface DemoItem {
   thumbnailsFrom?: string;
   /** The player's default unless set */
   transcriptLabel?: string;
+  /** An HLS playlist of the tracks */
+  hlsUrl?: string;
   tracks: AvTrack[];
 }
 
@@ -229,6 +258,29 @@ export const STORY_ITEMS: DemoItem[] = [
         duration,
       ),
     ),
+  },
+  {
+    key: 'concert',
+    name: 'Live concert (gapless)',
+    albumTitle: 'Live at Bonnaroo Music Festival on 2008-06-14',
+    artist: 'Jack Johnson',
+    artwork: [jpeg(CONCERT, 'jack_thumb.jpg', '180x180')],
+    hlsUrl: `https://archive.org/embed/${CONCERT}?HLS=1`,
+    tracks: CONCERT_TRACKS.map(([number, title, duration]) => ({
+      id: number,
+      title,
+      duration,
+      sources: [
+        {
+          url: downloadUrl(CONCERT, `${CONCERT.split('.')[0]}${number}.mp3`),
+          mimetype: 'audio/mpeg',
+        },
+      ],
+      waveformUrl: downloadUrl(
+        CONCERT,
+        `${CONCERT.split('.')[0]}${number}.png`,
+      ),
+    })),
   },
   {
     key: 'single',

@@ -83,6 +83,8 @@ export interface AvCastWatchHandlers {
   available: (available: boolean) => void;
   /** Whether the browser itself is playing the element on a device */
   active: (active: boolean) => void;
+  /** The browser has started connecting the element to a device */
+  connecting?: () => void;
 }
 
 function watchAirPlay(
@@ -112,6 +114,9 @@ function watchRemote(
   signal: AbortSignal,
 ): void {
   const { remote } = media;
+  remote.addEventListener('connecting', () => handlers.connecting?.(), {
+    signal,
+  });
   remote.addEventListener('connect', () => handlers.active(true), { signal });
   remote.addEventListener('disconnect', () => handlers.active(false), {
     signal,

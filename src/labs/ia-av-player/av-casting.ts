@@ -41,6 +41,9 @@ export class AvCasting {
 
   private connecting = false;
 
+  /** While the browser's own device prompt is open */
+  private prompting = false;
+
   /** Moves on when a connection still being made is no longer wanted */
   private generation = 0;
 
@@ -64,6 +67,17 @@ export class AvCasting {
   /** Whether the player is driving a device through the adapter */
   get remoteControlled(): boolean {
     return !!this.remote;
+  }
+
+  /**
+   * Whether playback is on a device, or on its way to one, so the player has to
+   * stay on the element it's using.
+   */
+  get holdsElement(): boolean {
+    const state = this.options.media().remote?.state;
+    return (
+      this.active || this.prompting || (!!state && state !== 'disconnected')
+    );
   }
 
   get deviceName(): string | undefined {
@@ -92,6 +106,7 @@ export class AvCasting {
           this.options.onUpdate();
         },
         active: active => this.setNative(active),
+        connecting: () => this.options.onUpdate(),
       },
       this.watcher.signal,
     );
@@ -125,7 +140,14 @@ export class AvCasting {
       media.webkitShowPlaybackTargetPicker!();
     } else if (kind === 'remote') {
       // A dismissed prompt rejects, and there's nothing to do about it.
-      media.remote.prompt().catch(() => {});
+      this.prompting = true;
+      void media.remote
+        .prompt()
+        .catch(() => {})
+        .finally(() => {
+          this.prompting = false;
+          this.options.onUpdate();
+        });
     } else if (kind === 'adapter') {
       void this.connect(this.options.adapter()!);
     }

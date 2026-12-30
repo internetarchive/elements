@@ -227,6 +227,7 @@ export class IAAvPlayerStory extends LitElement {
       .albumTitle=${this.item.albumTitle}
       .artist=${this.item.artist}
       .artwork=${this.item.artwork}
+      .hlsUrl=${this.item.hlsUrl}
       .transcriptLabel=${this.item.transcriptLabel}
       .externalTracks=${this.externalShown ? EXTERNAL_LIST : null}
       .externalTrackId=${this.picked?.id}
@@ -318,6 +319,16 @@ export class IAAvPlayerStory extends LitElement {
             A video's <code>endscreen</code> slot shows once its playlist has
             ended, or from its button, which pauses. The tiles here are the
             page's own.
+          </p>
+          <p>
+            So tracks can follow each other with no gap, the next one loads in a
+            second audio element <code>standbyPreloadDelayMs</code> after this
+            one starts. Safari keeps to one element, so that AirPlay stays
+            connected: there, give an <code>hlsUrl</code> with a playlist of the
+            same files. It's used when no track is longer than
+            <code>hlsMaxTrackSeconds</code>, since Safari downloads a track from
+            its start to reach a place in it. While casting, the one element
+            changes its source, with a short gap. The live concert has both.
           </p>
           <p>
             The system's media controls show each track's <code>artist</code>,
