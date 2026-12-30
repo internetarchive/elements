@@ -15,6 +15,7 @@ import nextIcon from '@src/icons/next-track';
 import pauseIcon from '@src/icons/pause';
 import playIcon from '@src/icons/play';
 import previousIcon from '@src/icons/previous-track';
+import speedIcon from '@src/icons/playback-speed';
 import skipBackIcon from '@src/icons/skip-back';
 import skipBack10Icon from '@src/icons/skip-back-10';
 import volumeFullIcon from '@src/icons/volume-full';
@@ -26,6 +27,7 @@ import '@src/elements/ia-scrubber-bar/ia-scrubber-bar';
 import '@src/elements/ia-status-indicator/ia-status-indicator';
 import './ia-av-player-menu';
 
+import type { AvMenuSection, AvOptionSelectDetail } from './ia-av-player-menu';
 import { avKeyAction, type AvKeyZone } from './av-key-action';
 import {
   DEFAULT_BACK_SECONDS,
@@ -48,6 +50,7 @@ const IDLE_STATE: AvPlayerState = {
   status: 'idle',
   wantsToPlay: false,
   trackIndex: -1,
+  sourceIndex: -1,
   currentTime: 0,
   duration: 0,
   bufferedEnd: 0,
@@ -93,6 +96,12 @@ export abstract class AvControlsBase extends LitElement {
 
   @state() protected menuOpen = false;
 
+  /** The section the menu opens on, its first one if unset */
+  @state() protected menuSection?: string;
+
+  /** The button that opened the menu, which gets focus back */
+  private menuOpener?: HTMLElement | null;
+
   /** Where the listener has dragged to, until the seek is made */
   @state() protected scrubValue: number | null = null;
 
@@ -123,7 +132,7 @@ export abstract class AvControlsBase extends LitElement {
     const path = e.composedPath();
     const menu = this.shadowRoot?.querySelector('ia-av-player-menu');
     if (menu && path.includes(menu)) return;
-    if (this.settingsButton && path.includes(this.settingsButton)) return;
+    if (this.menuButtons.some(button => path.includes(button))) return;
     this.dismissedBy = e;
     this.menuOpen = false;
   };
@@ -288,14 +297,43 @@ export abstract class AvControlsBase extends LitElement {
     </button>`;
   }
 
+  /** The buttons that open the menu */
+  protected get menuButtons(): HTMLElement[] {
+    return this.settingsButton ? [this.settingsButton] : [];
+  }
+
+  protected get menuSections(): AvMenuSection[] {
+    return [
+      {
+        id: 'speed',
+        label: msg('Playback speed'),
+        icon: speedIcon,
+        options: this.playbackRates.map(rate => ({
+          value: rate,
+          label: `${rate}x`,
+        })),
+        selected: this.state.playbackRate,
+      },
+    ];
+  }
+
+  /** What choosing an option in a section of the menu asks for */
+  protected optionAction(
+    detail: AvOptionSelectDetail,
+  ): AvPlayerAction | undefined {
+    if (detail.section !== 'speed') return undefined;
+    return { type: 'setRate', value: detail.value };
+  }
+
   protected get menuTemplate(): TemplateResult {
     return html`<ia-av-player-menu
       part="menu"
       class=${this.menuClass}
-      .rates=${this.playbackRates}
-      .rate=${this.state.playbackRate}
-      @rateselect=${(e: CustomEvent<{ rate: number }>) => {
-        this.send({ type: 'setRate', value: e.detail.rate });
+      .sections=${this.menuSections}
+      .openSection=${this.menuSection}
+      @optionselect=${(e: CustomEvent<AvOptionSelectDetail>) => {
+        const action = this.optionAction(e.detail);
+        if (action) this.send(action);
         this.closeMenu();
       }}
       @menuclose=${this.closeMenu}
@@ -305,20 +343,28 @@ export abstract class AvControlsBase extends LitElement {
 
   protected toggleMenu(): void {
     if (this.menuOpen) this.closeMenu();
-    else this.menuOpen = true;
+    else this.openMenu(this.settingsButton);
+  }
+
+  protected openMenu(opener?: HTMLElement | null, section?: string): void {
+    this.menuOpener = opener;
+    this.menuSection = section;
+    this.menuOpen = true;
   }
 
   protected closeMenu(): void {
     this.menuOpen = false;
-    this.settingsButton?.focus();
+    const opener = this.menuOpener;
+    (opener?.isConnected ? opener : this.settingsButton)?.focus();
   }
 
   /** Closes the menu once focus has moved somewhere else */
   private handleMenuBlur(e: FocusEvent): void {
     const next = e.relatedTarget as Node | null;
-    // WebKit doesn't focus a clicked button, so a click on the settings button
-    // lands focus on the pill. Presses elsewhere are `outsidePress`'s job.
-    if (!next || next === this.settingsButton || next === this.keyRoot) return;
+    // WebKit doesn't focus a clicked button, so a click on a menu button lands
+    // focus on the pill. Presses elsewhere are `outsidePress`'s job.
+    if (!next || next === this.keyRoot) return;
+    if (this.menuButtons.includes(next as HTMLElement)) return;
     const menu = e.currentTarget as HTMLElement;
     if (menu.shadowRoot?.contains(next)) return;
     this.menuOpen = false;

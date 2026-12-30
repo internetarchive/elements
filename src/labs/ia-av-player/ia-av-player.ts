@@ -20,6 +20,7 @@ import './ia-av-player-video-controls';
 
 import type { IAAvPlayerContextMenu } from './ia-av-player-context-menu';
 import type { IAAvPlayerShortcuts } from './ia-av-player-shortcuts';
+import { AvCaptions, fetchTimedText } from './av-captions';
 import { AvFullscreen } from './av-fullscreen';
 import { AvMediaController } from './av-media-controller';
 import { AvMediaSession, type AvMediaSessionInfo } from './av-media-session';
@@ -34,6 +35,7 @@ import {
 } from './constants';
 import { shareUrl as withStart } from './share-url';
 import type {
+  AvCaption,
   AvLinkCopiedDetail,
   AvMediaType,
   AvPageChangeDetail,
@@ -41,8 +43,12 @@ import type {
   AvPlayerEventMap,
   AvPlayerState,
   AvPlayerStatus,
+  AvThumbnail,
   AvTrack,
 } from './models';
+
+const NO_CAPTIONS: readonly AvCaption[] = [];
+const NO_THUMBNAILS: readonly AvThumbnail[] = [];
 
 /**
  * An audio or video player with a playlist, built on the browser's own
@@ -51,7 +57,9 @@ import type {
  * Its events don't bubble: `trackchange`, `trackstarted`, `trackended`,
  * `playlistended`, `statuschange`, `timeupdate`, `volumechange`,
  * `ratechange`, `playbackblocked`, `playbackerror`, `linkcopied`,
- * `playlistpagechange`, `fullscreenchange` and `pictureinpicturechange`. Each event's `detail` is listed in `AvPlayerEventMap`.
+ * `playlistpagechange`, `fullscreenchange`, `pictureinpicturechange`,
+ * `captionchange` and `qualitychange`. Each event's `detail` is listed in
+ * `AvPlayerEventMap`.
  */
 @customElement('ia-av-player')
 @localized()
@@ -91,7 +99,15 @@ export class IAAvPlayer extends LitElement {
   @property({ type: Number, attribute: 'controls-hide-delay' })
   controlsHideDelay = DEFAULT_CONTROLS_HIDE_DELAY_MS;
 
+  /**
+   * Loads a caption file's text. Replace it to send credentials, say. Rejects
+   * when the file can't be had.
+   */
+  @property({ attribute: false }) loadTimedText = fetchTimedText;
+
   @state() private announcement = '';
+
+  @state() private captionText = '';
 
   @query('ia-av-player-context-menu')
   private contextMenu?: IAAvPlayerContextMenu;
@@ -133,9 +149,28 @@ export class IAAvPlayer extends LitElement {
     this.emit('pictureinpicturechange', { active });
   });
 
+  private readonly captions = new AvCaptions({
+    video: this.video,
+    track: () => (this.mediaType === 'video' ? this.currentTrack : undefined),
+    load: url => this.loadTimedText(url),
+    onText: text => {
+      this.captionText = text;
+    },
+    onChange: caption => {
+      this.requestUpdate();
+      this.emit('captionchange', { caption });
+    },
+    onFail: () => {
+      this.announcement = msg("Captions couldn't be loaded.");
+    },
+  });
+
   private readonly controller = new AvMediaController(this.audio, {
     emit: (type, detail) => this.handleControllerEvent(type, detail),
-    onChange: () => this.requestUpdate(),
+    onChange: () => {
+      this.captions.sync();
+      this.requestUpdate();
+    },
   });
 
   private readonly mediaSession = new AvMediaSession({
@@ -171,6 +206,9 @@ export class IAAvPlayer extends LitElement {
     },
     toggleFullscreen: () => void this.toggleFullscreen(),
     togglePictureInPicture: () => void this.togglePictureInPicture(),
+    toggleCaptions: () => this.captions.toggle(),
+    setCaption: value => this.selectCaption(value),
+    setQuality: value => this.selectQuality(value),
   };
 
   constructor() {
@@ -369,6 +407,26 @@ export class IAAvPlayer extends LitElement {
     );
   }
 
+  /**
+   * Turns on the current track's captions at `index`, or turns them off with
+   * -1. The choice carries to later tracks.
+   */
+  selectCaption(index: number): void {
+    this.announcement = '';
+    this.captions.select(index);
+  }
+
+  /**
+   * Switches to the current track's source at `index`, keeping the place.
+   * Later tracks start at the same height when they have it.
+   */
+  selectQuality(index: number): void {
+    this.announcement = '';
+    if (!this.controller.selectQuality(index)) return;
+    const source = this.currentTrack!.sources[index];
+    this.emit('qualitychange', { source });
+  }
+
   next(): void {
     this.announcement = '';
     this.controller.next();
@@ -438,12 +496,27 @@ export class IAAvPlayer extends LitElement {
         .fullscreen=${this.fullscreen}
         .pictureInPictureAvailable=${this.pipControl.supported}
         .pictureInPicture=${this.pictureInPicture}
+        .captions=${this.currentTrack?.captions ?? NO_CAPTIONS}
+        .captionIndex=${this.captions.index}
+        .captionText=${this.captionText}
+        .qualities=${this.controller.qualities}
+        .quality=${this.qualityIndex(state.sourceIndex)}
+        .thumbnails=${this.currentTrack?.thumbnails ?? NO_THUMBNAILS}
         .pressDismissed=${(e: Event) => this.contextMenu?.dismissedBy === e}
         @avaction=${this.handleAction}
         @contextmenu=${this.handleContextMenu}
       ></ia-av-player-video-controls>
       ${this.popupsTemplate}
     </div>`;
+  }
+
+  /** The quality option standing for the loaded source's height */
+  private qualityIndex(sourceIndex: number): number {
+    const height = this.currentTrack?.sources[sourceIndex]?.height;
+    const found = this.controller.qualities.find(
+      ({ source }) => source.height === height,
+    );
+    return found?.index ?? -1;
   }
 
   private get popupsTemplate(): TemplateResult {
@@ -648,6 +721,14 @@ export class IAAvPlayer extends LitElement {
         --av-player-video-max-height--: var(
           --ia-theme-av-player-video-max-height,
           600px
+        );
+        --av-player-caption-color--: var(
+          --ia-theme-av-player-caption-color,
+          #fff
+        );
+        --av-player-caption-background--: var(
+          --ia-theme-av-player-caption-background,
+          #000
         );
 
         display: block;

@@ -3,6 +3,8 @@ import type {
   AvEmit,
   AvPlayerState,
   AvPlayerStatus,
+  AvQuality,
+  AvSource,
   AvTrack,
   AvTrackChangeReason,
 } from './models';
@@ -44,6 +46,15 @@ export class AvMediaController {
 
   /** Index into the current track's sources, -1 when none can be played */
   private sourceIndex = -1;
+
+  /** The current track's sources that have failed since it was loaded */
+  private readonly failedSources = new Set<number>();
+
+  /** The height the listener picked, which later tracks start at */
+  private preferredHeight?: number;
+
+  /** The element's `preload`, while it's raised to draw a paused frame */
+  private restorePreload?: HTMLMediaElement['preload'];
 
   private wantsToPlay = false;
 
@@ -119,6 +130,7 @@ export class AvMediaController {
     const position = this.currentTime;
     this.listeners.abort();
     old.pause();
+    this.resetPreload();
     this.clearSource();
 
     this.media = media;
@@ -134,7 +146,8 @@ export class AvMediaController {
 
   /** Loads the current track on the element, from `position` */
   private moveSource(position: number): void {
-    this.sourceIndex = this.firstPlayable(0);
+    this.failedSources.clear();
+    this.sourceIndex = this.startingSource();
     if (this.sourceIndex >= 0) this.setSource();
     this.pendingSeek = position || null;
     if (this.wantsToPlay) this.startPlayback();
@@ -257,6 +270,7 @@ export class AvMediaController {
       status: this.status,
       wantsToPlay: this.wantsToPlay,
       trackIndex: this.index,
+      sourceIndex: this.sourceIndex,
       currentTime: this.currentTime,
       duration: this.duration,
       bufferedEnd: this.bufferedEnd,
@@ -383,12 +397,80 @@ export class AvMediaController {
     this.play();
   }
 
-  private firstPlayable(from: number): number {
+  private playable(source: AvSource): boolean {
+    return this.media.canPlayType(source.mimetype) !== '';
+  }
+
+  /** The first source that can be played and hasn't failed, else -1 */
+  private firstPlayable(): number {
     const sources = this.currentTrack?.sources ?? [];
     return sources.findIndex(
-      (source, i) =>
-        i >= from && this.media.canPlayType(source.mimetype) !== '',
+      (source, i) => !this.failedSources.has(i) && this.playable(source),
     );
+  }
+
+  /** The source at the listener's height if there is one, else the first */
+  private startingSource(): number {
+    const height = this.preferredHeight;
+    const preferred = height
+      ? (this.currentTrack?.sources.findIndex(
+          source => source.height === height && this.playable(source),
+        ) ?? -1)
+      : -1;
+    return preferred >= 0 ? preferred : this.firstPlayable();
+  }
+
+  /** The current track's playable heights, one source each, lowest first */
+  get qualities(): AvQuality[] {
+    const heights = new Map<number, AvQuality>();
+    this.currentTrack?.sources.forEach((source, index) => {
+      const { height } = source;
+      if (!height || heights.has(height) || !this.playable(source)) return;
+      heights.set(height, { index, source });
+    });
+    return [...heights.values()].sort(
+      (a, b) => a.source.height! - b.source.height!,
+    );
+  }
+
+  /**
+   * Switches to another of the track's sources, keeping the position and
+   * whether it's playing. Returns whether it switched.
+   */
+  selectQuality(index: number): boolean {
+    const source = this.currentTrack?.sources[index];
+    if (!source || !this.playable(source)) return false;
+    this.preferredHeight = source.height;
+    if (index === this.sourceIndex) return false;
+    this.commands += 1;
+    this.switchSource(index);
+    return true;
+  }
+
+  private switchSource(index: number): void {
+    const position = this.currentTime;
+    // A paused video that's been started needs its frame drawn again.
+    const redraw =
+      !this.wantsToPlay && (this.status !== 'idle' || position > 0);
+    this.sourceIndex = index;
+    this.failedSources.delete(index);
+    this.failed = false;
+    this.rolling = false;
+    if (redraw) {
+      this.restorePreload ??= this.media.preload;
+      this.media.preload = 'metadata';
+    }
+    this.setSource();
+    this.pendingSeek = position || null;
+    if (redraw) this.media.load();
+    if (this.wantsToPlay) this.startPlayback();
+    this.changed();
+  }
+
+  private resetPreload(): void {
+    if (this.restorePreload === undefined) return;
+    this.media.preload = this.restorePreload;
+    this.restorePreload = undefined;
   }
 
   private load(index: number, reason: AvTrackChangeReason): void {
@@ -399,7 +481,9 @@ export class AvMediaController {
     this.announcedStart = false;
     this.pendingSeek =
       reason === 'initial' && !this.startSpent ? this._startTime || null : null;
-    this.sourceIndex = this.firstPlayable(0);
+    this.resetPreload();
+    this.failedSources.clear();
+    this.sourceIndex = this.startingSource();
     if (this.sourceIndex >= 0) this.setSource();
     else this.clearSource();
     const track = this._tracks[index];
@@ -427,7 +511,8 @@ export class AvMediaController {
     const position = this.pendingSeek;
     this.failed = false;
     this.rolling = false;
-    this.sourceIndex = this.firstPlayable(0);
+    this.failedSources.clear();
+    this.sourceIndex = this.startingSource();
     if (this.sourceIndex >= 0) this.setSource();
     this.pendingSeek = position;
   }
@@ -539,7 +624,8 @@ export class AvMediaController {
   private handleError(): void {
     if (this.index < 0 || !this.media.hasAttribute('src')) return;
     const position = this.currentTime;
-    const fallback = this.firstPlayable(this.sourceIndex + 1);
+    this.failedSources.add(this.sourceIndex);
+    const fallback = this.firstPlayable();
     if (fallback < 0) {
       this.pendingSeek = position || null;
       this.fail();
@@ -558,6 +644,7 @@ export class AvMediaController {
       this.media.currentTime = this.pendingSeek;
       this.pendingSeek = null;
     }
+    this.resetPreload();
     this.changed();
   }
 
