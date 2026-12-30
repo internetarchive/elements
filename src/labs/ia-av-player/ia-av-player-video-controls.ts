@@ -1063,10 +1063,7 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
 
   willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
-    const focused = this.shadowRoot?.activeElement ?? null;
-    this.pointerFocused = hasPointerFocus(focused ?? undefined)
-      ? focused
-      : null;
+    this.pointerFocused = this.pointerFocusedButton();
     if (
       changed.has('compact') ||
       changed.has('fullscreen') ||
@@ -1120,6 +1117,11 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
     // Ahead of the buttons' own listeners: a press can redraw the controls,
     // and remove its button, before the click bubbles up.
     this.keyRoot?.addEventListener('click', notePointerClick, true);
+  }
+
+  private pointerFocusedButton(): Element | null {
+    const focused = this.shadowRoot?.activeElement;
+    return focused && hasPointerFocus(focused) ? focused : null;
   }
 
   /** Focuses the stand-in for a button that the last render took away */
