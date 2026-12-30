@@ -292,6 +292,7 @@ export class IAAvPlayerPlaylist extends LitElement {
           class=${classMap({ paged: this.paged, 'short-end': shortEnd })}
           @scroll=${this.syncPage}
           @wheel=${this.dropTarget}
+          @keydown=${this.dropTarget}
           @pointerdown=${this.dropTarget}
         >
           ${repeat(
@@ -407,8 +408,11 @@ export class IAAvPlayerPlaylist extends LitElement {
 
   private scrollToPage(page: number, behavior: ScrollBehavior): void {
     const list = this.list;
-    this.target = page;
-    list?.scrollTo({ left: page * list.clientWidth, behavior });
+    if (!list) return;
+    const left = page * list.clientWidth;
+    // With nowhere to go there's no scroll event to clear a target.
+    this.target = Math.abs(list.scrollLeft - left) < 1 ? null : page;
+    list.scrollTo({ left, behavior });
   }
 
   private get headedFor(): number {
@@ -484,9 +488,20 @@ export class IAAvPlayerPlaylist extends LitElement {
     if (changed.has('tracks')) {
       // Set through CSSOM, which a page's `style-src-attr` policy allows.
       this.list?.style.setProperty('--last-column--', String(this.columns + 1));
-      this.syncPage();
     }
-    if (changed.has('currentIndex')) this.revealCurrent(this.motion);
+    if (this.hasNewTracks(changed)) this.revealCurrent('auto');
+    else if (changed.has('currentIndex')) this.revealCurrent(this.motion);
+    if (changed.has('tracks')) this.syncPage();
+  }
+
+  /** Whether the listed tracks have been swapped for different ones */
+  private hasNewTracks(changed: PropertyValues): boolean {
+    const before = changed.get('tracks') as AvTrack[] | undefined;
+    if (!before?.length) return false;
+    return (
+      before.length !== this.tracks.length ||
+      before.some((track, i) => track.id !== this.tracks[i].id)
+    );
   }
 
   /** Scrolls the list, never the page, so the current row shows */
