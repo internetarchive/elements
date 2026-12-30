@@ -282,6 +282,64 @@ describe('IA AV Player transcript', () => {
     expect(panelRoot(el).activeElement).to.equal(toggle(el));
   });
 
+  for (const [time, seconds] of [
+    ['59:59', 3599],
+    ['1:02:03', 3723],
+    ['10:02:03', 36123],
+  ] as const) {
+    test(`keeps ${time} clear of the lines`, async () => {
+      const { el } = await player({
+        tracks: [
+          track('long', [arrowMp3], {
+            duration: seconds,
+            transcriptUrl: 'long.vtt',
+          }),
+        ],
+      });
+      el.seekTo(seconds);
+      await openPanel(el);
+
+      const root = view(el)!.shadowRoot!;
+      const shown = root.querySelector<HTMLElement>('.time-display')!;
+      const range = document.createRange();
+      range.selectNodeContents(shown);
+      const text = root.querySelectorAll('.col')[1].getBoundingClientRect();
+
+      expect(shown.textContent!.trim()).to.equal(time);
+      expect(range.getClientRects().length).to.be.greaterThan(0);
+      expect(text.left - range.getBoundingClientRect().right).to.be.at.least(8);
+    });
+  }
+
+  test('takes colors from the page', async () => {
+    const { el } = await player();
+    const style = el.style;
+    const colors = () => [
+      getComputedStyle(lines(el)[1]).color,
+      getComputedStyle(panel(el)).backgroundColor,
+      getComputedStyle(panel(el)).borderTopColor,
+    ];
+    await openPanel(el);
+    expect(colors()).to.deep.equal([
+      'rgb(153, 153, 153)',
+      'rgba(0, 0, 0, 0.85)',
+      'rgba(255, 255, 255, 0.2)',
+    ]);
+
+    style.setProperty('--ia-theme-transcript-normal-text-color', '#010203');
+    expect(colors()[0]).to.equal('rgb(1, 2, 3)');
+
+    const theme = '--ia-theme-av-player-transcript';
+    style.setProperty(`${theme}-text-color`, '#040506');
+    style.setProperty(`${theme}-background-color`, '#070809');
+    style.setProperty(`${theme}-border-color`, '#0a0b0c');
+    expect(colors()).to.deep.equal([
+      'rgb(4, 5, 6)',
+      'rgb(7, 8, 9)',
+      'rgb(10, 11, 12)',
+    ]);
+  });
+
   test('has no violations when open', async () => {
     const { el } = await player();
     el.seekTo(12);
