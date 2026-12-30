@@ -35,7 +35,19 @@ export type AvMediaTarget = EventTarget &
     | 'load'
     | 'play'
     | 'pause'
-  >;
+  > &
+  /** Only a video element has one; a cast session doesn't */
+  Partial<Pick<HTMLVideoElement, 'videoWidth'>>;
+
+const OGG_VIDEO = 'video/ogg';
+/**
+ * What to ask about an Ogg video that names no codec: a browser answers "maybe"
+ * to the bare type even when it can't decode Theora.
+ */
+const THEORA_VIDEO = `${OGG_VIDEO}; codecs="theora"`;
+
+const isOggVideo = (source: AvSource): boolean =>
+  source.mimetype.startsWith(OGG_VIDEO);
 
 const clamp = (value: number, max: number): number =>
   Math.min(Math.max(value, 0), max);
@@ -446,7 +458,10 @@ export class AvMediaController {
   }
 
   private playable(source: AvSource): boolean {
-    return this.media.canPlayType(source.mimetype) !== '';
+    const bareOgg =
+      source.mimetype === OGG_VIDEO && this.media instanceof HTMLVideoElement;
+    const type = bareOgg ? THEORA_VIDEO : source.mimetype;
+    return this.media.canPlayType(type) !== '';
   }
 
   /** The first source that can be played and hasn't failed, else -1 */
@@ -468,14 +483,24 @@ export class AvMediaController {
     return preferred >= 0 ? preferred : this.firstPlayable();
   }
 
-  /** The current track's playable heights, one source each, lowest first */
+  /**
+   * The current track's playable heights, one source each, lowest first. Ogg
+   * video is listed only when there's nothing else.
+   */
   get qualities(): AvQuality[] {
+    const usable = (this.currentTrack?.sources ?? [])
+      .map((source, index) => ({ source, index }))
+      .filter(
+        ({ source, index }) =>
+          !this.failedSources.has(index) && this.playable(source),
+      );
+    const onlyOgg = usable.every(({ source }) => isOggVideo(source));
     const heights = new Map<number, AvQuality>();
-    this.currentTrack?.sources.forEach((source, index) => {
-      const { height } = source;
-      if (!height || heights.has(height) || !this.playable(source)) return;
-      heights.set(height, { index, source });
-    });
+    for (const quality of usable) {
+      const { height } = quality.source;
+      if (!height || heights.has(height)) continue;
+      if (onlyOgg || !isOggVideo(quality.source)) heights.set(height, quality);
+    }
     return [...heights.values()].sort(
       (a, b) => a.source.height! - b.source.height!,
     );
@@ -704,7 +729,30 @@ export class AvMediaController {
     this.changed();
   }
 
+  /**
+   * Whether a video source has loaded with nothing to show, as happens when the
+   * browser can play its sound but not its picture
+   */
+  private get pictureMissing(): boolean {
+    const source = this.currentTrack?.sources[this.sourceIndex];
+    return (
+      this.media instanceof HTMLVideoElement &&
+      this.media.videoWidth === 0 &&
+      !!source?.mimetype.startsWith('video/')
+    );
+  }
+
+  /** Fails the source as an error would, and silences it if it was the last */
+  private handleMissingPicture(): void {
+    this.handleError();
+    if (this.failed) this.clearSource();
+  }
+
   private handleMetadata(): void {
+    if (this.pictureMissing) {
+      this.handleMissingPicture();
+      return;
+    }
     if (this.pendingSeek !== null) {
       this.moveTo(this.pendingSeek);
       this.pendingSeek = null;
