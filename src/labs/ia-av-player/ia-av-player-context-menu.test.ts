@@ -166,6 +166,31 @@ describe('IA AV Player context menu', () => {
     },
   );
 
+  test('closes when the track list scrolls', async () => {
+    const el = await player();
+    await open(el);
+
+    // Like a real element scroll, this stays inside the list's shadow root.
+    root(el, 'ia-av-player-playlist')
+      .querySelector('ol')!
+      .dispatchEvent(new Event('scroll'));
+
+    await vi.waitFor(() => expect(menu(el)).to.be.null);
+  });
+
+  test('closes when a scroller around the player scrolls', async () => {
+    const host = await fixture<HTMLElement>(html`<div></div>`);
+    const shadow = host.attachShadow({ mode: 'open' });
+    const scroller = shadow.appendChild(document.createElement('div'));
+    const el = await player();
+    scroller.append(el);
+    await open(el);
+
+    scroller.dispatchEvent(new Event('scroll'));
+
+    await vi.waitFor(() => expect(menu(el)).to.be.null);
+  });
+
   test('copies the link, says so, then closes', async () => {
     const el = await player();
     const write = stubClipboard().mockResolvedValue();

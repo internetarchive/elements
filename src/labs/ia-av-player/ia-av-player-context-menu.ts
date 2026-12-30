@@ -65,6 +65,9 @@ export class IAAvPlayerContextMenu extends LitElement {
 
   private returnTo: HTMLElement | null = null;
 
+  /** Where scrolls are listened for while open */
+  private scrollRoots: (Document | ShadowRoot)[] = [];
+
   /** Counts openings, so a slow copy doesn't write into a later one */
   private opening = 0;
 
@@ -116,7 +119,7 @@ export class IAAvPlayerContextMenu extends LitElement {
     this.style.setProperty('top', `${y - bounds.top}px`);
 
     document.addEventListener('pointerdown', this.outsidePress, true);
-    document.addEventListener('scroll', this.scrolled, true);
+    this.watchScrolls();
     this.updateComplete.then(() => {
       // A video's box can fill the screen, so the menu stays inside it.
       if (this.mediaType === 'video') {
@@ -135,8 +138,36 @@ export class IAAvPlayerContextMenu extends LitElement {
     this.reset();
     this.open = false;
     document.removeEventListener('pointerdown', this.outsidePress, true);
-    document.removeEventListener('scroll', this.scrolled, true);
+    this.unwatchScrolls();
     if (restoreFocus && held) this.returnTo?.focus({ preventScroll: true });
+  }
+
+  /**
+   * A scroll event doesn't leave its shadow root, so this listens on each root
+   * around the player, and on the roots of the player's own parts.
+   */
+  private watchScrolls(): void {
+    this.unwatchScrolls();
+    const own = this.getRootNode() as ShadowRoot;
+    const roots: (Document | ShadowRoot)[] = [
+      ...own.querySelectorAll('*'),
+    ].flatMap(part => part.shadowRoot ?? []);
+    let root: Node = own;
+    while (root instanceof ShadowRoot) {
+      roots.push(root);
+      root = root.host.getRootNode();
+    }
+    this.scrollRoots = [...roots, document];
+    this.scrollRoots.forEach(each =>
+      each.addEventListener('scroll', this.scrolled, true),
+    );
+  }
+
+  private unwatchScrolls(): void {
+    this.scrollRoots.forEach(each =>
+      each.removeEventListener('scroll', this.scrolled, true),
+    );
+    this.scrollRoots = [];
   }
 
   private reset(): void {

@@ -36,6 +36,11 @@ const shown = (el: IAAvPlayerPlaylist, selector: string) => {
   return !!node && getComputedStyle(node).display !== 'none';
 };
 
+const nextFrames = () =>
+  new Promise(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(resolve)),
+  );
+
 /** Waits for the list to settle on a page, counted from 0 */
 const onPage = (el: IAAvPlayerPlaylist, page: number) =>
   vi.waitFor(() => {
@@ -123,6 +128,39 @@ describe('IA AV Player playlist paging', () => {
 
     await onPage(el, 2);
     expect(pages).to.deep.equal([2, 3]);
+  });
+
+  test('counts from the page a keyboard scroll ended on', async () => {
+    const el = await playlist(31);
+    // Already on its page, so focusing it scrolls nowhere.
+    rows(el)[0].focus({ preventScroll: true });
+    $(el, 'ol').scrollLeft = $(el, 'ol').clientWidth;
+    await onPage(el, 1);
+
+    setTimeout(() => $(el, '.previous').click());
+    const event = await oneEvent(el, 'pagechange');
+
+    expect(event.detail.page).to.equal(1);
+    await onPage(el, 0);
+  });
+
+  test('shows the current row when other tracks arrive', async () => {
+    const el = await playlist(31);
+    el.currentIndex = 0;
+    await elementUpdated(el);
+    // The list's first resize report turns it to the current row.
+    await nextFrames();
+    $$(el, '.dot')[1].click();
+    await onPage(el, 1);
+
+    // The same tracks in a new array leave the page alone.
+    el.tracks = list(31);
+    await elementUpdated(el);
+    await onPage(el, 1);
+
+    el.tracks = list(31).map(each => ({ ...each, id: `new-${each.id}` }));
+    await elementUpdated(el);
+    await onPage(el, 0);
   });
 
   test('follows the current track across pages, never the page', async () => {
