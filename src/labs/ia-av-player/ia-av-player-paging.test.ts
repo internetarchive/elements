@@ -194,6 +194,90 @@ describe('IA AV Player playlist paging', () => {
     await onPage(el, 1);
   });
 
+  /** A list whose offset stays as it is when its width changes */
+  async function unsnapped(width: number): Promise<IAAvPlayerPlaylist> {
+    const el = await playlist(128, width);
+    $(el, 'ol').style.scrollSnapType = 'none';
+    el.currentIndex = 40;
+    await onPage(el, 2);
+    return el;
+  }
+
+  test.each([
+    [1190, 750],
+    [750, 1190],
+  ])('stays on the current page from %ipx to %ipx', async (from, to) => {
+    const el = await unsnapped(from);
+
+    el.parentElement!.style.width = `${to}px`;
+    await nextFrames();
+
+    await onPage(el, 2);
+    const row = rows(el)[40].getBoundingClientRect();
+    const box = $(el, 'ol').getBoundingClientRect();
+    expect(row.left).to.be.at.least(box.left - 1);
+    expect(row.right).to.be.at.most(box.right + 1);
+  });
+
+  test('stays on the page browsed to when the width changes', async () => {
+    const el = await unsnapped(1190);
+    $$(el, '.dot')[5].click();
+    await onPage(el, 5);
+
+    el.parentElement!.style.width = '750px';
+    await nextFrames();
+
+    await onPage(el, 5);
+  });
+
+  test('turns to a track that changed while the list was hidden', async () => {
+    const el = await unsnapped(780);
+
+    el.parentElement!.style.display = 'none';
+    await nextFrames();
+    await nextFrames();
+    el.currentIndex = 100;
+    await elementUpdated(el);
+    el.parentElement!.style.display = '';
+
+    await onPage(el, 6);
+  });
+
+  test('lays nothing out from inside a resize report', async () => {
+    const Real = window.ResizeObserver;
+    let reporting = false;
+    const during: boolean[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class extends Real {
+        constructor(report: ResizeObserverCallback) {
+          super((entries, observer) => {
+            reporting = true;
+            report(entries, observer);
+            reporting = false;
+          });
+        }
+      },
+    );
+    const styles = window.getComputedStyle.bind(window);
+    const spy = vi
+      .spyOn(window, 'getComputedStyle')
+      .mockImplementation((element, pseudo) => {
+        if (element.localName === 'ol') during.push(reporting);
+        return styles(element, pseudo);
+      });
+
+    try {
+      await playlist(31);
+      await vi.waitFor(() => expect(during.length).to.be.greaterThan(0));
+      await nextFrames();
+      expect(during).not.to.include(true);
+    } finally {
+      spy.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   test('clamps long titles and keeps the full one in title', async () => {
     const el = await playlist(17);
     const long = 'A very long title '.repeat(20);

@@ -215,6 +215,25 @@ describe('IA AV Player video: buttons', () => {
     expect(el.currentTrack?.id).to.equal('one');
   });
 
+  test.each(['.back', '.mute'])(
+    'plays on Space after a click on %s',
+    async selector => {
+      const el = await player();
+      await press(el, '.big.play');
+      await until(el, 'playing');
+      el.pause();
+      await settle(el);
+      await userEvent.click($(el, selector));
+      await settle(el);
+      const muted = el.muted;
+
+      await userEvent.keyboard(' ');
+      await until(el, 'playing');
+
+      expect(el.muted).to.equal(muted);
+    },
+  );
+
   test('toggles play on a click on the video', async () => {
     const el = await player();
     await userEvent.click($(el, '.surface'), { position: { x: 100, y: 100 } });

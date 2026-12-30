@@ -697,6 +697,7 @@ export class IAAvPlayer extends LitElement {
           .unknownLength=${external ? UNKNOWN_LENGTH : ''}
           @trackselect=${this.handleTrackSelect}
           @pagechange=${this.handlePageChange}
+          @playtoggle=${this.handlePlayToggle}
         ></ia-av-player-playlist>
       </section>
       ${video ? nothing : this.popupsTemplate}
@@ -959,6 +960,14 @@ export class IAAvPlayer extends LitElement {
     this.announcement = '';
     const action = e.detail;
     this.actions[action.type]('value' in action ? action.value : 0);
+  }
+
+  /** A key on a clicked row, which the player takes */
+  private handlePlayToggle(e: Event): void {
+    // In external mode there's nothing of ours to play, so the row has the key.
+    if (this.external) return;
+    e.preventDefault();
+    this.togglePlay();
   }
 
   private handleTrackSelect(e: CustomEvent<{ index: number }>): void {
