@@ -1,4 +1,4 @@
-import { css, html, LitElement, type CSSResultGroup } from 'lit';
+import { css, html, LitElement, nothing, type CSSResultGroup } from 'lit';
 import { state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 
@@ -11,6 +11,7 @@ import './ia-av-player';
 import '@demo/story-template';
 
 import {
+  RELATED_VIDEOS,
   storyLink,
   STORY_ITEMS,
   STORY_START,
@@ -32,6 +33,8 @@ async function tracksWithThumbnails(item: DemoItem): Promise<AvTrack[]> {
 
 const WIDTHS = [1140, 780, 380];
 const START_WIDTH = 780;
+/** How far from the end "Jump near the end" lands, in seconds */
+const NEAR_END_SECONDS = 5;
 
 const propInputSettings: PropInputSettings<IAAvPlayer>[] = [
   {
@@ -127,6 +130,32 @@ export class IAAvPlayerStory extends LitElement {
     player.shareUrl = storyLink(this.item.key, e.detail.track.id);
   }
 
+  /** Plays out the last track, where the end screen comes up */
+  private jumpNearEnd(): void {
+    const player = this.shadowRoot!.querySelector('ia-av-player')!;
+    const last = player.tracks[player.tracks.length - 1];
+    player.selectTrack(last.id);
+    player.seekTo(Math.max((last.duration ?? 0) - NEAR_END_SECONDS, 0));
+    player.play();
+  }
+
+  /** Lazy, so no picture loads until the end screen shows */
+  private get endScreenTemplate() {
+    return html`<div slot="endscreen" class="related">
+      ${RELATED_VIDEOS.map(
+        ([identifier, title]) =>
+          html`<a href="https://archive.org/details/${identifier}">
+            <img
+              src="https://archive.org/services/img/${identifier}"
+              alt=""
+              loading="lazy"
+            />
+            <span>${title}</span>
+          </a>`,
+      )}
+    </div>`;
+  }
+
   render() {
     const linked = this.item === STORY_START.item;
     return html`
@@ -147,7 +176,9 @@ export class IAAvPlayerStory extends LitElement {
             .tracks=${this.previewed[this.item.key] ?? this.item.tracks}
             .albumTitle=${this.item.albumTitle}
             @trackchange=${this.handleTrackChange}
-          ></ia-av-player>
+          >
+            ${this.endScreenTemplate}
+          </ia-av-player>
         </div>
 
         <div slot="demo" class="choices">
@@ -161,6 +192,11 @@ export class IAAvPlayerStory extends LitElement {
                 ${item.name}
               </button>`,
           )}
+          ${this.item.mediaType === 'video'
+            ? html`<button @click=${this.jumpNearEnd}>
+                Jump near the end
+              </button>`
+            : nothing}
           <span>Width</span>
           ${WIDTHS.map(
             width =>
@@ -190,6 +226,11 @@ export class IAAvPlayerStory extends LitElement {
             link or list the keys.
           </p>
           <p>
+            A video's <code>endscreen</code> slot shows once its playlist has
+            ended, or from its button, which pauses. The tiles here are the
+            page's own.
+          </p>
+          <p>
             This page reads <code>?item=</code>, <code>track=</code> and
             <code>start=</code> from the address, so a copied link reopens the
             same place.
@@ -212,6 +253,30 @@ export class IAAvPlayerStory extends LitElement {
       ia-av-player {
         max-width: 100%;
         margin: 0 auto;
+      }
+
+      .related {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        padding: 10px;
+      }
+
+      .related a {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        min-width: 0;
+        color: inherit;
+        font-size: 12px;
+        text-align: center;
+      }
+
+      .related img {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        object-fit: contain;
       }
 
       /* On a phone the player gets the screen's width, less 5px each side. */

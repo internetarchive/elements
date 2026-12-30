@@ -90,7 +90,8 @@ export type AvPlayerAction =
         | 'previous'
         | 'toggleFullscreen'
         | 'togglePictureInPicture'
-        | 'toggleCaptions';
+        | 'toggleCaptions'
+        | 'toggleEndScreen';
     }
   | {
       type:
@@ -127,6 +128,12 @@ export interface AvLinkCopiedDetail {
   atCurrentTime: boolean;
 }
 
+export interface AvEndScreenDetail {
+  shown: boolean;
+  /** What showed it, or `closed` once it's gone. */
+  reason: 'ended' | 'button' | 'closed';
+}
+
 /** The events an `<ia-av-player>` emits, and each one's `detail`. */
 export interface AvPlayerEventMap {
   trackchange: AvTrackDetail & { reason: AvTrackChangeReason };
@@ -145,6 +152,7 @@ export interface AvPlayerEventMap {
   pictureinpicturechange: { active: boolean };
   captionchange: { caption: AvCaption | null };
   qualitychange: { source: AvSource };
+  endscreenchange: AvEndScreenDetail;
 }
 
 export type AvEmit = <K extends keyof AvPlayerEventMap>(

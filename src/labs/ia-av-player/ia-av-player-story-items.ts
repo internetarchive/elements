@@ -319,6 +319,18 @@ export const STORY_ITEMS: DemoItem[] = [
     ],
   },
   {
+    key: 'offline-end',
+    name: 'Offline end screen',
+    albumTitle: 'Bundled clips',
+    mediaType: 'video',
+    tracks: ['one', 'two'].map(id => ({
+      id,
+      title: `Test card ${id}`,
+      duration: 3,
+      sources: [{ url: testCard, mimetype: 'video/webm' }],
+    })),
+  },
+  {
     key: 'offline',
     name: 'Offline',
     albumTitle: 'Bundled clips',
@@ -350,6 +362,19 @@ export const STORY_ITEMS: DemoItem[] = [
       },
     ],
   },
+];
+
+/** The videos the demo's end screen offers, with titles from their metadata */
+export const RELATED_VIDEOS: [identifier: string, title: string][] = [
+  ['DuckandC1951', 'Duck and Cover'],
+  ['Doctorin1946', 'Doctor in Industry (Part I)'],
+  ['Sleepfor1950', 'Sleep for Health'],
+  ['HealthYo1953', 'Health: Your Posture'],
+  ['JoanAvoi1947', 'Joan Avoids a Cold'],
+  ['EatforHe1954', 'Eat for Health'],
+  ['SpotNews1937', 'Spot News'],
+  ['FromtheG1954', 'From the Ground Up'],
+  ['HowtoGoP1954', 'How to Go Places'],
 ];
 
 /**

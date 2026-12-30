@@ -43,6 +43,17 @@ export const COMPACT_ELAPSED_ONLY_FROM = 3600;
  * so that all of them fit.
  */
 export const NARROW_BAR_BELOW = 540;
+/**
+ * With the end screen's button, the bar's buttons are narrower below this
+ * stage width, in px. Below `NARROW_BAR_BELOW` it leaves out the total too.
+ */
+export const END_SCREEN_NARROW_BAR_BELOW = 590;
+
+/**
+ * An element's seek that lands this close, in seconds, to the last one asked of
+ * it is that one.
+ */
+export const SAME_SEEK_WITHIN = 0.25;
 
 /** The width of the video seek slider's thumb, in px. */
 export const VIDEO_SEEK_THUMB_WIDTH = 13;

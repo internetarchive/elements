@@ -1,4 +1,8 @@
-import { DEFAULT_UNMUTE_VOLUME, DEFAULT_VOLUME } from './constants';
+import {
+  DEFAULT_UNMUTE_VOLUME,
+  DEFAULT_VOLUME,
+  SAME_SEEK_WITHIN,
+} from './constants';
 import type {
   AvEmit,
   AvPlayerState,
@@ -22,6 +26,11 @@ export interface AvMediaControllerOptions {
   emit: AvEmit;
   /** Called after any change to what `state` returns. */
   onChange: () => void;
+  /**
+   * Called when a play, a seek or a track change begins, from any source. An
+   * `onChange` follows it.
+   */
+  onMove?: () => void;
 }
 
 /**
@@ -75,6 +84,9 @@ export class AvMediaController {
   /** A position to apply once the media knows its length */
   private pendingSeek: number | null = null;
 
+  /** The position last asked of the element, to tell its own seeks apart */
+  private requestedTime = 0;
+
   private _initialTrackId?: string;
 
   private _startTime = 0;
@@ -110,6 +122,7 @@ export class AvMediaController {
       durationchange: () => this.changed(),
       progress: () => this.changed(),
       timeupdate: () => this.timeChanged(),
+      seeking: () => this.handleSeeking(),
       seeked: () => this.timeChanged(),
       volumechange: () => this.handleVolumeChange(),
       ratechange: () => this.handleRateChange(),
@@ -323,6 +336,7 @@ export class AvMediaController {
   play(): void {
     this.commands += 1;
     this.wantsToPlay = true;
+    this.options.onMove?.();
     if (this.index < 0) {
       // Safari only lets an element play later if a user gesture has touched
       // it, so load the empty element while this call may be inside one.
@@ -354,11 +368,12 @@ export class AvMediaController {
     this.commands += 1;
     this.finished = false;
     this.startSpent = true;
+    this.options.onMove?.();
     if (this.media.readyState === HTMLMediaElement.HAVE_NOTHING) {
       this.pendingSeek = target;
     } else {
       this.pendingSeek = null;
-      this.media.currentTime = target;
+      this.moveTo(target);
     }
     this.timeChanged();
   }
@@ -486,6 +501,7 @@ export class AvMediaController {
     this.sourceIndex = this.startingSource();
     if (this.sourceIndex >= 0) this.setSource();
     else this.clearSource();
+    this.options.onMove?.();
     const track = this._tracks[index];
     this.options.emit('trackchange', { track, index, reason });
   }
@@ -551,6 +567,21 @@ export class AvMediaController {
   private handlePlay(): void {
     if (this.media.paused) return;
     this.wantsToPlay = true;
+    this.options.onMove?.();
+    this.changed();
+  }
+
+  private moveTo(seconds: number): void {
+    this.requestedTime = seconds;
+    this.media.currentTime = seconds;
+  }
+
+  /** A seek from outside the player, such as a picture in picture window */
+  private handleSeeking(): void {
+    const moved = Math.abs(this.media.currentTime - this.requestedTime);
+    if (moved <= SAME_SEEK_WITHIN) return;
+    this.finished = false;
+    this.options.onMove?.();
     this.changed();
   }
 
@@ -641,7 +672,7 @@ export class AvMediaController {
 
   private handleMetadata(): void {
     if (this.pendingSeek !== null) {
-      this.media.currentTime = this.pendingSeek;
+      this.moveTo(this.pendingSeek);
       this.pendingSeek = null;
     }
     this.resetPreload();
