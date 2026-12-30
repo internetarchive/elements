@@ -14,6 +14,11 @@ import { repeat } from 'lit/directives/repeat.js';
 import { customElement } from '@src/utils/custom-element';
 import { formatDuration } from '@src/utils/format-duration';
 
+import {
+  hasPointerFocus,
+  notePointerClick,
+  swallowRelease,
+} from './av-pointer-focus';
 import { SINGLE_COLUMN_MAX_TRACKS, TWO_COLUMN_FROM } from './constants';
 import type { AvTrack } from './models';
 
@@ -21,7 +26,8 @@ const CLOCK = { clock: true };
 
 /**
  * The track list of an `<ia-av-player>`. It emits `trackselect` with the
- * chosen track's `index`.
+ * chosen track's `index`. Space or Enter on a clicked row emits a cancelable
+ * `playtoggle`, and canceling it keeps the key from the row.
  */
 @customElement('ia-av-player-playlist')
 export class IAAvPlayerPlaylist extends LitElement {
@@ -56,7 +62,11 @@ export class IAAvPlayerPlaylist extends LitElement {
         <button
           type="button"
           aria-current=${current ? 'true' : nothing}
-          @click=${() => this.select(index)}
+          @click=${(e: MouseEvent) => {
+            notePointerClick(e);
+            this.select(index);
+          }}
+          @keydown=${this.handleRowKey}
         >
           <span class="number">${index + 1}</span>
           <span class="title">
@@ -77,6 +87,18 @@ export class IAAvPlayerPlaylist extends LitElement {
     this.dispatchEvent(
       new CustomEvent<{ index: number }>('trackselect', { detail: { index } }),
     );
+  }
+
+  private handleRowKey(e: KeyboardEvent): void {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key !== ' ' && e.key !== 'Enter') return;
+    if (!hasPointerFocus(e.currentTarget ?? undefined)) return;
+
+    const toggle = new CustomEvent('playtoggle', { cancelable: true });
+    if (this.dispatchEvent(toggle)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    swallowRelease(e);
   }
 
   updated(changed: PropertyValues): void {
@@ -149,6 +171,11 @@ export class IAAvPlayerPlaylist extends LitElement {
       button:focus-visible {
         outline: 2px solid var(--av-player-focus-color--, #5b9dff);
         outline-offset: -2px;
+      }
+
+      /* Some browsers ring a clicked row once any key is pressed. */
+      button[data-pointer-focus]:focus-visible {
+        outline: none;
       }
 
       .number,

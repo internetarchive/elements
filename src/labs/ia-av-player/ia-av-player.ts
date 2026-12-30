@@ -276,6 +276,7 @@ export class IAAvPlayer extends LitElement {
           .tracks=${this.tracks}
           .currentIndex=${state.trackIndex}
           @trackselect=${this.handleTrackSelect}
+          @playtoggle=${this.handlePlayToggle}
         ></ia-av-player-playlist>
       </section>
       <div class="sr-only" role="status">${this.announcement}</div>
@@ -306,6 +307,12 @@ export class IAAvPlayer extends LitElement {
     this.announcement = '';
     const action = e.detail;
     this.actions[action.type]('value' in action ? action.value : 0);
+  }
+
+  /** A key on a clicked row, which the player takes */
+  private handlePlayToggle(e: Event): void {
+    e.preventDefault();
+    this.togglePlay();
   }
 
   private handleTrackSelect(e: CustomEvent<{ index: number }>): void {

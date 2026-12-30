@@ -32,6 +32,12 @@ import './ia-av-player-menu';
 
 import { avKeyAction, type AvKeyZone } from './av-key-action';
 import {
+  hasPointerFocus,
+  markPointerFocus,
+  notePointerClick,
+  swallowRelease,
+} from './av-pointer-focus';
+import {
   DEFAULT_BACK_SECONDS,
   DEFAULT_PLAYBACK_RATES,
   DEFAULT_SEEK_STEP,
@@ -62,7 +68,9 @@ const IDLE_STATE: AvPlayerState = {
 };
 
 function keyZone(target: EventTarget | undefined): AvKeyZone {
-  if (target instanceof HTMLButtonElement) return 'button';
+  if (target instanceof HTMLButtonElement) {
+    return hasPointerFocus(target) ? 'pill' : 'button';
+  }
   if (target instanceof HTMLInputElement && target.type === 'range') {
     return target.classList.contains('volume-range') ? 'volume' : 'seek';
   }
@@ -103,6 +111,11 @@ const controlStyles = css`
     display: flex;
     align-items: center;
     flex: none;
+  }
+
+  /* Some browsers ring a clicked button once any key is pressed. */
+  button[data-pointer-focus]:focus-visible {
+    outline: none;
   }
 
   button {
@@ -467,6 +480,19 @@ export class IAAvPlayerAudioControls extends LitElement {
   /** Set while focus is on a control the next render replaces */
   private restoreFocus = false;
 
+  /** Whether the menu was last used with a pointer */
+  private menuByPointer = false;
+
+  private readonly menuClick = {
+    handleEvent: (e: MouseEvent) => (this.menuByPointer = e.detail > 0),
+    capture: true,
+  };
+
+  private readonly menuKey = {
+    handleEvent: () => (this.menuByPointer = false),
+    capture: true,
+  };
+
   private readonly keyListener = {
     handleEvent: (e: KeyboardEvent) => this.handleKeyDown(e),
     capture: true,
@@ -494,6 +520,7 @@ export class IAAvPlayerAudioControls extends LitElement {
         part="pill"
         tabindex="-1"
         @keydown=${this.keyListener}
+        @click=${notePointerClick}
       >
         ${failed
           ? this.errorTemplate
@@ -684,18 +711,24 @@ export class IAAvPlayerAudioControls extends LitElement {
         this.closeMenu();
       }}
       @menuclose=${this.closeMenu}
+      @click=${this.menuClick}
+      @keydown=${this.menuKey}
       @focusout=${this.handleMenuBlur}
     ></ia-av-player-menu>`;
   }
 
   private toggleMenu(): void {
     if (this.menuOpen) this.closeMenu();
-    else this.menuOpen = true;
+    else {
+      this.menuByPointer = false;
+      this.menuOpen = true;
+    }
   }
 
   private closeMenu(): void {
     this.menuOpen = false;
     this.settingsButton?.focus();
+    if (this.menuByPointer) markPointerFocus(this.settingsButton);
   }
 
   /** Closes the menu once focus has moved somewhere else */
@@ -783,6 +816,7 @@ export class IAAvPlayerAudioControls extends LitElement {
     if (!action) return;
     e.preventDefault();
     e.stopPropagation();
+    if (hasPointerFocus(e.composedPath()[0])) swallowRelease(e);
     this.send(action);
   }
 
