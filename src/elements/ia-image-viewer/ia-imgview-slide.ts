@@ -18,6 +18,8 @@ import {
   type ImageViewerImage,
   isLargeImage,
   LARGE_IMAGE_BYTES,
+  SCREEN_SIZE_TIMEOUT_MS,
+  screenSizeUrlOf,
 } from './models';
 
 /**
@@ -38,6 +40,21 @@ export class IAImageViewerSlide extends LitElement {
 
   /** A file bigger than this has its download stopped when nobody's waiting. */
   @property({ attribute: false }) largeImageBytes: number = LARGE_IMAGE_BYTES;
+
+  /** Loads the image's own file, because its screen-size copy is no good. */
+  @property({ attribute: false }) skipScreenSize = false;
+
+  /** How long a screen-size copy gets. `Infinity` waits for as long as it takes. */
+  @property({ attribute: false }) screenSizeTimeoutMs: number =
+    SCREEN_SIZE_TIMEOUT_MS;
+
+  /** A screen-size copy that failed or took too long. */
+  @state() private failedScreenSizeUrl?: string;
+
+  private screenSizeTimer?: ReturnType<typeof setTimeout>;
+
+  /** The copy the pending timer is for. */
+  private timedUrl?: string;
 
   @query('.main-image') private imageElement?: HTMLImageElement;
 
@@ -75,19 +92,72 @@ export class IAImageViewerSlide extends LitElement {
   protected updated(): void {
     this.checkAlreadyResolved();
     this.startSizeWatch();
+    this.timeScreenSize();
+  }
+
+  /** The screen-size copy being shown, if that's what's being shown. */
+  private get screenSizeUrl(): string | undefined {
+    if (!this.image || this.skipScreenSize) return undefined;
+    const url = screenSizeUrlOf(this.image, this.largeImageBytes);
+    return url === this.failedScreenSizeUrl ? undefined : url;
+  }
+
+  /** Where the `<img>` loads from. */
+  private get source(): string | undefined {
+    return this.screenSizeUrl ?? this.image?.url;
+  }
+
+  /** Gives a screen-size copy that hasn't started to show a limited wait. */
+  private timeScreenSize(): void {
+    const url = this.screenSizeUrl;
+    const waiting = url && !this.thumbnailOnly && !this.visible && !this.loaded;
+    if (!waiting || !this.isConnected) return this.stopScreenSizeTimer();
+    if (url === this.timedUrl) return;
+
+    this.stopScreenSizeTimer();
+    this.timedUrl = url;
+    if (!Number.isFinite(this.screenSizeTimeoutMs)) return;
+    this.screenSizeTimer = setTimeout(() => {
+      if (!this.visible && !this.loaded) {
+        this.giveUpOnScreenSize(url, 'timeout');
+      }
+    }, this.screenSizeTimeoutMs);
+  }
+
+  private stopScreenSizeTimer(): void {
+    clearTimeout(this.screenSizeTimer);
+    this.timedUrl = undefined;
+  }
+
+  /** Swaps to the image's own file, over the same thumbnail. */
+  private giveUpOnScreenSize(url: string, reason: 'failed' | 'timeout'): void {
+    this.stopScreenSizeTimer();
+    this.stopSizeWatch();
+    // Lets go of the copy, which would otherwise carry on downloading.
+    this.imageElement?.removeAttribute('src');
+    this.visible = false;
+    this.failedScreenSizeUrl = url;
+    this.dispatchEvent(
+      new CustomEvent('screenSizeFailed', {
+        detail: { image: this.image, reason },
+        bubbles: true,
+      }),
+    );
   }
 
   connectedCallback(): void {
     super.connectedCallback();
     const img = this.imageElement;
-    if (img && this.image && !img.hasAttribute('src')) {
-      img.src = this.image.url;
+    if (img && this.source && !img.hasAttribute('src')) {
+      img.src = this.source;
     }
+    this.requestUpdate();
   }
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this.stopSizeWatch();
+    this.stopScreenSizeTimer();
     // Waits to see that the slide is gone for good and not just being moved.
     queueMicrotask(() => {
       if (!this.isConnected && this.image) {
@@ -137,10 +207,10 @@ export class IAImageViewerSlide extends LitElement {
         ${this.thumbnailOnly
           ? nothing
           : keyed(
-              this.image.url,
+              this.source,
               html`<img
                 class=${classMap(imageClasses)}
-                src=${this.image.url}
+                src=${this.source ?? nothing}
                 alt=${this.image.title ?? this.image.name}
                 data-image-name=${this.image.name}
                 draggable="false"
@@ -211,6 +281,8 @@ export class IAImageViewerSlide extends LitElement {
   };
 
   private markFailed = (): void => {
+    const copy = this.screenSizeUrl;
+    if (copy) return this.giveUpOnScreenSize(copy, 'failed');
     this.loaded = false;
     this.visible = false;
     this.failed = true;

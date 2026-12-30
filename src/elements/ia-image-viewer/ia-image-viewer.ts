@@ -20,12 +20,16 @@ import {
   type ImageViewerImage,
   isLargeImage,
   LARGE_IMAGE_BYTES,
+  SCREEN_SIZE_TIMEOUT_MS,
+  type ScreenSizeRequestDetail,
+  screenSizeUrlOf,
   type SlideDirection,
   type WrapEdge,
 } from './models';
 import type { IAImageViewerSlide } from './ia-imgview-slide';
 import './ia-imgview-slide';
 import './ia-imgview-controls';
+import { type ScreenSizeCopy, ScreenSizeLoader } from './screen-size-loader';
 
 /** Detail carried by the load and failure events a slide reports. */
 type SlideImageEvent = CustomEvent<{ image: ImageViewerImage }>;
@@ -45,6 +49,9 @@ type SlideImageEvent = CustomEvent<{ image: ImageViewerImage }>;
  * @fires imageLoaded - An image the viewer showed finished loading.
  * @fires imageLoadFailed - An image the viewer showed could not be loaded.
  *   Fires once per image until it loads successfully or the set changes.
+ * @fires screenSizeRequestEnded - A request for a `screenSizeUrl` ended. The
+ *   detail is a `ScreenSizeRequestDetail`. Showing a copy that has already
+ *   arrived asks for nothing, so fires nothing.
  * @fires imageActivated - An image was clicked. Cancelable: preventing it
  *   stops the default of opening the image in a new tab.
  */
@@ -70,6 +77,35 @@ export class IAImageViewer extends LitElement {
       value?.trim() ? Number(value) : LARGE_IMAGE_BYTES,
   })
   largeImageBytes: number = LARGE_IMAGE_BYTES;
+
+  /**
+   * How long a large image's `screenSizeUrl` gets to start showing before the
+   * viewer loads the image's own file instead.
+   */
+  @property({ type: Number, attribute: 'screen-size-timeout-ms' })
+  screenSizeTimeoutMs: number = SCREEN_SIZE_TIMEOUT_MS;
+
+  /**
+   * How many screen-size copies to preload on each side of the image on
+   * screen, one at a time, once that image is in. `0` preloads none, and none
+   * are preloaded when the browser asks to save data.
+   */
+  @property({ type: Number, attribute: 'screen-size-preload-count' })
+  screenSizePreloadCount = 1;
+
+  /** Screen-size copies that failed, so they aren't tried again. */
+  private failedScreenSizes = new Set<string>();
+
+  private screenSizeLoader = new ScreenSizeLoader(detail => {
+    this.dispatchEvent(
+      new CustomEvent<ScreenSizeRequestDetail>('screenSizeRequestEnded', {
+        detail,
+      }),
+    );
+  });
+
+  /** The way the last move went, which is preloaded first. */
+  private direction: SlideDirection = 'next';
 
   /** Read by the gesture controller, which tracks touches against it. */
   @query('.image-area') imageArea?: HTMLElement;
@@ -196,6 +232,14 @@ export class IAImageViewer extends LitElement {
     return named >= 0 ? named : 0;
   }
 
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    // Waits to see that the viewer is gone for good and not just being moved.
+    queueMicrotask(() => {
+      if (!this.isConnected) this.screenSizeLoader.clear();
+    });
+  }
+
   protected updated(): void {
     if (this.images.length === 0) {
       this.noticeReady = false;
@@ -270,6 +314,7 @@ export class IAImageViewer extends LitElement {
               @animationend=${this.onSlideEnd}
               @imageLoaded=${this.onImageLoaded}
               @imageFailed=${this.onImageFailed}
+              @screenSizeFailed=${this.onScreenSizeFailed}
               @imageActivated=${this.onImageActivated}
             >
               ${showPrev && prevImage
@@ -305,6 +350,8 @@ export class IAImageViewer extends LitElement {
       .image=${image}
       .thumbnailOnly=${offscreen && this.shouldHoldBack(image)}
       .largeImageBytes=${this.largeImageBytes}
+      .skipScreenSize=${this.failedScreenSizes.has(image.url)}
+      .screenSizeTimeoutMs=${this.screenSizeTimeoutMs}
     ></ia-imgview-slide>`;
   }
 
@@ -314,10 +361,29 @@ export class IAImageViewer extends LitElement {
    * never stop on.
    */
   private shouldHoldBack(image: ImageViewerImage): boolean {
+    const copy = this.screenSizeCopy(image);
+    if (copy && this.screenSizeLoader.has(copy)) return false;
     return (
       isLargeImage(image, this.largeImageBytes) &&
       !this.loadedUrls.has(image.url)
     );
+  }
+
+  /** The screen-size copy to show for an image, if it has a good one. */
+  private screenSizeCopy(image: ImageViewerImage): string | undefined {
+    if (this.failedScreenSizes.has(image.url)) return undefined;
+    return screenSizeUrlOf(image, this.largeImageBytes);
+  }
+
+  private onScreenSizeFailed(
+    e: CustomEvent<{ image: ImageViewerImage; reason: 'failed' | 'timeout' }>,
+  ): void {
+    const { image, reason } = e.detail;
+    this.failedScreenSizes.add(image.url);
+    if (image.screenSizeUrl) {
+      this.screenSizeLoader.giveUp(image.screenSizeUrl, reason);
+    }
+    this.updateNotice();
   }
 
   /**
@@ -330,6 +396,7 @@ export class IAImageViewer extends LitElement {
       this.noticeReady &&
       !this.animating &&
       this.shouldHoldBack(current) &&
+      !this.screenSizeCopy(current) &&
       current.url !== this.failedOnScreen;
     const megabytes = Math.max(
       1,
@@ -462,6 +529,8 @@ export class IAImageViewer extends LitElement {
     slide.image = image;
     slide.thumbnailOnly = this.shouldHoldBack(image);
     slide.largeImageBytes = this.largeImageBytes;
+    slide.skipScreenSize = this.failedScreenSizes.has(image.url);
+    slide.screenSizeTimeoutMs = this.screenSizeTimeoutMs;
     slide.dataset.dragSlide = '';
     return slide;
   }
@@ -489,6 +558,7 @@ export class IAImageViewer extends LitElement {
       direction === 'next'
         ? this.currentIndex === this.images.length - 1
         : this.currentIndex === 0;
+    this.direction = direction;
     this.preloadAroundIndex(target);
 
     if (prefersReducedMotion()) {
@@ -513,6 +583,7 @@ export class IAImageViewer extends LitElement {
         ? this.currentIndex === this.images.length - 1
         : this.currentIndex === 0;
     const step = direction === 'next' ? 1 : -1;
+    this.direction = direction;
     this.currentIndex =
       (this.currentIndex + step + this.images.length) % this.images.length;
     if (wraps && !prefersReducedMotion()) {
@@ -585,10 +656,11 @@ export class IAImageViewer extends LitElement {
    * broken image renders a real slide, whose `error` reports it then.
    */
   preloadAroundIndex(index: number): void {
-    if (this.images.length <= 1) return;
+    if (this.images.length <= 1) return this.loadScreenSizeAt(index);
     const url = this.images[index]?.url;
     if (url === undefined) return;
     this.preloadThumbnails(index);
+    this.loadScreenSizeAt(index);
     if (this.resolvedUrls.has(url)) {
       this.preloadPendingIndex = null;
       this.preloadNeighbours(index);
@@ -616,7 +688,41 @@ export class IAImageViewer extends LitElement {
     }
   }
 
+  /**
+   * Starts on the screen-size copy of the image being moved to, after stopping
+   * any that's neither it nor next to it.
+   */
+  private loadScreenSizeAt(index: number): void {
+    if (this.images.length === 0) return this.screenSizeLoader.clear();
+    const image = this.images[index];
+    const url = image && this.screenSizeCopy(image);
+    this.screenSizeLoader.keepOnly([
+      url,
+      ...this.screenSizeCopiesAround(index).map(copy => copy.url),
+    ]);
+    if (url) this.screenSizeLoader.show({ url, image });
+  }
+
+  /** The neighbours' screen-size copies, the way the person is going first. */
+  private screenSizeCopiesAround(index: number): ScreenSizeCopy[] {
+    const count = Math.max(0, Math.floor(this.screenSizePreloadCount) || 0);
+    const length = this.images.length;
+    const steps = Array.from({ length: count }, (_, i) => i + 1);
+    const ahead = this.direction === 'next' ? 1 : -1;
+    const around = [ahead, -ahead].flatMap(way =>
+      steps.map(step => (((index + way * step) % length) + length) % length),
+    );
+    return [...new Set(around)]
+      .filter(at => at !== index)
+      .flatMap(at => {
+        const image = this.images[at];
+        const url = this.screenSizeCopy(image);
+        return url ? [{ url, image }] : [];
+      });
+  }
+
   private preloadNeighbours(index: number): void {
+    this.screenSizeLoader.preload(this.screenSizeCopiesAround(index));
     for (const image of this.neighboursOf(index)) {
       if (isLargeImage(image, this.largeImageBytes)) continue;
       const img = new Image();

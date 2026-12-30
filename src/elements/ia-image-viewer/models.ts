@@ -27,6 +27,14 @@ export type ImageViewerImage = {
    * the viewer says it may take a while.
    */
   fileSize?: number;
+
+  /**
+   * A copy of the image sized for the screen. Optional, and only used for a
+   * large image (see `largeImageBytes`): the viewer shows this copy, and the
+   * file at `url` is left for the link to open. If the copy fails or is too
+   * slow, the viewer loads `url` instead.
+   */
+  screenSizeUrl?: string;
 };
 
 /**
@@ -50,6 +58,35 @@ export function isLargeImage(
       : LARGE_IMAGE_BYTES;
   return (image.fileSize ?? 0) > limit;
 }
+
+/** The default for how long a screen-size copy gets before the original is used. */
+export const SCREEN_SIZE_TIMEOUT_MS = 20 * 1000;
+
+/**
+ * The copy to show instead of the image's own file, if it has one and the file
+ * is large enough to be worth avoiding.
+ */
+export function screenSizeUrlOf(
+  image: ImageViewerImage,
+  largeImageBytes: number = LARGE_IMAGE_BYTES,
+): string | undefined {
+  return isLargeImage(image, largeImageBytes) ? image.screenSizeUrl : undefined;
+}
+
+/** How a request for a screen-size copy ended. */
+export type ScreenSizeOutcome = 'loaded' | 'failed' | 'timeout' | 'canceled';
+
+/** What the viewer's `screenSizeRequestEnded` event carries. */
+export type ScreenSizeRequestDetail = {
+  image: ImageViewerImage;
+
+  /** Asked for ahead of time, rather than for the image on screen. */
+  preload: boolean;
+
+  outcome: ScreenSizeOutcome;
+
+  durationMs: number;
+};
 
 /** Which way the viewer is moving through the set. */
 export type SlideDirection = 'next' | 'prev';
