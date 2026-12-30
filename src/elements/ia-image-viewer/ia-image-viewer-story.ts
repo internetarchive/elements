@@ -4,7 +4,7 @@ import { customElement } from '@src/utils/custom-element';
 import { downloadUrl } from '@src/utils/download-url/download-url';
 
 import './ia-image-viewer';
-import type { ImageViewerImage } from './models';
+import { type ImageViewerImage, LARGE_IMAGE_BYTES } from './models';
 import type { StyleInputData } from '@demo/story-components/story-styles-settings';
 import '@demo/story-template';
 
@@ -44,6 +44,7 @@ const REAL_IMAGES: ImageViewerImage[] = [
   {
     name: '392663.jpg',
     title: 'Large: 1.7 MB scan (Met Museum)',
+    fileSize: 1_700_000,
     url: downloadUrl(
       'mma_title_plate_of_the_loves_and_jealousies_of_juno_392663',
       '392663.jpg',
@@ -56,6 +57,7 @@ const REAL_IMAGES: ImageViewerImage[] = [
   {
     name: '447373.jpg',
     title: 'Small: 125 KB scan (Met Museum)',
+    fileSize: 125_000,
     url: downloadUrl('mma_tile_447373', '447373.jpg'),
     thumbnail: downloadUrl('mma_tile_447373', '__ia_thumb.jpg'),
   },
@@ -77,6 +79,8 @@ export class IAImageViewerStory extends LitElement {
   @state() private realImages = false;
 
   @state() private lastEvent = '';
+
+  @state() private largeImageBytes = LARGE_IMAGE_BYTES;
 
   /** The image the viewer last reported landing on. */
   @state() private showingName = '';
@@ -176,6 +180,11 @@ export class IAImageViewerStory extends LitElement {
     `;
   }
 
+  private onLargeImageBytesChange(e: Event): void {
+    const { value } = e.target as HTMLInputElement;
+    this.largeImageBytes = value ? Number(value) : LARGE_IMAGE_BYTES;
+  }
+
   render() {
     return html`
       <story-template
@@ -201,6 +210,7 @@ export class IAImageViewerStory extends LitElement {
           <div class="stage">
             <ia-image-viewer
               .images=${this.images}
+              .largeImageBytes=${this.largeImageBytes}
               @imageChanged=${this.onImageChanged}
               @imageLoadFailed=${this.onImageLoadFailed}
             ></ia-image-viewer>
@@ -215,7 +225,24 @@ export class IAImageViewerStory extends LitElement {
           <table>
             ${this.toggleRow('Include a broken image', 'includeBroken')}
             ${this.toggleRow('Single image (no controls)', 'singleImage')}
+            <tr>
+              <td><label for="large-image-bytes">Large image bytes</label></td>
+              <td>
+                <input
+                  id="large-image-bytes"
+                  type="number"
+                  min="0"
+                  step="100000"
+                  placeholder=${LARGE_IMAGE_BYTES}
+                  @change=${this.onLargeImageBytesChange}
+                />
+              </td>
+            </tr>
           </table>
+          <p class="hint">
+            Set it to 1000000 with the archive.org images on to see the large
+            image note on the 1.7 MB scan.
+          </p>
           <p class="hint">
             Arrow keys navigate, and so does a horizontal trackpad swipe. Narrow
             the demo below 890px to move the buttons under the image. Turn on
@@ -226,15 +253,20 @@ export class IAImageViewerStory extends LitElement {
         <div slot="usage-notes">
           <p>
             The viewer takes a plain list of
-            <code>{ name, url, title? }</code> and knows nothing about where the
-            images came from. It reports the image it lands on through
-            <code>imageChanged</code>, so a host can mirror that into its own
-            URL or analytics.
+            <code>{ name, url, title?, thumbnail?, fileSize? }</code> and knows
+            nothing about where the images came from. It reports the image it
+            lands on through <code>imageChanged</code>, so a host can mirror
+            that into its own URL or analytics.
           </p>
           <p>
             Clicking an image opens it in a new tab.
             <code>imageActivated</code> is cancelable, so a host that wants a
             lightbox instead can call <code>preventDefault()</code> on it.
+          </p>
+          <p>
+            A file bigger than <code>largeImageBytes</code> (10 MB unless you
+            set it) is only downloaded while it's on screen, with a note saying
+            it may take a while. The neighbors' thumbnails are always preloaded.
           </p>
           <p>
             Size it with ordinary CSS —

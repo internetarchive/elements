@@ -14,7 +14,11 @@ import { keyed } from 'lit/directives/keyed.js';
 import { localized, msg } from '@lit/localize';
 
 import themeStyles from '@src/themes/theme-styles';
-import { type ImageViewerImage, isLargeImage } from './models';
+import {
+  type ImageViewerImage,
+  isLargeImage,
+  LARGE_IMAGE_BYTES,
+} from './models';
 
 /**
  * A single image in the viewer's track.
@@ -31,6 +35,9 @@ export class IAImageViewerSlide extends LitElement {
 
   /** Shows the thumbnail and spinner without asking for the full image. */
   @property({ type: Boolean }) thumbnailOnly = false;
+
+  /** A file bigger than this has its download stopped when nobody's waiting. */
+  @property({ attribute: false }) largeImageBytes: number = LARGE_IMAGE_BYTES;
 
   @query('.main-image') private imageElement?: HTMLImageElement;
 
@@ -96,7 +103,7 @@ export class IAImageViewerSlide extends LitElement {
    */
   private cancelLargeDownload(image: ImageViewerImage): void {
     const img = this.imageElement;
-    if (img && !img.complete && isLargeImage(image)) {
+    if (img && !img.complete && isLargeImage(image, this.largeImageBytes)) {
       img.removeAttribute('src');
     }
   }

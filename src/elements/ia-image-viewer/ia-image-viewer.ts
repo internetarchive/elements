@@ -19,6 +19,7 @@ import { ImageViewerGestures } from './image-viewer-gestures';
 import {
   type ImageViewerImage,
   isLargeImage,
+  LARGE_IMAGE_BYTES,
   type SlideDirection,
   type WrapEdge,
 } from './models';
@@ -57,6 +58,18 @@ export class IAImageViewer extends LitElement {
    * without animating. An unknown name shows the first image.
    */
   @property({ type: String }) currentImageName?: string;
+
+  /**
+   * A file bigger than this many bytes is a large image: the viewer says it may
+   * take a while, never preloads it, and stops its download when you move on.
+   * See `isLargeImage` for what `0`, `Infinity` and a bad value do.
+   */
+  @property({
+    attribute: 'large-image-bytes',
+    converter: (value: string | null) =>
+      value?.trim() ? Number(value) : LARGE_IMAGE_BYTES,
+  })
+  largeImageBytes: number = LARGE_IMAGE_BYTES;
 
   /** Read by the gesture controller, which tracks touches against it. */
   @query('.image-area') imageArea?: HTMLElement;
@@ -116,6 +129,9 @@ export class IAImageViewer extends LitElement {
    */
   private preloadPendingIndex: number | null = null;
 
+  /** Thumbnails already asked for, so that each is only asked for once. */
+  private requestedThumbnails = new Set<string>();
+
   private gestures = new ImageViewerGestures(this);
 
   get imageCount(): number {
@@ -142,6 +158,9 @@ export class IAImageViewer extends LitElement {
       this.wrapEdge = null;
       this.reportedFailures.clear();
       this.preloadAdjacentImages();
+    } else if (changed.has('largeImageBytes')) {
+      // A neighbour that was too big to preload may not be any more.
+      this.preloadAroundIndex(this.slideTarget ?? this.currentIndex);
     }
   }
 
@@ -285,6 +304,7 @@ export class IAImageViewer extends LitElement {
     return html`<ia-imgview-slide
       .image=${image}
       .thumbnailOnly=${offscreen && this.shouldHoldBack(image)}
+      .largeImageBytes=${this.largeImageBytes}
     ></ia-imgview-slide>`;
   }
 
@@ -294,7 +314,10 @@ export class IAImageViewer extends LitElement {
    * never stop on.
    */
   private shouldHoldBack(image: ImageViewerImage): boolean {
-    return isLargeImage(image) && !this.loadedUrls.has(image.url);
+    return (
+      isLargeImage(image, this.largeImageBytes) &&
+      !this.loadedUrls.has(image.url)
+    );
   }
 
   /**
@@ -308,7 +331,10 @@ export class IAImageViewer extends LitElement {
       !this.animating &&
       this.shouldHoldBack(current) &&
       current.url !== this.failedOnScreen;
-    const megabytes = Math.round((current.fileSize ?? 0) / 1_000_000);
+    const megabytes = Math.max(
+      1,
+      Math.round((current.fileSize ?? 0) / 1_000_000),
+    );
     return html`<div class="large-image-notice" role="status">
       ${show
         ? keyed(
@@ -359,7 +385,7 @@ export class IAImageViewer extends LitElement {
   /** Opens the preload gate if this is the image it was waiting for. */
   private noteResolved(image: ImageViewerImage): void {
     this.resolvedUrls.add(image.url);
-    if (isLargeImage(image)) this.updateNotice();
+    if (isLargeImage(image, this.largeImageBytes)) this.updateNotice();
     const pending = this.preloadPendingIndex;
     if (pending !== null && this.images[pending]?.url === image.url) {
       this.preloadPendingIndex = null;
@@ -435,6 +461,7 @@ export class IAImageViewer extends LitElement {
     ) as IAImageViewerSlide;
     slide.image = image;
     slide.thumbnailOnly = this.shouldHoldBack(image);
+    slide.largeImageBytes = this.largeImageBytes;
     slide.dataset.dragSlide = '';
     return slide;
   }
@@ -545,8 +572,9 @@ export class IAImageViewer extends LitElement {
   }
 
   /**
-   * Preloads images adjacent to the given index, once the image at that index
-   * has loaded or failed. A later call replaces an earlier one still waiting.
+   * Preloads images adjacent to the given index. Their thumbnails are asked for
+   * straight away, and the full images once the image at that index has loaded
+   * or failed. A later call replaces an earlier one still waiting.
    * Called both at rest (around
    * `currentIndex`) and at the start of a move (around the target) so rapid
    * navigation stays ahead of the browser cache.
@@ -560,6 +588,7 @@ export class IAImageViewer extends LitElement {
     if (this.images.length <= 1) return;
     const url = this.images[index]?.url;
     if (url === undefined) return;
+    this.preloadThumbnails(index);
     if (this.resolvedUrls.has(url)) {
       this.preloadPendingIndex = null;
       this.preloadNeighbours(index);
@@ -568,13 +597,30 @@ export class IAImageViewer extends LitElement {
     }
   }
 
-  private preloadNeighbours(index: number): void {
+  private neighboursOf(index: number): ImageViewerImage[] {
     const next = (index + 1) % this.images.length;
     const prev = (index - 1 + this.images.length) % this.images.length;
-    for (const idx of [next, prev]) {
-      if (isLargeImage(this.images[idx])) continue;
+    return [this.images[next], this.images[prev]];
+  }
+
+  /**
+   * Thumbnails are small enough not to slow the image on screen, and having
+   * them means a neighbour has something to show as soon as it slides in.
+   */
+  private preloadThumbnails(index: number): void {
+    for (const { thumbnail } of this.neighboursOf(index)) {
+      if (!thumbnail || this.requestedThumbnails.has(thumbnail)) continue;
+      this.requestedThumbnails.add(thumbnail);
       const img = new Image();
-      img.src = this.images[idx].url;
+      img.src = thumbnail;
+    }
+  }
+
+  private preloadNeighbours(index: number): void {
+    for (const image of this.neighboursOf(index)) {
+      if (isLargeImage(image, this.largeImageBytes)) continue;
+      const img = new Image();
+      img.src = image.url;
     }
   }
 
