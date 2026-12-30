@@ -69,6 +69,15 @@ const MEDIATYPE_ICONS: Record<MediaTypeIcon, SVGTemplateResult> = {
  *   2. the `mediatype` glyph
  *   3. nothing, when `hideDots` is set
  *   4. three animated dots (the default)
+ *
+ * @summary Animated loading, success and error indicator.
+ *
+ * @slot icon - Content for the middle of the ring in `loading` mode.
+ *
+ * @cssprop --icon-width - Width of the indicator.
+ * @cssprop --primary-text-color - Color of the loading ring, dots and center icon.
+ * @cssprop --color-success - Color of the success checkmark.
+ * @cssprop --color-danger - Color of the error icon.
  */
 @customElement('ia-status-indicator')
 @localized()

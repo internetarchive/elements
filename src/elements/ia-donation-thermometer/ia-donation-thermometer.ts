@@ -23,6 +23,17 @@ export type CurrentAmountMode = 'on' | 'off';
  * archive.org donation banner. The fill grows with `currentAmount`, the amount
  * raised is printed on the fill when it fits and beside it when it doesn't,
  * and the goal (or a goal message) sits to the right of the bar.
+ *
+ * @summary Progress bar for a fundraising goal.
+ *
+ * @cssprop --ia-donation-thermometer-height - Height of the bar.
+ * @cssprop --ia-donation-thermometer-fill-color - Fill color.
+ * @cssprop --ia-donation-thermometer-track-color - Track color.
+ * @cssprop --ia-donation-thermometer-border - Border of the bar.
+ * @cssprop --ia-donation-thermometer-border-radius - Corner radius of the bar.
+ * @cssprop --ia-donation-thermometer-value-on-fill-color - Color of the amount printed on the fill.
+ * @cssprop --ia-donation-thermometer-value-on-track-color - Color of the amount printed beside the fill.
+ * @cssprop --ia-donation-thermometer-goal-padding - Padding around the goal.
  */
 @customElement('ia-donation-thermometer')
 @localized()

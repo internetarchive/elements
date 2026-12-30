@@ -46,6 +46,38 @@ const STRING_LOWER_CASE_FN = (str: string): string => str.toLocaleLowerCase();
  * A flexible component combining the features of a dropdown menu and a text input,
  * allowing users to either select from a predefined list of options or type
  * freeform text to filter down & find specific options.
+ *
+ * @summary Text input with a filterable list of options.
+ *
+ * @fires change - The value changed. `detail` is the new value, or `null`.
+ * @fires toggle - The options list opened or closed. `detail` is whether it is open.
+ *
+ * @slot label - The label text.
+ * @slot clear-button - Replaces the clear icon.
+ * @slot caret-closed - Caret shown while the list is closed.
+ * @slot caret-open - Caret shown while the list is open.
+ * @slot options-list-top - Content above the options.
+ * @slot options-list-bottom - Content below the options.
+ * @slot empty-options - Message shown when no options match.
+ *
+ * @csspart container - The outer container.
+ * @csspart combo-box - The row holding the label, input and buttons.
+ * @csspart label - The label.
+ * @csspart text-input - The text input.
+ * @csspart clear-button - The clear button.
+ * @csspart icon - Every icon.
+ * @csspart clear-icon - The icon in the clear button.
+ * @csspart caret-icon - The open and closed caret icons.
+ * @csspart caret-button - The button that toggles the options list.
+ * @csspart options-list - The options list.
+ * @csspart option - Each option.
+ * @csspart highlight - The highlighted option.
+ * @csspart empty-options - The message shown when no options match.
+ *
+ * @cssprop --combo-box-width - Width of the combo box.
+ * @cssprop --combo-box-list-width - Width of the options list.
+ * @cssprop --combo-box-list-max-height - Maximum height of the options list. Defaults to 250px.
+ * @cssprop --combo-box-list-fade-duration - Fade duration of the options list. Defaults to 125ms.
  */
 @customElement('ia-combo-box')
 @localized()

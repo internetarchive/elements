@@ -110,6 +110,17 @@ function secondsUntil(loanTime: unknown): number {
   return Math.round((Number(loanTime) - Date.now()) / 1000);
 }
 
+/**
+ * The borrow and lending actions for a book: borrow, return, renew and
+ * browse, with the modals and timers that go with them.
+ *
+ * @summary Borrow, return and renew actions for a book.
+ *
+ * @fires IABookReader:BrowsingHasExpired - Browsing a book expired. Bubbles and is composed.
+ *
+ * @cssprop --primaryBGColor - Background color.
+ * @cssprop --primaryTextColor - Text color.
+ */
 @customElement('ia-book-actions')
 export class IABookActions
   extends LitElement

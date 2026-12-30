@@ -33,9 +33,30 @@ import type {
  * `main` slots; a collapsible left drawer (`ia-itemnav-menu-slider`) is driven by a
  * data array of menu providers, and a minimized rail shows shortcut icons.
  *
- * The navigator is a shell — it does not know how to render any particular
+ * The navigator is a shell. It does not know how to render any particular
  * viewer. Menu panel bodies are opaque `TemplateResult`s supplied by the
  * consumer via `menuContents`.
+ *
+ * @summary Fullscreen-capable frame with a side menu for an item's theater.
+ *
+ * @fires slotChange - The `header` or `main` slot content changed. `detail` has `slot` (the slotted element) and `type` (`header` or `main`).
+ * @fires fullscreenToggled - Fullscreen was entered or left. `detail.isFullScreen` says which.
+ *
+ * @slot header - The header bar.
+ * @slot main - The theater.
+ * @slot loading - Replaces the default loading indicator.
+ *
+ * @csspart minimized-menu - The rail of shortcut icons shown while the menu is closed.
+ *
+ * @cssprop --item-navigator-menu-width - Width of the open menu. Defaults to 320px.
+ * @cssprop --item-navigator-animation-timing - Duration of the menu animation. Defaults to 200ms.
+ * @cssprop --item-navigator-menu-margin - Margin at the top of the menu. Defaults to 42px.
+ * @cssprop --item-navigator-theater-bg-color - Theater background color. Defaults to black.
+ * @cssprop --item-navigator-icon-size - Size of the menu icons. Defaults to 2.4em.
+ * @cssprop --item-navigator-icon-color - Color of the menu icons.
+ * @cssprop --item-navigator-text-color - Menu text color.
+ * @cssprop --item-navigator-loading-indicator-width - Width of the loading indicator. Defaults to 5em.
+ * @cssprop --item-navigator-base-font-size - Base font size. Defaults to 10px.
  */
 @customElement('ia-item-navigator')
 export class IAItemNavigator extends LitElement {

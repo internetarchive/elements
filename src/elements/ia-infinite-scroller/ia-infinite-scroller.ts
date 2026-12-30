@@ -148,6 +148,28 @@ export type CellSelectionDetails = {
  */
 const INITIAL_ROW_HEIGHT = 300;
 
+/**
+ * A virtualized grid that renders only the cells near the viewport and loads
+ * more as the user scrolls.
+ *
+ * @summary Virtualized, infinitely scrolling grid of cells.
+ *
+ * @fires scrollThresholdReached - The user scrolled near the end of the loaded cells.
+ * @fires bufferStabilized - The rendered buffer finished updating.
+ * @fires visibleCellsChanged - The set of visible cells changed. `detail.visibleCellIndices` lists them.
+ * @fires cellSelected - A cell was clicked. `detail` has `index` and `originalEvent`.
+ *
+ * @slot result-last-tile - A tile shown after the last cell once every cell is rendered.
+ *
+ * @cssprop --infiniteScrollerCellMinWidth - Minimum cell width. Defaults to 16rem.
+ * @cssprop --infiniteScrollerCellMaxWidth - Maximum cell width. Defaults to 1fr.
+ * @cssprop --infiniteScrollerCellMinHeight - Minimum cell height. Defaults to 22.5rem.
+ * @cssprop --infiniteScrollerCellMaxHeight - Maximum cell height. Defaults to none.
+ * @cssprop --infiniteScrollerRowGap - Gap between rows. Defaults to 1.7rem.
+ * @cssprop --infiniteScrollerColGap - Gap between columns. Defaults to 1.7rem.
+ * @cssprop --infiniteScrollerCellOutline - Outline around each cell. Defaults to 0.
+ * @cssprop --infiniteScrollerSentinelDistanceFromEnd - How far from the end the scroll threshold sits. Defaults to 200rem.
+ */
 @customElement('ia-infinite-scroller')
 export class IAInfiniteScroller
   extends LitElement

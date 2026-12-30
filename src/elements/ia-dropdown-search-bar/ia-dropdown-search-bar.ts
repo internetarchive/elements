@@ -25,6 +25,28 @@ const Events = {
   SearchRequested: 'searchRequested',
 };
 
+/**
+ * A search bar with a category dropdown, a text input and a search button.
+ *
+ * @summary Search bar with a category dropdown.
+ *
+ * @fires categoryChanged - The category changed. `detail` is the new category id.
+ * @fires searchRequested - The user submitted a search. `detail` has `query` and `category`.
+ *
+ * @csspart container - The outer search container.
+ * @csspart main-bar - The bar holding the dropdown, input and button.
+ * @csspart category-dropdown - The category dropdown.
+ * @csspart category-dropdown-label - The label inside the category dropdown button.
+ * @csspart search-input - The search text input.
+ * @csspart search-button - The search button.
+ *
+ * @cssprop --search-bar-height - Height of the search bar. Defaults to 30px.
+ * @cssprop --search-bar-width - Width of the search bar. Defaults to 300px.
+ * @cssprop --clear-button-offset - Vertical offset of the input's clear button.
+ * @cssprop --dropdown-z-index - Z-index of the category dropdown list.
+ * @cssprop --ia-theme-primary-text-color - Text color.
+ * @cssprop --ia-theme-secondary-background-color - Background color.
+ */
 @customElement('ia-dropdown-search-bar')
 @localized()
 export class IADropdownSearchBar extends LitElement {

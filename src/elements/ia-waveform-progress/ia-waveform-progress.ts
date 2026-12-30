@@ -25,6 +25,14 @@ const Events = {
  *
  * When `interactive` is set, dragging anywhere across the waveform scrubs, and
  * the element emits `valuechange` with the new percentage.
+ *
+ * @summary Waveform image with a draggable progress fill.
+ *
+ * @fires valuechange - The user scrubbed. `detail.value` is the new percentage from 0 to 100.
+ *
+ * @cssprop --ia-theme-waveform-fill-color - Color of the progress fill.
+ * @cssprop --ia-theme-waveform-zone-of-silence-color - Color of the silence markers.
+ * @cssprop --ia-theme-waveform-side-margin - Margin at the left and right of the waveform. Defaults to 10px.
  */
 @customElement('ia-waveform-progress')
 export class IAWaveformProgress extends LitElement {
