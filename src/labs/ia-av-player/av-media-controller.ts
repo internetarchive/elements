@@ -67,6 +67,11 @@ export interface AvMediaControllerOptions {
    * `onChange` follows it.
    */
   onMove?: () => void;
+  /**
+   * Called as soon as a seek through the controller has its new
+   * `currentTime`, without waiting for the media to get there.
+   */
+  onSeek?: () => void;
 }
 
 /**
@@ -420,6 +425,7 @@ export class AvMediaController {
       this.pendingSeek = null;
       this.moveTo(target);
     }
+    this.options.onSeek?.();
     this.timeChanged();
   }
 

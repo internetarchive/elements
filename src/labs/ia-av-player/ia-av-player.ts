@@ -280,6 +280,8 @@ export class IAAvPlayer extends LitElement {
     onMove: () => {
       this.endScreenOpened = false;
     },
+    // The OS can show the old position until it's told the new one.
+    onSeek: () => this.updatePosition(),
   });
 
   private readonly casts = new AvCasting({
@@ -421,7 +423,14 @@ export class IAAvPlayer extends LitElement {
       },
       { signal },
     );
-    for (const type of ['playing', 'durationchange', 'seeked', 'ratechange']) {
+    // `seeking` covers seeks made from outside the player.
+    for (const type of [
+      'playing',
+      'durationchange',
+      'seeking',
+      'seeked',
+      'ratechange',
+    ]) {
       media.addEventListener(type, () => this.updatePosition(), { signal });
     }
   }
@@ -1034,7 +1043,7 @@ export class IAAvPlayer extends LitElement {
   ): void {
     this.announce(type, detail);
     if (type === 'trackchange') this.refreshMediaSession();
-    // A paused seek before the media has loaded has no `seeked`.
+    // A paused cast device that's seeked from its own end says only this.
     if (type === 'timeupdate' && this.paused) this.updatePosition();
     if (type === 'statuschange') {
       this.mediaSession.setPlaying(!this.paused);

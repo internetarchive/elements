@@ -153,6 +153,66 @@ describe('IA AV Player: where the system thinks it is', () => {
     expect(lastPosition()).to.include({ position: 30, duration: 90 });
   });
 
+  test('has the new position while `seeked` is held back', async () => {
+    const el = await playing();
+    el.pause();
+    el.shadowRoot!.querySelector('audio')!.addEventListener(
+      'seeked',
+      e => e.stopImmediatePropagation(),
+      { capture: true },
+    );
+
+    el.seekTo(0.3);
+    expect(lastPosition()?.position).to.be.closeTo(0.3, 0.01);
+
+    el.seekBy(-0.2);
+    expect(lastPosition()?.position).to.be.closeTo(0.1, 0.01);
+
+    // The last handler given is the one in use.
+    const lockScreen = new Map<string, MediaSessionActionHandler>(
+      session.setActionHandler.mock.calls as [
+        string,
+        MediaSessionActionHandler,
+      ][],
+    ).get('seekto')!;
+    lockScreen({ action: 'seekto', seekTime: 0.4 });
+    expect(lastPosition()?.position).to.be.closeTo(0.4, 0.01);
+  });
+
+  test('keeps a seek made before the track has loaded', async () => {
+    const el = await playing();
+    el.selectTrack('two', { play: false });
+    const audio = el.shadowRoot!.querySelector('audio')!;
+    expect(audio.readyState).to.equal(HTMLMediaElement.HAVE_NOTHING);
+    session.setPositionState.mockClear();
+
+    el.seekTo(0.2);
+    for (const type of ['durationchange', 'ratechange']) {
+      audio.dispatchEvent(new Event(type));
+    }
+    el.play();
+    await vi.waitFor(() => expect(el.status).to.equal('playing'), 4000);
+
+    expect(audio.readyState).to.be.greaterThan(HTMLMediaElement.HAVE_NOTHING);
+    expect(audio.currentTime).to.be.at.least(0.19);
+    const positions = session.setPositionState.mock.calls.map(
+      ([state]) => state?.position,
+    );
+    expect(positions.length).to.be.greaterThan(3);
+    positions.forEach(position => expect(position).to.be.at.least(0.19));
+  });
+
+  test('follows a paused device that reports its own seek', async () => {
+    const el = await playing();
+    el.pause();
+    const audio = el.shadowRoot!.querySelector('audio')!;
+    await vi.waitFor(() => expect(audio.seeking).to.be.false);
+    session.setPositionState.mockClear();
+
+    audio.dispatchEvent(new Event('timeupdate'));
+    expect(session.setPositionState).toHaveBeenCalled();
+  });
+
   test('says it is playing across a change of track', async () => {
     const el = await playing();
     el.next();
