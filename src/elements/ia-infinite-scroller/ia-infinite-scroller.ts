@@ -864,6 +864,10 @@ export class IAInfiniteScroller
 
   private setupScrollListener(): void {
     this.teardownScrollListener();
+    // An update queued before removal still runs on a detached element, and a
+    // window listener added then would keep it alive. `connectedCallback` sets
+    // the listener up again on re-attach.
+    if (!this.isConnected) return;
     const container = this.getScrollContainer();
     const target = isDocumentScroller(container) ? window : container;
     target.addEventListener('scroll', this.handleScroll, { passive: true });
