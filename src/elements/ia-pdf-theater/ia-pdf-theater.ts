@@ -26,7 +26,7 @@ import '@src/elements/ia-button/ia-button';
 
 import { filterPdfFiles } from './filter-pdf-files';
 import type {
-  BrowserHistoryHandler,
+  ActiveFileChangedDetail,
   PdfBookLikeFile,
   PdfSourceFile,
   PdfTheaterItemDetails,
@@ -44,8 +44,15 @@ export class IaPdfTheater extends LitElement {
 
   @property({ type: String, reflect: true }) identifier = '';
 
-  @property({ type: Object })
-  browserHistoryHandler?: BrowserHistoryHandler;
+  /**
+   * The `file_source`/`file_subprefix` of the file to show. Empty selects the
+   * first file (the canonical, no-file-suffix state). pdf-theater doesn't
+   * read or write the URL itself — a host page sets this from its own URL on
+   * load and whenever it navigates (e.g. popstate), and listens for
+   * `active-file-changed` to learn when the user picked a different file
+   * from inside the component. See `ActiveFileChangedDetail`.
+   */
+  @property({ type: String }) activeFileSource = '';
 
   @property({ type: Array }) menuContents: MenuProviderInterface[] = [];
 
@@ -81,10 +88,11 @@ export class IaPdfTheater extends LitElement {
 
   /**
    * Handles clicks on viewable file links to update the displayed PDF
-   * without navigating to a new page. Uses pushState to update URL.
-   * Runs in capture phase to intercept before default navigation.
+   * without navigating to a new page. Runs in capture phase to intercept
+   * before default navigation. Doesn't touch the URL itself — see
+   * `activeFileSource`.
    */
-  private async handleFileClick(e: MouseEvent): Promise<void> {
+  private handleFileClick(e: MouseEvent): void {
     // Use composedPath to traverse shadow DOM boundaries
     const path = e.composedPath();
     const link = path.find(el => el instanceof HTMLAnchorElement) as
@@ -111,16 +119,22 @@ export class IaPdfTheater extends LitElement {
       const pathParts = url.pathname.split('/');
       const filename = pathParts[pathParts.length - 1];
 
-      // Update URL using pushState (enables back button)
-      const historyHandler = await this.browserHistoryHandler?.get();
-      const newUrl = `/details/${this.identifier}/${filename}`;
-      historyHandler?.pushState({}, '', newUrl);
+      // Reassigning a reactive property schedules a render, which `updated()`
+      // picks up to redraw menus, re-run the size gate and refresh the
+      // iframe against the new activePdf.
+      this.activeFileSource = filename;
 
-      // Redraw menus to update active file highlighting
-      this.drawMenus();
-
-      // Trigger re-render to update iframe with new activePdf
-      this.requestUpdate();
+      const detail: ActiveFileChangedDetail = {
+        identifier: this.identifier,
+        fileSource: filename,
+      };
+      this.dispatchEvent(
+        new CustomEvent('active-file-changed', {
+          detail,
+          bubbles: true,
+          composed: true,
+        }),
+      );
     }
   }
 
@@ -166,10 +180,21 @@ export class IaPdfTheater extends LitElement {
   }
 
   updated(changed: PropertyValues): void {
-    if (changed.has('viewableFiles') && this.viewableFiles.length > 0) {
-      // Check if file too large to display (when files are loaded)
+    const filesJustLoaded =
+      changed.has('viewableFiles') && this.viewableFiles.length > 0;
+
+    // Re-run the size gate and redraw the menus (their subPrefix depends on
+    // activePdf) whenever the active file changes, whether that's the files
+    // loading in or activeFileSource moving to a different file.
+    if (
+      (filesJustLoaded || changed.has('activeFileSource')) &&
+      this.viewableFiles.length > 0
+    ) {
       this.displayFile = this.canDisplayFile();
       this.drawMenus();
+    }
+
+    if (filesJustLoaded) {
       this.openMultiFileMenu();
 
       // Signal to parent theater that player is ready
@@ -294,41 +319,25 @@ export class IaPdfTheater extends LitElement {
   }
 
   /**
-   * Gets the active PDF based on URL path or returns the first file.
+   * Gets the active PDF based on `activeFileSource`, or returns the first
+   * file when it's empty (the canonical, no-file-suffix state).
    */
   private get activePdf(): PdfBookLikeFile | undefined {
     if (this.viewableFiles.length === 0) return undefined;
 
     const firstFileInOrder = this.viewableFiles[0];
 
-    // Check URL, if canonical, only use first item
-    const currUrl = location.pathname;
-    const isCanonicalUrl = currUrl === `/details/${this.identifier}`;
-
-    if (isCanonicalUrl) {
+    if (!this.activeFileSource) {
       return firstFileInOrder;
     }
 
-    let filePathInUrl = currUrl.replace(`/details/${this.identifier}/`, '');
-    if (filePathInUrl) {
-      // Clean URL
-      const delimiterAtEnd = filePathInUrl.slice(-1) === '/';
-      if (delimiterAtEnd) {
-        filePathInUrl = filePathInUrl.slice(0, -1);
-      }
-    }
-
-    const subprefixFound = decodeURIComponent(filePathInUrl);
-    if (!subprefixFound) {
-      return firstFileInOrder;
-    }
-
-    // Find file matching the URL path
+    // Find file matching activeFileSource
     const activeFile = this.viewableFiles.find(file => {
-      const subprefixMatchesFileSource = file.file_source === subprefixFound;
-      const subprefixMatchesFileSubprefix =
-        file.file_subprefix === subprefixFound;
-      return subprefixMatchesFileSource || subprefixMatchesFileSubprefix;
+      const sourceMatchesFileSource =
+        file.file_source === this.activeFileSource;
+      const sourceMatchesFileSubprefix =
+        file.file_subprefix === this.activeFileSource;
+      return sourceMatchesFileSource || sourceMatchesFileSubprefix;
     });
 
     return activeFile || firstFileInOrder;

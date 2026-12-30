@@ -1,6 +1,6 @@
 import { fixture } from '@open-wc/testing-helpers';
 import { html } from 'lit';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 import type { IaPdfTheater } from './ia-pdf-theater';
 import './ia-pdf-theater';
@@ -206,15 +206,8 @@ describe('IaPdfTheater', () => {
     });
   });
 
-  describe('active file resolution from the URL', () => {
-    const ORIGINAL_PATH = `${location.pathname}${location.search}`;
-
-    afterEach(() => {
-      history.pushState({}, '', ORIGINAL_PATH);
-    });
-
-    test('a canonical item URL (no file suffix) selects the first file', async () => {
-      history.pushState({}, '', '/details/mybook');
+  describe('active file resolution from activeFileSource', () => {
+    test('an empty activeFileSource (the canonical, no-file state) selects the first file', async () => {
       const el = await fixture<IaPdfTheater>(
         html`<ia-pdf-theater identifier="mybook"></ia-pdf-theater>`,
       );
@@ -225,33 +218,46 @@ describe('IaPdfTheater', () => {
       ).to.equal('https://archive.org/download/mybook/small.pdf');
     });
 
-    test('a URL naming a specific file selects that file, not the first one', async () => {
-      history.pushState({}, '', '/details/mybook/large.pdf');
+    test('a non-empty activeFileSource selects that file, not the first one', async () => {
       const el = await fixture<IaPdfTheater>(
-        html`<ia-pdf-theater identifier="mybook"></ia-pdf-theater>`,
+        html`<ia-pdf-theater
+          identifier="mybook"
+          .activeFileSource=${'large.pdf'}
+        ></ia-pdf-theater>`,
       );
       await loadFiles(el, [SMALL_PDF, LARGE_PDF]);
 
       // large.pdf is over the size ceiling, so it should be withheld — proof
-      // the size gate is being evaluated against the URL-selected file, not
-      // the first one in the list.
+      // the size gate is being evaluated against the selected file, not the
+      // first one in the list.
       expect(el.displayFile).to.equal(false);
       const message = el.shadowRoot?.querySelector('.too-large-msg h4');
       expect(message?.textContent).to.contain('15MB');
     });
+
+    test('a host page moving activeFileSource after load (e.g. on popstate) re-runs the size gate', async () => {
+      const el = await fixture<IaPdfTheater>(
+        html`<ia-pdf-theater identifier="mybook"></ia-pdf-theater>`,
+      );
+      await loadFiles(el, [SMALL_PDF, LARGE_PDF]);
+      expect(el.displayFile).to.equal(true);
+
+      el.activeFileSource = 'large.pdf';
+      await el.updateComplete;
+
+      expect(el.displayFile).to.equal(false);
+    });
   });
 
   describe('viewable-file link interception', () => {
-    test('intercepts a click on a viewable-file link, prevents navigation, and pushes the new URL', async () => {
+    test('intercepts a click on a viewable-file link, prevents navigation, and reports the new active file', async () => {
       const el = await fixture<IaPdfTheater>(
         html`<ia-pdf-theater identifier="mybook"></ia-pdf-theater>`,
       );
       await loadFiles(el, [SMALL_PDF, LARGE_PDF]);
 
-      const pushState = vi.fn();
-      el.browserHistoryHandler = {
-        get: () => Promise.resolve({ pushState } as unknown as History),
-      };
+      const listener = vi.fn();
+      el.addEventListener('active-file-changed', listener);
 
       // The real link lives inside ia-itemnav-viewable-files-panel's shadow
       // root; a minimal stand-in element with the same tag name is enough to
@@ -272,17 +278,18 @@ describe('IaPdfTheater', () => {
         cancelable: true,
       });
       link.dispatchEvent(clickEvent);
-      // The handler is async (awaits browserHistoryHandler.get()); flush it.
-      await Promise.resolve();
-      await Promise.resolve();
       await el.updateComplete;
 
       expect(clickEvent.defaultPrevented).to.equal(true);
-      expect(pushState).toHaveBeenCalledWith(
-        {},
-        '',
-        '/details/mybook/large.pdf',
-      );
+      expect(el.activeFileSource).to.equal('large.pdf');
+      // pdf-theater doesn't touch the URL itself — it only reports the pick,
+      // leaving a host page's own adapter to translate it into its own URL
+      // scheme (offshoot's is `/details/:identifier/:fileSource`).
+      expect(listener).toHaveBeenCalledOnce();
+      expect(listener.mock.calls[0][0].detail).to.deep.equal({
+        identifier: 'mybook',
+        fileSource: 'large.pdf',
+      });
     });
 
     test('ignores clicks on links outside the viewable-files panel', async () => {
@@ -291,10 +298,8 @@ describe('IaPdfTheater', () => {
       );
       await loadFiles(el, [SMALL_PDF]);
 
-      const pushState = vi.fn();
-      el.browserHistoryHandler = {
-        get: () => Promise.resolve({ pushState } as unknown as History),
-      };
+      const listener = vi.fn();
+      el.addEventListener('active-file-changed', listener);
 
       const link = document.createElement('a');
       link.href = 'https://archive.org/details/mybook/small.pdf';
@@ -306,11 +311,10 @@ describe('IaPdfTheater', () => {
         cancelable: true,
       });
       link.dispatchEvent(clickEvent);
-      await Promise.resolve();
-      await Promise.resolve();
+      await el.updateComplete;
 
       expect(clickEvent.defaultPrevented).to.equal(false);
-      expect(pushState).not.toHaveBeenCalled();
+      expect(listener).not.toHaveBeenCalled();
     });
   });
 });

@@ -49,6 +49,12 @@ const propInputSettings: PropInputSettings<IaPdfTheater>[] = [
     defaultValue: 'archive.org',
     inputType: 'text',
   },
+  {
+    label: 'Active file source (e.g. sounds-78-03_text.pdf)',
+    propertyName: 'activeFileSource',
+    defaultValue: '',
+    inputType: 'text',
+  },
 ];
 
 @customElement('ia-pdf-theater-story')

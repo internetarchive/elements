@@ -43,10 +43,13 @@ export interface PdfTheaterItemDetails {
 }
 
 /**
- * Structurally compatible with `@internetarchive/promised-singleton`'s
- * `PromisedSingleton<History>` without depending on that package — a
- * consumer can still pass the real thing.
+ * Fired when the user picks a different viewable file. pdf-theater doesn't
+ * touch the URL itself — a host page's own adapter listens for this and
+ * updates the browser URL in whatever scheme it uses (offshoot's is
+ * `/details/:identifier/:fileSource`), then feeds the result back in through
+ * `activeFileSource`.
  */
-export interface BrowserHistoryHandler {
-  get: () => Promise<History>;
+export interface ActiveFileChangedDetail {
+  identifier: string;
+  fileSource: string;
 }
