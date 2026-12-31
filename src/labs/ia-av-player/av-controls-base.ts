@@ -112,6 +112,12 @@ export const orderButtonStyles = css`
   }
 `;
 
+/** With no hours, which keeps the time left narrow */
+function minutesAndSeconds(seconds: number): string {
+  const rest = String(seconds % 60).padStart(2, '0');
+  return `${Math.floor(seconds / 60)}:${rest}`;
+}
+
 /** How the sleep timer's time left looks, in either set of controls */
 export const sleepLeftStyles = css`
   .sleep-left {
@@ -502,7 +508,7 @@ export abstract class AVControlsBase extends LitElement {
     }
     return html`<button
       type="button"
-      class="sleep-left"
+      class=${classMap({ 'sleep-left': true, timed: left !== null })}
       aria-label=${label}
       aria-haspopup="menu"
       @click=${this.toggleSleepMenu}
@@ -510,7 +516,7 @@ export abstract class AVControlsBase extends LitElement {
       ${iconBox(sleepIcon)}
       ${left === null
         ? nothing
-        : html`<span>${formatDuration(Math.ceil(left))}</span>`}
+        : html`<span>${minutesAndSeconds(Math.ceil(left))}</span>`}
     </button>`;
   }
 
@@ -557,11 +563,12 @@ export abstract class AVControlsBase extends LitElement {
       icon: sleepIcon,
       options: [
         { value: SLEEP_OFF, label: msg('Off') },
+        // Ahead of the times, so it shows without scrolling.
+        { value: SLEEP_END_OF_TRACK, label: msg('End of track') },
         ...this.sleepTimerMinutes.filter(isSleepSetting).map(minutes => ({
           value: minutes,
           label: minutes === 1 ? msg('1 minute') : msg(str`${minutes} minutes`),
         })),
-        { value: SLEEP_END_OF_TRACK, label: msg('End of track') },
       ],
       selected,
     };

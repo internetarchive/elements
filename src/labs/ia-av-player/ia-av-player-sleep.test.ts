@@ -2,6 +2,7 @@ import { aTimeout, elementUpdated, fixture } from '@open-wc/testing-helpers';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { html } from 'lit';
 import axe from 'axe-core';
+import { userEvent } from 'vitest/browser';
 
 import './ia-av-player';
 import type { IAAVPlayer } from './ia-av-player';
@@ -119,13 +120,13 @@ describe('IA AV Player: sleep timer controls', () => {
     const options = await sleepOptions(el);
     expect(options.map(o => o.textContent?.trim())).to.deep.equal([
       'Off',
+      'End of track',
       '5 minutes',
       '10 minutes',
       '15 minutes',
       '30 minutes',
       '45 minutes',
       '60 minutes',
-      'End of track',
     ]);
     expect(options[0].getAttribute('aria-checked')).to.equal('true');
   });
@@ -136,9 +137,9 @@ describe('IA AV Player: sleep timer controls', () => {
     const options = await sleepOptions(el);
     expect(options.map(o => o.textContent?.trim())).to.deep.equal([
       'Off',
+      'End of track',
       '1 minute',
       '90 minutes',
-      'End of track',
     ]);
   });
 
@@ -168,8 +169,8 @@ describe('IA AV Player: sleep timer controls', () => {
         '[role="menuitemradio"]',
       ),
     ];
-    expect(items[3].getAttribute('aria-checked')).to.equal('true');
-    expect(menu.shadowRoot!.activeElement).to.equal(items[3]);
+    expect(items[4].getAttribute('aria-checked')).to.equal('true');
+    expect(menu.shadowRoot!.activeElement).to.equal(items[4]);
     items[0].click();
     await elementUpdated(el);
     await aTimeout(0);
@@ -222,6 +223,73 @@ describe('IA AV Player: sleep timer controls', () => {
     expect(el.sleepTimer).to.equal(null);
   });
 
+  test('keeps the list out of the Tab order, and scrolls with the keys', async () => {
+    const el = await player();
+    el.setSleepTimer(60);
+    const options = await sleepOptions(el);
+    const menu = $(el, 'ia-av-player-menu')!.shadowRoot!;
+    const list = menu.querySelector<HTMLElement>('.options')!;
+    expect(list.getAttribute('tabindex')).to.equal('-1');
+
+    const inView = () => {
+      const item = menu.activeElement!.getBoundingClientRect();
+      const box = list.getBoundingClientRect();
+      expect(item.top).to.be.at.least(box.top - 1);
+      expect(item.bottom).to.be.at.most(box.bottom + 1);
+    };
+    // From the tab down to the checked time, the last one.
+    await userEvent.keyboard('{ArrowDown}');
+    expect(menu.activeElement).to.equal(options[7]);
+    inView();
+    await userEvent.keyboard('{Home}');
+    expect(menu.activeElement).to.equal(options[0]);
+    inView();
+    await userEvent.keyboard('{ArrowUp}');
+    expect(menu.activeElement).to.equal(options[7]);
+    inView();
+
+    // Past the list to Close, or to the tab where buttons aren't Tab stops.
+    await userEvent.tab({ shift: true });
+    expect(['Close', 'Sleep timer']).to.include(
+      menu.activeElement?.getAttribute('aria-label'),
+    );
+  });
+
+  test.each([
+    [false, 310],
+    [false, 320],
+    [true, 310],
+    [true, 320],
+  ])('keeps an hour off the buttons, cast %s, %ipx', async (cast, width) => {
+    const restore = cast ? pretendDeviceNearby() : () => {};
+    try {
+      const el = await player(tracks(), { width });
+      if (cast) {
+        el.castAdapter = fakeCastAdapter(() => 90);
+        await vi.waitFor(() => expect($(el, '.cast')).not.to.equal(null), 4000);
+      }
+      el.setSleepTimer(60);
+      await aTimeout(100);
+      expect($(el, '.sleep-left')!.textContent?.trim()).to.equal('60:00');
+      expectChipClear(el);
+    } finally {
+      restore();
+    }
+  });
+
+  test('has its icon in a narrow player before a length is known', async () => {
+    const el = await player([track('a', undefined, { duration: undefined })], {
+      width: 320,
+    });
+    el.setSleepTimer('track');
+    await aTimeout(100);
+    const chip = $(el, '.sleep-left')!;
+    expect(chip.textContent?.trim()).to.equal('');
+    const icon = chip.querySelector('.ia-icon')!.getBoundingClientRect();
+    expect(icon.width).to.be.greaterThan(0);
+    expectChipClear(el);
+  });
+
   test.each([320, 380, 545, 780])('fits a %ipx audio player', async width => {
     const el = await player(tracks(), { width });
     el.setSleepTimer(60);
@@ -237,20 +305,6 @@ describe('IA AV Player: sleep timer controls', () => {
     expect(close.getBoundingClientRect().right).to.be.at.most(
       menu.getBoundingClientRect().right,
     );
-  });
-
-  test('fits beside the cast button in a 320px player', async () => {
-    const restore = pretendDeviceNearby();
-    try {
-      const el = await player(tracks(), { width: 320 });
-      el.castAdapter = fakeCastAdapter(() => 90);
-      el.setSleepTimer(60);
-      await vi.waitFor(() => expect($(el, '.cast')).not.to.equal(null), 4000);
-      await aTimeout(100);
-      expectChipClear(el);
-    } finally {
-      restore();
-    }
   });
 
   test.each([320, 780])('shows on a %ipx video', async width => {
@@ -394,7 +448,8 @@ describe('IA AV Player: sleep timer with a set time', () => {
     await aTimeout(200);
     expect(el.sleepTimerRemaining).to.equal(60);
 
-    el.play();
+    // A press, since WebKit can refuse a play that nothing pressed for.
+    await userEvent.click($(el, '.play')!);
     await until(el, 'playing');
     el.pause();
     await aTimeout(100);
