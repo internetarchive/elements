@@ -107,6 +107,43 @@ describe('image viewer titles', () => {
     });
   });
 
+  test('centres a title of one line', async () => {
+    const el = await viewer({ show: true, views: 'filmstrip', title: 'Map' });
+    const middle = (box: DOMRect): number => box.left + box.width / 2;
+    // The text itself, since a box can be centred around text that isn't.
+    const textMiddle = (node: Element): number => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return middle(range.getClientRects()[0]);
+    };
+
+    await vi.waitFor(() => {
+      const box = tile(el) as HTMLElement;
+      const text = box.querySelector('.caption-text') as HTMLElement;
+      expect(textMiddle(text)).to.be.closeTo(
+        middle(box.getBoundingClientRect()),
+        2,
+      );
+    });
+    expect(textMiddle(caption(el) as HTMLElement)).to.be.closeTo(
+      middle(el.getBoundingClientRect()),
+      2,
+    );
+  });
+
+  // A centred line-clamp puts the ellipsis off to one side.
+  test('does not centre the lines of a clamped title', async () => {
+    const title = 'Macintosh Classic performance card '.repeat(12);
+    const el = await viewer({ show: true, views: 'filmstrip', title });
+
+    await vi.waitFor(() => expect(tile(el)).to.exist);
+    const text = tile(el)?.querySelector('.caption-text') as HTMLElement;
+    for (const node of [text, caption(el) as HTMLElement]) {
+      expect(node.scrollHeight).to.be.greaterThan(node.clientHeight);
+      expect(getComputedStyle(node).textAlign).to.equal('start');
+    }
+  });
+
   test('the toggle turns titles on, says so and remembers it', async () => {
     const el = await viewer({ toggle: true, title: 'A map' });
     const changed = vi.fn();

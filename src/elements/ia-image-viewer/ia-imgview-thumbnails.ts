@@ -661,10 +661,18 @@ export class IAImageViewerThumbnails extends LitElement {
           color: var(--image-viewer-text-color, var(--true-white));
           font-size: var(--caption-font-size--);
           line-height: round(var(--caption-font-size--) * 1.3, 1px);
-          text-align: center;
         }
 
+        /*
+         * Browsers centre a clamped line before adding its ellipsis, which
+         * leaves it off centre. So the text is start-aligned in a box that
+         * shrinks to it: one line sits in the middle, and wrapped lines share
+         * an edge.
+         */
         .caption-text {
+          width: fit-content;
+          margin-inline: auto;
+          text-align: start;
           display: -webkit-box;
           -webkit-box-orient: vertical;
           -webkit-line-clamp: var(--caption-lines--);
@@ -682,6 +690,7 @@ export class IAImageViewerThumbnails extends LitElement {
         }
 
         .tile:focus-visible .caption-text {
+          text-align: center;
           -webkit-line-clamp: none;
         }
 
