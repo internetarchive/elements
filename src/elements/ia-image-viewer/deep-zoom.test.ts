@@ -273,7 +273,11 @@ describe('deep zoom', () => {
     // answers the second from the first. OpenSeadragon adds nothing.
     const requests = performance
       .getEntriesByType('resource')
-      .filter(e => e.name.endsWith(urls[1]) && e.transferSize > 0);
+      .filter(
+        e =>
+          e.name.endsWith(urls[1]) &&
+          (e as PerformanceResourceTiming).transferSize > 0,
+      );
     expect(requests.length).toBe(1);
   });
 
