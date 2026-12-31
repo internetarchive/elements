@@ -89,6 +89,8 @@ export interface AVMediaControllerOptions {
   canLoop?: () => boolean;
   /** Keeps each track's place for another visit */
   resume?: AVResume;
+  /** What the page calls the item, if it does */
+  itemId?: () => string | undefined;
   /** Whether the page's link says where to start */
   startLinked?: () => boolean;
   /** Called when playback begins at a place kept from before */
@@ -163,6 +165,12 @@ export class AVMediaController {
   private moved = false;
 
   private loadReason: AVTrackChangeReason = 'initial';
+
+  /** The item the loaded track belongs to */
+  private loadedItem?: string;
+
+  /** Set while new files have been carried on with, and nothing sought since */
+  private carried = false;
 
   /** Set by a Play that came before there was anything to pick up in */
   private pickUpDue = false;
@@ -650,7 +658,17 @@ export class AVMediaController {
    * so it isn't kept under the new one.
    */
   followPlaces(newItem = false): void {
+    const itemId = this.options.itemId?.();
+    // A track under way stays with the item it was loaded under.
+    if (!this.moved || this.loadedItem === undefined) this.loadedItem = itemId;
     if (newItem) this.chosen = false;
+    // The list can be swapped just ahead of the name, and look like new files.
+    if (newItem && this.carried) {
+      this.options.resume?.load(undefined);
+      this.replaceCurrent();
+      this.changed();
+      return;
+    }
     const old = newItem && this.moved;
     this.options.resume?.load(old ? undefined : this.currentTrack?.id);
   }
@@ -714,11 +732,14 @@ export class AVMediaController {
 
   /**
    * Loads new files for the track under way, such as re-signed URLs, at the
-   * same place. Returns whether it did.
+   * same place. Track ids are often file names, which two items can share, so
+   * the item has to be named, and the same. Returns whether it did.
    */
   private carryOn(index: number): boolean {
     const underWay = this.moved || this.wantsToPlay;
     if (index < 0 || this.finished || !underWay) return false;
+    const itemId = this.options.itemId?.();
+    if (!itemId || itemId !== this.loadedItem) return false;
     const previous = this.index;
     this.index = index;
     this.failedSources.clear();
@@ -727,6 +748,7 @@ export class AVMediaController {
       this.index = previous;
       return false;
     }
+    this.carried = true;
     this.switchSource(source);
     return true;
   }
@@ -806,6 +828,7 @@ export class AVMediaController {
     this.startSpent = true;
     this.moved = true;
     this.chosen = true;
+    this.carried = false;
     this.resumedAt = null;
     this.options.onMove?.();
     this.loop.moved(target);
@@ -981,6 +1004,8 @@ export class AVMediaController {
     this.announcedStart = false;
     this.options.resume?.load(id);
     this.moved = false;
+    this.carried = false;
+    this.loadedItem = this.options.itemId?.();
     this.loadReason = reason;
     this.pendingSeek = this.startingPoint(reason);
     // Ahead of the new source, so the loop can't act on it.

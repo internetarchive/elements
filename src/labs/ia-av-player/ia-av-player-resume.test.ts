@@ -256,6 +256,47 @@ describe('IA AV Player: picking up', () => {
     URL.revokeObjectURL(signed);
   });
 
+  /** Plays the second track to 30, then gives the list new files */
+  async function newFiles(
+    itemId: string | null,
+    change: (el: IAAVPlayer, tracks: AVTrack[]) => void,
+  ): Promise<void> {
+    const signed = silence();
+    const el = await playing(await player({ itemId, initialTrackId: TWO }));
+    el.seekTo(30);
+    await vi.waitFor(() => expect(media(el).seeking).to.equal(false), 4000);
+    change(
+      el,
+      list().map(made => ({
+        ...made,
+        sources: [{ url: signed, mimetype: 'audio/wav' }],
+      })),
+    );
+    await until(el, 'playing');
+    expect(media(el).src).to.equal(signed);
+    expectAt(el, TWO, 0);
+    el.pause();
+    URL.revokeObjectURL(signed);
+  }
+
+  test('starts another item with the same ids afresh', async () => {
+    await newFiles(ITEM, (el, tracks) => {
+      el.itemId = 'another-made-up-item';
+      el.tracks = tracks;
+    });
+    localStorage.removeItem(KEY);
+    await newFiles(ITEM, (el, tracks) => {
+      el.tracks = tracks;
+      el.itemId = 'another-made-up-item';
+    });
+  });
+
+  test('restarts on new files when the item has no name', async () => {
+    await newFiles(null, (el, tracks) => {
+      el.tracks = tracks;
+    });
+  });
+
   test('works for video', async () => {
     await leave(await player({ mediaType: 'video' }), 30);
     const el = await player({ mediaType: 'video' });

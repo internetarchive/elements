@@ -481,6 +481,7 @@ export class IAAVPlayer extends LitElement {
     // A cast device's reports are too far apart and late to loop by.
     canLoop: () => !this.casts.remoteControlled,
     resume: this.resume,
+    itemId: () => this.itemId,
     startLinked: () => new URLSearchParams(location.search).has('start'),
     onResume: seconds => {
       const at = loopTime(seconds);
