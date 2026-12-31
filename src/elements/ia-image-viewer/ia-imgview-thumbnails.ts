@@ -691,6 +691,9 @@ export class IAImageViewerThumbnails extends LitElement {
         :host([strip]) {
           --tile-size--: var(--image-viewer-strip-tile-size, 80px);
 
+          /* The row of tiles scrolls, so it mustn't widen what holds it. */
+          contain: inline-size;
+
           /* A tile, the gap on each side, and room for a scrollbar. */
           height: calc(
             var(--tile-effective--) + var(--caption-height--) + 2 *

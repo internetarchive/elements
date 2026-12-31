@@ -527,3 +527,31 @@ describe('image viewer gallery', () => {
     });
   });
 });
+
+describe('the filmstrip in a box sized by its content', () => {
+  test('does not widen the viewer to fit every tile', async () => {
+    const box = await fixture<HTMLElement>(
+      html`<div style="width: 400px; display: grid">
+        <div>
+          <ia-image-viewer
+            style="height: 500px"
+            views="single filmstrip"
+            view="filmstrip"
+            no-stored-settings
+            .images=${images(168)}
+          ></ia-image-viewer>
+        </div>
+      </div>`,
+    );
+    const el = box.querySelector('ia-image-viewer') as IAImageViewer;
+    await settle(el);
+    const content = () =>
+      el.shadowRoot
+        ?.querySelector('ia-imgview-thumbnails')
+        ?.shadowRoot?.querySelector<HTMLElement>('.content');
+    await vi.waitFor(() =>
+      expect(content()?.offsetWidth ?? 0).toBeGreaterThan(400),
+    );
+    expect(el.offsetWidth).toBe(400);
+  });
+});
