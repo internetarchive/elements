@@ -104,3 +104,27 @@ export const DEFAULT_SLEEP_TIMER_MINUTES: readonly number[] = [
 /** What a `setSleepTimer` action says instead of a number of minutes. */
 export const SLEEP_OFF = 0;
 export const SLEEP_END_OF_TRACK = -1;
+
+/** What a choice in the menu's loop section asks for. */
+export const LOOP_MARK_START = 0;
+export const LOOP_MARK_END = 1;
+export const LOOP_CLEAR = 2;
+/** The keys that mark a loop's points and clear it. */
+export const LOOP_START_KEY = 'a';
+export const LOOP_END_KEY = 'b';
+export const LOOP_CLEAR_KEY = 'x';
+/**
+ * With a loop's end this close, in seconds of listening, a timer is set for it.
+ * Longer than the gap between a media element's `timeupdate` events.
+ */
+export const LOOP_TIMER_LOOKAHEAD_SECONDS = 0.5;
+/** The shortest wait, in ms, before looking for a loop's end again. */
+export const LOOP_TIMER_MIN_MS = 10;
+/** The width of the audio seek slider's thumb and of its border, in px. */
+export const AUDIO_SEEK_THUMB_WIDTH = 9;
+export const AUDIO_SEEK_THUMB_BORDER = 1;
+/**
+ * The margin a browser gives a range input, in px, which shifts the scrubber's
+ * slider along from its box.
+ */
+export const SEEK_INPUT_MARGIN = 2;

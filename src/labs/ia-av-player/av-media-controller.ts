@@ -2,7 +2,10 @@ import {
   DEFAULT_UNMUTE_VOLUME,
   DEFAULT_VOLUME,
   SAME_SEEK_WITHIN,
+  LOOP_TIMER_LOOKAHEAD_SECONDS,
+  LOOP_TIMER_MIN_MS,
 } from './constants';
+import { AVLoop, type AVLoopRange } from './av-loop';
 import { AVPlayOrder, type AVRepeatMode } from './av-play-order';
 import {
   AVSleepTimer,
@@ -11,6 +14,7 @@ import {
 } from './av-sleep-timer';
 import type {
   AVEmit,
+  AVLoopChangeDetail,
   AVPlayerState,
   AVPlayerStatus,
   AVQuality,
@@ -80,6 +84,8 @@ export interface AVMediaControllerOptions {
   onSeek?: () => void;
   /** The speed really being played at, where it isn't `playbackRate` */
   playingSpeed?: () => number;
+  /** Whether a loop can be run where it's playing now */
+  canLoop?: () => boolean;
 }
 
 /**
@@ -97,6 +103,11 @@ export class AVMediaController {
   private readonly order = new AVPlayOrder();
 
   private readonly sleep = new AVSleepTimer();
+
+  private readonly loop = new AVLoop();
+
+  /** Set to jump back closer to a loop's end than the media's reports do */
+  private loopTimer?: ReturnType<typeof setTimeout>;
 
   /** Takes the listeners off the element */
   private listeners = new AbortController();
@@ -173,9 +184,14 @@ export class AVMediaController {
       ended: () => this.handleEnded(),
       error: () => this.handleError(),
       loadedmetadata: () => this.handleMetadata(),
-      durationchange: () => this.changed(),
+      durationchange: () => {
+        this.clampLoop();
+        this.changed();
+      },
       progress: () => this.changed(),
-      timeupdate: () => this.timeChanged(),
+      timeupdate: () => {
+        if (!this.runLoop()) this.timeChanged();
+      },
       seeking: () => this.handleSeeking(),
       seeked: () => this.timeChanged(),
       volumechange: () => this.handleVolumeChange(),
@@ -188,6 +204,8 @@ export class AVMediaController {
       'waiting',
       'timeupdate',
       'ratechange',
+      // Counts on from where a seek landed.
+      'seeked',
     ]) {
       // Ahead of the handler, so what it tells the page is up to date.
       this.media.addEventListener(type, () => this.countListening(), {
@@ -374,6 +392,105 @@ export class AVMediaController {
     });
   }
 
+  /** The loop's points, `null` when none is marked */
+  get loopRange(): AVLoopRange | null {
+    return this.loop.range;
+  }
+
+  /** The shortest section that loops, in seconds */
+  get loopMinSeconds(): number {
+    return this.loop.minSeconds;
+  }
+
+  set loopMinSeconds(seconds: number) {
+    if (seconds > 0) this.loop.minSeconds = seconds;
+  }
+
+  markLoopStart(): void {
+    if (this.index < 0) return;
+    this.loop.markStart(this.currentTime, this.duration);
+    this.loopChanged('set');
+  }
+
+  markLoopEnd(): void {
+    if (this.index < 0) return;
+    this.loop.markEnd(this.currentTime, this.duration);
+    this.loopChanged('set');
+  }
+
+  setLoop(start: number, end: number): void {
+    if (this.index < 0) return;
+    if (!Number.isFinite(start) || !Number.isFinite(end)) return;
+    this.loop.set(start, end, this.duration, this.currentTime);
+    this.loopChanged('set');
+  }
+
+  clearLoop(reason: AVLoopChangeDetail['reason'] = 'cleared'): void {
+    if (!this.loop.range) return;
+    this.loop.clear();
+    // A change of track reports the new state once it has all of it.
+    if (reason === 'trackchange') this.emitLoop(reason);
+    else this.loopChanged(reason);
+  }
+
+  /** A page can set a loop before the track's length is known */
+  private clampLoop(): void {
+    if (!this.loop.clampTo(this.duration)) return;
+    this.emitLoop(this.loop.range ? 'set' : 'cleared');
+  }
+
+  private loopChanged(reason: AVLoopChangeDetail['reason']): void {
+    this.changed();
+    this.emitLoop(reason);
+    this.runLoop();
+  }
+
+  private emitLoop(reason: AVLoopChangeDetail['reason']): void {
+    this.options.emit('loopchange', { loop: this.loop.range, reason });
+  }
+
+  /**
+   * Whether the loop is being run. The sleep timer's end of track lets the
+   * track play out, as it does with repeat on.
+   */
+  private get looping(): boolean {
+    return (this.options.canLoop?.() ?? true) && this.sleep.setting !== 'track';
+  }
+
+  /** Jumps back if playback has reached the loop's end. Returns whether. */
+  private runLoop(): boolean {
+    clearTimeout(this.loopTimer);
+    if (this.between || this.media.paused || !this.wantsToPlay) return false;
+    if (!this.looping) {
+      // Passed by, so it isn't jumped back from once looping can resume.
+      this.loop.moved(this.media.currentTime);
+      return false;
+    }
+    const left = this.loop.report(this.media.currentTime);
+    if (left === null) return false;
+    if (left <= 0) {
+      this.wrapLoop();
+      return true;
+    }
+    const seconds = left / this.speed;
+    if (this.rolling && seconds < LOOP_TIMER_LOOKAHEAD_SECONDS) {
+      const delay = Math.max(seconds * 1000, LOOP_TIMER_MIN_MS);
+      this.loopTimer = setTimeout(() => this.runLoop(), delay);
+    }
+    return false;
+  }
+
+  /** Jumps to the loop's start, which isn't a command from the listener */
+  private wrapLoop(): void {
+    const { start } = this.loop.range!;
+    this.sleep.count(this.media.currentTime, this.speed);
+    this.sleep.rebase();
+    this.loop.moved(start);
+    this.moveTo(start);
+    this.options.onSeek?.();
+    this.timeChanged();
+  }
+
   private get speed(): number {
     return this.options.playingSpeed?.() ?? this._rate;
   }
@@ -492,6 +609,7 @@ export class AVMediaController {
 
   private unload(): void {
     if (this.index < 0) return;
+    this.clearLoop('trackchange');
     this.index = -1;
     this.sourceIndex = -1;
     this.pendingSeek = null;
@@ -542,6 +660,7 @@ export class AVMediaController {
     this.finished = false;
     this.startSpent = true;
     this.options.onMove?.();
+    this.loop.moved(target);
     if (this.media.readyState === HTMLMediaElement.HAVE_NOTHING) {
       this.pendingSeek = target;
     } else {
@@ -712,6 +831,8 @@ export class AVMediaController {
     this.announcedStart = false;
     this.pendingSeek =
       reason === 'initial' && !this.startSpent ? this._startTime || null : null;
+    // Ahead of the new source, so the loop can't act on it.
+    this.clearLoop('trackchange');
     this.resetPreload();
     this.failedSources.clear();
     this.sourceIndex = this.startingSource();
@@ -800,6 +921,7 @@ export class AVMediaController {
     if (moved <= SAME_SEEK_WITHIN) return;
     this.finished = false;
     this.sleep.rebase();
+    this.loop.moved(this.media.currentTime);
     this.options.onMove?.();
     this.changed();
   }
@@ -833,6 +955,12 @@ export class AVMediaController {
     // A seek to the very end while paused also fires `ended`.
     if (!track || !this.wantsToPlay) return;
     const index = this.index;
+    // A loop that runs to the end of the track starts over instead of ending.
+    if (this.looping && this.loop.armed) {
+      this.wrapLoop();
+      this.startPlayback();
+      return;
+    }
     const sleeps = this.sleep.trackEnded(this.media.currentTime, this.speed);
     if (sleeps) this.sleep.set(null);
     const { commands } = this;
@@ -884,6 +1012,7 @@ export class AVMediaController {
     this.sleep.rebase();
     this.announcedStart = false;
     this.options.onMove?.();
+    this.loop.moved(0);
     this.moveTo(0);
     this.options.onSeek?.();
     this.startPlayback();
@@ -955,6 +1084,7 @@ export class AVMediaController {
       this.sleep.rebase();
     }
     this.resetPreload();
+    this.clampLoop();
     this.changed();
   }
 

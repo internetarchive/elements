@@ -411,4 +411,19 @@ describe('StoryTemplate', () => {
       expect(container.querySelector('story-template')).to.be.null;
     });
   });
+
+  test('applies settings to the element inside a demo wrapper', async () => {
+    const el = await fixture<StoryTemplate>(html`
+      <story-template elementTag="ia-button">
+        <div slot="demo"><ia-button></ia-button></div>
+      </story-template>
+    `);
+    Reflect.get(el, 'handlePropsApplied').call(el, {
+      detail: {
+        stringifiedProps: '.title=${"x"}',
+        appliedProps: [{ propName: 'title', value: 'x' }],
+      },
+    });
+    expect(el.querySelector<HTMLElement>('ia-button')!.title).to.equal('x');
+  });
 });

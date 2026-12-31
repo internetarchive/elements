@@ -1,5 +1,6 @@
 import { msg } from '@lit/localize';
 
+import { LOOP_CLEAR_KEY, LOOP_END_KEY, LOOP_START_KEY } from './constants';
 import type { AVPlayerAction } from './models';
 
 /** A row of the keyboard shortcuts dialog. */
@@ -8,6 +9,8 @@ export interface AVShortcut {
   key: () => string;
   label: () => string;
   videoOnly?: boolean;
+  /** Listed only where a section can be looped */
+  loopOnly?: boolean;
 }
 
 export const AV_KEY_SHORTCUTS: readonly AVShortcut[] = [
@@ -20,6 +23,21 @@ export const AV_KEY_SHORTCUTS: readonly AVShortcut[] = [
   { key: () => '0-9', label: () => msg('Jump to 0% to 90%') },
   { key: () => 'F', label: () => msg('Full screen'), videoOnly: true },
   { key: () => 'C', label: () => msg('Captions on or off'), videoOnly: true },
+  {
+    key: () => LOOP_START_KEY.toUpperCase(),
+    label: () => msg('Start loop here'),
+    loopOnly: true,
+  },
+  {
+    key: () => LOOP_END_KEY.toUpperCase(),
+    label: () => msg('End loop here'),
+    loopOnly: true,
+  },
+  {
+    key: () => LOOP_CLEAR_KEY.toUpperCase(),
+    label: () => msg('Clear loop'),
+    loopOnly: true,
+  },
 ];
 
 /** What has focus when a key is pressed inside the player's controls. */
@@ -28,6 +46,20 @@ export type AVKeyZone = 'pill' | 'button' | 'seek' | 'volume';
 export interface AVKeySteps {
   seek: number;
   volume: number;
+}
+
+/**
+ * The loop action a key stands for, or `null`. These keys are taken only where
+ * a section can be looped.
+ */
+export function avLoopKeyAction(key: string): AVPlayerAction | null {
+  const types = {
+    [LOOP_START_KEY]: 'markLoopStart',
+    [LOOP_END_KEY]: 'markLoopEnd',
+    [LOOP_CLEAR_KEY]: 'clearLoop',
+  } as const;
+  const type = types[key.toLowerCase() as keyof typeof types];
+  return type ? { type } : null;
 }
 
 /** -1 or 1 for an arrow that lowers or raises a slider, else 0. */

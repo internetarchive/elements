@@ -28,8 +28,9 @@ import './ia-av-player-preview';
 import {
   AVControlsBase,
   ORDER_BUTTONS,
+  chipStyles,
+  loopMarkStyles,
   orderButtonStyles,
-  sleepLeftStyles,
 } from './av-controls-base';
 import { avKeyAction, type AVKeyZone } from './av-key-action';
 import {
@@ -784,6 +785,7 @@ export class IAAVPlayerVideoControls extends AVControlsBase {
               this.barTemplate,
               this.previewTemplate,
               this.endScreenShown ? nothing : this.sleepLeftTemplate,
+              this.endScreenShown ? nothing : this.loopChipTemplate,
             ]}
       </div>
       ${this.menuOpen ? this.menuTemplate : nothing}
@@ -880,7 +882,7 @@ export class IAAVPlayerVideoControls extends AVControlsBase {
         @pointerleave=${this.seekHover.leave}
         @pointerdown=${this.seekHover.down}
       >
-        ${this.scrubberTemplate}
+        ${this.scrubberTemplate} ${this.loopMarksTemplate}
       </div>
       <div class=${classMap({ buttons: true, 'volume-open': this.volumeOpen })}>
         ${this.barStartTemplate}
@@ -1170,7 +1172,8 @@ export class IAAVPlayerVideoControls extends AVControlsBase {
       barStyles,
       buttonStyles,
       orderButtonStyles,
-      sleepLeftStyles,
+      chipStyles,
+      loopMarkStyles,
       volumeStyles,
       captionStyles,
       endScreenStyles,
@@ -1181,7 +1184,17 @@ export class IAAVPlayerVideoControls extends AVControlsBase {
           right: 8px;
         }
 
-        .hidden.playing .sleep-left {
+        .loop-chip {
+          top: 8px;
+          left: 8px;
+        }
+
+        .loop-marks {
+          --loop-inset--: ${unsafeCSS(VIDEO_SEEK_THUMB_WIDTH / 2)}px;
+        }
+
+        .hidden.playing .sleep-left,
+        .hidden.playing .loop-chip {
           opacity: 0;
           pointer-events: none;
         }

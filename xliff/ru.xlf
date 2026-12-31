@@ -1615,6 +1615,42 @@
 <trans-unit id="s0a6f2db02b3e47d5">
   <source>Sleep timer set for <x id="0" equiv-text="${sleepTimer}"/> minutes</source>
 </trans-unit>
+<trans-unit id="s43355b7af90e1cf8">
+  <source>loop <x id="0" equiv-text="${from}"/> to <x id="1" equiv-text="${to}"/></source>
+</trans-unit>
+<trans-unit id="sf3c3071eef81b6ce">
+  <source>A loop start: <x id="0" equiv-text="${from}"/></source>
+</trans-unit>
+<trans-unit id="sa4b302b34096327c">
+  <source>A-B loop: <x id="0" equiv-text="${from}"/> to <x id="1" equiv-text="${to}"/></source>
+</trans-unit>
+<trans-unit id="se5a2bc52e75c4287">
+  <source>Loop a section</source>
+</trans-unit>
+<trans-unit id="s2fde513d964a001f">
+  <source>Start loop here</source>
+</trans-unit>
+<trans-unit id="saeb768b21e339bba">
+  <source>End loop here</source>
+</trans-unit>
+<trans-unit id="se7ebf2d4673f825c">
+  <source>Clear loop</source>
+</trans-unit>
+<trans-unit id="s913a27d7aadb48a7">
+  <source>Loop cleared</source>
+</trans-unit>
+<trans-unit id="sd90f9af51f756afa">
+  <source>Loop start set at <x id="0" equiv-text="${from}"/></source>
+</trans-unit>
+<trans-unit id="s3488c5b9317b52ca">
+  <source>Looping <x id="0" equiv-text="${from}"/> to <x id="1" equiv-text="${to}"/></source>
+</trans-unit>
+<trans-unit id="s675e6ab7d860fe75">
+  <source>The loop won't run while playing there.</source>
+</trans-unit>
+<trans-unit id="s25a545b695d4e2ea">
+  <source>The loop won't run until that sleep timer is off.</source>
+</trans-unit>
 </body>
 </file>
 </xliff>

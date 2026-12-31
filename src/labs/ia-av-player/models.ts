@@ -1,9 +1,10 @@
 import type { AudioSource } from '@src/elements/ia-audio-element/models';
 import type { AVCastChangeDetail } from './av-cast';
+import type { AVLoopRange } from './av-loop';
 import type { AVRepeatMode } from './av-play-order';
 import type { AVSleepSetting } from './av-sleep-timer';
 
-export type { AVRepeatMode, AVSleepSetting };
+export type { AVLoopRange, AVRepeatMode, AVSleepSetting };
 
 /** One playable file for a track. */
 export interface AVSource extends AudioSource {
@@ -119,7 +120,10 @@ export type AVPlayerAction =
         | 'togglePictureInPicture'
         | 'toggleCaptions'
         | 'toggleEndScreen'
-        | 'toggleCast';
+        | 'toggleCast'
+        | 'markLoopStart'
+        | 'markLoopEnd'
+        | 'clearLoop';
     }
   | {
       type:
@@ -175,6 +179,13 @@ export interface AVSleepTimerDetail {
   reason: 'set' | 'cancelled' | 'fired';
 }
 
+export interface AVLoopChangeDetail {
+  /** The points marked now, `null` when there are none. */
+  loop: AVLoopRange | null;
+  /** `trackchange` when leaving the track cleared it. */
+  reason: 'set' | 'cleared' | 'trackchange';
+}
+
 export interface AVEndScreenDetail {
   shown: boolean;
   /** What showed it, or `closed` once it's gone. */
@@ -206,6 +217,7 @@ export interface AVPlayerEventMap {
   shufflechange: { shuffle: boolean };
   repeatchange: { repeat: AVRepeatMode };
   sleeptimerchange: AVSleepTimerDetail;
+  loopchange: AVLoopChangeDetail;
 }
 
 export type AVEmit = <K extends keyof AVPlayerEventMap>(

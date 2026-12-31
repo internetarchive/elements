@@ -7,6 +7,7 @@ import {
   type PropertyValues,
   type SVGTemplateResult,
   type TemplateResult,
+  unsafeCSS,
 } from 'lit';
 import { property, query, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
@@ -14,6 +15,7 @@ import { classMap } from 'lit/directives/class-map.js';
 import airPlayIcon from '@src/icons/airplay-screen';
 import castIcon from '@src/icons/cast-screen';
 import kebabIcon from '@src/icons/ellipsis-vertical';
+import loopIcon from '@src/icons/loop-section';
 import nextIcon from '@src/icons/next-track';
 import pauseIcon from '@src/icons/pause';
 import playIcon from '@src/icons/play';
@@ -35,7 +37,8 @@ import '@src/elements/ia-status-indicator/ia-status-indicator';
 import './ia-av-player-menu';
 
 import type { AVMenuSection, AVOptionSelectDetail } from './ia-av-player-menu';
-import { avKeyAction, type AVKeyZone } from './av-key-action';
+import { avKeyAction, avLoopKeyAction, type AVKeyZone } from './av-key-action';
+import type { AVLoopRange } from './av-loop';
 import { AV_REPEAT_MODES, type AVRepeatMode } from './av-play-order';
 import { isSleepSetting, type AVSleepSetting } from './av-sleep-timer';
 import {
@@ -50,7 +53,11 @@ import {
   DEFAULT_SLEEP_TIMER_MINUTES,
   DEFAULT_VOLUME,
   DEFAULT_VOLUME_STEP,
+  LOOP_CLEAR,
+  LOOP_MARK_END,
+  LOOP_MARK_START,
   SCRUB_SETTLE_MS,
+  SEEK_INPUT_MARGIN,
   SLEEP_END_OF_TRACK,
   SLEEP_OFF,
 } from './constants';
@@ -88,6 +95,9 @@ function keyZone(target: EventTarget | undefined): AVKeyZone {
 
 export const CLOCK = { clock: true };
 
+/** The buttons over the scrubber or video that open the menu */
+const CHIPS = '.sleep-left, .loop-chip';
+
 /** The buttons that move to the menu in narrow controls */
 export const ORDER_BUTTONS = '.shuffle, .repeat';
 
@@ -118,9 +128,59 @@ function minutesAndSeconds(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${rest}`;
 }
 
-/** How the sleep timer's time left looks, in either set of controls */
-export const sleepLeftStyles = css`
-  .sleep-left {
+/** How a time on the scrubber is written, for a sentence about a loop */
+export const loopTime = (seconds: number): string =>
+  formatDuration(seconds, CLOCK);
+
+/**
+ * The loop's points over the scrubber: a bracket above the rail, so it shows by
+ * shape as well as color. Set `--loop-inset--` to half the thumb's width.
+ */
+export const loopMarkStyles = css`
+  .loop-marks {
+    position: absolute;
+    top: 50%;
+    left: calc(var(--loop-inset--) + ${unsafeCSS(SEEK_INPUT_MARGIN)}px);
+    right: calc(var(--loop-inset--) - ${unsafeCSS(SEEK_INPUT_MARGIN)}px);
+    height: 0;
+    pointer-events: none;
+  }
+
+  .loop-marks span {
+    position: absolute;
+    top: -9px;
+    background: var(--av-player-loop-color--, #00a1dd);
+  }
+
+  .loop-start,
+  .loop-end {
+    width: 2px;
+    height: 17px;
+    margin-left: -1px;
+  }
+
+  .loop-start {
+    left: var(--loop-start--);
+  }
+
+  .loop-end {
+    left: var(--loop-end--);
+  }
+
+  .loop-band {
+    left: var(--loop-start--);
+    width: calc(var(--loop-end--) - var(--loop-start--));
+    height: 3px;
+  }
+`;
+
+/**
+ * How the sleep timer's time left and the loop's chip look, in either set of
+ * controls
+ */
+export const chipStyles = css`
+  .sleep-left,
+  .loop-chip {
     position: absolute;
     display: flex;
     align-items: center;
@@ -135,7 +195,8 @@ export const sleepLeftStyles = css`
     white-space: nowrap;
   }
 
-  .sleep-left .ia-icon {
+  .sleep-left .ia-icon,
+  .loop-chip .ia-icon {
     width: 14px;
     height: 14px;
   }
@@ -174,6 +235,12 @@ export abstract class AVControlsBase extends LitElement {
 
   @property({ attribute: false }) sleepTimerMinutes =
     DEFAULT_SLEEP_TIMER_MINUTES;
+
+  /** Whether to offer looping a section */
+  @property({ type: Boolean }) loopAvailable = false;
+
+  /** The loop's points, `null` when none is marked */
+  @property({ attribute: false }) loopRange: AVLoopRange | null = null;
 
   @property({ type: Number }) backSeconds = DEFAULT_BACK_SECONDS;
 
@@ -462,9 +529,15 @@ export abstract class AVControlsBase extends LitElement {
   protected get scrubberTemplate(): TemplateResult {
     const { duration, bufferedEnd } = this.state;
     const time = this.shownTime;
-    const valueText = msg(
+    let valueText = msg(
       str`${formatDuration(time, CLOCK)} of ${formatDuration(duration, CLOCK)}`,
     );
+    const loop = this.shownLoop;
+    if (loop?.end != null) {
+      const from = loopTime(loop.start);
+      const to = loopTime(loop.end);
+      valueText = `${valueText}, ${msg(str`loop ${from} to ${to}`)}`;
+    }
     return html`<ia-scrubber-bar
       .min=${0}
       .max=${duration || 1}
@@ -476,6 +549,55 @@ export abstract class AVControlsBase extends LitElement {
       @userInteractionStarted=${this.handleScrubStart}
       @userInteractionEnded=${this.handleScrubEnd}
     ></ia-scrubber-bar>`;
+  }
+
+  private get shownLoop(): AVLoopRange | null {
+    return this.loopAvailable ? this.loopRange : null;
+  }
+
+  /** Goes beside the scrubber, in a positioned box of its size */
+  protected get loopMarksTemplate(): TemplateResult | typeof nothing {
+    const loop = this.shownLoop;
+    if (!loop || !this.state.duration) return nothing;
+    return html`<div class="loop-marks" aria-hidden="true">
+      ${loop.end === null
+        ? nothing
+        : html`<span class="loop-band"></span><span class="loop-end"></span>`}
+      <span class="loop-start"></span>
+    </div>`;
+  }
+
+  /** Set through CSSOM, which a page's `style-src-attr` policy allows */
+  private placeLoopMarks(): void {
+    const marks = this.shadowRoot?.querySelector<HTMLElement>('.loop-marks');
+    const loop = this.shownLoop;
+    if (!marks || !loop) return;
+    const percent = (seconds: number) =>
+      `${Math.min(seconds / this.state.duration, 1) * 100}%`;
+    marks.style.setProperty('--loop-start--', percent(loop.start));
+    marks.style.setProperty('--loop-end--', percent(loop.end ?? loop.start));
+  }
+
+  /** Shows that a point is marked, and opens the menu to change it */
+  protected get loopChipTemplate(): TemplateResult | typeof nothing {
+    const loop = this.shownLoop;
+    if (!loop) return nothing;
+    const from = loopTime(loop.start);
+    const to = loop.end === null ? null : loopTime(loop.end);
+    // The name starts with what's on the button.
+    const label =
+      to === null
+        ? msg(str`A loop start: ${from}`)
+        : msg(str`A-B loop: ${from} to ${to}`);
+    return html`<button
+      type="button"
+      class="loop-chip"
+      aria-label=${label}
+      aria-haspopup="menu"
+      @click=${(e: Event) => this.toggleChipMenu(e, 'loop')}
+    >
+      ${iconBox(loopIcon)}<span>${loop.end === null ? 'A' : 'A-B'}</span>
+    </button>`;
   }
 
   protected get castTemplate(): TemplateResult | typeof nothing {
@@ -511,7 +633,7 @@ export abstract class AVControlsBase extends LitElement {
       class=${classMap({ 'sleep-left': true, timed: left !== null })}
       aria-label=${label}
       aria-haspopup="menu"
-      @click=${this.toggleSleepMenu}
+      @click=${(e: Event) => this.toggleChipMenu(e, 'sleep')}
     >
       ${iconBox(sleepIcon)}
       ${left === null
@@ -520,9 +642,9 @@ export abstract class AVControlsBase extends LitElement {
     </button>`;
   }
 
-  private toggleSleepMenu(e: Event): void {
+  private toggleChipMenu(e: Event, section: string): void {
     if (this.menuOpen) this.closeMenu();
-    else this.openMenu(e.currentTarget as HTMLElement, 'sleep');
+    else this.openMenu(e.currentTarget as HTMLElement, section);
   }
 
   /** Nothing, where the menu would be empty */
@@ -542,14 +664,15 @@ export abstract class AVControlsBase extends LitElement {
 
   /** The buttons that open the menu */
   protected get menuButtons(): HTMLElement[] {
-    const left = this.shadowRoot?.querySelector<HTMLElement>('.sleep-left');
-    return [this.settingsButton, left].filter(button => !!button);
+    const chips = this.shadowRoot?.querySelectorAll<HTMLElement>(CHIPS) ?? [];
+    return [this.settingsButton, ...chips].filter(button => !!button);
   }
 
   protected get menuSections(): AVMenuSection[] {
     const sections = this.speedAvailable ? [this.speedSection] : [];
     if (this.orderButtonsFit === false) sections.push(...this.orderSections);
     if (this.sleepTimerAvailable) sections.push(this.sleepSection);
+    if (this.loopAvailable) sections.push(this.loopSection);
     return sections;
   }
 
@@ -571,6 +694,24 @@ export abstract class AVControlsBase extends LitElement {
         })),
       ],
       selected,
+    };
+  }
+
+  private get loopSection(): AVMenuSection {
+    const options = [
+      { value: LOOP_MARK_START, label: msg('Start loop here') },
+      { value: LOOP_MARK_END, label: msg('End loop here') },
+    ];
+    if (this.loopRange) {
+      options.push({ value: LOOP_CLEAR, label: msg('Clear loop') });
+    }
+    return {
+      id: 'loop',
+      label: msg('Loop a section'),
+      icon: loopIcon,
+      options,
+      selected: -1,
+      actions: true,
     };
   }
 
@@ -621,6 +762,14 @@ export abstract class AVControlsBase extends LitElement {
   protected optionAction(
     detail: AVOptionSelectDetail,
   ): AVPlayerAction | undefined {
+    if (detail.section === 'loop') {
+      const actions = {
+        [LOOP_MARK_START]: 'markLoopStart',
+        [LOOP_MARK_END]: 'markLoopEnd',
+        [LOOP_CLEAR]: 'clearLoop',
+      } as const;
+      return { type: actions[detail.value as keyof typeof actions] };
+    }
     const types = {
       speed: 'setRate',
       shuffle: 'setShuffle',
@@ -757,11 +906,15 @@ export abstract class AVControlsBase extends LitElement {
       this.closeMenu();
       return;
     }
-    const action = this.keyAction(e.key, keyZone(e.composedPath()[0]));
+    const loopAction = this.loopAvailable ? avLoopKeyAction(e.key) : null;
+    const action =
+      loopAction ?? this.keyAction(e.key, keyZone(e.composedPath()[0]));
     if (!action) return;
     e.preventDefault();
     e.stopPropagation();
     if (hasPointerFocus(e.composedPath()[0])) swallowRelease(e);
+    // A held loop key would move the point it just set.
+    if (loopAction && e.repeat) return;
     this.send(action);
   }
 
@@ -776,7 +929,7 @@ export abstract class AVControlsBase extends LitElement {
     // What the menu offers depends on where it's playing.
     if (changed.has('casting')) this.menuOpen = false;
     const focused = this.shadowRoot?.activeElement;
-    this.focusedOrderButton = focused?.matches(`${ORDER_BUTTONS}, .sleep-left`)
+    this.focusedOrderButton = focused?.matches(`${ORDER_BUTTONS}, ${CHIPS}`)
       ? focused
       : null;
     if (changed.has('state')) {
@@ -795,6 +948,7 @@ export abstract class AVControlsBase extends LitElement {
   }
 
   updated(changed: PropertyValues): void {
+    this.placeLoopMarks();
     if (changed.has('menuOpen')) {
       this.watchOutsidePresses(this.menuOpen);
     }

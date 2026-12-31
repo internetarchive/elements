@@ -96,6 +96,13 @@ const propInputSettings: PropInputSettings<IAAVPlayer>[] = [
     radioOptions: [true, false],
   },
   {
+    label: 'No loop',
+    propertyName: 'noLoop',
+    defaultValue: false,
+    inputType: 'radio',
+    radioOptions: [true, false],
+  },
+  {
     label: 'Muted',
     propertyName: 'muted',
     defaultValue: false,
@@ -366,6 +373,11 @@ export class IAAVPlayerStory extends LitElement {
             so pausing and seeking don't use it up, and end of track stops there
             even with repeat on.
             <code>setSleepTimer()</code> sets it from the page.
+          </p>
+          <p>
+            To loop a section, mark its start and end in the settings menu or
+            with the A and B keys, and clear it with X.
+            <code>setLoop()</code> sets it from the page.
           </p>
           <p>
             While <code>externalTracks</code> is set, the player stays paused,
