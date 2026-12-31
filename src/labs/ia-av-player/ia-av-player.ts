@@ -37,13 +37,17 @@ import {
 } from './av-media-session';
 import { AVPictureInPicture } from './av-picture-in-picture';
 import { AV_REPEAT_MODES } from './av-play-order';
+import type { AVSleepSetting } from './av-sleep-timer';
 import {
   DEFAULT_BACK_SECONDS,
   DEFAULT_CONTROLS_HIDE_DELAY_MS,
   DEFAULT_PLAYBACK_RATES,
   DEFAULT_SEEK_STEP,
+  DEFAULT_SLEEP_TIMER_MINUTES,
   DEFAULT_VIDEO_RATIO,
   DEFAULT_VOLUME_STEP,
+  SLEEP_END_OF_TRACK,
+  SLEEP_OFF,
   UNKNOWN_LENGTH,
 } from './constants';
 import { shareUrl as withStart } from './share-url';
@@ -84,7 +88,8 @@ const SESSION_PROPERTIES = [
  * `ratechange`, `playbackblocked`, `playbackerror`, `linkcopied`,
  * `playlistpagechange`, `fullscreenchange`, `pictureinpicturechange`,
  * `captionchange`, `qualitychange`, `endscreenchange`, `transcripttoggle`,
- * `externaltrackselect`, `castchange`, `shufflechange` and `repeatchange`.
+ * `externaltrackselect`, `castchange`, `shufflechange`, `repeatchange` and
+ * `sleeptimerchange`.
  * Each event's `detail` is listed in `AVPlayerEventMap`.
  *
  * @slot endscreen - For a video: what to offer once the playlist has ended, or
@@ -211,6 +216,23 @@ export class IAAVPlayer extends LitElement {
   set noRepeat(value: boolean) {
     this._noRepeat = !!value;
     this.applyOrder();
+  }
+
+  /** The times the sleep timer offers, in minutes, besides end of track */
+  @property({ attribute: false }) sleepTimerMinutes =
+    DEFAULT_SLEEP_TIMER_MINUTES;
+
+  private _noSleepTimer = false;
+
+  /** Takes the sleep timer away, and cancels one that's set */
+  @property({ type: Boolean, attribute: 'no-sleep-timer' })
+  get noSleepTimer(): boolean {
+    return this._noSleepTimer;
+  }
+
+  set noSleepTimer(value: boolean) {
+    this._noSleepTimer = !!value;
+    if (this._noSleepTimer) this.controller.setSleepTimer(null);
   }
 
   private _externalTracks: AVListTrack[] | null = null;
@@ -342,6 +364,8 @@ export class IAAVPlayer extends LitElement {
     },
     // The OS can show the old position until it's told the new one.
     onSeek: () => this.updatePosition(),
+    // A device that can't change speed plays at its normal one.
+    playingSpeed: () => (this.casts.speedAvailable ? this.playbackRate : 1),
   });
 
   private readonly casts = new AVCasting({
@@ -407,6 +431,7 @@ export class IAAVPlayer extends LitElement {
     setQuality: value => this.selectQuality(value),
     setShuffle: value => this.chooseShuffle(!!value),
     setRepeat: value => this.chooseRepeat(AV_REPEAT_MODES[value]),
+    setSleepTimer: value => this.chooseSleepTimer(value),
   };
 
   constructor() {
@@ -438,6 +463,48 @@ export class IAAVPlayer extends LitElement {
       all: msg('Repeating all tracks'),
       one: msg('Repeating this track'),
     }[repeat];
+  }
+
+  private chooseSleepTimer(value: number): void {
+    if (value === SLEEP_END_OF_TRACK) this.setSleepTimer('track');
+    else this.setSleepTimer(value === SLEEP_OFF ? null : value);
+  }
+
+  /** What the sleep timer is set to, `null` when it's off */
+  get sleepTimer(): AVSleepSetting | null {
+    return this.controller.sleepTimer;
+  }
+
+  /** Seconds of listening until the sleep timer stops playback, if known */
+  get sleepTimerRemaining(): number | null {
+    return this.controller.sleepTimerRemaining;
+  }
+
+  /**
+   * Pauses after this many minutes of listening, or at the end of the current
+   * track with `'track'`. `null` turns it off. `av-sleep-timer.ts` says what
+   * counts. Does nothing with `noSleepTimer` or in external mode.
+   */
+  setSleepTimer(setting: AVSleepSetting | null): void {
+    if (this.noSleepTimer || this.external) return;
+    this.controller.setSleepTimer(setting);
+  }
+
+  private announceSleepTimer({
+    sleepTimer,
+    reason,
+  }: AVPlayerEventMap['sleeptimerchange']): void {
+    if (reason === 'fired') {
+      this.announcement = msg('Sleep timer ended. Playback paused.');
+    } else if (sleepTimer === null) {
+      this.announcement = msg('Sleep timer off');
+    } else if (sleepTimer === 'track') {
+      this.announcement = msg('Sleep timer set for the end of the track');
+    } else if (sleepTimer === 1) {
+      this.announcement = msg('Sleep timer set for 1 minute');
+    } else {
+      this.announcement = msg(str`Sleep timer set for ${sleepTimer} minutes`);
+    }
   }
 
   /** What both control sets are told about shuffle and repeat */
@@ -586,6 +653,8 @@ export class IAAVPlayer extends LitElement {
     this.endScreenOpened = false;
     this.transcriptOpen = false;
     this.casts.stop();
+    // It couldn't pause what the host plays.
+    this.controller.setSleepTimer(null);
     this.pause();
     this.mediaSession.release();
     this.contextMenu?.close(false);
@@ -813,6 +882,10 @@ export class IAAVPlayer extends LitElement {
       .shuffleAvailable=${order.shuffleAvailable}
       .repeat=${order.repeat}
       .repeatAvailable=${order.repeatAvailable}
+      .sleepTimerAvailable=${!this.noSleepTimer && this.tracks.length > 0}
+      .sleepTimer=${this.sleepTimer}
+      .sleepTimerLeft=${this.sleepTimerRemaining}
+      .sleepTimerMinutes=${this.sleepTimerMinutes}
       .waveformUrl=${this.currentTrack?.waveformUrl}
       .backSeconds=${this.backSeconds}
       .seekStep=${this.seekStep}
@@ -884,6 +957,10 @@ export class IAAVPlayer extends LitElement {
         .shuffleAvailable=${order.shuffleAvailable}
         .repeat=${order.repeat}
         .repeatAvailable=${order.repeatAvailable}
+        .sleepTimerAvailable=${!this.noSleepTimer && this.tracks.length > 0}
+        .sleepTimer=${this.sleepTimer}
+        .sleepTimerLeft=${this.sleepTimerRemaining}
+        .sleepTimerMinutes=${this.sleepTimerMinutes}
         .backSeconds=${this.backSeconds}
         .seekStep=${this.seekStep}
         .volumeStep=${this.volumeStep}
@@ -1177,6 +1254,10 @@ export class IAAVPlayer extends LitElement {
         this.mediaType === 'video'
           ? msg("This video can't be played.")
           : msg("This track can't be played.");
+      return;
+    }
+    if (type === 'sleeptimerchange') {
+      this.announceSleepTimer(detail as AVPlayerEventMap['sleeptimerchange']);
       return;
     }
     if (type !== 'trackchange') return;

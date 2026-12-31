@@ -501,6 +501,8 @@ describe('casting through an adapter', () => {
   test('offers no speed without setRate', async () => {
     const { el, session } = await casting();
     session.setRate = undefined;
+    // The menu's other section here.
+    el.noSleepTimer = true;
 
     await connect(el);
 

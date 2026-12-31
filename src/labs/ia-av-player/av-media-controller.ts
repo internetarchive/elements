@@ -4,6 +4,11 @@ import {
   SAME_SEEK_WITHIN,
 } from './constants';
 import { AVPlayOrder, type AVRepeatMode } from './av-play-order';
+import {
+  AVSleepTimer,
+  isSleepSetting,
+  type AVSleepSetting,
+} from './av-sleep-timer';
 import type {
   AVEmit,
   AVPlayerState,
@@ -37,8 +42,8 @@ export type AVMediaTarget = EventTarget &
     | 'play'
     | 'pause'
   > &
-  /** Only a video element has one; a cast session doesn't */
-  Partial<Pick<HTMLVideoElement, 'videoWidth'>>;
+  /** A cast session has neither, and only a video element has a width */
+  Partial<Pick<HTMLVideoElement, 'videoWidth' | 'seeking'>>;
 
 const OGG_VIDEO = 'video/ogg';
 /**
@@ -73,6 +78,8 @@ export interface AVMediaControllerOptions {
    * `currentTime`, without waiting for the media to get there.
    */
   onSeek?: () => void;
+  /** The speed really being played at, where it isn't `playbackRate` */
+  playingSpeed?: () => number;
 }
 
 /**
@@ -88,6 +95,8 @@ export class AVMediaController {
 
   /** What follows what, with shuffle and repeat */
   private readonly order = new AVPlayOrder();
+
+  private readonly sleep = new AVSleepTimer();
 
   /** Takes the listeners off the element */
   private listeners = new AbortController();
@@ -173,6 +182,18 @@ export class AVMediaController {
       ratechange: () => this.handleRateChange(),
     };
     const { signal } = this.listeners;
+    for (const type of [
+      'playing',
+      'pause',
+      'waiting',
+      'timeupdate',
+      'ratechange',
+    ]) {
+      // Ahead of the handler, so what it tells the page is up to date.
+      this.media.addEventListener(type, () => this.countListening(), {
+        signal,
+      });
+    }
     for (const [type, handler] of Object.entries(handlers)) {
       this.media.addEventListener(type, handler, { signal });
     }
@@ -195,6 +216,7 @@ export class AVMediaController {
     this.resetPreload();
     this.clearSource();
 
+    this.sleep.rebase();
     this.media = media;
     this.listeners = new AbortController();
     if (!keepVolume) {
@@ -318,6 +340,70 @@ export class AVMediaController {
     this.order.repeat = value;
     this.changed();
     this.options.emit('repeatchange', { repeat: value });
+  }
+
+  /** What the sleep timer is set to, `null` when it's off */
+  get sleepTimer(): AVSleepSetting | null {
+    return this.sleep.setting;
+  }
+
+  /**
+   * Seconds of listening until playback stops. `null` when the timer is off, or
+   * set to the end of a track whose length isn't known.
+   */
+  get sleepTimerRemaining(): number | null {
+    if (this.sleep.setting !== 'track') {
+      const left = this.sleep.remaining;
+      return left === null ? null : Math.max(left, 0);
+    }
+    const { duration } = this;
+    if (!duration) return null;
+    return Math.max(duration - this.currentTime, 0) / this.speed;
+  }
+
+  /** Sets the sleep timer, or turns it off with `null` */
+  setSleepTimer(setting: AVSleepSetting | null): void {
+    if (setting !== null && !isSleepSetting(setting)) return;
+    if (setting === null && this.sleep.setting === null) return;
+    this.sleep.set(setting);
+    this.countListening();
+    this.changed();
+    this.options.emit('sleeptimerchange', {
+      sleepTimer: setting,
+      reason: setting === null ? 'cancelled' : 'set',
+    });
+  }
+
+  private get speed(): number {
+    return this.options.playingSpeed?.() ?? this._rate;
+  }
+
+  /** Whether the media's position can't be taken as played up to */
+  private get between(): boolean {
+    return this.index < 0 || this.pendingSeek !== null || !!this.media.seeking;
+  }
+
+  private countListening(): void {
+    // The end of a track is `handleEnded`'s to count.
+    if (this.media.ended) return;
+    if (this.between) {
+      this.sleep.rebase();
+      return;
+    }
+    const ranOut = this.sleep.count(this.media.currentTime, this.speed);
+    // While paused, whatever moves the position isn't playing it.
+    if (this.media.paused) this.sleep.rebase();
+    if (!ranOut) return;
+    this.sleep.set(null);
+    this.pause();
+    this.announceSleep();
+  }
+
+  private announceSleep(): void {
+    this.options.emit('sleeptimerchange', {
+      sleepTimer: null,
+      reason: 'fired',
+    });
   }
 
   /** Whether Next has a track to go to */
@@ -447,6 +533,11 @@ export class AVMediaController {
   seekTo(seconds: number): void {
     if (this.index < 0 || !Number.isFinite(seconds)) return;
     const target = clamp(seconds, this.duration || Number.MAX_SAFE_INTEGER);
+    // A time that runs out here stops playback at the next report.
+    if (!this.between && !this.media.paused) {
+      this.sleep.count(this.media.currentTime, this.speed);
+    }
+    this.sleep.rebase();
     this.commands += 1;
     this.finished = false;
     this.startSpent = true;
@@ -587,6 +678,7 @@ export class AVMediaController {
     // A paused video that's been started needs its frame drawn again.
     const redraw =
       !this.wantsToPlay && (this.status !== 'idle' || position > 0);
+    this.sleep.rebase();
     this.sourceIndex = index;
     this.failedSources.delete(index);
     this.failed = false;
@@ -610,6 +702,7 @@ export class AVMediaController {
 
   private load(index: number, reason: AVTrackChangeReason): void {
     const { id } = this._tracks[index];
+    this.sleep.rebase();
     if (reason === 'initial' && !this.startSpent) this.order.start(id);
     else this.order.jump(id);
     this.index = index;
@@ -647,6 +740,7 @@ export class AVMediaController {
 
   /** Tries the current track again from its first source */
   private reload(): void {
+    this.sleep.rebase();
     const position = this.pendingSeek;
     this.failed = false;
     this.rolling = false;
@@ -705,6 +799,7 @@ export class AVMediaController {
     const moved = Math.abs(this.media.currentTime - this.requestedTime);
     if (moved <= SAME_SEEK_WITHIN) return;
     this.finished = false;
+    this.sleep.rebase();
     this.options.onMove?.();
     this.changed();
   }
@@ -738,8 +833,14 @@ export class AVMediaController {
     // A seek to the very end while paused also fires `ended`.
     if (!track || !this.wantsToPlay) return;
     const index = this.index;
+    const sleeps = this.sleep.trackEnded(this.media.currentTime, this.speed);
+    if (sleeps) this.sleep.set(null);
     const { commands } = this;
     this.options.emit('trackended', { track, index });
+    if (sleeps) {
+      this.fallAsleep(track);
+      return;
+    }
     // A listener that chose what happens next has the last word.
     if (commands !== this.commands || this.currentTrack?.id !== track.id) {
       this.settleAfterEnd();
@@ -762,8 +863,25 @@ export class AVMediaController {
     }
   }
 
+  /**
+   * Stops at the end of a track for the sleep timer, over anything a
+   * `trackended` listener has started.
+   */
+  private fallAsleep(ended: AVTrack): void {
+    const stayed = this.currentTrack?.id === ended.id;
+    this.pause();
+    this.rolling = false;
+    if (stayed && this.media.ended) this.finished = true;
+    this.changed();
+    this.announceSleep();
+    if (stayed && this.repeat === 'off' && !this.order.hasNext) {
+      this.options.emit('playlistended', undefined);
+    }
+  }
+
   /** Starts the ended track over, as a new play of it */
   private replay(): void {
+    this.sleep.rebase();
     this.announcedStart = false;
     this.options.onMove?.();
     this.moveTo(0);
@@ -791,6 +909,7 @@ export class AVMediaController {
   private handleError(): void {
     if (this.index < 0 || !this.media.hasAttribute('src')) return;
     const position = this.currentTime;
+    this.sleep.rebase();
     this.failedSources.add(this.sourceIndex);
     const fallback = this.firstPlayable();
     if (fallback < 0) {
@@ -833,6 +952,7 @@ export class AVMediaController {
     if (this.pendingSeek !== null) {
       this.moveTo(this.pendingSeek);
       this.pendingSeek = null;
+      this.sleep.rebase();
     }
     this.resetPreload();
     this.changed();

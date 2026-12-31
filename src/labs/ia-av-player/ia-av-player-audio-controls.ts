@@ -15,12 +15,17 @@ import { iconBoxStyles } from '@src/utils/icon-box';
 
 import '@src/elements/ia-waveform-progress/ia-waveform-progress';
 
-import { AVControlsBase, orderButtonStyles } from './av-controls-base';
+import {
+  AVControlsBase,
+  orderButtonStyles,
+  sleepLeftStyles,
+} from './av-controls-base';
 import { notePointerClick } from './av-pointer-focus';
 import {
   AUDIO_ORDER_BUTTONS_FROM,
   HIDE_TIME_BELOW,
   HIDE_TOTAL_BELOW,
+  SLEEP_ICON_FROM,
 } from './constants';
 
 const controlStyles = css`
@@ -377,6 +382,24 @@ const layoutStyles = css`
     }
   }
 
+  /* Little waveform is left here, so the time takes some of its margin too. */
+  @container (max-width: ${unsafeCSS(SLEEP_ICON_FROM - 0.02)}px) {
+    .wave:has(.sleep-left) {
+      margin-right: 8px;
+    }
+
+    .sleep-left {
+      right: -4px;
+      padding: 0 4px;
+      font-size: 11px;
+    }
+
+    /* With no time to show, the icon is all there is. */
+    .sleep-left.timed .ia-icon {
+      display: none;
+    }
+  }
+
   /* In the error state the message takes the waveform's room. */
   .pill.failed {
     padding-right: 25px;
@@ -471,7 +494,7 @@ export class IAAVPlayerAudioControls extends AVControlsBase {
             @waveformerror=${() => (this.failedWaveformUrl = url)}
           ></ia-waveform-progress>`
         : nothing}
-      ${this.scrubberTemplate}
+      ${this.scrubberTemplate} ${this.sleepLeftTemplate}
     </div>`;
   }
 
@@ -481,6 +504,13 @@ export class IAAVPlayerAudioControls extends AVControlsBase {
       controlStyles,
       orderButtonStyles,
       waveStyles,
+      sleepLeftStyles,
+      css`
+        .sleep-left {
+          top: 1px;
+          right: 0;
+        }
+      `,
       layoutStyles,
     ];
   }

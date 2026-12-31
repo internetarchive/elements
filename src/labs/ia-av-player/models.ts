@@ -1,8 +1,9 @@
 import type { AudioSource } from '@src/elements/ia-audio-element/models';
 import type { AVCastChangeDetail } from './av-cast';
 import type { AVRepeatMode } from './av-play-order';
+import type { AVSleepSetting } from './av-sleep-timer';
 
-export type { AVRepeatMode };
+export type { AVRepeatMode, AVSleepSetting };
 
 /** One playable file for a track. */
 export interface AVSource extends AudioSource {
@@ -136,7 +137,9 @@ export type AVPlayerAction =
         /** 1 for on, 0 for off. */
         | 'setShuffle'
         /** Into `AV_REPEAT_MODES`. */
-        | 'setRepeat';
+        | 'setRepeat'
+        /** Minutes, `SLEEP_OFF` or `SLEEP_END_OF_TRACK`. */
+        | 'setSleepTimer';
       value: number;
     };
 
@@ -163,6 +166,13 @@ export interface AVPageChangeDetail {
 export interface AVLinkCopiedDetail {
   url: string;
   atCurrentTime: boolean;
+}
+
+export interface AVSleepTimerDetail {
+  /** What it's set to now, `null` when it's off. */
+  sleepTimer: AVSleepSetting | null;
+  /** `fired` when it has just stopped playback. */
+  reason: 'set' | 'cancelled' | 'fired';
 }
 
 export interface AVEndScreenDetail {
@@ -195,6 +205,7 @@ export interface AVPlayerEventMap {
   castchange: AVCastChangeDetail;
   shufflechange: { shuffle: boolean };
   repeatchange: { repeat: AVRepeatMode };
+  sleeptimerchange: AVSleepTimerDetail;
 }
 
 export type AVEmit = <K extends keyof AVPlayerEventMap>(

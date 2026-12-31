@@ -56,6 +56,9 @@ export class AVRemoteMedia extends EventTarget implements AVMediaTarget {
 
   private errorSeen = false;
 
+  /** Counts the device's reports, to tell when one has been overtaken */
+  private reports = 0;
+
   private closed = false;
 
   constructor(session: AVCastSession, describe: (url: string) => AVCastMedia) {
@@ -254,8 +257,11 @@ export class AVRemoteMedia extends EventTarget implements AVMediaTarget {
     } else if (state.ended) {
       this.finish();
     } else if (!this.spent) {
+      this.reports += 1;
+      const report = this.reports;
       this.updateTime(state.currentTime);
-      this.updatePlaying(state);
+      // A listener's command can bring a newer report before this one is done.
+      if (report === this.reports) this.updatePlaying(state);
     }
   }
 
