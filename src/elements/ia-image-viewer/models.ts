@@ -114,6 +114,12 @@ export type DeepZoomLimits = {
 
   /** How long deep zoom gets to show its first sharp picture before giving up. */
   timeoutMs: number;
+
+  /**
+   * How far in, as a multiple of the fit-to-screen zoom, before tiles are
+   * asked for. Up to there the picture the viewer already has is sharp enough.
+   */
+  tilesAfterZoom: number;
 };
 
 export const DEEP_ZOOM_LIMITS: DeepZoomLimits = {
@@ -121,6 +127,7 @@ export const DEEP_ZOOM_LIMITS: DeepZoomLimits = {
   maxImageCacheCount: 100,
   maxZoomPixelRatio: 2,
   timeoutMs: 30 * 1000,
+  tilesAfterZoom: 1.25,
 };
 
 /** The part of an IIIF image URL after the image id: region/size/rotation/file. */
@@ -140,6 +147,13 @@ export function iiifInfoUrlOf(image: ImageViewerImage): string | undefined {
 
 /** The zoom the viewer uses: its own, or OpenSeadragon's deep zoom. */
 export type ZoomEngine = 'default' | 'openseadragon';
+
+/**
+ * When deep zoom starts. `open` starts it by itself once the picture on screen
+ * has loaded, so every zoom gesture works at once. `zoom` starts it on the
+ * first press of the zoom button.
+ */
+export type ZoomStart = 'zoom' | 'open';
 
 /** Which images deep zoom takes over for. */
 export type ZoomScope = 'all' | 'large';

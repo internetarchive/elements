@@ -129,6 +129,11 @@ export class IAImageViewerStory extends LitElement {
   /** Whether deep zoom is for every image or only the large ones. */
   @state() private zoomScope: 'all' | 'large' = 'all';
 
+  /** Whether deep zoom starts by itself or on the first press of the button. */
+  @state() private zoomStart: 'zoom' | 'open' = 'zoom';
+
+  @state() private tilesAfterZoom = DEEP_ZOOM_LIMITS.tilesAfterZoom;
+
   @state() private imageLoaderLimit = DEEP_ZOOM_LIMITS.imageLoaderLimit;
 
   @state() private maxImageCacheCount = DEEP_ZOOM_LIMITS.maxImageCacheCount;
@@ -248,7 +253,11 @@ export class IAImageViewerStory extends LitElement {
 
   private numberRow(
     label: string,
-    key: 'imageLoaderLimit' | 'maxImageCacheCount' | 'maxZoomPixelRatio',
+    key:
+      | 'imageLoaderLimit'
+      | 'maxImageCacheCount'
+      | 'maxZoomPixelRatio'
+      | 'tilesAfterZoom',
     step: number,
   ) {
     return html`<tr>
@@ -295,6 +304,23 @@ export class IAImageViewerStory extends LitElement {
               </select>
             </td>
           </tr>
+          <tr>
+            <td><label for="zoom-start">Zoom starts</label></td>
+            <td>
+              <select
+                id="zoom-start"
+                @change=${(e: Event) => {
+                  this.zoomStart = (e.target as HTMLSelectElement).value as
+                    | 'zoom'
+                    | 'open';
+                }}
+              >
+                <option value="zoom">On the first press of zoom</option>
+                <option value="open">When the image has loaded</option>
+              </select>
+            </td>
+          </tr>
+          ${this.numberRow('Tiles after zoom (x fit)', 'tilesAfterZoom', 0.25)}
           ${this.numberRow('Parallel tile requests', 'imageLoaderLimit', 1)}
           ${this.numberRow('Tile cache size', 'maxImageCacheCount', 10)}
           ${this.numberRow('Max zoom (pixel ratio)', 'maxZoomPixelRatio', 0.5)}
@@ -369,6 +395,8 @@ export class IAImageViewerStory extends LitElement {
             <ia-image-viewer
               .zoomEngine=${this.deepZoom ? 'openseadragon' : 'default'}
               .zoomScope=${this.zoomScope}
+              .zoomStart=${this.zoomStart}
+              .deepZoomTilesAfterZoom=${this.tilesAfterZoom}
               .deepZoomImageLoaderLimit=${this.imageLoaderLimit}
               .deepZoomMaxImageCacheCount=${this.maxImageCacheCount}
               .deepZoomMaxZoomPixelRatio=${this.maxZoomPixelRatio}
@@ -419,13 +447,18 @@ export class IAImageViewerStory extends LitElement {
             address (<code>iiifInfoUrl</code>, or a
             <code>screenSizeUrl</code> that is an IIIF image URL) gets a zoom
             button. Pressing it loads OpenSeadragon, the only time it is
-            downloaded, and shows the image as tiles. The slide stays up until
-            the first sharp picture is in, and the viewer carries on as before
-            if the tiles don't come. <code>zoom-scope="large"</code> limits that
-            to images over <code>largeImageBytes</code>.
+            downloaded, and zooms into it. The slide stays up until the zoom
+            leaves fit, and the zoomed picture matches it exactly. Tiles are
+            asked for only once the zoom is past what the screen-size copy shows
+            sharply. The viewer carries on as before if deep zoom can't open.
+            <code>zoom-start="open"</code> starts it once the image has loaded,
+            so pinch, ctrl/cmd + wheel, double click or tap and the button all
+            work at once. <code>zoom-scope="large"</code> limits that to images
+            over <code>largeImageBytes</code>.
             <code>deep-zoom-image-loader-limit</code>,
             <code>deep-zoom-max-image-cache-count</code>,
-            <code>deep-zoom-max-zoom-pixel-ratio</code> and
+            <code>deep-zoom-max-zoom-pixel-ratio</code>,
+            <code>deep-zoom-tiles-after-zoom</code> and
             <code>deep-zoom-timeout-ms</code> tune it.
           </p>
           <p>

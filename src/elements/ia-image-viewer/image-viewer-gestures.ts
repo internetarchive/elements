@@ -170,6 +170,12 @@ export class ImageViewerGestures implements ReactiveController {
   }
 
   private onTouchStart = (e: TouchEvent): void => {
+    if (e.touches.length > 1) {
+      // A second finger makes it a pinch, not a swipe.
+      this.touchStartX = null;
+      this.touchStartY = null;
+      return;
+    }
     if (this.host.imageCount <= 1 || this.host.gesturesPaused) return;
     this.host.settleIfAnimating();
     const touch = e.touches[0];
@@ -182,6 +188,7 @@ export class ImageViewerGestures implements ReactiveController {
 
   private onTouchMove = (e: TouchEvent): void => {
     if (this.touchStartX === null || this.touchStartY === null) return;
+    if (e.touches.length > 1 || this.host.gesturesPaused) return;
     const dx = e.touches[0].clientX - this.touchStartX;
     const dy = e.touches[0].clientY - this.touchStartY;
 
@@ -321,7 +328,7 @@ export class ImageViewerGestures implements ReactiveController {
   };
 
   private onKeydown = (e: KeyboardEvent): void => {
-    if (this.host.imageCount <= 1 || this.host.gesturesPaused) return;
+    if (this.host.imageCount <= 1 || e.defaultPrevented) return;
     const target = e.target as HTMLElement;
     if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return;
     if (target.isContentEditable) return;
