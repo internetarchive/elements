@@ -1,9 +1,10 @@
 import { fixture } from '@open-wc/testing-helpers';
-import { html } from 'lit';
+import { html, nothing } from 'lit';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import './ia-image-viewer';
 import type { IAImageViewer } from './ia-image-viewer';
+import type { IAImageViewerScrubber } from './ia-imgview-scrubber';
 import type { IAImageViewerThumbnails } from './ia-imgview-thumbnails';
 import { settle } from './image-viewer.test-helpers';
 import type { ImageViewerImage } from './models';
@@ -35,6 +36,7 @@ const images: Hostile[] = [
 
 async function viewer(
   views: string,
+  scrubSettleMs?: number,
   showTitles = true,
 ): Promise<IAImageViewer> {
   const el = await fixture<IAImageViewer>(
@@ -43,6 +45,7 @@ async function viewer(
       views=${views}
       ?show-titles=${showTitles}
       no-stored-settings
+      scrub-settle-ms=${scrubSettleMs ?? nothing}
       .images=${images}
     ></ia-image-viewer>`,
   );
@@ -149,7 +152,7 @@ describe('image viewer titles holding markup', () => {
   });
 
   test('are text in tile labels with titles off', async () => {
-    const el = await viewer('grid', false);
+    const el = await viewer('grid', undefined, false);
     const thumbnails = el.shadowRoot?.querySelector('ia-imgview-thumbnails');
     const tiles = (): Element[] =>
       Array.from(thumbnails?.shadowRoot?.querySelectorAll('.tile') ?? []);
@@ -177,5 +180,67 @@ describe('image viewer titles holding markup', () => {
       expectNamedAsText(el, i);
       await expectNothingInjected(el);
     }
+  });
+
+  test('are text while scrubbing', async () => {
+    // Long enough that the scrubber never comes to rest during the test.
+    const el = await viewer('single filmstrip', 60_000);
+    const scrubber = el.shadowRoot?.querySelector<IAImageViewerScrubber>(
+      'ia-imgview-scrubber',
+    );
+    await scrubber?.updateComplete;
+    const track = scrubber?.shadowRoot?.querySelector('.track');
+
+    for (const [i, image] of images.entries()) {
+      if (i > 0) {
+        track?.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'ArrowRight' }),
+        );
+      }
+      await settle(el);
+      await scrubber?.updateComplete;
+      const caption = el.shadowRoot?.querySelector('.image-title');
+
+      expect(caption?.textContent?.trim()).to.equal(image.caption);
+      expect(caption?.getAttribute('title')).to.equal(image.caption);
+      expect(track?.getAttribute('aria-valuetext')).to.equal(
+        `Image ${i + 1} of ${images.length}: ${image.label}`,
+      );
+      await expectNothingInjected(el);
+    }
+  });
+
+  test('are text on the way from a tile and back', async () => {
+    const el = await viewer('single grid');
+    const select = async (view: string): Promise<void> => {
+      el.shadowRoot
+        ?.querySelector('ia-imgview-view-controls')
+        ?.shadowRoot?.querySelector<HTMLElement>(`[data-view="${view}"]`)
+        ?.click();
+      await settle(el);
+    };
+    const tile = (): HTMLElement | null | undefined =>
+      el.shadowRoot
+        ?.querySelector('ia-imgview-thumbnails')
+        ?.shadowRoot?.querySelector<HTMLElement>('.tile[data-index="1"]');
+    const close = (): HTMLElement | null | undefined =>
+      el.shadowRoot?.querySelector<HTMLElement>('.close');
+
+    await select('grid');
+    await vi.waitFor(() => expect(tile()).to.exist);
+    tile()?.click();
+    await vi.waitFor(() => expect(close()).to.exist);
+    await settle(el);
+    expectNamedAsText(el, 1);
+    expect(
+      el.shadowRoot?.querySelector('.image-title')?.textContent?.trim(),
+    ).to.equal(images[1].caption);
+    expect(close()?.getAttribute('aria-label')).to.equal('Back to grid');
+    await expectNothingInjected(el);
+
+    close()?.click();
+    await vi.waitFor(() => expect(tile()).to.exist);
+    expect(tile()?.getAttribute('title')).to.equal(images[1].caption);
+    await expectNothingInjected(el);
   });
 });

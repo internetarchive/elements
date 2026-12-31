@@ -42,6 +42,12 @@ export class ImageViewerViews implements ReactiveController {
   /** Where picking from the grid, or Escape, goes back to. */
   private lastBesidesGrid?: ImageViewerView;
 
+  /** The view the single image was opened from, to close back to. */
+  private cameFrom?: ImageViewerView;
+
+  /** The view last seen, to tell when the host changes it. */
+  private seen?: ImageViewerView;
+
   /** The host's own `view`, from before `written` went over it. */
   private asked?: ImageViewerView;
 
@@ -63,6 +69,18 @@ export class ImageViewerViews implements ReactiveController {
     const views = named.length ? named : parseViews(this.askedView);
     // A grid needs somewhere to open its pick.
     return views.join() === 'grid' ? ['single', 'grid'] : views;
+  }
+
+  /** Whether there are thumbnails to move to and from. */
+  get fluid(): boolean {
+    return this.offered.some(view => view !== 'single');
+  }
+
+  /** The view a close button goes back to, when there's one to show. */
+  get closeTo(): ImageViewerView | undefined {
+    const { active, cameFrom } = this;
+    if (active === 'grid' || cameFrom === active) return undefined;
+    return cameFrom && this.offered.includes(cameFrom) ? cameFrom : undefined;
   }
 
   /** Whether the person gets to turn titles on and off. */
@@ -108,6 +126,9 @@ export class ImageViewerViews implements ReactiveController {
   hostUpdate(): void {
     this.restore();
     const { active } = this;
+    // Opened from nowhere, if it's the host that changed the view.
+    if (active !== this.seen) this.cameFrom = undefined;
+    this.seen = active;
     if (active !== 'grid') this.lastBesidesGrid = active;
   }
 
@@ -141,13 +162,27 @@ export class ImageViewerViews implements ReactiveController {
 
   /** The person picked a view. */
   select(view: ImageViewerView): void {
-    if (view === this.active) return;
+    const from = this.active;
+    if (view === from) return;
+    this.noteCameFrom(from, view);
+    this.seen = view;
     this.range = undefined;
     this.show(view);
     this.remember({ view });
     this.host.dispatchEvent(
       new CustomEvent('viewChanged', { detail: { view } }),
     );
+  }
+
+  /**
+   * Leaving the grid, or the filmstrip for the single image, is opening it from
+   * there. Going to the grid, or back to where it was opened from, closes it.
+   */
+  private noteCameFrom(from: ImageViewerView, to: ImageViewerView): void {
+    if (to === 'grid' || to === this.cameFrom) this.cameFrom = undefined;
+    else if (from === 'grid') this.cameFrom = from;
+    else if (to === 'single') this.cameFrom = from;
+    else if (this.cameFrom !== 'grid') this.cameFrom = undefined;
   }
 
   /** The person turned titles on or off. */

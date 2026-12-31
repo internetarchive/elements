@@ -21,6 +21,7 @@ import {
   SCREEN_SIZE_TIMEOUT_MS,
   screenSizeUrlOf,
 } from './models';
+import { type Box, containBox } from './fluid';
 
 /**
  * A single image in the viewer's track.
@@ -143,6 +144,34 @@ export class IAImageViewerSlide extends LitElement {
         bubbles: true,
       }),
     );
+  }
+
+  /** The width-to-height ratio of whichever picture is there to see. */
+  get pictureRatio(): number | undefined {
+    const img =
+      this.sizedImage ??
+      this.shadowRoot?.querySelector<HTMLImageElement>('.thumbnail');
+    if (!img?.naturalHeight) return undefined;
+    return img.naturalWidth / img.naturalHeight;
+  }
+
+  /** The full image's `<img>`, once its size is known. */
+  private get sizedImage(): HTMLImageElement | undefined {
+    const img = this.imageElement;
+    return img?.naturalWidth ? img : undefined;
+  }
+
+  /**
+   * Where the picture is on screen, or will be: the full image's own box once
+   * its size is known, otherwise the thumbnail's, fitted to the slide at
+   * `ratio`.
+   */
+  pictureRect(ratio?: number): Box | undefined {
+    const img = this.sizedImage;
+    const box = (img ?? this).getBoundingClientRect();
+    const shape = img ? img.naturalWidth / img.naturalHeight : ratio;
+    if (!box.width || !box.height || !shape) return undefined;
+    return containBox(box, shape);
   }
 
   connectedCallback(): void {

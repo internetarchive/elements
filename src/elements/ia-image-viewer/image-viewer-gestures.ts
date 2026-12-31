@@ -14,6 +14,17 @@ export type ImageViewerGestureHost = ReactiveControllerHost & {
 
   closeGallery(): void;
 
+  /** Set when the viewer moves between thumbnails and the single image. */
+  readonly fluid: boolean;
+
+  /** Set while the image can be closed back to its thumbnails. */
+  readonly closable: boolean;
+
+  closeImage(): void;
+
+  /** Renders now what a finished settle changed, before slides are added. */
+  renderNow(): void;
+
   /** The element gestures are tracked against, once it has rendered. */
   readonly imageArea?: HTMLElement;
 
@@ -59,6 +70,9 @@ const WHEEL_THRESHOLD = 80;
 /** How long after an animation to keep ignoring wheel inertia */
 const WHEEL_COOLDOWN_MS = 300;
 
+/** A page pinched in beyond this is being zoomed, give or take rounding. */
+const ZOOMED_SCALE = 1.01;
+
 /** How far a finger travels before the gesture locks in as horizontal */
 const SWIPE_LOCK_DISTANCE = 10;
 
@@ -97,6 +111,12 @@ export class ImageViewerGestures implements ReactiveController {
   private swipeHandled = false;
 
   private dragOffsetX = 0;
+
+  /** Finishes the settle that follows a lifted finger, while one is running. */
+  private finishSettle?: () => void;
+
+  /** Where the track was, off its resting place, when a new touch caught it. */
+  private caughtAt = 0;
 
   private wheelDeltaX = 0;
 
@@ -158,6 +178,7 @@ export class ImageViewerGestures implements ReactiveController {
     area.addEventListener('touchstart', this.onTouchStart, { passive: true });
     area.addEventListener('touchmove', this.onTouchMove, { passive: false });
     area.addEventListener('touchend', this.onTouchEnd, { passive: true });
+    area.addEventListener('touchcancel', this.abandonSwipe, { passive: true });
     area.addEventListener('wheel', this.onWheel, { passive: false });
   }
 
@@ -167,50 +188,114 @@ export class ImageViewerGestures implements ReactiveController {
     area.removeEventListener('touchstart', this.onTouchStart);
     area.removeEventListener('touchmove', this.onTouchMove);
     area.removeEventListener('touchend', this.onTouchEnd);
+    area.removeEventListener('touchcancel', this.abandonSwipe);
     area.removeEventListener('wheel', this.onWheel);
     this.listeningTo = null;
   }
 
+  /**
+   * Whether a touch is for zooming or panning rather than swiping: more than
+   * one finger, or a page that's already pinched in.
+   */
+  private isZooming(e: TouchEvent): boolean {
+    if (!this.host.fluid) return false;
+    const scale = window.visualViewport?.scale ?? 1;
+    return e.touches.length > 1 || scale > ZOOMED_SCALE;
+  }
+
+  /**
+   * Ends a settle that a new touch has interrupted, and picks up the track from
+   * where it is, so the image stays under the finger. The slides take no touches
+   * while settling, so the one being made is on the track, which stays.
+   */
+  private catchSettle(e: TouchEvent): void {
+    const finish = this.finishSettle;
+    const track = this.host.slideTrack;
+    const width = this.host.imageArea?.offsetWidth ?? 0;
+    if (!finish || !track || !this.host.fluid) return;
+    const at = new DOMMatrixReadOnly(getComputedStyle(track).transform).m41;
+    const percent = parseFloat(
+      track.style.transform.replace('translateX(', ''),
+    );
+    finish();
+    // A touch on a button over the image isn't a hold on the track.
+    if (e.target !== track) return;
+    const offset = at - (percent / 100) * width;
+    if (!Number.isFinite(offset) || Math.abs(offset) < 1) return;
+    this.host.renderNow();
+    this.caughtAt = offset;
+    this.dragging = true;
+    this.host.insertDragSlides();
+    this.dragOffsetX = offset;
+    this.applyDragTransform();
+  }
+
   private onTouchStart = (e: TouchEvent): void => {
     if (this.host.imageCount <= 1) return;
+    if (this.isZooming(e)) return this.abandonSwipe();
+    this.caughtAt = 0;
+    this.swiping = false;
+    this.dragOffsetX = 0;
+    this.catchSettle(e);
     this.host.settleIfAnimating();
     const touch = e.touches[0];
     this.touchStartX = touch.clientX;
     this.touchStartY = touch.clientY;
     this.touchStartTime = e.timeStamp;
+  };
+
+  /** Lets go of a swipe and puts the image back. */
+  private abandonSwipe = (): void => {
+    this.touchStartX = null;
+    this.touchStartY = null;
+    // A settle under way finishes on its own.
+    if (!this.dragging || this.finishSettle) return;
     this.swiping = false;
-    this.dragOffsetX = 0;
+    this.dragging = false;
+    const track = this.host.slideTrack;
+    if (track) track.style.transform = '';
+    this.host.removeDragSlides();
+    this.host.requestUpdate();
   };
 
   private onTouchMove = (e: TouchEvent): void => {
     if (this.touchStartX === null || this.touchStartY === null) return;
+    if (this.isZooming(e)) return this.abandonSwipe();
     const dx = e.touches[0].clientX - this.touchStartX;
     const dy = e.touches[0].clientY - this.touchStartY;
 
     const locksHorizontal =
       Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > SWIPE_LOCK_DISTANCE;
+    // A caught track is let go of by a touch that turns out to be a scroll.
+    const scrolls =
+      Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > SWIPE_LOCK_DISTANCE;
+    if (!this.swiping && this.dragging && scrolls) return this.abandonSwipe();
+
     if (!this.swiping && locksHorizontal) {
       this.swiping = true;
-      this.dragging = true;
       this.host.preloadAroundIndex(this.host.currentIndex);
-      this.host.insertDragSlides();
+      if (!this.dragging) this.host.insertDragSlides();
+      this.dragging = true;
     }
 
     if (!this.swiping) return;
     e.preventDefault();
 
-    this.dragOffsetX = dx;
+    this.dragOffsetX = this.caughtAt + dx;
     this.applyDragTransform();
   };
 
   private onTouchEnd = (e: TouchEvent): void => {
     if (this.touchStartX === null) return;
+    // The finger's own travel decides, wherever it caught the track.
     const dx = e.changedTouches[0].clientX - this.touchStartX;
     const elapsed = e.timeStamp - this.touchStartTime;
     this.touchStartX = null;
     this.touchStartY = null;
 
-    if (!this.swiping) return;
+    // A caught track settles again, even if the finger never moved.
+    if (!this.swiping && !this.dragging) return;
+    const swiped = this.swiping;
     this.swiping = false;
 
     const track = this.host.slideTrack;
@@ -225,10 +310,10 @@ export class ImageViewerGestures implements ReactiveController {
     const pastThreshold = Math.abs(dx) > width * SWIPE_COMMIT_FRACTION;
     const flicked = velocity > SWIPE_FLICK_VELOCITY;
     const shouldCommit =
-      (pastThreshold || flicked) && Math.abs(dx) >= SWIPE_THRESHOLD;
+      swiped && (pastThreshold || flicked) && Math.abs(dx) >= SWIPE_THRESHOLD;
     const direction: SlideDirection = dx < 0 ? 'next' : 'prev';
 
-    this.swipeHandled = true;
+    this.swipeHandled = swiped;
 
     // The rest of the way is proportional to how far the finger already got,
     // so a nearly complete swipe finishes almost instantly.
@@ -248,7 +333,13 @@ export class ImageViewerGestures implements ReactiveController {
         ? 'translateX(-200%)'
         : 'translateX(0%)';
 
+    let settled = false;
     const finish = (): void => {
+      if (settled) return;
+      settled = true;
+      this.finishSettle = undefined;
+      track.removeEventListener('transitionend', finish);
+      track.classList.remove('settling');
       track.style.transition = '';
       track.style.transform = '';
 
@@ -275,17 +366,11 @@ export class ImageViewerGestures implements ReactiveController {
     track.style.transition = `transform ${completionDuration}ms ease-out`;
     track.style.transform = finalTransform;
 
-    let settled = false;
-    const onTransitionDone = (): void => {
-      if (settled) return;
-      settled = true;
-      track.removeEventListener('transitionend', onTransitionDone);
-      finish();
-    };
-
-    track.addEventListener('transitionend', onTransitionDone);
+    this.finishSettle = finish;
+    if (this.host.fluid) track.classList.add('settling');
+    track.addEventListener('transitionend', finish);
     // Fallback in case transitionend doesn't fire
-    setTimeout(onTransitionDone, completionDuration + 50);
+    setTimeout(finish, completionDuration + 50);
   };
 
   /** Applies the drag offset to the track during touch gestures. */
@@ -327,6 +412,11 @@ export class ImageViewerGestures implements ReactiveController {
     const target = e.target as HTMLElement;
     if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return;
     if (target.isContentEditable) return;
+    const unclaimed = target === document.body && !e.defaultPrevented;
+    if (e.key === 'Escape' && unclaimed && this.host.closable) {
+      this.host.closeImage();
+      return;
+    }
     if (this.host.galleryOpen) {
       // Clicking between tiles leaves focus on the page, out of the viewer's
       // own reach.
