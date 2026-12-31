@@ -1257,9 +1257,9 @@ export class IAImageViewer extends LitElement {
         .image-title {
           --title-line--: 1.4em;
 
+          /* Shrinks to a short title, which centres it. */
           flex: none;
           box-sizing: content-box;
-          align-self: stretch;
           height: calc(2 * var(--title-line--));
           margin: 0.4rem 1.6rem 0;
           overflow: hidden;
@@ -1269,7 +1269,8 @@ export class IAImageViewer extends LitElement {
           color: var(--image-viewer-text-color, var(--true-white));
           font-size: var(--image-viewer-title-font-size, 14px);
           line-height: var(--title-line--);
-          text-align: center;
+          /* Centring would push a clamped line's ellipsis off centre. */
+          text-align: start;
           overflow-wrap: anywhere;
         }
 
@@ -1279,6 +1280,7 @@ export class IAImageViewer extends LitElement {
           height: auto;
           max-height: calc(6 * var(--title-line--));
           overflow-y: auto;
+          text-align: center;
           -webkit-line-clamp: none;
         }
 
