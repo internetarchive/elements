@@ -23,6 +23,9 @@ export class IAAVPlayerShortcuts extends LitElement {
   @property({ type: String, attribute: 'media-type' })
   mediaType: AVMediaType = 'audio';
 
+  /** Whether to list the keys that loop a section */
+  @property({ type: Boolean }) loopAvailable = true;
+
   @query('dialog') private dialog!: HTMLDialogElement;
 
   private returnTo: HTMLElement | null = null;
@@ -62,7 +65,9 @@ export class IAAVPlayerShortcuts extends LitElement {
         <h2 id="title">${msg('Keyboard shortcuts')}</h2>
         <dl>
           ${AV_KEY_SHORTCUTS.filter(
-            ({ videoOnly }) => !videoOnly || this.mediaType === 'video',
+            ({ videoOnly, loopOnly }) =>
+              (!videoOnly || this.mediaType === 'video') &&
+              (!loopOnly || this.loopAvailable),
           ).map(
             ({ key, label }) =>
               html`<div>

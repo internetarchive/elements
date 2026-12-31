@@ -469,7 +469,9 @@ describe('IA AV Player: keyboard', () => {
     await userEvent.click($(el, '.settings'));
     const menu = $(el, 'ia-av-player-menu');
     await elementUpdated(menu);
-    await userEvent.click(menu.shadowRoot!.querySelectorAll('button')[2]);
+    await userEvent.click(
+      menu.shadowRoot!.querySelectorAll('[role="menuitemradio"]')[2],
+    );
     await elementUpdated(el);
 
     await userEvent.keyboard(' ');

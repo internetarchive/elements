@@ -3,6 +3,7 @@ import {
   css,
   html,
   LitElement,
+  nothing,
   type CSSResultGroup,
   type PropertyValues,
   type SVGTemplateResult,
@@ -24,6 +25,8 @@ export interface AVMenuSection {
   options: readonly { value: number; label: string }[];
   /** The value of the checked option. */
   selected: number;
+  /** Set where the options are things to do, so none of them is checked */
+  actions?: boolean;
 }
 
 export interface AVOptionSelectDetail {
@@ -50,7 +53,7 @@ export class IAAVPlayerMenu extends LitElement {
 
   @query('[aria-selected="true"]') private activeTab?: HTMLButtonElement | null;
 
-  @queryAll('[role="menuitemradio"]')
+  @queryAll('[role^="menuitem"]')
   private items!: NodeListOf<HTMLButtonElement>;
 
   private get section(): AVMenuSection | undefined {
@@ -121,7 +124,7 @@ export class IAAVPlayerMenu extends LitElement {
   }
 
   private optionsTemplate(section: AVMenuSection): TemplateResult {
-    const { options, selected } = section;
+    const { options, selected, actions } = section;
     // One item holds the menu's tab stop: the checked one, else the first.
     const tabStop = options.some(option => option.value === selected)
       ? selected
@@ -131,8 +134,8 @@ export class IAAVPlayerMenu extends LitElement {
         ({ value, label }) =>
           html`<button
             type="button"
-            role="menuitemradio"
-            aria-checked=${value === selected ? 'true' : 'false'}
+            role=${actions ? 'menuitem' : 'menuitemradio'}
+            aria-checked=${actions ? nothing : String(value === selected)}
             tabindex=${value === tabStop ? '0' : '-1'}
             @click=${() => this.select(section.id, value)}
           >
@@ -318,7 +321,7 @@ export class IAAVPlayerMenu extends LitElement {
           padding: 5px 0;
         }
 
-        [role='menuitemradio'] {
+        [role^='menuitem'] {
           position: relative;
           display: block;
           width: 100%;
@@ -328,7 +331,7 @@ export class IAAVPlayerMenu extends LitElement {
           text-align: left;
         }
 
-        [role='menuitemradio']:hover,
+        [role^='menuitem']:hover,
         [aria-checked='true'] {
           color: var(--av-player-icon-active-color--, #fff);
         }

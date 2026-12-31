@@ -17,12 +17,15 @@ import '@src/elements/ia-waveform-progress/ia-waveform-progress';
 
 import {
   AVControlsBase,
+  chipStyles,
+  loopMarkStyles,
   orderButtonStyles,
-  sleepLeftStyles,
 } from './av-controls-base';
 import { notePointerClick } from './av-pointer-focus';
 import {
   AUDIO_ORDER_BUTTONS_FROM,
+  AUDIO_SEEK_THUMB_BORDER,
+  AUDIO_SEEK_THUMB_WIDTH,
   HIDE_TIME_BELOW,
   HIDE_TOTAL_BELOW,
   SLEEP_ICON_FROM,
@@ -308,7 +311,7 @@ const waveStyles = css`
     --ia-theme-scrubber-bar-height: 60px;
     --ia-theme-scrubber-track-height: 5px;
     --ia-theme-scrubber-track-border: none;
-    --ia-theme-scrubber-thumb-diameter: 9px;
+    --ia-theme-scrubber-thumb-diameter: ${unsafeCSS(AUDIO_SEEK_THUMB_WIDTH)}px;
     --ia-theme-scrubber-thumb-top-margin: -5px;
     --ia-theme-scrubber-track-color: var(--av-player-rail-color--, #ccc);
     --ia-theme-scrubber-track-fill-color: var(
@@ -384,17 +387,19 @@ const layoutStyles = css`
 
   /* Little waveform is left here, so the time takes some of its margin too. */
   @container (max-width: ${unsafeCSS(SLEEP_ICON_FROM - 0.02)}px) {
-    .wave:has(.sleep-left) {
+    .wave:has(.sleep-left, .loop-chip) {
       margin-right: 8px;
     }
 
-    .sleep-left {
+    .sleep-left,
+    .loop-chip {
       right: -4px;
       padding: 0 4px;
       font-size: 11px;
     }
 
-    .sleep-left .ia-icon {
+    .sleep-left .ia-icon,
+    .loop-chip .ia-icon {
       display: none;
     }
   }
@@ -493,7 +498,8 @@ export class IAAVPlayerAudioControls extends AVControlsBase {
             @waveformerror=${() => (this.failedWaveformUrl = url)}
           ></ia-waveform-progress>`
         : nothing}
-      ${this.scrubberTemplate} ${this.sleepLeftTemplate}
+      ${this.scrubberTemplate} ${this.loopMarksTemplate}
+      ${this.sleepLeftTemplate} ${this.loopChipTemplate}
     </div>`;
   }
 
@@ -503,11 +509,24 @@ export class IAAVPlayerAudioControls extends AVControlsBase {
       controlStyles,
       orderButtonStyles,
       waveStyles,
-      sleepLeftStyles,
+      chipStyles,
+      loopMarkStyles,
       css`
         .sleep-left {
           top: 1px;
           right: 0;
+        }
+
+        /* Under the rail, clear of the time left. */
+        .loop-chip {
+          bottom: 0;
+          right: 0;
+        }
+
+        .loop-marks {
+          --loop-inset--: ${unsafeCSS(
+            AUDIO_SEEK_THUMB_WIDTH / 2 + AUDIO_SEEK_THUMB_BORDER,
+          )}px;
         }
       `,
       layoutStyles,

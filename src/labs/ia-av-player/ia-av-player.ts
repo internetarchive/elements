@@ -20,7 +20,7 @@ import './ia-av-player-transcript';
 import './ia-av-player-video-controls';
 import { fromEndScreen } from './ia-av-player-video-controls';
 
-import type { AVControlsBase } from './av-controls-base';
+import { loopTime, type AVControlsBase } from './av-controls-base';
 import type { IAAVPlayerContextMenu } from './ia-av-player-context-menu';
 import type { IAAVPlayerPlaylist } from './ia-av-player-playlist';
 import type { IAAVPlayerShortcuts } from './ia-av-player-shortcuts';
@@ -57,6 +57,7 @@ import type {
   AVEndScreenDetail,
   AVLinkCopiedDetail,
   AVListTrack,
+  AVLoopRange,
   AVMediaType,
   AVPageChangeDetail,
   AVPlayerAction,
@@ -88,8 +89,8 @@ const SESSION_PROPERTIES = [
  * `ratechange`, `playbackblocked`, `playbackerror`, `linkcopied`,
  * `playlistpagechange`, `fullscreenchange`, `pictureinpicturechange`,
  * `captionchange`, `qualitychange`, `endscreenchange`, `transcripttoggle`,
- * `externaltrackselect`, `castchange`, `shufflechange`, `repeatchange` and
- * `sleeptimerchange`.
+ * `externaltrackselect`, `castchange`, `shufflechange`, `repeatchange`,
+ * `sleeptimerchange` and `loopchange`.
  * Each event's `detail` is listed in `AVPlayerEventMap`.
  *
  * @slot endscreen - For a video: what to offer once the playlist has ended, or
@@ -235,6 +236,29 @@ export class IAAVPlayer extends LitElement {
     if (this._noSleepTimer) this.controller.setSleepTimer(null);
   }
 
+  private _noLoop = false;
+
+  /** Takes looping a section away, and clears one that's set */
+  @property({ type: Boolean, attribute: 'no-loop' })
+  get noLoop(): boolean {
+    return this._noLoop;
+  }
+
+  set noLoop(value: boolean) {
+    this._noLoop = !!value;
+    if (this._noLoop) this.controller.clearLoop();
+  }
+
+  /** The shortest section that loops, in seconds. Shorter ones are widened. */
+  @property({ type: Number, attribute: 'loop-min-seconds' })
+  get loopMinSeconds(): number {
+    return this.controller.loopMinSeconds;
+  }
+
+  set loopMinSeconds(seconds: number) {
+    this.controller.loopMinSeconds = seconds;
+  }
+
   private _externalTracks: AVListTrack[] | null = null;
 
   /**
@@ -366,6 +390,8 @@ export class IAAVPlayer extends LitElement {
     onSeek: () => this.updatePosition(),
     // A device that can't change speed plays at its normal one.
     playingSpeed: () => (this.casts.speedAvailable ? this.playbackRate : 1),
+    // A cast device's reports are too far apart and late to loop by.
+    canLoop: () => !this.casts.remoteControlled,
   });
 
   private readonly casts = new AVCasting({
@@ -432,6 +458,9 @@ export class IAAVPlayer extends LitElement {
     setShuffle: value => this.chooseShuffle(!!value),
     setRepeat: value => this.chooseRepeat(AV_REPEAT_MODES[value]),
     setSleepTimer: value => this.chooseSleepTimer(value),
+    markLoopStart: () => this.markLoopStart(),
+    markLoopEnd: () => this.markLoopEnd(),
+    clearLoop: () => this.clearLoop(),
   };
 
   constructor() {
@@ -490,6 +519,13 @@ export class IAAVPlayer extends LitElement {
     this.controller.setSleepTimer(setting);
   }
 
+  /** Says so where a loop is marked that the sleep timer won't let run */
+  private noteHeldLoop(): void {
+    if (this.sleepTimer !== 'track' || this.loopRange?.end == null) return;
+    const held = msg("The loop won't run until that sleep timer is off.");
+    this.announcement = `${this.announcement} ${held}`;
+  }
+
   private announceSleepTimer({
     sleepTimer,
     reason,
@@ -505,6 +541,66 @@ export class IAAVPlayer extends LitElement {
     } else {
       this.announcement = msg(str`Sleep timer set for ${sleepTimer} minutes`);
     }
+    if (reason === 'set') this.noteHeldLoop();
+  }
+
+  /**
+   * The section being looped, in seconds, `null` when no point is marked.
+   * `end` is `null` until the second one is. `av-loop.ts` says how it behaves.
+   */
+  get loopRange(): AVLoopRange | null {
+    return this.controller.loopRange;
+  }
+
+  /**
+   * Loops the current track between these times in seconds, in either order.
+   * A change of track clears it, and it waits while casting through a
+   * `castAdapter`. Does nothing with `noLoop` or in external mode.
+   */
+  setLoop(start: number, end: number): void {
+    if (this.noLoop || this.external) return;
+    this.controller.setLoop(start, end);
+  }
+
+  /** Marks the current time as the loop's start */
+  markLoopStart(): void {
+    if (this.noLoop || this.external) return;
+    this.controller.markLoopStart();
+  }
+
+  /** Marks the current time as the loop's end */
+  markLoopEnd(): void {
+    if (this.noLoop || this.external) return;
+    this.controller.markLoopEnd();
+  }
+
+  clearLoop(): void {
+    this.controller.clearLoop();
+  }
+
+  private announceLoop({ loop, reason }: AVPlayerEventMap['loopchange']): void {
+    // Leaving the track is news enough.
+    if (reason === 'trackchange') return;
+    if (!loop) {
+      this.announcement = msg('Loop cleared');
+    } else if (loop.end === null) {
+      const from = loopTime(loop.start);
+      this.announcement = msg(str`Loop start set at ${from}`);
+    } else {
+      const from = loopTime(loop.start);
+      const to = loopTime(loop.end);
+      this.announcement = msg(str`Looping ${from} to ${to}`);
+      this.noteHeldLoop();
+    }
+  }
+
+  /** What both control sets are told about looping */
+  private get loopControls() {
+    const offered = !this.noLoop && this.tracks.length > 0;
+    return {
+      loopAvailable: offered && !this.casts.remoteControlled,
+      loopRange: this.loopRange,
+    };
   }
 
   /** What both control sets are told about shuffle and repeat */
@@ -549,6 +645,10 @@ export class IAAVPlayer extends LitElement {
       this.announcement = device
         ? msg(str`Connected to ${device}.`)
         : msg('Connected to another device.');
+      if (this.loopRange && this.casts.remoteControlled) {
+        const paused = msg("The loop won't run while playing there.");
+        this.announcement = `${this.announcement} ${paused}`;
+      }
     } else {
       this.announcement = device
         ? msg(str`Stopped playing on ${device}.`)
@@ -840,6 +940,7 @@ export class IAAVPlayer extends LitElement {
   render(): TemplateResult {
     const state = this.controller.state;
     const order = this.orderControls;
+    const loop = this.loopControls;
     const video = this.mediaType === 'video';
     const label = video ? msg('Video player') : msg('Audio player');
     const external = this.externalTracks;
@@ -850,8 +951,8 @@ export class IAAVPlayer extends LitElement {
           <slot name="external"></slot>
         </div>
         ${video
-          ? this.stageTemplate(state, order)
-          : this.audioControlsTemplate(state, order)}
+          ? this.stageTemplate(state, order, loop)
+          : this.audioControlsTemplate(state, order, loop)}
         ${this.transcriptTemplate(state)}
         <ia-av-player-playlist
           part="playlist"
@@ -871,6 +972,7 @@ export class IAAVPlayer extends LitElement {
   private audioControlsTemplate(
     state: AVPlayerState,
     order: IAAVPlayer['orderControls'],
+    loop: IAAVPlayer['loopControls'],
   ): TemplateResult {
     return html`<ia-av-player-audio-controls
       ?hidden=${this.external}
@@ -886,6 +988,8 @@ export class IAAVPlayer extends LitElement {
       .sleepTimer=${this.sleepTimer}
       .sleepTimerLeft=${this.sleepTimerRemaining}
       .sleepTimerMinutes=${this.sleepTimerMinutes}
+      .loopAvailable=${loop.loopAvailable}
+      .loopRange=${loop.loopRange}
       .waveformUrl=${this.currentTrack?.waveformUrl}
       .backSeconds=${this.backSeconds}
       .seekStep=${this.seekStep}
@@ -938,6 +1042,7 @@ export class IAAVPlayer extends LitElement {
   private stageTemplate(
     state: AVPlayerState,
     order: IAAVPlayer['orderControls'],
+    loop: IAAVPlayer['loopControls'],
   ): TemplateResult {
     // A cast device gets no captions, and has no picture in picture.
     const away = this.casts.remoteControlled;
@@ -961,6 +1066,8 @@ export class IAAVPlayer extends LitElement {
         .sleepTimer=${this.sleepTimer}
         .sleepTimerLeft=${this.sleepTimerRemaining}
         .sleepTimerMinutes=${this.sleepTimerMinutes}
+        .loopAvailable=${loop.loopAvailable}
+        .loopRange=${loop.loopRange}
         .backSeconds=${this.backSeconds}
         .seekStep=${this.seekStep}
         .volumeStep=${this.volumeStep}
@@ -1062,6 +1169,7 @@ export class IAAVPlayer extends LitElement {
         @pictureinpicturerequest=${() => this.togglePictureInPicture()}
       ></ia-av-player-context-menu>
       <ia-av-player-shortcuts
+        .loopAvailable=${!this.noLoop}
         .mediaType=${this.mediaType}
       ></ia-av-player-shortcuts>`;
   }
@@ -1260,6 +1368,10 @@ export class IAAVPlayer extends LitElement {
       this.announceSleepTimer(detail as AVPlayerEventMap['sleeptimerchange']);
       return;
     }
+    if (type === 'loopchange') {
+      this.announceLoop(detail as AVPlayerEventMap['loopchange']);
+      return;
+    }
     if (type !== 'trackchange') return;
     const { reason, track } = detail as AVPlayerEventMap['trackchange'];
     if (reason === 'auto') {
@@ -1298,6 +1410,7 @@ export class IAAVPlayer extends LitElement {
           #00a1dd
         );
         --av-player-menu-color--: var(--ia-theme-av-player-menu-color, #262626);
+        --av-player-loop-color--: var(--ia-theme-av-player-loop-color, #00a1dd);
         --av-player-focus-color--: var(
           --ia-theme-av-player-focus-color,
           #5b9dff

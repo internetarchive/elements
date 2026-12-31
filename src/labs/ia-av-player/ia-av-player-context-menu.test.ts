@@ -243,7 +243,7 @@ describe('IA AV Player shortcuts dialog', () => {
     items(el)[2].click();
     await vi.waitFor(() => expect(dialog(el).open).to.be.true);
     expect(menu(el)).to.be.null;
-    expect(dialog(el).querySelectorAll('dt').length).to.equal(7);
+    expect(dialog(el).querySelectorAll('dt').length).to.equal(10);
     expect((await axe.run(el)).violations).to.deep.equal([]);
 
     dialog(el).querySelector('button')!.click();

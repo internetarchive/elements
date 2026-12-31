@@ -10,7 +10,8 @@
  * - It carries across track changes, shuffle, repeat and casting.
  *
  * `'track'` stops at the end of whatever track is playing then, and nothing
- * plays after it, whatever repeat or shuffle say. When casting from a page the
+ * plays after it, whatever repeat or shuffle say. A looped section stops
+ * looping, so the track can reach its end. When casting from a page the
  * system has suspended, the device plays on until the page wakes, and no
  * further than the end of its track.
  */
