@@ -25,6 +25,14 @@ export type ImageViewerGestureHost = ReactiveControllerHost & {
   /** Renders now what a finished settle changed, before slides are added. */
   renderNow(): void;
 
+  /** True while something else, such as deep zoom, owns touch, wheel and keys. */
+  readonly gesturesPaused?: boolean;
+
+  /** True while deep zoom is open or opening. */
+  readonly zooming?: boolean;
+
+  exitZoom?(): void;
+
   /** The element gestures are tracked against, once it has rendered. */
   readonly imageArea?: HTMLElement;
 
@@ -231,7 +239,7 @@ export class ImageViewerGestures implements ReactiveController {
   }
 
   private onTouchStart = (e: TouchEvent): void => {
-    if (this.host.imageCount <= 1) return;
+    if (this.host.imageCount <= 1 || this.host.gesturesPaused) return;
     if (this.isZooming(e)) return this.abandonSwipe();
     this.caughtAt = 0;
     this.swiping = false;
@@ -260,7 +268,10 @@ export class ImageViewerGestures implements ReactiveController {
 
   private onTouchMove = (e: TouchEvent): void => {
     if (this.touchStartX === null || this.touchStartY === null) return;
-    if (this.isZooming(e)) return this.abandonSwipe();
+    // Deep zoom can finish opening under a finger that's already down.
+    if (this.host.gesturesPaused || this.isZooming(e)) {
+      return this.abandonSwipe();
+    }
     const dx = e.touches[0].clientX - this.touchStartX;
     const dy = e.touches[0].clientY - this.touchStartY;
 
@@ -381,7 +392,7 @@ export class ImageViewerGestures implements ReactiveController {
   }
 
   private onWheel = (e: WheelEvent): void => {
-    if (this.host.imageCount <= 1) return;
+    if (this.host.imageCount <= 1 || this.host.gesturesPaused) return;
 
     // Ignore vertical-dominant scrolls
     if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) return;
@@ -408,15 +419,12 @@ export class ImageViewerGestures implements ReactiveController {
   };
 
   private onKeydown = (e: KeyboardEvent): void => {
-    if (this.host.imageCount <= 1) return;
     const target = e.target as HTMLElement;
+    const unclaimed = target === document.body && !e.defaultPrevented;
+    if (e.key === 'Escape' && unclaimed && this.exitSomething()) return;
+    if (this.host.imageCount <= 1 || this.host.gesturesPaused) return;
     if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return;
     if (target.isContentEditable) return;
-    const unclaimed = target === document.body && !e.defaultPrevented;
-    if (e.key === 'Escape' && unclaimed && this.host.closable) {
-      this.host.closeImage();
-      return;
-    }
     if (this.host.galleryOpen) {
       // Clicking between tiles leaves focus on the page, out of the viewer's
       // own reach.
@@ -428,4 +436,16 @@ export class ImageViewerGestures implements ReactiveController {
     if (e.key === 'ArrowLeft') this.host.showPrevious();
     else if (e.key === 'ArrowRight') this.host.showNext();
   };
+
+  /**
+   * Backs out one step for an Escape nothing else has claimed: from deep zoom,
+   * or from an image to its thumbnails. False if there was nothing to leave.
+   */
+  private exitSomething(): boolean {
+    // Safari leaves focus on the page after a click on a zoom button.
+    if (this.host.zooming) this.host.exitZoom?.();
+    else if (this.host.closable) this.host.closeImage();
+    else return false;
+    return true;
+  }
 }

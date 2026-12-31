@@ -103,10 +103,12 @@ describe('screen-size copies', () => {
     await vi.waitFor(() =>
       expect(mainImage(el).getAttribute('src')).toBe(one.url),
     );
-    await settle(el);
-    expect(
-      el.shadowRoot!.querySelector('.large-image-notice')?.textContent,
-    ).toContain('large image');
+    // The notice waits a frame for its live region, which is slow under load.
+    await vi.waitFor(() =>
+      expect(
+        el.shadowRoot!.querySelector('.large-image-notice')?.textContent,
+      ).toContain('large image'),
+    );
   });
 
   test('loads the original when the copy is too slow', async () => {
