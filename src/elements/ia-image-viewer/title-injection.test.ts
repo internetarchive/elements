@@ -33,12 +33,15 @@ const images: Hostile[] = [
   { name: `scans/${NAMED}.jpg`, caption: NAMED, label: `scans/${NAMED}.jpg` },
 ].map(image => ({ ...image, url: PIXEL, thumbnail: PIXEL }));
 
-async function viewer(views: string): Promise<IAImageViewer> {
+async function viewer(
+  views: string,
+  showTitles = true,
+): Promise<IAImageViewer> {
   const el = await fixture<IAImageViewer>(
     html`<ia-image-viewer
       style="width: 700px; height: 500px"
       views=${views}
-      show-titles
+      ?show-titles=${showTitles}
       no-stored-settings
       .images=${images}
     ></ia-image-viewer>`,
@@ -143,6 +146,21 @@ describe('image viewer titles holding markup', () => {
   test('are text in the single view', async () => {
     const el = await viewer('single');
     await expectCaptionsAsText(el);
+  });
+
+  test('are text in tile labels with titles off', async () => {
+    const el = await viewer('grid', false);
+    const thumbnails = el.shadowRoot?.querySelector('ia-imgview-thumbnails');
+    const tiles = (): Element[] =>
+      Array.from(thumbnails?.shadowRoot?.querySelectorAll('.tile') ?? []);
+    await vi.waitFor(() => expect(tiles()).to.have.length(images.length));
+
+    for (const [i, tile] of tiles().entries()) {
+      expect(tile.getAttribute('aria-label')).to.equal(
+        `Image ${i + 1} of ${images.length}: ${images[i].label}`,
+      );
+    }
+    await expectNothingInjected(el);
   });
 
   test('are text in the filmstrip and the picture above it', async () => {
