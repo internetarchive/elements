@@ -35,6 +35,13 @@ export type ImageViewerImage = {
    * slow, the viewer loads `url` instead.
    */
   screenSizeUrl?: string;
+
+  /**
+   * The IIIF Image API `info.json` for the file, which deep zoom reads tiles
+   * from. Optional: when absent, it's worked out from `screenSizeUrl` if that is
+   * an IIIF image URL. An image with neither has no deep zoom.
+   */
+  iiifInfoUrl?: string;
 };
 
 /**
@@ -93,3 +100,46 @@ export type SlideDirection = 'next' | 'prev';
 
 /** Which edge the viewer just wrapped around. */
 export type WrapEdge = 'start' | 'end';
+
+/** What the viewer's deep zoom can be tuned with. */
+export type DeepZoomLimits = {
+  /** Tile requests in flight at once. Kept low so the server isn't flooded. */
+  imageLoaderLimit: number;
+
+  /** Tiles kept in memory. Fewer means less memory and more re-fetching. */
+  maxImageCacheCount: number;
+
+  /** How far in you can go, as screen pixels per image pixel. */
+  maxZoomPixelRatio: number;
+
+  /** How long deep zoom gets to show its first sharp picture before giving up. */
+  timeoutMs: number;
+};
+
+export const DEEP_ZOOM_LIMITS: DeepZoomLimits = {
+  imageLoaderLimit: 2,
+  maxImageCacheCount: 100,
+  maxZoomPixelRatio: 2,
+  timeoutMs: 30 * 1000,
+};
+
+/** The part of an IIIF image URL after the image id: region/size/rotation/file. */
+const IIIF_IMAGE_REQUEST =
+  /^(.+\/iiif\/\d\/[^/?#]+)\/(?:full|square|\d+,\d+,\d+,\d+)\/[^/]+\/[^/]+\/[^/?#]+\.\w+(?:[?#].*)?$/;
+
+/**
+ * Where an image's IIIF `info.json` is, or `undefined` if it has none. Uses the
+ * image's own `iiifInfoUrl`, and otherwise derives it from an IIIF
+ * `screenSizeUrl`.
+ */
+export function iiifInfoUrlOf(image: ImageViewerImage): string | undefined {
+  if (image.iiifInfoUrl) return image.iiifInfoUrl;
+  const match = image.screenSizeUrl?.match(IIIF_IMAGE_REQUEST);
+  return match ? `${match[1]}/info.json` : undefined;
+}
+
+/** The zoom the viewer uses: its own, or OpenSeadragon's deep zoom. */
+export type ZoomEngine = 'default' | 'openseadragon';
+
+/** Which images deep zoom takes over for. */
+export type ZoomScope = 'all' | 'large';

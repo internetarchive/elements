@@ -3,12 +3,17 @@ import { describe, expect, test } from 'vitest';
 import './ia-image-viewer';
 import './ia-imgview-slide';
 import './ia-imgview-controls';
+import './ia-imgview-deep-zoom';
 
 /**
  * Custom elements share one global registry, so the viewer's parts are
  * namespaced under its own prefix rather than taking names on their own.
  */
-const NAMESPACED_ELEMENTS = ['ia-imgview-slide', 'ia-imgview-controls'];
+const NAMESPACED_ELEMENTS = [
+  'ia-imgview-slide',
+  'ia-imgview-controls',
+  'ia-imgview-deep-zoom',
+];
 
 /**
  * Names generic enough that another component could reasonably want them, so

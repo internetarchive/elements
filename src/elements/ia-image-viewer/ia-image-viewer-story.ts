@@ -4,7 +4,11 @@ import { customElement } from '@src/utils/custom-element';
 import { downloadUrl } from '@src/utils/download-url/download-url';
 
 import './ia-image-viewer';
-import { type ImageViewerImage, LARGE_IMAGE_BYTES } from './models';
+import {
+  DEEP_ZOOM_LIMITS,
+  type ImageViewerImage,
+  LARGE_IMAGE_BYTES,
+} from './models';
 import type { StyleInputData } from '@demo/story-components/story-styles-settings';
 import '@demo/story-template';
 
@@ -45,6 +49,7 @@ const REAL_IMAGES: ImageViewerImage[] = [
     name: '392663.jpg',
     title: 'Large: 1.7 MB scan (Met Museum)',
     fileSize: 1_700_000,
+    iiifInfoUrl: `${iiifBase('mma_title_plate_of_the_loves_and_jealousies_of_juno_392663', '392663.jpg')}/info.json`,
     url: downloadUrl(
       'mma_title_plate_of_the_loves_and_jealousies_of_juno_392663',
       '392663.jpg',
@@ -58,9 +63,46 @@ const REAL_IMAGES: ImageViewerImage[] = [
     name: '447373.jpg',
     title: 'Small: 125 KB scan (Met Museum)',
     fileSize: 125_000,
+    iiifInfoUrl: `${iiifBase('mma_tile_447373', '447373.jpg')}/info.json`,
     url: downloadUrl('mma_tile_447373', '447373.jpg'),
     thumbnail: downloadUrl('mma_tile_447373', '__ia_thumb.jpg'),
   },
+];
+
+/** The IIIF Image API address of an item's file, without a request on the end. */
+function iiifBase(identifier: string, file: string): string {
+  return `https://iiif.archive.org/image/iiif/3/${encodeURIComponent(`${identifier}/${file}`)}`;
+}
+
+const SLIDES_ITEM = 'apple-macintosh-classic-iisi-product-slides';
+
+/** A slide scan: a 78 MB PNG, with an IIIF copy sized for the screen. */
+function slide(file: string, title: string, bytes: number): ImageViewerImage {
+  return {
+    name: file,
+    title,
+    fileSize: bytes,
+    url: downloadUrl(SLIDES_ITEM, file),
+    thumbnail: downloadUrl(SLIDES_ITEM, file.replace(/\.png$/, '_thumb.jpg')),
+    screenSizeUrl: `${iiifBase(SLIDES_ITEM, file)}/full/!1600,1600/0/default.jpg`,
+  };
+}
+
+/**
+ * Very large PNGs (4752 × 3267) that have to be served as tiles to zoom.
+ * Needs the network, and the server is slow on them.
+ */
+const SLIDE_IMAGES: ImageViewerImage[] = [
+  slide(
+    'Macintosh_12in_Monochrome_Display_front_angle-1.png',
+    'Slide: 78 MB PNG (front)',
+    77_735_598,
+  ),
+  slide(
+    'Macintosh_12in_Monochrome_Display_left_side-1.png',
+    'Slide: 78 MB PNG (left side)',
+    78_289_869,
+  ),
 ];
 
 /** The note shown under the viewer while each real image is on screen. */
@@ -77,6 +119,21 @@ export class IAImageViewerStory extends LitElement {
   @state() private singleImage = false;
 
   @state() private realImages = false;
+
+  /** The 78 MB slide scans, to compare the viewer with and without deep zoom. */
+  @state() private slideImages = false;
+
+  /** Deep zoom (OpenSeadragon) for images that have an IIIF address. */
+  @state() private deepZoom = false;
+
+  /** Whether deep zoom is for every image or only the large ones. */
+  @state() private zoomScope: 'all' | 'large' = 'all';
+
+  @state() private imageLoaderLimit = DEEP_ZOOM_LIMITS.imageLoaderLimit;
+
+  @state() private maxImageCacheCount = DEEP_ZOOM_LIMITS.maxImageCacheCount;
+
+  @state() private maxZoomPixelRatio = DEEP_ZOOM_LIMITS.maxZoomPixelRatio;
 
   @state() private lastEvent = '';
 
@@ -99,10 +156,12 @@ export class IAImageViewerStory extends LitElement {
     // was showing and preload the large one in the background, so it would be
     // finished by the time anyone got to it.
     real: REAL_IMAGES,
+    slides: SLIDE_IMAGES,
   };
 
   private get images(): ImageViewerImage[] {
     const sets = IAImageViewerStory.IMAGE_SETS;
+    if (this.slideImages) return sets.slides;
     if (this.realImages) return sets.real;
     if (this.singleImage) return sets.single;
     return this.includeBroken ? sets.withBroken : sets.default;
@@ -159,7 +218,14 @@ export class IAImageViewerStory extends LitElement {
     this.lastEvent = `imageLoadFailed → ${e.detail.image.name}`;
   }
 
-  private toggle(key: 'includeBroken' | 'singleImage' | 'realImages'): void {
+  private toggle(
+    key:
+      | 'includeBroken'
+      | 'singleImage'
+      | 'realImages'
+      | 'slideImages'
+      | 'deepZoom',
+  ): void {
     this[key] = !this[key];
     // A new list opens on its first image, without an imageChanged.
     this.showingName = '';
@@ -180,9 +246,83 @@ export class IAImageViewerStory extends LitElement {
     `;
   }
 
+  private numberRow(
+    label: string,
+    key: 'imageLoaderLimit' | 'maxImageCacheCount' | 'maxZoomPixelRatio',
+    step: number,
+  ) {
+    return html`<tr>
+      <td>${label}</td>
+      <td>
+        <input
+          type="number"
+          min=${step}
+          step=${step}
+          .value=${String(this[key])}
+          @change=${(e: Event) => {
+            const value = Number((e.target as HTMLInputElement).value);
+            this[key] = value > 0 ? value : DEEP_ZOOM_LIMITS[key];
+          }}
+        />
+      </td>
+    </tr>`;
+  }
+
   private onLargeImageBytesChange(e: Event): void {
     const { value } = e.target as HTMLInputElement;
     this.largeImageBytes = value ? Number(value) : LARGE_IMAGE_BYTES;
+  }
+
+  private get settingsTemplate() {
+    return html`
+      <div slot="settings">
+        <table>
+          ${this.toggleRow('Include a broken image', 'includeBroken')}
+          ${this.toggleRow('Single image (no controls)', 'singleImage')}
+          <tr>
+            <td><label for="zoom-scope">Zoom scope</label></td>
+            <td>
+              <select
+                id="zoom-scope"
+                @change=${(e: Event) => {
+                  this.zoomScope = (e.target as HTMLSelectElement).value as
+                    | 'all'
+                    | 'large';
+                }}
+              >
+                <option value="all">All images</option>
+                <option value="large">Large images only</option>
+              </select>
+            </td>
+          </tr>
+          ${this.numberRow('Parallel tile requests', 'imageLoaderLimit', 1)}
+          ${this.numberRow('Tile cache size', 'maxImageCacheCount', 10)}
+          ${this.numberRow('Max zoom (pixel ratio)', 'maxZoomPixelRatio', 0.5)}
+          <tr>
+            <td><label for="large-image-bytes">Large image bytes</label></td>
+            <td>
+              <input
+                id="large-image-bytes"
+                type="number"
+                min="0"
+                step="100000"
+                placeholder=${LARGE_IMAGE_BYTES}
+                @change=${this.onLargeImageBytesChange}
+              />
+            </td>
+          </tr>
+        </table>
+        <p class="hint">
+          Set it to 1000000 with the archive.org images on to see the large
+          image note on the 1.7 MB scan.
+        </p>
+        <p class="hint">
+          Arrow keys navigate, and so does a horizontal trackpad swipe. Narrow
+          the demo below 890px to move the buttons under the image. Turn on
+          Reduce Motion in your OS to see navigation land without animating.
+        </p>
+      </div>
+    `;
   }
 
   render() {
@@ -207,8 +347,31 @@ export class IAImageViewerStory extends LitElement {
               the cache in DevTools and throttle the network to 3G.
             </p>
           </div>
+          <div class="image-choice">
+            <label>
+              <input
+                type="checkbox"
+                .checked=${this.slideImages}
+                @change=${() => this.toggle('slideImages')}
+              />
+              Large slides: 78 MB PNGs, IIIF (slow server)
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                .checked=${this.deepZoom}
+                @change=${() => this.toggle('deepZoom')}
+              />
+              Zoom engine: OpenSeadragon (unchecked is the viewer's own)
+            </label>
+          </div>
           <div class="stage">
             <ia-image-viewer
+              .zoomEngine=${this.deepZoom ? 'openseadragon' : 'default'}
+              .zoomScope=${this.zoomScope}
+              .deepZoomImageLoaderLimit=${this.imageLoaderLimit}
+              .deepZoomMaxImageCacheCount=${this.maxImageCacheCount}
+              .deepZoomMaxZoomPixelRatio=${this.maxZoomPixelRatio}
               .images=${this.images}
               .largeImageBytes=${this.largeImageBytes}
               @imageChanged=${this.onImageChanged}
@@ -221,34 +384,7 @@ export class IAImageViewerStory extends LitElement {
           <p class="event-log">${this.lastEvent || 'No events yet.'}</p>
         </div>
 
-        <div slot="settings">
-          <table>
-            ${this.toggleRow('Include a broken image', 'includeBroken')}
-            ${this.toggleRow('Single image (no controls)', 'singleImage')}
-            <tr>
-              <td><label for="large-image-bytes">Large image bytes</label></td>
-              <td>
-                <input
-                  id="large-image-bytes"
-                  type="number"
-                  min="0"
-                  step="100000"
-                  placeholder=${LARGE_IMAGE_BYTES}
-                  @change=${this.onLargeImageBytesChange}
-                />
-              </td>
-            </tr>
-          </table>
-          <p class="hint">
-            Set it to 1000000 with the archive.org images on to see the large
-            image note on the 1.7 MB scan.
-          </p>
-          <p class="hint">
-            Arrow keys navigate, and so does a horizontal trackpad swipe. Narrow
-            the demo below 890px to move the buttons under the image. Turn on
-            Reduce Motion in your OS to see navigation land without animating.
-          </p>
-        </div>
+        ${this.settingsTemplate}
 
         <div slot="usage-notes">
           <p>
@@ -277,6 +413,20 @@ export class IAImageViewerStory extends LitElement {
             <code>screenSizePreloadCount</code> copies on each side one at a
             time, and fires <code>screenSizeRequestEnded</code> for each
             request.
+          </p>
+          <p>
+            With <code>zoom-engine="openseadragon"</code>, an image with an IIIF
+            address (<code>iiifInfoUrl</code>, or a
+            <code>screenSizeUrl</code> that is an IIIF image URL) gets a zoom
+            button. Pressing it loads OpenSeadragon, the only time it is
+            downloaded, and shows the image as tiles. The slide stays up until
+            the first sharp picture is in, and the viewer carries on as before
+            if the tiles don't come. <code>zoom-scope="large"</code> limits that
+            to images over <code>largeImageBytes</code>.
+            <code>deep-zoom-image-loader-limit</code>,
+            <code>deep-zoom-max-image-cache-count</code>,
+            <code>deep-zoom-max-zoom-pixel-ratio</code> and
+            <code>deep-zoom-timeout-ms</code> tune it.
           </p>
           <p>
             Size it with ordinary CSS —

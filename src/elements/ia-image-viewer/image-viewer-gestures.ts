@@ -9,6 +9,9 @@ export type ImageViewerGestureHost = ReactiveControllerHost & {
 
   readonly currentIndex: number;
 
+  /** True while something else, such as deep zoom, owns touch, wheel and keys. */
+  readonly gesturesPaused?: boolean;
+
   /** The element gestures are tracked against, once it has rendered. */
   readonly imageArea?: HTMLElement;
 
@@ -167,7 +170,7 @@ export class ImageViewerGestures implements ReactiveController {
   }
 
   private onTouchStart = (e: TouchEvent): void => {
-    if (this.host.imageCount <= 1) return;
+    if (this.host.imageCount <= 1 || this.host.gesturesPaused) return;
     this.host.settleIfAnimating();
     const touch = e.touches[0];
     this.touchStartX = touch.clientX;
@@ -291,7 +294,7 @@ export class ImageViewerGestures implements ReactiveController {
   }
 
   private onWheel = (e: WheelEvent): void => {
-    if (this.host.imageCount <= 1) return;
+    if (this.host.imageCount <= 1 || this.host.gesturesPaused) return;
 
     // Ignore vertical-dominant scrolls
     if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) return;
@@ -318,7 +321,7 @@ export class ImageViewerGestures implements ReactiveController {
   };
 
   private onKeydown = (e: KeyboardEvent): void => {
-    if (this.host.imageCount <= 1) return;
+    if (this.host.imageCount <= 1 || this.host.gesturesPaused) return;
     const target = e.target as HTMLElement;
     if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return;
     if (target.isContentEditable) return;
