@@ -340,7 +340,7 @@ export class IAItemNavigatorStory extends LitElement {
 
   /**
    * Demo-only: flips --item-navigator-theater-inset between default and 0.
-   * The chevron points left with no inset and right with the inset.
+   * The chevron points right with no inset and left with the inset.
    * It renders inside the navigator's rail, so the same button styling that
    * sizes and spaces the real shortcuts applies.
    */
@@ -355,7 +355,7 @@ export class IAItemNavigatorStory extends LitElement {
       >
         <span
           class="ia-icon"
-          style=${this.theaterInset ? 'transform: scaleX(-1)' : nothing}
+          style=${this.theaterInset ? nothing : 'transform: scaleX(-1)'}
           >${collapseSidebar}</span
         >
       </button>
