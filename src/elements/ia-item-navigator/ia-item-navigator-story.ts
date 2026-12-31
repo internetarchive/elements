@@ -8,6 +8,7 @@ import './menus/ia-itemnav-sort-files-button';
 import './menus/ia-itemnav-share-panel';
 import { viewableFilesIcon } from './menus/ia-itemnav-viewable-files-panel';
 import { shareIcon } from './menus/ia-itemnav-share-panel';
+import collapseSidebar from '@src/icons/collapse-sidebar';
 import list from '@src/icons/list';
 import { iconBox } from '@src/utils/icon-box';
 import type {
@@ -337,18 +338,21 @@ export class IAItemNavigatorStory extends LitElement {
     ];
   }
 
-  /** Demo-only: flips --item-navigator-theater-inset between default and 0. */
+  /**
+   * Demo-only: flips --item-navigator-theater-inset between default and 0.
+   * It renders inside the navigator's rail, so the same button styling that
+   * sizes and spaces the real shortcuts applies.
+   */
   private get insetToggle() {
     return html`<li>
       <button
-        class="inset-toggle"
-        style="width: 100%; height: 4.2em; padding: 0; border: 0; background: none; color: var(--item-navigator-icon-color--); font: inherit; font-size: 2em; cursor: pointer;"
+        class="shortcut inset-toggle"
         title="Toggle theater inset"
         aria-label="Toggle theater inset"
         aria-pressed=${this.theaterInset ? 'false' : 'true'}
         @click=${() => (this.theaterInset = !this.theaterInset)}
       >
-        ${this.theaterInset ? '⇥' : '⇤'}
+        ${iconBox(collapseSidebar)}
       </button>
     </li>`;
   }
