@@ -20,6 +20,7 @@ import gearIcon from '@src/icons/gear-outline';
 import pauseIcon from '@src/icons/pause';
 import pipIcon from '@src/icons/picture-in-picture';
 import qualityIcon from '@src/icons/quality';
+import thumbnailsIcon from '@src/icons/thumbnails';
 import { iconBox, iconBoxStyles } from '@src/utils/icon-box';
 
 import './ia-av-player-preview';
@@ -35,6 +36,7 @@ import {
   COMPACT_ELAPSED_ONLY_FROM,
   COMPACT_VIDEO_BELOW,
   DEFAULT_CONTROLS_HIDE_DELAY_MS,
+  END_SCREEN_NARROW_BAR_BELOW,
   NARROW_BAR_BELOW,
   VIDEO_SEEK_THUMB_WIDTH,
 } from './constants';
@@ -50,7 +52,13 @@ import type {
 import { thumbnailAt } from './thumbnails';
 
 /** A press on one of these is theirs, not a press on the video */
-const OWN_PRESS = 'button, input, .bar';
+const OWN_PRESS = 'button, input, .bar, .endscreen';
+
+/** Whether an event came from the end screen or something in it */
+export const fromEndScreen = (e: Event): boolean =>
+  e
+    .composedPath()
+    .some(node => node instanceof Element && node.matches('.endscreen'));
 
 const buttonStyles = css`
   button {
@@ -122,6 +130,11 @@ const buttonStyles = css`
   .next .ia-icon,
   .fullscreen .ia-icon {
     width: 20px;
+    height: 20px;
+  }
+
+  .end-button .ia-icon {
+    width: 18px;
     height: 20px;
   }
 
@@ -417,6 +430,32 @@ const captionStyles = css`
     .surface:not(.compact) .buttons button {
       width: 40px;
     }
+
+    .surface.has-end-screen:not(.compact) .total {
+      display: none;
+    }
+  }
+
+  @container (max-width: ${unsafeCSS(END_SCREEN_NARROW_BAR_BELOW - 0.02)}px) {
+    .surface.has-end-screen:not(.compact) .buttons button {
+      width: 40px;
+    }
+  }
+`;
+
+/*
+  Stops above the buttons. The padding keeps what's in it clear of the seek
+  row, which the bar paints over it.
+*/
+const endScreenStyles = css`
+  .endscreen {
+    position: absolute;
+    inset: 0 0 44px 0;
+    box-sizing: border-box;
+    padding-bottom: 17px;
+    overflow: auto;
+    background: rgba(0, 0, 0, 0.7);
+    color: var(--av-player-icon-active-color--, #fff);
   }
 `;
 
@@ -511,6 +550,16 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
   /** Whether a press went to closing a menu outside these controls */
   @property({ attribute: false }) pressDismissed: (e: Event) => boolean = () =>
     false;
+
+  /** Whether there's anything for the end screen to show */
+  @property({ type: Boolean }) hasEndScreen = false;
+
+  @property({ type: Boolean }) endScreenShown = false;
+
+  /** Whether its button put the end screen up, so it can take it down */
+  @property({ type: Boolean }) endScreenOpened = false;
+
+  @property({ type: String }) endScreenLabel = '';
 
   @state() private compact = false;
 
@@ -613,11 +662,25 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
 
   protected handleKeyDown(e: KeyboardEvent): void {
     this.activity();
+    const closable = this.endScreenShown && this.endScreenOpened;
+    if (e.key === 'Escape' && !this.menuOpen && closable) {
+      e.preventDefault();
+      e.stopPropagation();
+      this.send({ type: 'toggleEndScreen' });
+      this.shadowRoot?.querySelector<HTMLElement>('.end-button')?.focus();
+      return;
+    }
+    // The end screen's links take their own keys.
+    if (e.key !== 'Escape' && fromEndScreen(e)) return;
     super.handleKeyDown(e);
   }
 
-  /** Before playing there's no bar, unless focus is in it */
+  /**
+   * Before playing there's no bar, unless focus is in it. It stays with the end
+   * screen.
+   */
   private get barHidden(): boolean {
+    if (this.endScreenShown) return false;
     return this.state.status === 'idle' ? !this.barFocused : this.dismissed;
   }
 
@@ -628,9 +691,10 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
         class=${classMap({
           surface: true,
           compact: this.compact,
-          idle: status === 'idle',
+          idle: status === 'idle' && !this.endScreenShown,
           hidden: this.barHidden,
           playing: status === 'playing',
+          'has-end-screen': this.hasEndScreen,
         })}
         tabindex="-1"
         @keydown=${this.keyListener}
@@ -643,6 +707,7 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
           ? this.errorTemplate
           : [
               this.captionTemplate,
+              this.endScreenTemplate,
               this.centerTemplate,
               this.barTemplate,
               this.previewTemplate,
@@ -666,6 +731,19 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
     </div>`;
   }
 
+  /** `hidden` keeps its links out of the Tab order while it's away */
+  private get endScreenTemplate(): TemplateResult {
+    return html`<div
+      class="endscreen"
+      part="endscreen"
+      role="region"
+      aria-label=${this.endScreenLabel}
+      ?hidden=${!this.endScreenShown}
+    >
+      <slot name="endscreen"></slot>
+    </div>`;
+  }
+
   /**
    * The compact layout keeps its play button here. A wider one has it here only
    * before the video starts.
@@ -673,6 +751,7 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
   private get centerTemplate(): TemplateResult | typeof nothing {
     const { status, wantsToPlay } = this.state;
     const idle = status === 'idle';
+    if (this.endScreenShown) return nothing;
     if (!this.compact) {
       if (status === 'loading') return this.spinnerTemplate;
       return idle ? this.bigPlayTemplate(wantsToPlay) : nothing;
@@ -718,14 +797,47 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
         ${this.scrubberTemplate}
       </div>
       <div class=${classMap({ buttons: true, 'volume-open': this.volumeOpen })}>
-        ${this.compact ? nothing : [this.playTemplate, this.backTemplate]}
-        ${this.volumeTemplate} ${this.timeTemplate}
+        ${this.barStartTemplate}
         <span class="gap"></span>
         ${this.trackCount > 1 ? this.trackButtonsTemplate : nothing}
-        ${this.captionsTemplate} ${this.settingsTemplate}
-        ${this.pictureInPictureTemplate} ${this.fullscreenTemplate}
+        ${this.endButtonTemplate} ${this.captionsTemplate}
+        ${this.settingsTemplate} ${this.pictureInPictureTemplate}
+        ${this.fullscreenTemplate}
       </div>
     </div>`;
+  }
+
+  /**
+   * A compact bar has no room for both a play button and the time, so while the
+   * end screen covers the center button, Play takes the time's place. Each
+   * control keeps its place in the list, so a focused one isn't rebuilt.
+   */
+  private get barStartTemplate(): unknown[] {
+    const { compact, endScreenShown } = this;
+    return [
+      !compact || endScreenShown ? this.playTemplate : nothing,
+      compact ? nothing : this.backTemplate,
+      this.volumeTemplate,
+      !compact || !endScreenShown ? this.timeTemplate : nothing,
+    ];
+  }
+
+  /** It can't take down an end screen that the end of the video put up */
+  private get endButtonTemplate(): TemplateResult | typeof nothing {
+    if (!this.hasEndScreen) return nothing;
+    const fixed = this.endScreenShown && !this.endScreenOpened;
+    return html`<button
+      type="button"
+      class="end-button"
+      aria-label=${this.endScreenLabel}
+      aria-pressed=${this.endScreenShown ? 'true' : 'false'}
+      aria-disabled=${fixed ? 'true' : 'false'}
+      @click=${() => {
+        if (!fixed) this.send({ type: 'toggleEndScreen' });
+      }}
+    >
+      ${iconBox(thumbnailsIcon)}
+    </button>`;
   }
 
   private get captionsTemplate(): TemplateResult | typeof nothing {
@@ -877,7 +989,11 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
   willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     this.pointerFocused = this.pointerFocusedButton();
-    if (changed.has('compact') || changed.has('fullscreen')) {
+    if (
+      changed.has('compact') ||
+      changed.has('fullscreen') ||
+      changed.has('endScreenShown')
+    ) {
       this.focusedBefore = this.shadowRoot?.activeElement;
     }
     if (!changed.has('state')) return;
@@ -966,6 +1082,7 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
       buttonStyles,
       volumeStyles,
       captionStyles,
+      endScreenStyles,
       compactStyles,
       css`
         .compact .long .total {

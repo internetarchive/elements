@@ -17,6 +17,7 @@ import './ia-av-player-context-menu';
 import './ia-av-player-playlist';
 import './ia-av-player-shortcuts';
 import './ia-av-player-video-controls';
+import { fromEndScreen } from './ia-av-player-video-controls';
 
 import type { IAAvPlayerContextMenu } from './ia-av-player-context-menu';
 import type { IAAvPlayerShortcuts } from './ia-av-player-shortcuts';
@@ -36,6 +37,7 @@ import {
 import { shareUrl as withStart } from './share-url';
 import type {
   AvCaption,
+  AvEndScreenDetail,
   AvLinkCopiedDetail,
   AvMediaType,
   AvPageChangeDetail,
@@ -58,8 +60,11 @@ const NO_THUMBNAILS: readonly AvThumbnail[] = [];
  * `playlistended`, `statuschange`, `timeupdate`, `volumechange`,
  * `ratechange`, `playbackblocked`, `playbackerror`, `linkcopied`,
  * `playlistpagechange`, `fullscreenchange`, `pictureinpicturechange`,
- * `captionchange` and `qualitychange`. Each event's `detail` is listed in
- * `AvPlayerEventMap`.
+ * `captionchange`, `qualitychange` and `endscreenchange`. Each event's `detail`
+ * is listed in `AvPlayerEventMap`.
+ *
+ * @slot endscreen - For a video: what to offer once the playlist has ended, or
+ * when its button is pressed
  */
 @customElement('ia-av-player')
 @localized()
@@ -98,6 +103,19 @@ export class IAAvPlayer extends LitElement {
   /** How long the video controls stay while playing with no input, in ms */
   @property({ type: Number, attribute: 'controls-hide-delay' })
   controlsHideDelay = DEFAULT_CONTROLS_HIDE_DELAY_MS;
+
+  /** The end screen's name, and its button's. Defaults to "Related videos". */
+  @property({ type: String, attribute: 'end-screen-label' })
+  endScreenLabel?: string;
+
+  /** Whether the `endscreen` slot has anything in it */
+  @state() private endScreenFilled = false;
+
+  /** Set by the end screen's button, until the video moves on */
+  @state() private endScreenOpened = false;
+
+  /** What the last `endscreenchange` said */
+  private endScreenReported = false;
 
   /**
    * Loads a caption file's text. Replace it to send credentials, say. Rejects
@@ -169,7 +187,11 @@ export class IAAvPlayer extends LitElement {
     emit: (type, detail) => this.handleControllerEvent(type, detail),
     onChange: () => {
       this.captions.sync();
+      this.syncEndScreen();
       this.requestUpdate();
+    },
+    onMove: () => {
+      this.endScreenOpened = false;
     },
   });
 
@@ -207,6 +229,7 @@ export class IAAvPlayer extends LitElement {
     toggleFullscreen: () => void this.toggleFullscreen(),
     togglePictureInPicture: () => void this.togglePictureInPicture(),
     toggleCaptions: () => this.captions.toggle(),
+    toggleEndScreen: () => this.toggleEndScreen(),
     setCaption: value => this.selectCaption(value),
     setQuality: value => this.selectQuality(value),
   };
@@ -246,6 +269,9 @@ export class IAAvPlayer extends LitElement {
     if (type === this._mediaType) return;
     this.leaveScreenModes();
     this._mediaType = type;
+    // A video stage gets a new slot, which says what's in it.
+    this.endScreenFilled = false;
+    this.endScreenOpened = false;
     const media = type === 'video' ? this.video : this.audio;
     this.attachMedia(media);
     this.controller.setMedia(media);
@@ -484,7 +510,7 @@ export class IAAvPlayer extends LitElement {
     >
       ${this.video}
       <ia-av-player-video-controls
-        exportparts="menu"
+        exportparts="menu, endscreen"
         .state=${state}
         .trackCount=${this.tracks.length}
         .canGoNext=${state.trackIndex < this.tracks.length - 1}
@@ -504,11 +530,54 @@ export class IAAvPlayer extends LitElement {
         .quality=${this.qualityIndex(state.sourceIndex)}
         .thumbnails=${this.currentTrack?.thumbnails ?? NO_THUMBNAILS}
         .pressDismissed=${(e: Event) => this.contextMenu?.dismissedBy === e}
+        .hasEndScreen=${this.endScreenFilled}
+        .endScreenShown=${this.endScreenShown}
+        .endScreenOpened=${this.endScreenOpened}
+        .endScreenLabel=${this.endScreenLabel ?? msg('Related videos')}
         @avaction=${this.handleAction}
         @contextmenu=${this.handleContextMenu}
-      ></ia-av-player-video-controls>
+      >
+        <slot
+          name="endscreen"
+          slot="endscreen"
+          @slotchange=${this.handleEndScreenSlot}
+        ></slot>
+      </ia-av-player-video-controls>
       ${this.popupsTemplate}
     </div>`;
+  }
+
+  private get endScreenShown(): boolean {
+    if (this.mediaType !== 'video' || !this.endScreenFilled) return false;
+    const { status, currentTrackIndex } = this.controller;
+    if (status === 'error') return false;
+    const over =
+      status === 'ended' && currentTrackIndex === this.tracks.length - 1;
+    return this.endScreenOpened || over;
+  }
+
+  /** Reports the end screen coming or going */
+  private syncEndScreen(): void {
+    const shown = this.endScreenShown;
+    if (shown === this.endScreenReported) return;
+    this.endScreenReported = shown;
+    let reason: AvEndScreenDetail['reason'] = 'closed';
+    if (shown) reason = this.endScreenOpened ? 'button' : 'ended';
+    if (reason === 'ended') this.fullscreenControl.leaveVideo();
+    this.emit('endscreenchange', { shown, reason });
+  }
+
+  private toggleEndScreen(): void {
+    if (!this.endScreenOpened) this.pause();
+    this.endScreenOpened = !this.endScreenOpened;
+    this.syncEndScreen();
+  }
+
+  private handleEndScreenSlot(e: Event): void {
+    const slot = e.currentTarget as HTMLSlotElement;
+    this.endScreenFilled = slot.assignedElements({ flatten: true }).length > 0;
+    if (!this.endScreenFilled) this.endScreenOpened = false;
+    this.syncEndScreen();
   }
 
   /** The quality option standing for the loaded source's height */
@@ -610,7 +679,8 @@ export class IAAvPlayer extends LitElement {
 
   private handleContextMenu(e: MouseEvent): void {
     this.announcement = '';
-    this.contextMenu?.handleContextMenu(e);
+    // The end screen's links keep the browser's own menu.
+    if (!fromEndScreen(e)) this.contextMenu?.handleContextMenu(e);
   }
 
   private handlePageChange(e: CustomEvent<AvPageChangeDetail>): void {

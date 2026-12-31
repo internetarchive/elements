@@ -76,6 +76,11 @@ export class AvFullscreen {
     }
   }
 
+  /** Gets out where only the video is showing, which hides the rest of a stage */
+  leaveVideo(): void {
+    if (this.videoActive) this.video.webkitExitFullscreen?.();
+  }
+
   /**
    * Gets out, and gives up on a waiting entry, for a stage that's going away.
    * The browser drops a removed stage from fullscreen without telling it, so
