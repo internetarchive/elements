@@ -136,6 +136,17 @@ describe('deep zoom with the views', () => {
     await vi.waitFor(() => expect(zoomed(el)).toBe(false), { timeout: 5000 });
   });
 
+  test('Escape with focus around the viewer goes on to close the image', async () => {
+    const el = await viewer();
+    await openTile(el, 2);
+    await zoomIn(el);
+    const around = el.parentElement as HTMLElement;
+    escape(around);
+    await vi.waitFor(() => expect(zoomed(el)).toBe(false), { timeout: 5000 });
+    escape(around);
+    await vi.waitFor(() => expect(tile(el, 2)).to.exist);
+  });
+
   test('a finger down as the zoom arrives does not start a swipe', async () => {
     const el = await viewer();
     const area = find<HTMLElement>(el, '.image-area') as HTMLElement;

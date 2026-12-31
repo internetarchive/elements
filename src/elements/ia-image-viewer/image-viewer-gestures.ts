@@ -445,19 +445,14 @@ export class ImageViewerGestures implements ReactiveController {
    * or from an image to its thumbnails. False if there was nothing to leave.
    */
   private exitFor(e: KeyboardEvent): boolean {
-    const focused = e.composedPath()[0];
-    const onPage = focused === document.body;
     // A click on a button doesn't focus it in Safari, which leaves focus on
     // the page, or on something around the viewer.
-    if (this.host.zooming && (onPage || this.isAround(focused))) {
-      // Keeps a dialog around the viewer from closing on the same press.
-      e.preventDefault();
-      this.host.exitZoom?.();
-    } else if (this.host.closable && onPage) {
-      this.host.closeImage();
-    } else {
-      return false;
-    }
+    if (!this.isAround(e.composedPath()[0])) return false;
+    if (this.host.zooming) this.host.exitZoom?.();
+    else if (this.host.closable) this.host.closeImage();
+    else return false;
+    // Keeps a dialog around the viewer from closing on the same press.
+    e.preventDefault();
     return true;
   }
 
