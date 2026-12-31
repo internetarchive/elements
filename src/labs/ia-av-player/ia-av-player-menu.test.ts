@@ -121,6 +121,16 @@ describe('IA AV Player menu', () => {
     expect(focused(el)).to.equal('Off');
   });
 
+  test('centers the underline on a squeezed tab', async () => {
+    const el = await menu(three(), 'captions');
+    const tab = tabs(el)[2];
+    tab.style.width = '29px';
+
+    const line = getComputedStyle(tab, '::after');
+    const middle = parseFloat(line.left) + parseFloat(line.width) / 2;
+    expect(middle).to.equal(tab.getBoundingClientRect().width / 2);
+  });
+
   test('moves between tabs with Left and Right', async () => {
     const el = await menu(three());
     tabs(el)[0].focus();

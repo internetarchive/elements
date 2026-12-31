@@ -293,7 +293,7 @@ export class IAAVPlayerMenu extends LitElement {
         [aria-selected='true']::after {
           content: '';
           position: absolute;
-          left: 10px;
+          left: calc(50% - 12px);
           bottom: 0;
           width: 24px;
           height: 2px;
