@@ -300,6 +300,7 @@ export const templates = {
   sc265a3e29e1206e4: `Eventos`,
   sc2a242918e324eb7: `Borrar valoración`,
   sc51197ca5353dfb5: `El importe mínimo de donación es de 1 \$.`,
+  sc5ea1f4b74016763: `Mostrar títulos`,
   sc6638fa941d4a799: `Todo el software`,
   sc75a2ae331b763bb: `Save Page Now`,
   sc78e631879dc2f68: `Confirmar donación mensual`,

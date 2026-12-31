@@ -5,6 +5,7 @@ import {
   galleryLayout,
   largestTileSize,
   parseViews,
+  tileCentre,
   visibleRange,
 } from './gallery';
 
@@ -94,5 +95,22 @@ describe('anchorIndex', () => {
   test('is the middle of the screen once it is not', () => {
     const index = anchorIndex(0, 500, false, layout, 128, 400, 5000);
     expect(index).toBe(Math.floor((5200 - 8) / 136) * 5);
+  });
+});
+
+describe('titles under the tiles', () => {
+  const metrics = { width: 320, height: 200, tile: 90, gap: 10, caption: 30 };
+
+  test('spaces the rows of the grid apart, not the columns', () => {
+    const layout = galleryLayout(30, false, metrics);
+
+    expect(layout.pitch).to.equal(100);
+    expect(layout.rowPitch).to.equal(130);
+    expect(layout.height).to.equal(10 * 130 - 10 + 20);
+    expect(tileCentre(3, false, layout, 120)).to.equal(10 + 130 + 60);
+  });
+
+  test('makes the filmstrip taller', () => {
+    expect(galleryLayout(30, true, metrics).height).to.equal(90 + 30 + 20);
   });
 });

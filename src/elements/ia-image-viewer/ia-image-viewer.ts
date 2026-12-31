@@ -39,6 +39,7 @@ import {
   THUMBNAIL_MAX_SCALE,
   type ThumbnailSelectedDetail,
 } from './gallery';
+import { imageTitle } from './image-title';
 import { ImageViewerViews } from './image-viewer-views';
 import {
   SCREEN_SIZE_FLIP_DELAY_MS,
@@ -62,6 +63,9 @@ type SlideImageEvent = CustomEvent<{ image: ImageViewerImage }>;
  *
  * @fires imageChanged - The viewer settled on a new image.
  * @fires imageLoaded - An image the viewer showed finished loading.
+ * @fires viewChanged - The person picked a view. The detail is `{ view }`.
+ * @fires titlesChanged - The person turned titles on or off. The detail is
+ *   `{ showTitles }`.
  * @fires imageLoadFailed - An image the viewer showed could not be loaded.
  *   Fires once per image until it loads successfully or the set changes.
  * @fires screenSizeRequestEnded - A request for a `screenSizeUrl` ended. The
@@ -123,7 +127,24 @@ export class IAImageViewer extends LitElement {
    */
   @property({ type: String }) view?: ImageViewerView;
 
-  /** Stops the view and tile size being remembered in this browser. */
+  /**
+   * Captions the image, and each thumbnail, with its title, or its file name
+   * when it has none.
+   */
+  @property({ type: Boolean, attribute: 'show-titles' })
+  showTitles = false;
+
+  /**
+   * Adds a button by the counter that turns titles on and off. Takes at least
+   * two images.
+   */
+  @property({ type: Boolean, attribute: 'title-toggle' })
+  titleToggle = false;
+
+  /**
+   * Stops the view, tile size and titles choice being remembered in this
+   * browser.
+   */
   @property({ type: Boolean, attribute: 'no-stored-settings' })
   noStoredSettings = false;
 
@@ -379,7 +400,9 @@ export class IAImageViewer extends LitElement {
       this.animating && this.slideTarget !== null
         ? this.slideTarget
         : this.currentIndex;
-    const { offered, active } = this.viewState;
+    const { offered, active, titlesOffered } = this.viewState;
+    const hasViewControls = offered.length > 0 || titlesOffered;
+    const captioned = this.showTitles && active !== 'grid';
 
     return html`
       <div
@@ -421,17 +444,18 @@ export class IAImageViewer extends LitElement {
             )}
           </div>
           ${active === 'grid' ? this.thumbnailsTemplate(displayIndex) : nothing}
+          ${captioned ? this.captionTemplate(displayIndex) : nothing}
           ${showControls
             ? html`
                 <ia-imgview-controls
                   .currentIndex=${displayIndex}
                   .totalImages=${this.images.length}
-                  .hasViews=${offered.length > 0}
+                  .hasViews=${hasViewControls}
                   .galleryOpen=${active === 'grid'}
                   @showPrevious=${this.showPrevious}
                   @showNext=${this.showNext}
                 >
-                  ${offered.length ? this.viewControlsTemplate : nothing}
+                  ${hasViewControls ? this.viewControlsTemplate : nothing}
                 </ia-imgview-controls>
               `
             : nothing}
@@ -449,6 +473,7 @@ export class IAImageViewer extends LitElement {
       ?strip=${strip}
       .images=${this.images}
       .currentIndex=${index}
+      .showTitles=${this.showTitles}
       .overscan=${this.galleryOverscan}
       .tileSize=${this.viewState.tileSize}
       .minTileSize=${this.minTileSize}
@@ -464,9 +489,23 @@ export class IAImageViewer extends LitElement {
       .views=${this.viewState.offered}
       .view=${this.viewState.active}
       .tileRange=${this.viewState.range}
+      .titleToggle=${this.viewState.titlesOffered}
+      .showTitles=${this.showTitles}
+      @titlesToggled=${() => this.viewState.toggleTitles()}
       @viewSelected=${this.onViewSelected}
       @tileSizeInput=${this.onTileSizeInput}
     ></ia-imgview-view-controls>`;
+  }
+
+  /**
+   * The title of the image on screen, under it. As text only, so one that looks
+   * like markup is shown as written. Focusing it shows all of a long one.
+   */
+  private captionTemplate(index: number): TemplateResult {
+    const title = imageTitle(this.images[index]);
+    return html`<p class="image-title" dir="auto" tabindex="0" title=${title}>
+      ${title}
+    </p>`;
   }
 
   /** Picking the grid with a click or Enter moves focus on into it. */
@@ -1028,6 +1067,41 @@ export class IAImageViewer extends LitElement {
           justify-content: center;
           overflow: hidden;
           touch-action: pan-y pinch-zoom;
+        }
+
+        .image-title {
+          --title-line--: 1.4em;
+
+          flex: none;
+          box-sizing: content-box;
+          align-self: stretch;
+          height: calc(2 * var(--title-line--));
+          margin: 0.4rem 1.6rem 0;
+          overflow: hidden;
+          display: -webkit-box;
+          -webkit-box-orient: vertical;
+          -webkit-line-clamp: 2;
+          color: var(--image-viewer-text-color, var(--true-white));
+          font-size: var(--image-viewer-title-font-size, 14px);
+          line-height: var(--title-line--);
+          text-align: center;
+          overflow-wrap: anywhere;
+        }
+
+        /* The picture gives up the room, so it's never covered. */
+        .image-title:focus {
+          display: block;
+          height: auto;
+          max-height: calc(6 * var(--title-line--));
+          overflow-y: auto;
+          -webkit-line-clamp: none;
+        }
+
+        @media (min-width: 890px) {
+          /* Clear of the full-height previous and next buttons. */
+          .image-title {
+            margin-inline: 64px;
+          }
         }
 
         .large-image-notice {

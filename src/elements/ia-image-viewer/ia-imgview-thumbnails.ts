@@ -32,6 +32,7 @@ import {
   type ThumbnailSelectedDetail,
   visibleRange,
 } from './gallery';
+import { imageTitle } from './image-title';
 import type { ImageViewerImage } from './models';
 
 /**
@@ -58,6 +59,10 @@ export class IAImageViewerThumbnails extends LitElement {
 
   /** A single scrolling row instead of a grid. */
   @property({ type: Boolean, reflect: true }) strip = false;
+
+  /** Captions each tile with the image's title. */
+  @property({ type: Boolean, reflect: true, attribute: 'show-titles' })
+  showTitles = false;
 
   /** Rows of the grid, or tiles of the strip, rendered beyond the screen. */
   @property({ type: Number }) overscan = GALLERY_OVERSCAN;
@@ -102,6 +107,8 @@ export class IAImageViewerThumbnails extends LitElement {
 
   @query('.probe') private probe?: HTMLElement;
 
+  @query('.caption-probe') private captionProbe?: HTMLElement;
+
   private failed = new Set<string>();
 
   /** How the next render's scroll position gets onto the scroller. */
@@ -138,9 +145,10 @@ export class IAImageViewerThumbnails extends LitElement {
 
   /** The probe is watched too, so a new tile size or gap is picked up. */
   private observeSize(): void {
-    if (!this.probe) return;
+    if (!this.probe || !this.captionProbe) return;
     this.resizeObserver.observe(this);
     this.resizeObserver.observe(this.probe);
+    this.resizeObserver.observe(this.captionProbe);
   }
 
   private tileSizeFor(thumbnailSide: number): number {
@@ -228,7 +236,8 @@ export class IAImageViewerThumbnails extends LitElement {
     const { offsetWidth: tile = 0, offsetHeight: gap = 0 } = this.probe ?? {};
     const width = this.viewport?.clientWidth ?? 0;
     const height = this.viewport?.clientHeight ?? 0;
-    const next = { width, height, tile, gap };
+    const caption = this.captionProbe?.offsetHeight ?? 0;
+    const next = { width, height, tile, gap, caption };
     if (!width || !tile || this.sameMetrics(next)) return;
     const before = this.anchorPosition();
     this.metrics = next;
@@ -242,7 +251,8 @@ export class IAImageViewerThumbnails extends LitElement {
       old?.width === next.width &&
       old.height === next.height &&
       old.tile === next.tile &&
-      old.gap === next.gap
+      old.gap === next.gap &&
+      old.caption === next.caption
     );
   }
 
@@ -289,6 +299,12 @@ export class IAImageViewerThumbnails extends LitElement {
     return galleryLayout(this.images.length, this.strip, this.metrics);
   }
 
+  /** How long a tile is along the scrolling axis, its title included. */
+  private get tileLength(): number {
+    const { tile = 0, caption = 0 } = this.metrics ?? {};
+    return this.strip ? tile : tile + caption;
+  }
+
   private get viewportLength(): number {
     const { width = 0, height = 0 } = this.metrics ?? {};
     return this.strip ? width : height;
@@ -296,12 +312,9 @@ export class IAImageViewerThumbnails extends LitElement {
 
   /** The scroll position that puts a tile in the middle of the screen. */
   private centreOf(index: number, layout: GalleryLayout): number {
-    const line = this.strip ? index : Math.floor(index / layout.columns);
-    const start = this.strip ? layout.startInline : layout.startBlock;
-    const tile = this.metrics?.tile ?? 0;
     const length = this.strip ? layout.width : layout.height;
-    const target =
-      start + line * layout.pitch - (this.viewportLength - tile) / 2;
+    const centre = tileCentre(index, this.strip, layout, this.tileLength);
+    const target = centre - this.viewportLength / 2;
     return Math.max(0, Math.min(target, length - this.viewportLength));
   }
 
@@ -370,11 +383,12 @@ export class IAImageViewerThumbnails extends LitElement {
   private reveal(index: number): void {
     const layout = this.layout;
     if (!layout || !this.metrics) return;
-    const { tile, gap } = this.metrics;
+    const { gap } = this.metrics;
     const line = this.strip ? index : Math.floor(index / layout.columns);
     const start = this.strip ? layout.startInline : layout.startBlock;
-    const top = start + line * layout.pitch;
-    const min = top + tile + gap - this.viewportLength;
+    const pitch = this.strip ? layout.pitch : layout.rowPitch;
+    const top = start + line * pitch;
+    const min = top + this.tileLength + gap - this.viewportLength;
     const to = Math.min(Math.max(this.scrolled, min), top - gap);
     this.scrolled = Math.max(0, to);
     this.anchor = undefined;
@@ -468,13 +482,14 @@ export class IAImageViewerThumbnails extends LitElement {
     const position = msg(str`Image ${index + 1} of ${this.images.length}`);
     const line = this.strip ? 0 : Math.floor(index / layout.columns);
     const column = this.strip ? index : index % layout.columns;
-    const tile = `${this.metrics?.tile}px`;
+    const { tile = 0, caption = 0 } = this.metrics ?? {};
     const place = {
-      width: tile,
-      height: tile,
+      width: `${tile}px`,
+      height: `${tile + caption}px`,
       insetInlineStart: `${layout.startInline + column * layout.pitch}px`,
-      top: `${layout.startBlock + line * layout.pitch}px`,
+      top: `${layout.startBlock + line * layout.rowPitch}px`,
     };
+    const title = this.showTitles ? imageTitle(image) : undefined;
 
     return html`<button
       type="button"
@@ -482,7 +497,8 @@ export class IAImageViewerThumbnails extends LitElement {
       data-index=${index}
       style=${styleMap(place)}
       tabindex=${index === this.activeIndex ? 0 : -1}
-      aria-label=${`${position}: ${image.title ?? image.name}`}
+      aria-label=${`${position}: ${title ?? image.title ?? image.name}`}
+      title=${title ?? nothing}
       aria-current=${index === this.currentIndex ? 'true' : nothing}
       @click=${() => this.select(index)}
     >
@@ -499,7 +515,15 @@ export class IAImageViewerThumbnails extends LitElement {
             />`,
           )
         : nothing}
+      ${title ? this.captionTemplate(title) : nothing}
     </button>`;
+  }
+
+  /** As text only, so a title that looks like markup is shown as written. */
+  private captionTemplate(title: string): TemplateResult {
+    return html`<span class="caption" aria-hidden="true">
+      <span class="caption-text" dir="auto">${title}</span>
+    </span>`;
   }
 
   render(): TemplateResult {
@@ -527,6 +551,7 @@ export class IAImageViewerThumbnails extends LitElement {
           : nothing}
       </div>
       <div class="probe" aria-hidden="true"></div>
+      <div class="caption-probe" aria-hidden="true"></div>
     `;
   }
 
@@ -550,16 +575,31 @@ export class IAImageViewerThumbnails extends LitElement {
             var(--true-white)
           );
 
+          --caption-height--: 0px;
+          --caption-font-size--: var(--image-viewer-caption-font-size, 12px);
+          --caption-lines--: var(--image-viewer-caption-lines, 2);
+
           display: block;
           position: relative;
           width: 100%;
+        }
+
+        :host([show-titles]) {
+          /* Whole pixels, so rows are placed where they're measured. */
+          --caption-height--: calc(
+            var(--caption-lines--) *
+              round(var(--caption-font-size--) * 1.3, 1px) + 4px
+          );
         }
 
         :host([strip]) {
           --tile-size--: var(--image-viewer-strip-tile-size, 80px);
 
           /* A tile, the gap on each side, and room for a scrollbar. */
-          height: calc(var(--tile-effective--) + 2 * var(--tile-gap--) + 8px);
+          height: calc(
+            var(--tile-effective--) + var(--caption-height--) + 2 *
+              var(--tile-gap--) + 8px
+          );
         }
 
         .viewport {
@@ -582,6 +622,7 @@ export class IAImageViewerThumbnails extends LitElement {
         .tile {
           position: absolute;
           display: flex;
+          flex-direction: column;
           align-items: center;
           justify-content: center;
           padding: 0;
@@ -596,7 +637,9 @@ export class IAImageViewerThumbnails extends LitElement {
         .tile img {
           display: block;
           width: 100%;
-          height: 100%;
+          height: calc(100% - var(--caption-height--));
+          /* Keeps the title at the foot of a tile under a small thumbnail. */
+          margin-block: auto;
           max-width: calc(
             var(--natural-width--, 192) * var(--pixel-scale--, 1) * 1px
           );
@@ -605,6 +648,41 @@ export class IAImageViewerThumbnails extends LitElement {
           );
           object-fit: contain;
           border-radius: inherit;
+        }
+
+        .caption {
+          flex: none;
+          box-sizing: border-box;
+          width: 100%;
+          height: var(--caption-height--);
+          margin-top: auto;
+          padding: 2px;
+          overflow: hidden;
+          color: var(--image-viewer-text-color, var(--true-white));
+          font-size: var(--caption-font-size--);
+          line-height: round(var(--caption-font-size--) * 1.3, 1px);
+          text-align: center;
+        }
+
+        .caption-text {
+          display: -webkit-box;
+          -webkit-box-orient: vertical;
+          -webkit-line-clamp: var(--caption-lines--);
+          overflow: hidden;
+          overflow-wrap: anywhere;
+        }
+
+        /* A focused tile gives its whole title the run of the tile. */
+        .tile:focus-visible .caption {
+          position: absolute;
+          bottom: 0;
+          height: auto;
+          max-height: 100%;
+          background: rgba(0, 0, 0, 0.85);
+        }
+
+        .tile:focus-visible .caption-text {
+          -webkit-line-clamp: none;
         }
 
         .tile:hover,
@@ -628,6 +706,14 @@ export class IAImageViewerThumbnails extends LitElement {
           pointer-events: none;
           width: var(--tile-effective--);
           height: var(--tile-gap--);
+        }
+
+        .caption-probe {
+          position: absolute;
+          visibility: hidden;
+          pointer-events: none;
+          width: 1px;
+          height: var(--caption-height--);
         }
 
         @media (max-width: 600px) {

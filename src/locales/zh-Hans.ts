@@ -306,6 +306,7 @@ export const templates = {
   sc265a3e29e1206e4: `活动`,
   sc2a242918e324eb7: `清除评分`,
   sc51197ca5353dfb5: `最低捐款金额为1美元。`,
+  sc5ea1f4b74016763: `显示标题`,
   sc6638fa941d4a799: `全部软件`,
   sc75a2ae331b763bb: `Save Page Now`,
   sc78e631879dc2f68: `确认每月捐款`,
