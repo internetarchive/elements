@@ -1,7 +1,8 @@
 /** The items the demo can play, and the place its address points to. */
 import { downloadUrl } from '@src/utils/download-url/download-url';
 
-import type { AvTrack } from './models';
+import type { AvMediaType, AvSource, AvTrack } from './models';
+import testCard from './assets/test-card.webm';
 
 import arrowMp3 from '@src/elements/ia-audio-element/assets/arrow.mp3';
 import arrowOgg from '@src/elements/ia-audio-element/assets/arrow.ogg';
@@ -12,6 +13,50 @@ import springOgg from '@src/elements/ia-audio-element/assets/spring.ogg';
 const sources = (identifier: string, mp3: string, ogg: string) => [
   { url: downloadUrl(identifier, mp3), mimetype: 'audio/mpeg' },
   { url: downloadUrl(identifier, ogg), mimetype: 'audio/ogg' },
+];
+
+/** A public video's files, smallest first, with each one's size */
+const videoSources = (identifier: string, base: string): AvSource[] =>
+  (
+    [
+      ['_512kb.mp4', 'video/mp4', 320, 240],
+      ['.mp4', 'video/mp4', 640, 480],
+      ['.ogv', 'video/ogg', 400, 304],
+    ] as const
+  ).map(([ending, mimetype, width, height]) => ({
+    url: downloadUrl(identifier, `${base}${ending}`),
+    mimetype,
+    width,
+    height,
+  }));
+
+/** File names, titles and lengths, from the item's metadata */
+const HITCHCOCK_TRAILERS: [base: string, title: string, seconds: number][] = [
+  ['1935The39Steps', 'The 39 Steps', 70],
+  ['1940ForeignCorrespondent', 'Foreign Correspondent', 142],
+  ['1940Rebecca', 'Rebecca', 141],
+  ['1942Saboteur', 'Saboteur', 116],
+  ['1943ShadowOfADoubt', 'Shadow of a Doubt', 83],
+  ['1945Spellbound', 'Spellbound', 123],
+  ['1946Notorious', 'Notorious', 123],
+  ['1948Rope', 'Rope', 146],
+  ['1950StageFright', 'Stage Fright', 165],
+  ['1953IConfess', 'I Confess', 168],
+  ['1954DialM', 'Dial M For Murder', 157],
+  ['1954RearWindow', 'Rear Window', 163],
+  ['1955ToCatchAThief', 'To Catch a Thief', 131],
+  ['1956ManWhoKnewTooMuch', 'The Man Who Knew Too Much', 127],
+  ['1956WrongMan', 'The Wrong Man', 147],
+  ['1958Vertigo', 'Vertigo', 139],
+  ['1959NorthByNorthwest', 'North by Northwest', 134],
+  ['1960Psycho', 'Psycho', 390],
+  ['1963TheBirds', 'The Birds', 312],
+  ['1964Marnie', 'Marnie', 285],
+  ['1966TornCurtain', 'Torn Curtain', 177],
+  ['1969Topaz', 'Topaz', 183],
+  ['1972Frenzy', 'Frenzy', 175],
+  ['1976FamilyPlot', 'Family Plot', 74],
+  ['1984HitchcockReissues', 'Alfred Hitchcock Classic Reissues 1984', 375],
 ];
 
 const ART_OF_WAR: [file: string, title: string, seconds: number][] = [
@@ -95,6 +140,8 @@ export interface DemoItem {
   key: string;
   name: string;
   albumTitle: string;
+  /** Audio unless set */
+  mediaType?: AvMediaType;
   tracks: AvTrack[];
 }
 
@@ -156,6 +203,61 @@ export const STORY_ITEMS: DemoItem[] = [
         duration,
       );
     }),
+  },
+  {
+    key: 'film',
+    name: 'Film',
+    albumTitle: 'A Case of Spring Fever',
+    mediaType: 'video',
+    tracks: [
+      {
+        id: 'CaseofSp1940',
+        title: 'A Case of Spring Fever',
+        duration: 497,
+        sources: videoSources('CaseofSp1940', 'CaseofSp1940'),
+        posterUrl: downloadUrl(
+          'CaseofSp1940',
+          'CaseofSp1940.thumbs/CaseofSp1940_000030.jpg',
+        ),
+      },
+    ],
+  },
+  {
+    key: 'videos',
+    name: 'Video playlist',
+    albumTitle: 'Hitchcock Trailers',
+    mediaType: 'video',
+    tracks: HITCHCOCK_TRAILERS.map(([base, title, duration]) => ({
+      id: base,
+      title,
+      duration,
+      sources: videoSources('HitchcockTrailers', base),
+      posterUrl: downloadUrl(
+        'HitchcockTrailers',
+        `HitchcockTrailers.thumbs/${base}_000001.jpg`,
+      ),
+    })),
+  },
+  {
+    key: 'offline-video',
+    name: 'Offline video',
+    albumTitle: 'Bundled clips',
+    mediaType: 'video',
+    tracks: [
+      ...['one', 'two'].map(id => ({
+        id,
+        title: `Test card ${id}`,
+        duration: 3,
+        sources: [{ url: testCard, mimetype: 'video/webm' }],
+      })),
+      {
+        id: 'broken',
+        title: 'A broken file',
+        sources: [
+          { url: 'data:video/webm;base64,AAAA', mimetype: 'video/webm' },
+        ],
+      },
+    ],
   },
   {
     key: 'offline',

@@ -72,4 +72,14 @@ describe('avKeyAction', () => {
       }
     }
   });
+
+  test('f is full screen for video only', () => {
+    for (const zone of ZONES) {
+      for (const key of ['f', 'F']) {
+        expect(avKeyAction(key, zone, STEPS, true)).to.deep.equal({
+          type: 'toggleFullscreen',
+        });
+      }
+    }
+  });
 });

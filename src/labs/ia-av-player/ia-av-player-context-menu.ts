@@ -12,12 +12,15 @@ import { property, queryAll, state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 
 import { COPIED_MESSAGE_MS } from './constants';
-import type { AvLinkCopiedDetail } from './models';
+import type { AvLinkCopiedDetail, AvMediaType } from './models';
 
 /** The menu's width in px, which also keeps it inside the player. */
 const MENU_WIDTH = 229;
 
-type ItemId = 'copy' | 'copyAtTime' | 'shortcuts';
+type ItemId = 'copy' | 'copyAtTime' | 'shortcuts' | 'pip';
+
+/** The parts of the player's controls that the menu opens over */
+const CONTROL_SURFACES = ['pill', 'surface'];
 
 /** The focused element, looking through shadow roots */
 function focusedElement(): HTMLElement | null {
@@ -31,11 +34,11 @@ function focusedElement(): HTMLElement | null {
 }
 
 /**
- * The right-click menu of an `<ia-av-player>`. Its host's parent shadow host is
- * the box it's positioned in.
+ * The right-click menu of an `<ia-av-player>`. It's positioned in its parent
+ * element, or in the shadow host when it has none.
  *
- * Emits `linkcopied`, `copyfailed`, and `shortcutsrequest` with the element
- * focus should return to.
+ * Emits `linkcopied`, `copyfailed`, `pictureinpicturerequest`, and
+ * `shortcutsrequest` with the element focus should return to.
  */
 @customElement('ia-av-player-context-menu')
 @localized()
@@ -43,6 +46,15 @@ export class IAAvPlayerContextMenu extends LitElement {
   /** The link to copy, with or without the current time */
   @property({ attribute: false }) urlFor: (atCurrentTime: boolean) => string =
     () => location.href;
+
+  @property({ type: String, attribute: 'media-type' })
+  mediaType: AvMediaType = 'audio';
+
+  /** Whether to offer picture in picture */
+  @property({ type: Boolean }) pictureInPictureAvailable = false;
+
+  /** The press that last closed the menu */
+  dismissedBy?: Event;
 
   @state() private open = false;
 
@@ -62,7 +74,9 @@ export class IAAvPlayerContextMenu extends LitElement {
   private closeTimer?: ReturnType<typeof setTimeout>;
 
   private readonly outsidePress = (e: Event): void => {
-    if (!e.composedPath().includes(this)) this.close(false);
+    if (e.composedPath().includes(this)) return;
+    this.dismissedBy = e;
+    this.close(false);
   };
 
   private readonly scrolled = (): void => this.close();
@@ -74,7 +88,9 @@ export class IAAvPlayerContextMenu extends LitElement {
   handleContextMenu(e: MouseEvent): void {
     const path = e.composedPath();
     const onPill = path.some(
-      node => node instanceof HTMLElement && node.classList.contains('pill'),
+      node =>
+        node instanceof HTMLElement &&
+        CONTROL_SURFACES.some(name => node.classList.contains(name)),
     );
     if (!onPill || (e.shiftKey && e.button === 2)) return;
     e.preventDefault();
@@ -96,16 +112,23 @@ export class IAAvPlayerContextMenu extends LitElement {
     this.reset();
     this.open = true;
 
-    const bounds = (
-      this.getRootNode() as ShadowRoot
-    ).host.getBoundingClientRect();
+    const box = this.parentElement ?? (this.getRootNode() as ShadowRoot).host;
+    const bounds = box.getBoundingClientRect();
     const left = Math.min(x - bounds.left, bounds.width - MENU_WIDTH);
     this.style.setProperty('left', `${Math.max(left, 0)}px`);
     this.style.setProperty('top', `${y - bounds.top}px`);
 
     document.addEventListener('pointerdown', this.outsidePress, true);
     this.watchScrolls();
-    this.updateComplete.then(() => this.focusItem(0));
+    this.updateComplete.then(() => {
+      // A video's box can fill the screen, so the menu stays inside it.
+      if (this.mediaType === 'video') {
+        const lowest = bounds.height - this.offsetHeight;
+        const top = Math.min(y - bounds.top, lowest);
+        this.style.setProperty('top', `${Math.max(top, 0)}px`);
+      }
+      this.focusItem(0);
+    });
   }
 
   /** Closes, handing focus back if the menu still holds it */
@@ -166,18 +189,40 @@ export class IAAvPlayerContextMenu extends LitElement {
       @keydown=${this.handleKeyDown}
       @contextmenu=${(e: Event) => e.preventDefault()}
     >
-      ${this.itemTemplate('copy', msg('Copy audio link'), () =>
-        this.copy('copy', false),
-      )}
-      ${this.itemTemplate(
-        'copyAtTime',
-        msg('Copy audio link at current time'),
-        () => this.copy('copyAtTime', true),
-      )}
+      ${this.copyItemsTemplate}
       ${this.itemTemplate('shortcuts', msg('Keyboard shortcuts'), () =>
         this.requestShortcuts(),
       )}
+      ${this.pictureInPictureAvailable
+        ? this.itemTemplate('pip', msg('Picture in picture'), () =>
+            this.requestPictureInPicture(),
+          )
+        : nothing}
     </div>`;
+  }
+
+  private get copyItemsTemplate(): TemplateResult[] {
+    const video = this.mediaType === 'video';
+    return [
+      this.itemTemplate(
+        'copy',
+        video ? msg('Copy video link') : msg('Copy audio link'),
+        () => this.copy('copy', false),
+      ),
+      this.itemTemplate(
+        'copyAtTime',
+        video
+          ? msg('Copy video link at current time')
+          : msg('Copy audio link at current time'),
+        () => this.copy('copyAtTime', true),
+      ),
+    ];
+  }
+
+  private requestPictureInPicture(): void {
+    // Sent in the press itself, which the browser asks for.
+    this.dispatchEvent(new CustomEvent('pictureinpicturerequest'));
+    this.close();
   }
 
   private itemTemplate(

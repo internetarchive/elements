@@ -29,3 +29,12 @@ export const MAX_PAGE_DOTS = 12;
 
 /** How long a context menu item reads "Link copied". */
 export const COPIED_MESSAGE_MS = 1200;
+
+/** How long the video controls stay up while playing with no input. */
+export const DEFAULT_CONTROLS_HIDE_DELAY_MS = 2000;
+/** A video stage narrower than this, in px, gets the compact controls. */
+export const COMPACT_VIDEO_BELOW = 480;
+/** The stage's shape, width over height, until the video's own is known. */
+export const DEFAULT_VIDEO_RATIO = 4 / 3;
+/** From this length, in seconds, the compact controls leave out the total. */
+export const COMPACT_ELAPSED_ONLY_FROM = 3600;

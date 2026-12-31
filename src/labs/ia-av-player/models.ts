@@ -2,6 +2,7 @@ import type { AudioSource } from '@src/elements/ia-audio-element/models';
 
 /** One playable file for a track. */
 export interface AvSource extends AudioSource {
+  width?: number;
   height?: number;
   label?: string;
 }
@@ -18,9 +19,13 @@ export interface AvTrack {
   /** Best first. */
   sources: AvSource[];
   waveformUrl?: string;
+  /** The picture shown before a video starts. */
+  posterUrl?: string;
   /** `false` means playback never rolls into this track by itself. */
   autoplay?: boolean;
 }
+
+export type AvMediaType = 'audio' | 'video';
 
 export type AvPlayerStatus =
   | 'idle'
@@ -47,7 +52,15 @@ export interface AvPlayerState {
 }
 
 export type AvPlayerAction =
-  | { type: 'togglePlay' | 'toggleMute' | 'next' | 'previous' }
+  | {
+      type:
+        | 'togglePlay'
+        | 'toggleMute'
+        | 'next'
+        | 'previous'
+        | 'toggleFullscreen'
+        | 'togglePictureInPicture';
+    }
   | {
       type:
         | 'seekBy'
@@ -93,6 +106,8 @@ export interface AvPlayerEventMap {
   playbackerror: { track: AvTrack };
   linkcopied: AvLinkCopiedDetail;
   playlistpagechange: AvPageChangeDetail;
+  fullscreenchange: { active: boolean };
+  pictureinpicturechange: { active: boolean };
 }
 
 export type AvEmit = <K extends keyof AvPlayerEventMap>(
