@@ -521,6 +521,62 @@ describe('IAItemNavigator', () => {
     expect(getComputedStyle(readerOf(narrow)).marginLeft).to.equal('0px');
   });
 
+  describe('theater inset while the rail floats over it', () => {
+    const theaterPadding = async (style: string, open = false) => {
+      const el = await fixture<IAItemNavigator>(
+        html`<ia-item-navigator
+          style="display: block; width: 900px; --item-navigator-animation-timing: 0ms; ${style}"
+          .menuContents=${[provider('files')]}
+          .loaded=${true}
+        >
+          <div slot="main">theater</div>
+        </ia-item-navigator>`,
+      );
+      el.menuOpened = open;
+      await el.updateComplete;
+      const theater = el.shadowRoot?.querySelector(
+        '#reader > *',
+      ) as HTMLElement;
+      const rail = el.shadowRoot?.querySelector(
+        '[part="minimized-menu"]',
+      ) as HTMLElement;
+      return {
+        padding: getComputedStyle(theater).paddingLeft,
+        railWidth: getComputedStyle(rail).width,
+      };
+    };
+
+    test('pads the theater by the rail width by default', async () => {
+      const { padding, railWidth } = await theaterPadding('');
+      expect(padding).to.equal('42px');
+      expect(railWidth).to.equal('42px');
+    });
+
+    test('follows a custom rail width unless told otherwise', async () => {
+      const { padding, railWidth } = await theaterPadding(
+        '--item-navigator-menu-margin: 56px;',
+      );
+      expect(padding).to.equal('56px');
+      expect(railWidth).to.equal('56px');
+    });
+
+    test('--item-navigator-theater-inset: 0 lets the theater run under the rail, which keeps its width', async () => {
+      const { padding, railWidth } = await theaterPadding(
+        '--item-navigator-theater-inset: 0px;',
+      );
+      expect(padding).to.equal('0px');
+      expect(railWidth).to.equal('42px');
+    });
+
+    test('the inset only applies while the drawer is closed', async () => {
+      const { padding } = await theaterPadding(
+        '--item-navigator-theater-inset: 30px;',
+        true,
+      );
+      expect(padding).to.equal('0px');
+    });
+  });
+
   test('setOpenMenu toggles the selected panel on repeat selection', async () => {
     const el = await fixture<IAItemNavigator>(
       html`<ia-item-navigator></ia-item-navigator>`,
