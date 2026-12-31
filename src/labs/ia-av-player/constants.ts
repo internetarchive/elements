@@ -18,7 +18,7 @@ export const SCRUB_SETTLE_MS = 200;
 export const HIDE_TOTAL_BELOW = 545;
 export const HIDE_TIME_BELOW = 490;
 export const TWO_COLUMN_FROM = 725;
-/** A narrower audio player shows the sleep timer's time left with no icon. */
+/** A narrower audio player shows the sleep timer's time with no icon by it. */
 export const SLEEP_ICON_FROM = 360;
 /**
  * A wide playlist fills each column with this many tracks, and shows this many

@@ -130,7 +130,13 @@ export class IAAVPlayerMenu extends LitElement {
     const tabStop = options.some(option => option.value === selected)
       ? selected
       : options[0]?.value;
-    return html`<div class="options" role="menu" aria-label=${section.label}>
+    // A browser may make a scrolling list its own Tab stop.
+    return html`<div
+      class="options"
+      role="menu"
+      tabindex="-1"
+      aria-label=${section.label}
+    >
       ${options.map(
         ({ value, label, action = actions }) =>
           html`<button
@@ -152,7 +158,16 @@ export class IAAVPlayerMenu extends LitElement {
 
   /** Moves focus to the checked option */
   focusCurrent(): void {
-    (this.checked ?? this.items[0])?.focus({ preventScroll: true });
+    const item = this.checked ?? this.items[0];
+    if (!item) return;
+    // Scrolls the list and not the page, which `focus` would also move.
+    item.focus({ preventScroll: true });
+    const list = item.parentElement!;
+    const box = item.getBoundingClientRect();
+    const within = list.getBoundingClientRect();
+    list.scrollTop +=
+      Math.max(box.bottom - within.bottom, 0) +
+      Math.min(box.top - within.top, 0);
   }
 
   private async openTab(id: string): Promise<void> {

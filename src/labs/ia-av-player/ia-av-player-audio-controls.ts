@@ -398,7 +398,8 @@ const layoutStyles = css`
       font-size: 11px;
     }
 
-    .sleep-left .ia-icon,
+    /* With no time to show, the icon is all there is. */
+    .sleep-left.timed .ia-icon,
     .loop-chip .ia-icon {
       display: none;
     }
