@@ -18,7 +18,10 @@ export type ImageViewerImage = {
    */
   thumbnail?: string;
 
-  /** Alt text. Falls back to `name` when absent. */
+  /**
+   * Alt text, which falls back to `name` when absent, and the caption when
+   * titles are showing, which falls back to a tidied file name.
+   */
   title?: string;
 
   /**

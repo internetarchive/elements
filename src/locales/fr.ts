@@ -139,6 +139,7 @@ export const templates = {
   sbfbc77dc3543556f: `Section précédente`,
   sc13705f8a93d185e: `Recherche dans la transcription`,
   sc51197ca5353dfb5: `Le montant minimum du don est de 1 \$.`,
+  sc5ea1f4b74016763: `Afficher les titres`,
   sc78e631879dc2f68: `Confirmer le don mensuel`,
   scd105819b5a10243: `Lecture`,
   scf7e1a20a97a1110: `Image seule`,

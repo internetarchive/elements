@@ -22,6 +22,10 @@ export const DEMO_ITEMS = {
     identifier: '',
     label: '3000 generated (no network)',
   },
+  titled: {
+    identifier: '',
+    label: 'Awkward titles (no network)',
+  },
 } as const;
 
 export type DemoItemKey = keyof typeof DEMO_ITEMS;
@@ -48,6 +52,27 @@ function generatedImages(count = GENERATED_COUNT): ImageViewerImage[] {
   }));
 }
 
+/** Titles that are hard to caption, and two images without one. */
+const SAMPLE_TITLES = [
+  'A short title',
+  'A very long title that goes on well past what two lines can hold, describing the front and back of a trade card, its printer, the shop that handed it out, the street it stood on and the year somebody pasted it into an album',
+  '東京駅の古い写真と、その周辺の街並みを写した一枚',
+  'خريطة قديمة للمدينة وضواحيها من القرن التاسع عشر',
+  'מפה ישנה של העיר והסביבה',
+  '<img src=x onerror="alert(1)"> <b>not bold</b> &amp;',
+  'Averylongwordwithoutanyspacesatalltoseehowitwraps_and_keeps_going_and_going',
+  '',
+  undefined,
+];
+
+function titledImages(): ImageViewerImage[] {
+  return generatedImages(SAMPLE_TITLES.length).map((image, i) => ({
+    ...image,
+    name: `scans/box_2/page_${i + 1}.svg`,
+    title: SAMPLE_TITLES[i],
+  }));
+}
+
 /** The longest side of the screen-size copy asked of IIIF. */
 const SCREEN_SIZE_PX = 2000;
 
@@ -56,6 +81,7 @@ type ItemFile = {
   format?: string;
   source?: string;
   size?: string;
+  title?: string;
   original?: string;
 };
 
@@ -69,6 +95,7 @@ export async function loadItemImages(
   item: DemoItemKey,
 ): Promise<ImageViewerImage[]> {
   if (item === 'many') return generatedImages();
+  if (item === 'titled') return titledImages();
   const { identifier } = DEMO_ITEMS[item];
   const response = await fetch(
     `https://archive.org/metadata/${identifier}/files`,
@@ -86,10 +113,11 @@ export async function loadItemImages(
         file.source === 'original' &&
         (file.format === 'PNG' || file.format === 'JPEG'),
     )
-    .map(({ name, size }) => {
+    .map(({ name, size, title }) => {
       const thumbnail = thumbnails.get(name);
       return {
         name,
+        title,
         url: downloadUrl(identifier, name),
         thumbnail: thumbnail && downloadUrl(identifier, thumbnail),
         fileSize: Number(size) || undefined,
@@ -98,17 +126,24 @@ export async function loadItemImages(
     });
 }
 
-/** What a link can preset: `?views=single,filmstrip,grid&item=slides`. */
+/**
+ * What a link can preset: `?views=single,filmstrip,grid&item=slides&titles=on`.
+ * `titles` offers the toggle, and `on` starts with them showing.
+ */
 export function readDemoParams(search = window.location.search): {
   views: ImageViewerView[];
   view?: ImageViewerView;
   item: DemoItemKey | '';
+  titleToggle: boolean;
+  showTitles: boolean;
 } {
   const params = new URLSearchParams(search);
   const item = params.get('item') ?? '';
   return {
     views: parseViews(params.get('views')),
     view: parseViews(params.get('view'))[0],
+    titleToggle: params.has('titles'),
+    showTitles: params.get('titles') === 'on',
     item: Object.keys(DEMO_ITEMS).includes(item) ? (item as DemoItemKey) : '',
   };
 }

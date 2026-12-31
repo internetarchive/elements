@@ -103,6 +103,10 @@ export class IAImageViewerStory extends LitElement {
 
   @state() private views: ImageViewerView[] = readDemoParams().views;
 
+  @state() private titleToggle = readDemoParams().titleToggle;
+
+  @state() private showTitles = readDemoParams().showTitles;
+
   private startView = readDemoParams().view;
 
   @state() private rememberView = true;
@@ -283,7 +287,29 @@ export class IAImageViewerStory extends LitElement {
             this.rememberView = !this.rememberView;
           }}
         />
-        Remember view and size
+        Remember view, size and titles
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          id="title-toggle"
+          .checked=${this.titleToggle}
+          @change=${() => {
+            this.titleToggle = !this.titleToggle;
+          }}
+        />
+        Titles toggle
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          id="show-titles"
+          .checked=${this.showTitles}
+          @change=${() => {
+            this.showTitles = !this.showTitles;
+          }}
+        />
+        Titles on
       </label>
       <label>
         <input
@@ -303,6 +329,10 @@ export class IAImageViewerStory extends LitElement {
     </div>`;
   }
 
+  private onTitlesChanged(e: CustomEvent<{ showTitles: boolean }>): void {
+    this.showTitles = e.detail.showTitles;
+  }
+
   private onLargeImageBytesChange(e: Event): void {
     const { value } = e.target as HTMLInputElement;
     this.largeImageBytes = value ? Number(value) : LARGE_IMAGE_BYTES;
@@ -316,6 +346,11 @@ export class IAImageViewerStory extends LitElement {
         nothing about where the images came from. It reports the image it lands
         on through <code>imageChanged</code>, so a host can mirror that into its
         own URL or analytics.
+      </p>
+      <p>
+        <code>show-titles</code> captions the image and thumbnails with each
+        image's <code>title</code>, or its file name without one.
+        <code>title-toggle</code> adds a button that turns them on and off.
       </p>
       <p>
         Clicking an image opens it in a new tab.
@@ -389,6 +424,9 @@ export class IAImageViewerStory extends LitElement {
               .views=${this.views}
               .view=${this.startView}
               .thumbnailMaxScale=${this.thumbnailMaxScale}
+              ?title-toggle=${this.titleToggle}
+              .showTitles=${this.showTitles}
+              @titlesChanged=${this.onTitlesChanged}
               ?no-stored-settings=${!this.rememberView}
               .images=${this.images}
               .largeImageBytes=${this.largeImageBytes}

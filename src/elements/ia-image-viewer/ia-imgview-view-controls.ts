@@ -12,6 +12,7 @@ import { localized, msg } from '@lit/localize';
 import filmstripIcon from '@src/icons/filmstrip';
 import singleImageIcon from '@src/icons/single-image';
 import thumbnailsIcon from '@src/icons/thumbnails';
+import titlesIcon from '@src/icons/titles';
 import themeStyles from '@src/themes/theme-styles';
 import { customElement } from '@src/utils/custom-element';
 import {
@@ -33,7 +34,7 @@ const OWN_KEYS = [
 ];
 
 /**
- * The image viewer's view switcher and tile size slider.
+ * The image viewer's view switcher, titles toggle and tile size slider.
  *
  * The switcher is a radio group: one tab stop, and the arrow keys move and
  * pick.
@@ -41,6 +42,7 @@ const OWN_KEYS = [
  * @fires viewSelected - A view was picked. The detail is
  *   `{ view, byPointer }`. `byPointer` is also true for Enter and Space.
  * @fires tileSizeInput - The slider moved. The detail is `{ size }`.
+ * @fires titlesToggled - The titles toggle was pressed.
  */
 @customElement('ia-imgview-view-controls')
 @localized()
@@ -48,6 +50,11 @@ export class IAImageViewerViewControls extends LitElement {
   @property({ type: Array }) views: ImageViewerView[] = [];
 
   @property({ type: String }) view: ImageViewerView = 'single';
+
+  /** Offers the button that turns titles on and off. */
+  @property({ type: Boolean }) titleToggle = false;
+
+  @property({ type: Boolean }) showTitles = false;
 
   /** Set while there are thumbnails to size. */
   @property({ attribute: false }) tileRange?: TileRange;
@@ -63,6 +70,7 @@ export class IAImageViewerViewControls extends LitElement {
   render(): TemplateResult {
     return html`
       ${this.views.length > 1 ? this.switcherTemplate : nothing}
+      ${this.titleToggle ? this.titleToggleTemplate : nothing}
       ${this.sliderTemplate}
     `;
   }
@@ -101,6 +109,19 @@ export class IAImageViewerViewControls extends LitElement {
           </button>`,
       )}
     </div>`;
+  }
+
+  private get titleToggleTemplate(): TemplateResult {
+    return html`<button
+      type="button"
+      class="titles"
+      aria-pressed=${this.showTitles ? 'true' : 'false'}
+      aria-label=${msg('Show titles')}
+      title=${msg('Show titles')}
+      @click=${() => this.dispatchEvent(new CustomEvent('titlesToggled'))}
+    >
+      ${titlesIcon}
+    </button>`;
   }
 
   private get sliderTemplate(): TemplateResult | typeof nothing {
@@ -199,6 +220,11 @@ export class IAImageViewerViewControls extends LitElement {
           opacity: 1;
         }
 
+        .titles {
+          border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
+        button[aria-pressed='true'],
         button[aria-checked='true'] {
           opacity: 1;
           background: rgba(255, 255, 255, 0.22);

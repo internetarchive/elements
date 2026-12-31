@@ -312,6 +312,7 @@ export const templates = {
   sc265a3e29e1206e4: `Veranstaltungen`,
   sc2a242918e324eb7: `Bewertung löschen`,
   sc51197ca5353dfb5: `Der Mindestspendenbetrag beträgt 1 \$.`,
+  sc5ea1f4b74016763: `Titel anzeigen`,
   sc6638fa941d4a799: `Alle Software`,
   sc75a2ae331b763bb: `Save Page Now`,
   sc78e631879dc2f68: `Monatliche Spende bestätigen`,

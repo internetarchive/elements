@@ -8,6 +8,7 @@ export type ViewSettings = {
   view?: ImageViewerView;
   gridTileSize?: number;
   filmstripTileSize?: number;
+  titles?: boolean;
 };
 
 const size = (value: unknown): number | undefined =>
@@ -25,6 +26,8 @@ export function readViewSettings(): ViewSettings {
       view: parseViews(String(stored['view']))[0],
       gridTileSize: size(stored['gridTileSize']),
       filmstripTileSize: size(stored['filmstripTileSize']),
+      titles:
+        typeof stored['titles'] === 'boolean' ? stored['titles'] : undefined,
     };
   } catch {
     return {};

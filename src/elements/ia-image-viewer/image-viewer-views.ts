@@ -18,6 +18,8 @@ export type ImageViewerViewsHost = ReactiveControllerHost &
     readonly imageCount: number;
     views?: ImageViewerView[];
     view?: ImageViewerView;
+    titleToggle: boolean;
+    showTitles: boolean;
     noStoredSettings: boolean;
   };
 
@@ -28,9 +30,14 @@ export type ImageViewerViewsHost = ReactiveControllerHost &
 export class ImageViewerViews implements ReactiveController {
   private host: ImageViewerViewsHost;
 
+  /** Read once, the first time there's a choice to apply them to. */
   private settings: ViewSettings = {};
 
-  private restored = false;
+  private read = false;
+
+  private viewRestored = false;
+
+  private titlesRestored = false;
 
   /** Where picking from the grid, or Escape, goes back to. */
   private lastBesidesGrid?: ImageViewerView;
@@ -56,6 +63,11 @@ export class ImageViewerViews implements ReactiveController {
     const views = named.length ? named : parseViews(this.askedView);
     // A grid needs somewhere to open its pick.
     return views.join() === 'grid' ? ['single', 'grid'] : views;
+  }
+
+  /** Whether the person gets to turn titles on and off. */
+  get titlesOffered(): boolean {
+    return this.host.titleToggle && this.host.imageCount > 1;
   }
 
   get active(): ImageViewerView {
@@ -99,14 +111,26 @@ export class ImageViewerViews implements ReactiveController {
     if (active !== 'grid') this.lastBesidesGrid = active;
   }
 
-  /** Takes up the remembered settings, the first time there are views. */
+  /**
+   * Takes up each remembered choice the first time it's offered. The views and
+   * the titles toggle can be offered at different times.
+   */
   private restore(): void {
-    const { offered } = this;
-    if (this.restored || this.host.noStoredSettings || !offered.length) return;
-    this.restored = true;
-    this.settings = readViewSettings();
-    const { view } = this.settings;
-    if (view && offered.includes(view)) this.show(view);
+    const { offered, titlesOffered, host } = this;
+    if (host.noStoredSettings || !(offered.length || titlesOffered)) return;
+    if (!this.read) {
+      this.read = true;
+      this.settings = readViewSettings();
+    }
+    const { view, titles } = this.settings;
+    if (!this.titlesRestored && titlesOffered) {
+      this.titlesRestored = true;
+      if (titles !== undefined) host.showTitles = titles;
+    }
+    if (!this.viewRestored && offered.length) {
+      this.viewRestored = true;
+      if (view && offered.includes(view)) this.show(view);
+    }
   }
 
   private remember(change: ViewSettings): void {
@@ -123,6 +147,16 @@ export class ImageViewerViews implements ReactiveController {
     this.remember({ view });
     this.host.dispatchEvent(
       new CustomEvent('viewChanged', { detail: { view } }),
+    );
+  }
+
+  /** The person turned titles on or off. */
+  toggleTitles(): void {
+    const showTitles = !this.host.showTitles;
+    this.host.showTitles = showTitles;
+    this.remember({ titles: showTitles });
+    this.host.dispatchEvent(
+      new CustomEvent('titlesChanged', { detail: { showTitles } }),
     );
   }
 
