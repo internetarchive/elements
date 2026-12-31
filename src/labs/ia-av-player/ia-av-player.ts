@@ -20,22 +20,22 @@ import './ia-av-player-transcript';
 import './ia-av-player-video-controls';
 import { fromEndScreen } from './ia-av-player-video-controls';
 
-import type { AvControlsBase } from './av-controls-base';
-import type { IAAvPlayerContextMenu } from './ia-av-player-context-menu';
-import type { IAAvPlayerPlaylist } from './ia-av-player-playlist';
-import type { IAAvPlayerShortcuts } from './ia-av-player-shortcuts';
-import { AvCaptions, fetchTimedText } from './av-captions';
-import type { AvCastAdapter, AvCastMedia } from './av-cast';
-import { AvCasting } from './av-casting';
-import { AvFullscreen } from './av-fullscreen';
-import { AvMediaController, type AvMediaTarget } from './av-media-controller';
+import type { AVControlsBase } from './av-controls-base';
+import type { IAAVPlayerContextMenu } from './ia-av-player-context-menu';
+import type { IAAVPlayerPlaylist } from './ia-av-player-playlist';
+import type { IAAVPlayerShortcuts } from './ia-av-player-shortcuts';
+import { AVCaptions, fetchTimedText } from './av-captions';
+import type { AVCastAdapter, AVCastMedia } from './av-cast';
+import { AVCasting } from './av-casting';
+import { AVFullscreen } from './av-fullscreen';
+import { AVMediaController, type AVMediaTarget } from './av-media-controller';
 import {
-  AvMediaSession,
+  AVMediaSession,
   describeTrack,
   largestArtwork,
-  type AvMediaSessionInfo,
+  type AVMediaSessionInfo,
 } from './av-media-session';
-import { AvPictureInPicture } from './av-picture-in-picture';
+import { AVPictureInPicture } from './av-picture-in-picture';
 import { AV_REPEAT_MODES } from './av-play-order';
 import {
   DEFAULT_BACK_SECONDS,
@@ -48,24 +48,24 @@ import {
 } from './constants';
 import { shareUrl as withStart } from './share-url';
 import type {
-  AvArtwork,
-  AvCaption,
-  AvEndScreenDetail,
-  AvLinkCopiedDetail,
-  AvListTrack,
-  AvMediaType,
-  AvPageChangeDetail,
-  AvPlayerAction,
-  AvPlayerEventMap,
-  AvPlayerState,
-  AvPlayerStatus,
-  AvRepeatMode,
-  AvThumbnail,
-  AvTrack,
+  AVArtwork,
+  AVCaption,
+  AVEndScreenDetail,
+  AVLinkCopiedDetail,
+  AVListTrack,
+  AVMediaType,
+  AVPageChangeDetail,
+  AVPlayerAction,
+  AVPlayerEventMap,
+  AVPlayerState,
+  AVPlayerStatus,
+  AVRepeatMode,
+  AVThumbnail,
+  AVTrack,
 } from './models';
 
-const NO_CAPTIONS: readonly AvCaption[] = [];
-const NO_THUMBNAILS: readonly AvThumbnail[] = [];
+const NO_CAPTIONS: readonly AVCaption[] = [];
+const NO_THUMBNAILS: readonly AVThumbnail[] = [];
 /** The properties that change what the system's media controls show or do */
 const SESSION_PROPERTIES = [
   'albumTitle',
@@ -85,7 +85,7 @@ const SESSION_PROPERTIES = [
  * `playlistpagechange`, `fullscreenchange`, `pictureinpicturechange`,
  * `captionchange`, `qualitychange`, `endscreenchange`, `transcripttoggle`,
  * `externaltrackselect`, `castchange`, `shufflechange` and `repeatchange`.
- * Each event's `detail` is listed in `AvPlayerEventMap`.
+ * Each event's `detail` is listed in `AVPlayerEventMap`.
  *
  * @slot endscreen - For a video: what to offer once the playlist has ended, or
  * when its button is pressed
@@ -94,7 +94,7 @@ const SESSION_PROPERTIES = [
  */
 @customElement('ia-av-player')
 @localized()
-export class IAAvPlayer extends LitElement {
+export class IAAVPlayer extends LitElement {
   /** Whether to try once to start playing as soon as there are tracks */
   @property({ type: Boolean }) autoplay = false;
 
@@ -108,7 +108,7 @@ export class IAAvPlayer extends LitElement {
    * One picture at several sizes, for tracks with no `artwork` or `posterUrl`.
    * Comes before `artworkUrl`.
    */
-  @property({ attribute: false }) artwork?: AvArtwork[];
+  @property({ attribute: false }) artwork?: AVArtwork[];
 
   @property({ type: String, attribute: 'artwork-url' }) artworkUrl?: string;
 
@@ -157,7 +157,7 @@ export class IAAvPlayer extends LitElement {
 
   private _shuffle = false;
 
-  private _repeat: AvRepeatMode = 'off';
+  private _repeat: AVRepeatMode = 'off';
 
   private _noShuffle = false;
 
@@ -182,11 +182,11 @@ export class IAAvPlayer extends LitElement {
    * listener's button changes it too. Off with `noRepeat`.
    */
   @property({ type: String })
-  get repeat(): AvRepeatMode {
+  get repeat(): AVRepeatMode {
     return this.controller.repeat;
   }
 
-  set repeat(value: AvRepeatMode) {
+  set repeat(value: AVRepeatMode) {
     this._repeat = AV_REPEAT_MODES.includes(value) ? value : 'off';
     this.applyOrder();
   }
@@ -213,7 +213,7 @@ export class IAAvPlayer extends LitElement {
     this.applyOrder();
   }
 
-  private _externalTracks: AvListTrack[] | null = null;
+  private _externalTracks: AVListTrack[] | null = null;
 
   /**
    * Turns on external mode while it isn't `null`, even when empty: the host
@@ -222,11 +222,11 @@ export class IAAvPlayer extends LitElement {
    * own tracks and position for when the mode is turned off.
    */
   @property({ attribute: false })
-  get externalTracks(): AvListTrack[] | null {
+  get externalTracks(): AVListTrack[] | null {
     return this._externalTracks;
   }
 
-  set externalTracks(tracks: AvListTrack[] | null) {
+  set externalTracks(tracks: AVListTrack[] | null) {
     const was = this.external;
     this._externalTracks = tracks ?? null;
     if (was === this.external) return;
@@ -242,10 +242,10 @@ export class IAAvPlayer extends LitElement {
   private refocusRows = false;
 
   @query('ia-av-player-playlist')
-  private playlist?: IAAvPlayerPlaylist | null;
+  private playlist?: IAAVPlayerPlaylist | null;
 
   @query('ia-av-player-audio-controls, ia-av-player-video-controls')
-  private controls?: AvControlsBase | null;
+  private controls?: AVControlsBase | null;
 
   /** Whether the `endscreen` slot has anything in it */
   @state() private endScreenFilled = false;
@@ -268,17 +268,17 @@ export class IAAvPlayer extends LitElement {
    * Casts through the host's own sender, which the cast button uses where the
    * browser has no AirPlay. The player loads no cast script of its own.
    */
-  @property({ attribute: false }) castAdapter?: AvCastAdapter;
+  @property({ attribute: false }) castAdapter?: AVCastAdapter;
 
   @state() private announcement = '';
 
   @state() private captionText = '';
 
   @query('ia-av-player-context-menu')
-  private contextMenu?: IAAvPlayerContextMenu;
+  private contextMenu?: IAAVPlayerContextMenu;
 
   @query('ia-av-player-shortcuts')
-  private shortcuts?: IAAvPlayerShortcuts;
+  private shortcuts?: IAAVPlayerShortcuts;
 
   private autoplayTried = false;
 
@@ -294,12 +294,12 @@ export class IAAvPlayer extends LitElement {
     playsInline: true,
   });
 
-  private _mediaType: AvMediaType = 'audio';
+  private _mediaType: AVMediaType = 'audio';
 
   /** Takes the listeners off the element in use */
   private mediaListeners?: AbortController;
 
-  private readonly fullscreenControl = new AvFullscreen({
+  private readonly fullscreenControl = new AVFullscreen({
     video: this.video,
     stage: () => this.stage,
     play: () => this.play(),
@@ -309,12 +309,12 @@ export class IAAvPlayer extends LitElement {
     },
   });
 
-  private readonly pipControl = new AvPictureInPicture(this.video, active => {
+  private readonly pipControl = new AVPictureInPicture(this.video, active => {
     this.requestUpdate();
     this.emit('pictureinpicturechange', { active });
   });
 
-  private readonly captions = new AvCaptions({
+  private readonly captions = new AVCaptions({
     video: this.video,
     track: () => (this.mediaType === 'video' ? this.currentTrack : undefined),
     load: url => this.loadTimedText(url),
@@ -330,7 +330,7 @@ export class IAAvPlayer extends LitElement {
     },
   });
 
-  private readonly controller = new AvMediaController(this.audio, {
+  private readonly controller = new AVMediaController(this.audio, {
     emit: (type, detail) => this.handleControllerEvent(type, detail),
     onChange: () => {
       this.captions.sync();
@@ -344,7 +344,7 @@ export class IAAvPlayer extends LitElement {
     onSeek: () => this.updatePosition(),
   });
 
-  private readonly casts = new AvCasting({
+  private readonly casts = new AVCasting({
     adapter: () => this.castAdapter,
     media: () => this.localMedia,
     describe: url => this.castMedia(url),
@@ -367,7 +367,7 @@ export class IAAvPlayer extends LitElement {
     },
   });
 
-  private readonly mediaSession = new AvMediaSession({
+  private readonly mediaSession = new AVMediaSession({
     play: () => this.play(),
     pause: () => this.pause(),
     seekTo: seconds => this.seekTo(seconds),
@@ -377,7 +377,7 @@ export class IAAvPlayer extends LitElement {
   });
 
   private readonly actions: Record<
-    AvPlayerAction['type'],
+    AVPlayerAction['type'],
     (value: number) => void
   > = {
     togglePlay: () => this.togglePlay(),
@@ -431,7 +431,7 @@ export class IAAvPlayer extends LitElement {
     this.announcement = shuffle ? msg('Shuffle on') : msg('Shuffle off');
   }
 
-  private chooseRepeat(repeat: AvRepeatMode): void {
+  private chooseRepeat(repeat: AVRepeatMode): void {
     this.repeat = repeat;
     this.announcement = {
       off: msg('Repeat off'),
@@ -456,13 +456,13 @@ export class IAAvPlayer extends LitElement {
   }
 
   /** Takes playback to or from a cast device, leaving each one's volume */
-  private moveTo(media: AvMediaTarget): void {
+  private moveTo(media: AVMediaTarget): void {
     this.attachMedia(media);
     this.controller.setMedia(media, { keepVolume: true });
   }
 
   /** What a cast device is told about the file it's given */
-  private castMedia(url: string): AvCastMedia {
+  private castMedia(url: string): AVCastMedia {
     const { title, artist, album, artwork } = this.trackDescription;
     return {
       url: new URL(url, location.href).href,
@@ -495,7 +495,7 @@ export class IAAvPlayer extends LitElement {
   }
 
   /** Follows the element in use for the system's media controls */
-  private attachMedia(media: AvMediaTarget): void {
+  private attachMedia(media: AVMediaTarget): void {
     this.mediaListeners?.abort();
     this.mediaListeners = new AbortController();
     const { signal } = this.mediaListeners;
@@ -528,11 +528,11 @@ export class IAAvPlayer extends LitElement {
 
   /** Whether this is an audio or a video player. Defaults to audio. */
   @property({ type: String, attribute: 'media-type' })
-  get mediaType(): AvMediaType {
+  get mediaType(): AVMediaType {
     return this._mediaType;
   }
 
-  set mediaType(value: AvMediaType) {
+  set mediaType(value: AVMediaType) {
     const type = value === 'video' ? 'video' : 'audio';
     if (type === this._mediaType) return;
     this.leaveScreenModes();
@@ -603,11 +603,11 @@ export class IAAvPlayer extends LitElement {
   }
 
   @property({ attribute: false })
-  get tracks(): AvTrack[] {
+  get tracks(): AVTrack[] {
     return this.controller.tracks;
   }
 
-  set tracks(tracks: AvTrack[]) {
+  set tracks(tracks: AVTrack[]) {
     this.controller.setTracks(tracks ?? []);
     // The track's details, or whether there's a next one, may have changed.
     this.refreshMediaSession();
@@ -678,7 +678,7 @@ export class IAAvPlayer extends LitElement {
     return this.controller.duration;
   }
 
-  get currentTrack(): AvTrack | undefined {
+  get currentTrack(): AVTrack | undefined {
     return this.controller.currentTrack;
   }
 
@@ -686,7 +686,7 @@ export class IAAvPlayer extends LitElement {
     return this.controller.currentTrackIndex;
   }
 
-  get status(): AvPlayerStatus {
+  get status(): AVPlayerStatus {
     return this.controller.status;
   }
 
@@ -800,8 +800,8 @@ export class IAAvPlayer extends LitElement {
   }
 
   private audioControlsTemplate(
-    state: AvPlayerState,
-    order: IAAvPlayer['orderControls'],
+    state: AVPlayerState,
+    order: IAAVPlayer['orderControls'],
   ): TemplateResult {
     return html`<ia-av-player-audio-controls
       ?hidden=${this.external}
@@ -828,7 +828,7 @@ export class IAAvPlayer extends LitElement {
     ></ia-av-player-audio-controls>`;
   }
 
-  private transcriptTemplate(state: AvPlayerState): TemplateResult {
+  private transcriptTemplate(state: AVPlayerState): TemplateResult {
     return html`<ia-av-player-transcript
       part="transcript"
       ?hidden=${this.external}
@@ -863,8 +863,8 @@ export class IAAvPlayer extends LitElement {
 
   /** The video and everything that has to show with it in fullscreen */
   private stageTemplate(
-    state: AvPlayerState,
-    order: IAAvPlayer['orderControls'],
+    state: AVPlayerState,
+    order: IAAVPlayer['orderControls'],
   ): TemplateResult {
     // A cast device gets no captions, and has no picture in picture.
     const away = this.casts.remoteControlled;
@@ -942,7 +942,7 @@ export class IAAvPlayer extends LitElement {
     const shown = this.endScreenShown;
     if (shown === this.endScreenReported) return;
     this.endScreenReported = shown;
-    let reason: AvEndScreenDetail['reason'] = 'closed';
+    let reason: AVEndScreenDetail['reason'] = 'closed';
     if (shown) reason = this.endScreenOpened ? 'button' : 'ended';
     if (reason === 'ended') this.fullscreenControl.leaveVideo();
     this.emit('endscreenchange', { shown, reason });
@@ -1061,7 +1061,7 @@ export class IAAvPlayer extends LitElement {
     this.mediaSession.release();
   }
 
-  private handleAction(e: CustomEvent<AvPlayerAction>): void {
+  private handleAction(e: CustomEvent<AVPlayerAction>): void {
     // Nothing from the hidden controls may move or start our own playback.
     if (this.external) return;
     this.announcement = '';
@@ -1094,11 +1094,11 @@ export class IAAvPlayer extends LitElement {
     if (!fromEndScreen(e)) this.contextMenu?.handleContextMenu(e);
   }
 
-  private handlePageChange(e: CustomEvent<AvPageChangeDetail>): void {
+  private handlePageChange(e: CustomEvent<AVPageChangeDetail>): void {
     this.emit('playlistpagechange', e.detail);
   }
 
-  private handleLinkCopied(e: CustomEvent<AvLinkCopiedDetail>): void {
+  private handleLinkCopied(e: CustomEvent<AVLinkCopiedDetail>): void {
     this.announcement = msg('Link copied');
     this.emit('linkcopied', e.detail);
   }
@@ -1113,9 +1113,9 @@ export class IAAvPlayer extends LitElement {
     this.shortcuts?.open(e.detail.returnTo);
   }
 
-  private emit<K extends keyof AvPlayerEventMap>(
+  private emit<K extends keyof AVPlayerEventMap>(
     type: K,
-    detail: AvPlayerEventMap[K],
+    detail: AVPlayerEventMap[K],
   ): void {
     this.dispatchEvent(new CustomEvent(type, { detail }));
   }
@@ -1129,7 +1129,7 @@ export class IAAvPlayer extends LitElement {
     });
   }
 
-  private get sessionInfo(): AvMediaSessionInfo {
+  private get sessionInfo(): AVMediaSessionInfo {
     return {
       ...this.trackDescription,
       multiTrack: this.tracks.length > 1,
@@ -1153,9 +1153,9 @@ export class IAAvPlayer extends LitElement {
     );
   }
 
-  private handleControllerEvent<K extends keyof AvPlayerEventMap>(
+  private handleControllerEvent<K extends keyof AVPlayerEventMap>(
     type: K,
-    detail: AvPlayerEventMap[K],
+    detail: AVPlayerEventMap[K],
   ): void {
     this.announce(type, detail);
     if (type === 'trackchange') this.refreshMediaSession();
@@ -1168,9 +1168,9 @@ export class IAAvPlayer extends LitElement {
   }
 
   /** Speaks up only for what the listener didn't ask for */
-  private announce<K extends keyof AvPlayerEventMap>(
+  private announce<K extends keyof AVPlayerEventMap>(
     type: K,
-    detail: AvPlayerEventMap[K],
+    detail: AVPlayerEventMap[K],
   ): void {
     if (type === 'playbackerror') {
       this.announcement =
@@ -1180,7 +1180,7 @@ export class IAAvPlayer extends LitElement {
       return;
     }
     if (type !== 'trackchange') return;
-    const { reason, track } = detail as AvPlayerEventMap['trackchange'];
+    const { reason, track } = detail as AVPlayerEventMap['trackchange'];
     if (reason === 'auto') {
       this.announcement = msg(str`Now playing: ${track.title}`);
     }
@@ -1298,6 +1298,6 @@ export class IAAvPlayer extends LitElement {
 
 declare global {
   interface HTMLElementTagNameMap {
-    'ia-av-player': IAAvPlayer;
+    'ia-av-player': IAAVPlayer;
   }
 }

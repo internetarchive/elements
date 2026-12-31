@@ -1,7 +1,7 @@
 import { downloadUrl } from '@src/utils/download-url/download-url';
 
 import { THUMBNAIL_LEAD_SECONDS } from './constants';
-import type { AvThumbnail } from './models';
+import type { AVThumbnail } from './models';
 
 /** The end of a thumbnail's name, holding its time in seconds */
 const TIMED_ENDING = /^(\d{6})\.jpg$/;
@@ -18,7 +18,7 @@ export function thumbnailsFromFiles(
   fileNames: readonly string[],
   base: string,
   lead = THUMBNAIL_LEAD_SECONDS,
-): AvThumbnail[] {
+): AVThumbnail[] {
   const prefix = `${identifier}.thumbs/${base}_`;
   return fileNames
     .flatMap(name => {
@@ -35,10 +35,10 @@ export function thumbnailsFromFiles(
 
 /** The thumbnail to show at a time, from a list in ascending order */
 export function thumbnailAt(
-  thumbnails: readonly AvThumbnail[],
+  thumbnails: readonly AVThumbnail[],
   time: number,
-): AvThumbnail | undefined {
-  let found: AvThumbnail | undefined;
+): AVThumbnail | undefined {
+  let found: AVThumbnail | undefined;
   for (const thumbnail of thumbnails) {
     if (thumbnail.start > time) break;
     found = thumbnail;

@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import {
-  AvMediaSession,
-  type AvMediaSessionHandlers,
+  AVMediaSession,
+  type AVMediaSessionHandlers,
 } from './av-media-session';
 
 const fake = () => ({
@@ -16,7 +16,7 @@ const fake = () => ({
   setPositionState: vi.fn(),
 });
 
-const handlers = (): AvMediaSessionHandlers => ({
+const handlers = (): AVMediaSessionHandlers => ({
   play: vi.fn(),
   pause: vi.fn(),
   seekTo: vi.fn(),
@@ -27,11 +27,11 @@ const handlers = (): AvMediaSessionHandlers => ({
 
 const info = { title: 'T', album: 'A', multiTrack: true, seekSeconds: 10 };
 
-describe('AvMediaSession', () => {
+describe('AVMediaSession', () => {
   let session: ReturnType<typeof fake>;
-  const made: AvMediaSession[] = [];
+  const made: AVMediaSession[] = [];
   const make = (h = handlers()) => {
-    const adapter = new AvMediaSession(h);
+    const adapter = new AVMediaSession(h);
     made.push(adapter);
     return adapter;
   };

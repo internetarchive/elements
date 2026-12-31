@@ -3,21 +3,21 @@ import { describe, expect, test } from 'vitest';
 import { html } from 'lit';
 
 import './ia-av-player-playlist';
-import type { IAAvPlayerPlaylist } from './ia-av-player-playlist';
+import type { IAAVPlayerPlaylist } from './ia-av-player-playlist';
 import { track } from './player.test-helpers';
 
 const list = (count: number) =>
   Array.from({ length: count }, (_, i) => track(String(i)));
 
-async function playlist(count: number): Promise<IAAvPlayerPlaylist> {
-  return fixture<IAAvPlayerPlaylist>(
+async function playlist(count: number): Promise<IAAVPlayerPlaylist> {
+  return fixture<IAAVPlayerPlaylist>(
     html`<ia-av-player-playlist
       .tracks=${list(count)}
     ></ia-av-player-playlist>`,
   );
 }
 
-const rows = (el: IAAvPlayerPlaylist) => [
+const rows = (el: IAAVPlayerPlaylist) => [
   ...el.shadowRoot!.querySelectorAll('button'),
 ];
 

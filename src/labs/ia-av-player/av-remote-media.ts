@@ -1,5 +1,5 @@
-import type { AvCastMedia, AvCastSession, AvCastState } from './av-cast';
-import type { AvMediaTarget } from './av-media-controller';
+import type { AVCastMedia, AVCastSession, AVCastState } from './av-cast';
+import type { AVMediaTarget } from './av-media-controller';
 import { SAME_SEEK_WITHIN } from './constants';
 
 /** MP4 and MP3, which every cast device plays */
@@ -12,15 +12,15 @@ const NO_RANGES: TimeRanges = { length: 0, start: () => 0, end: () => 0 };
  * `src` loads the file on the device, and what the device reports comes back as
  * media events.
  */
-export class AvRemoteMedia extends EventTarget implements AvMediaTarget {
+export class AVRemoteMedia extends EventTarget implements AVMediaTarget {
   preload: HTMLMediaElement['preload'] = 'none';
 
   defaultPlaybackRate = 1;
 
-  readonly session: AvCastSession;
+  readonly session: AVCastSession;
 
   /** Names what's at a URL for the device */
-  private readonly describe: (url: string) => AvCastMedia;
+  private readonly describe: (url: string) => AVCastMedia;
 
   private url = '';
 
@@ -58,7 +58,7 @@ export class AvRemoteMedia extends EventTarget implements AvMediaTarget {
 
   private closed = false;
 
-  constructor(session: AvCastSession, describe: (url: string) => AvCastMedia) {
+  constructor(session: AVCastSession, describe: (url: string) => AVCastMedia) {
     super();
     this.session = session;
     this.describe = describe;
@@ -243,7 +243,7 @@ export class AvRemoteMedia extends EventTarget implements AvMediaTarget {
     this.emit('loadedmetadata');
   }
 
-  private update(state: AvCastState): void {
+  private update(state: AVCastState): void {
     if (this.closed) return;
     this.updateVolume(state);
     // Until a load is answered, the rest is about the file before it.
@@ -259,7 +259,7 @@ export class AvRemoteMedia extends EventTarget implements AvMediaTarget {
     }
   }
 
-  private updateVolume({ volume, muted }: AvCastState): void {
+  private updateVolume({ volume, muted }: AVCastState): void {
     if (volume === this.level && muted === this.silent) return;
     this.level = volume;
     this.silent = muted;
@@ -294,7 +294,7 @@ export class AvRemoteMedia extends EventTarget implements AvMediaTarget {
     this.emit('ended');
   }
 
-  private updatePlaying({ paused, buffering }: AvCastState): void {
+  private updatePlaying({ paused, buffering }: AVCastState): void {
     // Only a change is news. A report from before a command isn't one.
     if (paused !== this.devicePaused) {
       this.devicePaused = paused;

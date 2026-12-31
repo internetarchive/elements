@@ -3,10 +3,10 @@
  * a timer stands in for the device's clock.
  */
 import type {
-  AvCastAdapter,
-  AvCastMedia,
-  AvCastSession,
-  AvCastState,
+  AVCastAdapter,
+  AVCastMedia,
+  AVCastSession,
+  AVCastState,
 } from './av-cast';
 
 const DEVICE_NAME = 'Fake TV';
@@ -15,16 +15,16 @@ const TICK_MS = 500;
 /** For a file whose length the demo doesn't know */
 const DEFAULT_SECONDS = 60;
 
-class FakeSession implements AvCastSession {
+class FakeSession implements AVCastSession {
   readonly deviceName = DEVICE_NAME;
 
-  private listener: (state: AvCastState) => void = () => {};
+  private listener: (state: AVCastState) => void = () => {};
 
   private timer?: ReturnType<typeof setInterval>;
 
   private rate = 1;
 
-  private readonly state: AvCastState = {
+  private readonly state: AVCastState = {
     currentTime: 0,
     duration: 0,
     paused: true,
@@ -40,7 +40,7 @@ class FakeSession implements AvCastSession {
     this.lengthOf = lengthOf;
   }
 
-  load(media: AvCastMedia, play: boolean): Promise<void> {
+  load(media: AVCastMedia, play: boolean): Promise<void> {
     this.stopClock();
     Object.assign(this.state, {
       currentTime: media.startTime,
@@ -81,7 +81,7 @@ class FakeSession implements AvCastSession {
     this.rate = rate;
   }
 
-  onState(listener: (state: AvCastState) => void): void {
+  onState(listener: (state: AVCastState) => void): void {
     this.listener = listener;
   }
 
@@ -93,7 +93,7 @@ class FakeSession implements AvCastSession {
     this.stopClock();
   }
 
-  private set(change: Partial<AvCastState>): void {
+  private set(change: Partial<AVCastState>): void {
     Object.assign(this.state, change);
     this.report();
   }
@@ -125,7 +125,7 @@ class FakeSession implements AvCastSession {
 
 export const fakeCastAdapter = (
   lengthOf: (url: string) => number | undefined,
-): AvCastAdapter => ({
+): AVCastAdapter => ({
   connect: async () => {
     await new Promise(resolve => setTimeout(resolve, CONNECT_MS));
     return new FakeSession(lengthOf);

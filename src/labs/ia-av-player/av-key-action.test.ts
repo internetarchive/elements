@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
 
-import { avKeyAction, type AvKeyZone } from './av-key-action';
+import { avKeyAction, type AVKeyZone } from './av-key-action';
 
 const STEPS = { seek: 5, volume: 0.1 };
-const ZONES: AvKeyZone[] = ['pill', 'button', 'seek', 'volume'];
-const act = (key: string, zone: AvKeyZone) => avKeyAction(key, zone, STEPS);
+const ZONES: AVKeyZone[] = ['pill', 'button', 'seek', 'volume'];
+const act = (key: string, zone: AVKeyZone) => avKeyAction(key, zone, STEPS);
 
 describe('avKeyAction', () => {
   test('Space and Enter toggle play, except on a button', () => {

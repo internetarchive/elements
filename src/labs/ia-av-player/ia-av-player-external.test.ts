@@ -5,27 +5,27 @@ import { html } from 'lit';
 import axe from 'axe-core';
 
 import './ia-av-player';
-import type { IAAvPlayer } from './ia-av-player';
-import type { AvExternalSelectDetail, AvListTrack, AvTrack } from './models';
+import type { IAAVPlayer } from './ia-av-player';
+import type { AVExternalSelectDetail, AVListTrack, AVTrack } from './models';
 import { arrowMp3, track, tracks } from './player.test-helpers';
 import testCard from './assets/test-card.webm';
 
-const list = (count = 3): AvListTrack[] =>
+const list = (count = 3): AVListTrack[] =>
   Array.from({ length: count }, (_, i) => ({
     id: `ext-${i}`,
     title: `External ${i}`,
     duration: i ? 60 : undefined,
   }));
 
-const made: IAAvPlayer[] = [];
+const made: IAAVPlayer[] = [];
 
 async function player({
   own = tracks(),
-  external = null as AvListTrack[] | null,
+  external = null as AVListTrack[] | null,
   autoplay = false,
   mediaType = 'audio',
 } = {}) {
-  const el = await fixture<IAAvPlayer>(
+  const el = await fixture<IAAVPlayer>(
     html`<ia-av-player
       style="width: 780px; background: #000"
       media-type=${mediaType}
@@ -42,24 +42,24 @@ async function player({
 }
 
 const find = <T extends Element = HTMLElement>(
-  el: IAAvPlayer,
+  el: IAAVPlayer,
   selector: string,
 ) => el.shadowRoot!.querySelector<T>(selector)!;
-const playlist = (el: IAAvPlayer) => find(el, 'ia-av-player-playlist');
-const rows = (el: IAAvPlayer) =>
+const playlist = (el: IAAVPlayer) => find(el, 'ia-av-player-playlist');
+const rows = (el: IAAVPlayer) =>
   Array.from(playlist(el).shadowRoot!.querySelectorAll('li button'));
-const current = (el: IAAvPlayer) =>
+const current = (el: IAAVPlayer) =>
   rows(el).findIndex(row => row.hasAttribute('aria-current'));
-const controls = (el: IAAvPlayer) => find(el, 'ia-av-player-audio-controls');
+const controls = (el: IAAVPlayer) => find(el, 'ia-av-player-audio-controls');
 const shown = (element: Element) => element.getClientRects().length > 0;
 
-async function settle(el: IAAvPlayer): Promise<void> {
+async function settle(el: IAAVPlayer): Promise<void> {
   await elementUpdated(el);
   await elementUpdated(playlist(el));
   await aTimeout(30);
 }
 
-async function playing(el: IAAvPlayer): Promise<void> {
+async function playing(el: IAAVPlayer): Promise<void> {
   el.play();
   await vi.waitFor(() => expect(el.status).to.equal('playing'));
 }
@@ -95,7 +95,7 @@ describe('external mode', () => {
     const el = await player({ external: list() });
     const picked: number[] = [];
     el.addEventListener('externaltrackselect', e =>
-      picked.push((e as CustomEvent<AvExternalSelectDetail>).detail.index),
+      picked.push((e as CustomEvent<AVExternalSelectDetail>).detail.index),
     );
 
     await userEvent.click(rows(el)[1]);
@@ -201,9 +201,9 @@ describe('external mode', () => {
   test('reports a chosen row, and only the host moves the highlight', async () => {
     const external = list();
     const el = await player({ external });
-    const chosen: AvExternalSelectDetail[] = [];
+    const chosen: AVExternalSelectDetail[] = [];
     el.addEventListener('externaltrackselect', e =>
-      chosen.push((e as CustomEvent<AvExternalSelectDetail>).detail),
+      chosen.push((e as CustomEvent<AVExternalSelectDetail>).detail),
     );
 
     (rows(el)[2] as HTMLButtonElement).click();
@@ -253,7 +253,7 @@ describe('external mode', () => {
   });
 
   test('closes the settings menu and the transcript', async () => {
-    const own: AvTrack[] = [
+    const own: AVTrack[] = [
       track('words', [arrowMp3], { transcriptUrl: 'words.vtt' }),
     ];
     const el = await player({ own });

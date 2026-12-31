@@ -15,7 +15,7 @@ import { iconBoxStyles } from '@src/utils/icon-box';
 
 import '@src/elements/ia-waveform-progress/ia-waveform-progress';
 
-import { AvControlsBase, orderButtonStyles } from './av-controls-base';
+import { AVControlsBase, orderButtonStyles } from './av-controls-base';
 import { notePointerClick } from './av-pointer-focus';
 import {
   AUDIO_ORDER_BUTTONS_FROM,
@@ -388,11 +388,11 @@ export { canSetVolume } from './av-controls-base';
 /**
  * The audio controls of an `<ia-av-player>`: the pill with its buttons, time
  * and waveform scrubber. Every press is emitted as `avaction`, carrying an
- * `AvPlayerAction`.
+ * `AVPlayerAction`.
  */
 @customElement('ia-av-player-audio-controls')
 @localized()
-export class IAAvPlayerAudioControls extends AvControlsBase {
+export class IAAVPlayerAudioControls extends AVControlsBase {
   @property({ type: String }) waveformUrl?: string;
 
   @state() private failedWaveformUrl?: string;
@@ -488,6 +488,6 @@ export class IAAvPlayerAudioControls extends AvControlsBase {
 
 declare global {
   interface HTMLElementTagNameMap {
-    'ia-av-player-audio-controls': IAAvPlayerAudioControls;
+    'ia-av-player-audio-controls': IAAVPlayerAudioControls;
   }
 }

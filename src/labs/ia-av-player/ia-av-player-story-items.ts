@@ -3,12 +3,12 @@ import { downloadUrl } from '@src/utils/download-url/download-url';
 
 import { corsUrl } from './cors-url';
 import type {
-  AvArtwork,
-  AvCaption,
-  AvListTrack,
-  AvMediaType,
-  AvSource,
-  AvTrack,
+  AVArtwork,
+  AVCaption,
+  AVListTrack,
+  AVMediaType,
+  AVSource,
+  AVTrack,
 } from './models';
 import testCard from './assets/test-card.webm';
 
@@ -27,7 +27,7 @@ const sources = (identifier: string, mp3: string, ogg: string) => [
  * A public video's MP4 files, smallest first, with each one's size. The items'
  * Ogg files are left out, since many browsers can't decode Theora.
  */
-const videoSources = (identifier: string, base: string): AvSource[] =>
+const videoSources = (identifier: string, base: string): AVSource[] =>
   (
     [
       ['_512kb.mp4', 'video/mp4', 320, 240],
@@ -41,7 +41,7 @@ const videoSources = (identifier: string, base: string): AvSource[] =>
   }));
 
 /** A speech-to-text file in an item */
-const aiCaptions = (identifier: string, file: string): AvCaption[] => [
+const aiCaptions = (identifier: string, file: string): AVCaption[] => [
   { url: corsUrl(identifier, file), label: 'English (AI)', lang: 'en' },
 ];
 
@@ -145,14 +145,14 @@ const MARY_OF_ARGYLE = {
 };
 
 /** A JPEG in a public item, with its size */
-const jpeg = (identifier: string, file: string, sizes: string): AvArtwork => ({
+const jpeg = (identifier: string, file: string, sizes: string): AVArtwork => ({
   src: downloadUrl(identifier, file),
   sizes,
   type: 'image/jpeg',
 });
 
 /** For items with no cover of their own */
-const ARCHIVE_LOGO: AvArtwork[] = [
+const ARCHIVE_LOGO: AVArtwork[] = [
   {
     src: 'https://archive.org/offshoot_assets/apple-touch-icon.png',
     sizes: '180x180',
@@ -182,7 +182,7 @@ const librivoxTrack = (
   file: string,
   title: string,
   duration: number,
-): AvTrack => ({
+): AVTrack => ({
   id: file,
   title,
   duration,
@@ -198,9 +198,9 @@ export interface DemoItem {
   /** The artist or creator */
   artist: string;
   /** For tracks with no picture of their own */
-  artwork?: AvArtwork[];
+  artwork?: AVArtwork[];
   /** Audio unless set */
-  mediaType?: AvMediaType;
+  mediaType?: AVMediaType;
   /**
    * The item whose thumbnails preview its videos. Each track's id is its video
    * file's path without the ending.
@@ -208,7 +208,7 @@ export interface DemoItem {
   thumbnailsFrom?: string;
   /** The player's default unless set */
   transcriptLabel?: string;
-  tracks: AvTrack[];
+  tracks: AVTrack[];
 }
 
 export const STORY_ITEMS: DemoItem[] = [
@@ -500,7 +500,7 @@ export const STORY_ITEMS: DemoItem[] = [
 export const EXTERNAL_ITEM = 'album';
 
 /** That item's rows, under one for the whole album */
-export const EXTERNAL_LIST: AvListTrack[] = [
+export const EXTERNAL_LIST: AVListTrack[] = [
   { id: 'full', title: '[Full Album]' },
   ...STORY_ITEMS.find(item => item.key === EXTERNAL_ITEM)!.tracks.map(
     ({ id, title, duration }) => ({ id, title, duration }),

@@ -1,16 +1,16 @@
 import { msg } from '@lit/localize';
 
-import type { AvPlayerAction } from './models';
+import type { AVPlayerAction } from './models';
 
 /** A row of the keyboard shortcuts dialog. */
-export interface AvShortcut {
+export interface AVShortcut {
   /** Called at render time, so the text follows the locale. */
   key: () => string;
   label: () => string;
   videoOnly?: boolean;
 }
 
-export const AV_KEY_SHORTCUTS: readonly AvShortcut[] = [
+export const AV_KEY_SHORTCUTS: readonly AVShortcut[] = [
   { key: () => msg('Space'), label: () => msg('Play or pause') },
   { key: () => '↑', label: () => msg('Increase volume') },
   { key: () => '↓', label: () => msg('Decrease volume') },
@@ -23,9 +23,9 @@ export const AV_KEY_SHORTCUTS: readonly AvShortcut[] = [
 ];
 
 /** What has focus when a key is pressed inside the player's controls. */
-export type AvKeyZone = 'pill' | 'button' | 'seek' | 'volume';
+export type AVKeyZone = 'pill' | 'button' | 'seek' | 'volume';
 
-export interface AvKeySteps {
+export interface AVKeySteps {
   seek: number;
   volume: number;
 }
@@ -39,9 +39,9 @@ function arrowDirection(key: string): number {
 
 function arrowAction(
   key: string,
-  zone: AvKeyZone,
-  steps: AvKeySteps,
-): AvPlayerAction | null {
+  zone: AVKeyZone,
+  steps: AVKeySteps,
+): AVPlayerAction | null {
   const direction = arrowDirection(key);
   if (!direction) return null;
 
@@ -57,10 +57,10 @@ function arrowAction(
  */
 export function avKeyAction(
   key: string,
-  zone: AvKeyZone,
-  steps: AvKeySteps,
+  zone: AVKeyZone,
+  steps: AVKeySteps,
   video = false,
-): AvPlayerAction | null {
+): AVPlayerAction | null {
   if (video && (key === 'f' || key === 'F')) {
     return { type: 'toggleFullscreen' };
   }

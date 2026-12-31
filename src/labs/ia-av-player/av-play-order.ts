@@ -5,29 +5,29 @@
  */
 
 /** What plays again: nothing, the current track or the whole list */
-export type AvRepeatMode = 'off' | 'one' | 'all';
+export type AVRepeatMode = 'off' | 'one' | 'all';
 
 /** The modes in the order a repeat button goes through them */
-export const AV_REPEAT_MODES: readonly AvRepeatMode[] = ['off', 'all', 'one'];
+export const AV_REPEAT_MODES: readonly AVRepeatMode[] = ['off', 'all', 'one'];
 
 /** How many played tracks shuffle remembers for going back */
 export const PLAY_HISTORY_LIMIT = 500;
 
-export interface AvOrderItem {
+export interface AVOrderItem {
   id: string;
   /** `false` means playback never rolls into this track by itself */
   autoplay?: boolean;
 }
 
 /** What happens once a track has ended */
-export type AvOrderStep =
+export type AVOrderStep =
   | { type: 'play'; id: string }
   /** The current track starts over */
   | { type: 'replay' }
   /** `over` when there's nothing left, even to choose with Next */
   | { type: 'stop'; over: boolean };
 
-const mayAutoplay = (item?: AvOrderItem): boolean =>
+const mayAutoplay = (item?: AVOrderItem): boolean =>
   !!item && item.autoplay !== false;
 
 /**
@@ -35,12 +35,12 @@ const mayAutoplay = (item?: AvOrderItem): boolean =>
  * comes up again. Tracks that don't autoplay are dealt to the end of a round,
  * where only Next reaches them.
  */
-export class AvPlayOrder {
-  repeat: AvRepeatMode = 'off';
+export class AVPlayOrder {
+  repeat: AVRepeatMode = 'off';
 
   private readonly random: () => number;
 
-  private items: AvOrderItem[] = [];
+  private items: AVOrderItem[] = [];
 
   private current?: string;
 
@@ -90,7 +90,7 @@ export class AvPlayOrder {
   }
 
   /** The list was added to, cut down, reordered or replaced */
-  setItems(items: readonly AvOrderItem[]): void {
+  setItems(items: readonly AVOrderItem[]): void {
     const known = new Set(this.items.map(item => item.id));
     this.items = items.map(({ id, autoplay }) => ({ id, autoplay }));
     const ids = new Set(this.items.map(item => item.id));
@@ -160,7 +160,7 @@ export class AvPlayOrder {
   }
 
   /** Moves on by itself from a track that has ended */
-  advance(): AvOrderStep {
+  advance(): AVOrderStep {
     if (this.repeat === 'one') return { type: 'replay' };
     if (this.repeat === 'off') return this.advanceOnce();
     const ended = this.current;
@@ -169,7 +169,7 @@ export class AvPlayOrder {
     return id === ended ? { type: 'replay' } : { type: 'play', id };
   }
 
-  private advanceOnce(): AvOrderStep {
+  private advanceOnce(): AVOrderStep {
     if (!this.hasNext) return { type: 'stop', over: true };
     const upcoming = this.shuffled
       ? (this.history[this.cursor + 1] ?? this.queue[0])
@@ -254,7 +254,7 @@ export class AvPlayOrder {
     return [...ids.filter(autoplays), ...ids.filter(id => !autoplays(id))];
   }
 
-  private item(id?: string): AvOrderItem | undefined {
+  private item(id?: string): AVOrderItem | undefined {
     return this.items[this.indexOf(id)];
   }
 

@@ -4,17 +4,17 @@ import { html } from 'lit';
 import axe from 'axe-core';
 
 import './ia-av-player';
-import type { IAAvPlayer } from './ia-av-player';
-import type { AvPlayerStatus, AvTrack } from './models';
+import type { IAAVPlayer } from './ia-av-player';
+import type { AVPlayerStatus, AVTrack } from './models';
 import { BROKEN_URL, track, tracks } from './player.test-helpers';
 
-const made: IAAvPlayer[] = [];
+const made: IAAVPlayer[] = [];
 
 async function player(
-  list: AvTrack[] = tracks(),
+  list: AVTrack[] = tracks(),
   { width = 780, mediaType = 'audio' } = {},
-): Promise<IAAvPlayer> {
-  const el = await fixture<IAAvPlayer>(
+): Promise<IAAVPlayer> {
+  const el = await fixture<IAAVPlayer>(
     html`<ia-av-player
       style="width: ${width}px"
       media-type=${mediaType}
@@ -25,35 +25,35 @@ async function player(
   return el;
 }
 
-const controls = (el: IAAvPlayer) =>
+const controls = (el: IAAVPlayer) =>
   el.shadowRoot!.querySelector(
     'ia-av-player-audio-controls, ia-av-player-video-controls',
   )!.shadowRoot!;
-const $ = (el: IAAvPlayer, selector: string) =>
+const $ = (el: IAAVPlayer, selector: string) =>
   controls(el).querySelector<HTMLElement>(selector);
-const audio = (el: IAAvPlayer) => el.shadowRoot!.querySelector('audio')!;
-const statusText = (el: IAAvPlayer) =>
+const audio = (el: IAAVPlayer) => el.shadowRoot!.querySelector('audio')!;
+const statusText = (el: IAAVPlayer) =>
   el.shadowRoot!.querySelector('[role="status"]')!.textContent?.trim();
-const until = (el: IAAvPlayer, status: AvPlayerStatus) =>
+const until = (el: IAAVPlayer, status: AVPlayerStatus) =>
   vi.waitFor(() => expect(el.status).to.equal(status), 4000);
 
 /** Waits for the buttons, which come once the controls are measured */
-const shown = (el: IAAvPlayer, selector: string) =>
+const shown = (el: IAAVPlayer, selector: string) =>
   vi.waitFor(() => expect($(el, selector)).not.to.equal(null), 4000);
 
-async function press(el: IAAvPlayer, selector: string): Promise<void> {
+async function press(el: IAAVPlayer, selector: string): Promise<void> {
   await shown(el, selector);
   $(el, selector)!.click();
   await elementUpdated(el);
 }
 
 /** Plays the current track out, from just before its end */
-function finish(el: IAAvPlayer): void {
+function finish(el: IAAVPlayer): void {
   el.seekTo(audio(el).duration - 0.05);
 }
 
 /** The names of the events fired from here on */
-function watch(el: IAAvPlayer, ...types: string[]): string[] {
+function watch(el: IAAVPlayer, ...types: string[]): string[] {
   const seen: string[] = [];
   types.forEach(type => el.addEventListener(type, () => seen.push(type)));
   return seen;
@@ -74,7 +74,7 @@ describe('IA AV Player: shuffle and repeat settings', () => {
   });
 
   test('take their first state from attributes', async () => {
-    const el = await fixture<IAAvPlayer>(
+    const el = await fixture<IAAVPlayer>(
       html`<ia-av-player shuffle repeat="all"></ia-av-player>`,
     );
     expect(el.shuffle).to.be.true;
@@ -267,7 +267,7 @@ describe('IA AV Player: repeating', () => {
   });
 
   test('keeps the end screen away between repeats', async () => {
-    const el = await fixture<IAAvPlayer>(
+    const el = await fixture<IAAVPlayer>(
       html`<ia-av-player media-type="video" repeat="one">
         <a slot="endscreen" href="#more">More</a>
       </ia-av-player>`,
@@ -366,7 +366,7 @@ describe('IA AV Player: shuffling', () => {
   });
 
   test('keeps to the start track and share link', async () => {
-    const el = await fixture<IAAvPlayer>(
+    const el = await fixture<IAAVPlayer>(
       html`<ia-av-player
         shuffle
         initial-track-id="two"

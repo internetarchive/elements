@@ -62,7 +62,7 @@ function toTranscript(text: string): TranscriptConfig {
  */
 @customElement('ia-av-player-transcript')
 @localized()
-export class IAAvPlayerTranscript extends LitElement {
+export class IAAVPlayerTranscript extends LitElement {
   /** The current track's SRT or WebVTT file, if it has one */
   @property({ type: String }) url?: string;
 
@@ -337,6 +337,6 @@ export class IAAvPlayerTranscript extends LitElement {
 
 declare global {
   interface HTMLElementTagNameMap {
-    'ia-av-player-transcript': IAAvPlayerTranscript;
+    'ia-av-player-transcript': IAAVPlayerTranscript;
   }
 }

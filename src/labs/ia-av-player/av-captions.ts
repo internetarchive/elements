@@ -1,4 +1,4 @@
-import type { AvCaption, AvTrack } from './models';
+import type { AVCaption, AVTrack } from './models';
 import { parseTimedText, type TimedCue } from './timed-text';
 
 /** Loads a caption file's text, rejecting unless the server answers OK */
@@ -8,24 +8,24 @@ export async function fetchTimedText(url: string): Promise<string> {
   return response.text();
 }
 
-export interface AvCaptionsOptions {
+export interface AVCaptionsOptions {
   video: HTMLVideoElement;
   /** The track whose captions apply, if any */
-  track: () => AvTrack | undefined;
+  track: () => AVTrack | undefined;
   load: (url: string) => Promise<string>;
   /** The text to show now, empty for none */
   onText: (text: string) => void;
   /** The captions that are on have changed */
-  onChange: (caption: AvCaption | null) => void;
+  onChange: (caption: AVCaption | null) => void;
   /** A file couldn't be used, and captions are off */
   onFail: () => void;
 }
 
-const listKey = (captions: readonly AvCaption[]): string =>
+const listKey = (captions: readonly AVCaption[]): string =>
   JSON.stringify(captions.map(c => [c.url, c.label, c.lang]));
 
 /** The same language and label, else the same language, else -1 */
-function matching(captions: readonly AvCaption[], wanted: AvCaption): number {
+function matching(captions: readonly AVCaption[], wanted: AVCaption): number {
   const exact = captions.findIndex(
     c => c.lang === wanted.lang && c.label === wanted.label,
   );
@@ -45,23 +45,23 @@ type WebKitVideo = HTMLVideoElement & { webkitPresentationMode?: string };
  * stays hidden, so the player draws the text. The browser draws it where only
  * the video is shown: iPhone fullscreen and picture in picture.
  */
-export class AvCaptions {
-  private readonly options: AvCaptionsOptions;
+export class AVCaptions {
+  private readonly options: AVCaptionsOptions;
 
-  private captions: readonly AvCaption[] = [];
+  private captions: readonly AVCaption[] = [];
 
   private key = '';
 
   private trackId?: string;
 
   /** The captions that are on */
-  private shown: AvCaption | null = null;
+  private shown: AVCaption | null = null;
 
   /** What the listener asked for: `null` is off, unset is no choice yet */
-  private wanted?: AvCaption | null;
+  private wanted?: AVCaption | null;
 
   /** The last captions that were on, for turning them back on */
-  private last?: AvCaption;
+  private last?: AVCaption;
 
   private textTrack?: TextTrack;
 
@@ -78,7 +78,7 @@ export class AvCaptions {
   /** Each cue's text as it's shown */
   private readonly texts = new WeakMap<TextTrackCue, string>();
 
-  constructor(options: AvCaptionsOptions) {
+  constructor(options: AVCaptionsOptions) {
     this.options = options;
     const { video } = options;
     for (const type of ['seeked', 'emptied']) {
@@ -162,7 +162,7 @@ export class AvCaptions {
     return this.captions.findIndex(c => c.default);
   }
 
-  private apply(caption: AvCaption | null): void {
+  private apply(caption: AVCaption | null): void {
     const previous = this.shown;
     this.shown = caption;
     if (caption) this.last = caption;
@@ -174,7 +174,7 @@ export class AvCaptions {
     if (caption) void this.fill(caption);
   }
 
-  private async fill(caption: AvCaption): Promise<void> {
+  private async fill(caption: AVCaption): Promise<void> {
     const { request } = this;
     let cues: TimedCue[] = [];
     try {

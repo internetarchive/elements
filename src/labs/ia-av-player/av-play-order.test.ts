@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'vitest';
 
 import {
-  AvPlayOrder,
+  AVPlayOrder,
   PLAY_HISTORY_LIMIT,
-  type AvOrderItem,
+  type AVOrderItem,
 } from './av-play-order';
 
 const IDS = ['a', 'b', 'c', 'd', 'e'];
 
-const items = (ids: string[] = IDS, silent: string[] = []): AvOrderItem[] =>
+const items = (ids: string[] = IDS, silent: string[] = []): AVOrderItem[] =>
   ids.map(id => ({ id, autoplay: !silent.includes(id) }));
 
 /** The same "random" numbers every run */
@@ -23,8 +23,8 @@ function seeded(seed: number): () => number {
 function order(
   { shuffle = true, seed = 7, silent = [] as string[], ids = IDS } = {},
   at = 'a',
-): AvPlayOrder {
-  const made = new AvPlayOrder(seeded(seed));
+): AVPlayOrder {
+  const made = new AVPlayOrder(seeded(seed));
   made.setItems(items(ids, silent));
   made.shuffle = shuffle;
   made.start(at);
@@ -32,7 +32,7 @@ function order(
 }
 
 /** The ids that playing on by itself reaches, up to `count` of them */
-function run(made: AvPlayOrder, count = 20): string[] {
+function run(made: AVPlayOrder, count = 20): string[] {
   const played: string[] = [];
   while (played.length < count) {
     const step = made.advance();
@@ -44,7 +44,7 @@ function run(made: AvPlayOrder, count = 20): string[] {
 
 const sorted = (ids: string[]) => [...ids].sort();
 
-describe('AvPlayOrder: list order', () => {
+describe('AVPlayOrder: list order', () => {
   test('goes through the list and says when it is over', () => {
     const made = order({ shuffle: false });
     expect(run(made)).to.deep.equal(['b', 'c', 'd', 'e']);
@@ -87,7 +87,7 @@ describe('AvPlayOrder: list order', () => {
   });
 });
 
-describe('AvPlayOrder: shuffle', () => {
+describe('AVPlayOrder: shuffle', () => {
   test('plays every track once, then stops', () => {
     for (let seed = 1; seed <= 20; seed += 1) {
       const made = order({ seed });
@@ -228,7 +228,7 @@ describe('AvPlayOrder: shuffle', () => {
   });
 
   test('works before there are any tracks', () => {
-    const made = new AvPlayOrder();
+    const made = new AVPlayOrder();
     made.shuffle = true;
     expect(made.hasNext).to.be.false;
     expect(made.next()).to.equal(undefined);

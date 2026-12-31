@@ -10,13 +10,13 @@ import { html } from 'lit';
 import axe from 'axe-core';
 
 import './ia-av-player';
-import type { IAAvPlayer } from './ia-av-player';
+import type { IAAVPlayer } from './ia-av-player';
 import { tracks } from './player.test-helpers';
 
 const PAGE = 'https://example.org/item?q=1#top';
 
-async function player(): Promise<IAAvPlayer> {
-  return fixture<IAAvPlayer>(
+async function player(): Promise<IAAVPlayer> {
+  return fixture<IAAVPlayer>(
     html`<ia-av-player
       style="width: 780px"
       share-url=${PAGE}
@@ -25,22 +25,22 @@ async function player(): Promise<IAAvPlayer> {
   );
 }
 
-const root = (el: IAAvPlayer, tag: string) =>
+const root = (el: IAAVPlayer, tag: string) =>
   el.shadowRoot!.querySelector(tag)!.shadowRoot!;
-const pill = (el: IAAvPlayer) =>
+const pill = (el: IAAVPlayer) =>
   root(el, 'ia-av-player-audio-controls').querySelector<HTMLElement>('.pill')!;
-const playButton = (el: IAAvPlayer) =>
+const playButton = (el: IAAVPlayer) =>
   root(el, 'ia-av-player-audio-controls').querySelector<HTMLElement>('.play')!;
-const menu = (el: IAAvPlayer) =>
+const menu = (el: IAAVPlayer) =>
   root(el, 'ia-av-player-context-menu').querySelector('[role="menu"]');
-const items = (el: IAAvPlayer) => [
+const items = (el: IAAVPlayer) => [
   ...root(el, 'ia-av-player-context-menu').querySelectorAll('button'),
 ];
-const focused = (el: IAAvPlayer) =>
+const focused = (el: IAAVPlayer) =>
   root(el, 'ia-av-player-context-menu').activeElement;
-const status = (el: IAAvPlayer) =>
+const status = (el: IAAVPlayer) =>
   el.shadowRoot!.querySelector('[role="status"]')!.textContent?.trim();
-const dialog = (el: IAAvPlayer) =>
+const dialog = (el: IAAVPlayer) =>
   root(el, 'ia-av-player-shortcuts').querySelector('dialog')!;
 
 function contextMenu(target: Element, init: MouseEventInit = {}): MouseEvent {
@@ -57,7 +57,7 @@ function contextMenu(target: Element, init: MouseEventInit = {}): MouseEvent {
   return event;
 }
 
-async function open(el: IAAvPlayer): Promise<void> {
+async function open(el: IAAVPlayer): Promise<void> {
   contextMenu(pill(el));
   await vi.waitFor(() => expect(focused(el)).to.equal(items(el)[0]));
 }
@@ -266,14 +266,14 @@ describe('IA AV Player shortcuts dialog', () => {
 
 describe('IA AV Player video menu', () => {
   const videoPlayer = () =>
-    fixture<IAAvPlayer>(
+    fixture<IAAVPlayer>(
       html`<ia-av-player
         media-type="video"
         style="width: 800px"
         .tracks=${tracks()}
       ></ia-av-player>`,
     );
-  const surface = (el: IAAvPlayer) =>
+  const surface = (el: IAAVPlayer) =>
     root(el, 'ia-av-player-video-controls').querySelector('.surface')!;
 
   test('names the video and offers picture in picture', async () => {

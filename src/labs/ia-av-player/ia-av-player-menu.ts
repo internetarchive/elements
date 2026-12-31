@@ -16,7 +16,7 @@ import closeIcon from '@src/icons/close';
 import { iconBox, iconBoxStyles } from '@src/utils/icon-box';
 
 /** One list of choices in the menu, such as the speeds. */
-export interface AvMenuSection {
+export interface AVMenuSection {
   id: string;
   /** Names the section's tab and its list. */
   label: string;
@@ -26,7 +26,7 @@ export interface AvMenuSection {
   selected: number;
 }
 
-export interface AvOptionSelectDetail {
+export interface AVOptionSelectDetail {
   section: string;
   value: number;
 }
@@ -38,8 +38,8 @@ export interface AvOptionSelectDetail {
  */
 @customElement('ia-av-player-menu')
 @localized()
-export class IAAvPlayerMenu extends LitElement {
-  @property({ attribute: false }) sections: readonly AvMenuSection[] = [];
+export class IAAVPlayerMenu extends LitElement {
+  @property({ attribute: false }) sections: readonly AVMenuSection[] = [];
 
   /** The id of the section to open on. Defaults to the first one. */
   @property({ type: String }) openSection?: string;
@@ -53,7 +53,7 @@ export class IAAvPlayerMenu extends LitElement {
   @queryAll('[role="menuitemradio"]')
   private items!: NodeListOf<HTMLButtonElement>;
 
-  private get section(): AvMenuSection | undefined {
+  private get section(): AVMenuSection | undefined {
     return (
       this.sections.find(section => section.id === this.active) ??
       this.sections[0]
@@ -120,7 +120,7 @@ export class IAAvPlayerMenu extends LitElement {
     </div>`;
   }
 
-  private optionsTemplate(section: AvMenuSection): TemplateResult {
+  private optionsTemplate(section: AVMenuSection): TemplateResult {
     const { options, selected } = section;
     // One item holds the menu's tab stop: the checked one, else the first.
     const tabStop = options.some(option => option.value === selected)
@@ -159,7 +159,7 @@ export class IAAvPlayerMenu extends LitElement {
 
   private select(section: string, value: number): void {
     this.dispatchEvent(
-      new CustomEvent<AvOptionSelectDetail>('optionselect', {
+      new CustomEvent<AVOptionSelectDetail>('optionselect', {
         detail: { section, value },
       }),
     );
@@ -352,6 +352,6 @@ export class IAAvPlayerMenu extends LitElement {
 
 declare global {
   interface HTMLElementTagNameMap {
-    'ia-av-player-menu': IAAvPlayerMenu;
+    'ia-av-player-menu': IAAVPlayerMenu;
   }
 }

@@ -5,17 +5,17 @@ import { html } from 'lit';
 import axe from 'axe-core';
 
 import './ia-av-player';
-import type { IAAvPlayer } from './ia-av-player';
-import type { AvPlayerStatus, AvTrack } from './models';
+import type { IAAVPlayer } from './ia-av-player';
+import type { AVPlayerStatus, AVTrack } from './models';
 import { BROKEN_URL, springMp3, track, tracks } from './player.test-helpers';
 
-const made: IAAvPlayer[] = [];
+const made: IAAVPlayer[] = [];
 
 async function player(
-  list: AvTrack[] = tracks(),
+  list: AVTrack[] = tracks(),
   width = 780,
-): Promise<IAAvPlayer> {
-  const el = await fixture<IAAvPlayer>(
+): Promise<IAAVPlayer> {
+  const el = await fixture<IAAVPlayer>(
     html`<ia-av-player
       style="width: ${width}px"
       .tracks=${list}
@@ -25,25 +25,25 @@ async function player(
   return el;
 }
 
-const controls = (el: IAAvPlayer) =>
+const controls = (el: IAAVPlayer) =>
   el.shadowRoot!.querySelector('ia-av-player-audio-controls')!.shadowRoot!;
 const $ = <T extends Element = HTMLButtonElement>(
-  el: IAAvPlayer,
+  el: IAAVPlayer,
   selector: string,
 ) => controls(el).querySelector<T & HTMLElement>(selector)!;
-const audio = (el: IAAvPlayer) => el.shadowRoot!.querySelector('audio')!;
-const playlistRoot = (el: IAAvPlayer) =>
+const audio = (el: IAAVPlayer) => el.shadowRoot!.querySelector('audio')!;
+const playlistRoot = (el: IAAVPlayer) =>
   el.shadowRoot!.querySelector('ia-av-player-playlist')!.shadowRoot!;
-const rows = (el: IAAvPlayer) => [
+const rows = (el: IAAVPlayer) => [
   ...playlistRoot(el).querySelectorAll('button'),
 ];
-const statusText = (el: IAAvPlayer) =>
+const statusText = (el: IAAVPlayer) =>
   el.shadowRoot!.querySelector('[role="status"]')!.textContent?.trim();
 
-const until = (el: IAAvPlayer, status: AvPlayerStatus) =>
+const until = (el: IAAVPlayer, status: AVPlayerStatus) =>
   vi.waitFor(() => expect(el.status).to.equal(status), 4000);
 
-async function press(el: IAAvPlayer, selector: string): Promise<void> {
+async function press(el: IAAVPlayer, selector: string): Promise<void> {
   $(el, selector).click();
   await elementUpdated(el);
 }
@@ -89,7 +89,7 @@ describe('IA AV Player: one press of play', () => {
   });
 
   test('autoplays once', async () => {
-    const el = await fixture<IAAvPlayer>(
+    const el = await fixture<IAAVPlayer>(
       html`<ia-av-player autoplay .tracks=${tracks()}></ia-av-player>`,
     );
     made.push(el);
@@ -103,7 +103,7 @@ describe('IA AV Player: one press of play', () => {
 });
 
 describe('IA AV Player: a player off the page', () => {
-  const quiet = async (el: IAAvPlayer) => {
+  const quiet = async (el: IAAVPlayer) => {
     made.push(el);
     await elementUpdated(el);
     expect(el.paused).to.be.true;
@@ -120,7 +120,7 @@ describe('IA AV Player: a player off the page', () => {
   });
 
   test('does not autoplay tracks set after it is removed', async () => {
-    const el = await fixture<IAAvPlayer>(
+    const el = await fixture<IAAVPlayer>(
       html`<ia-av-player autoplay></ia-av-player>`,
     );
     el.remove();
@@ -132,7 +132,7 @@ describe('IA AV Player: a player off the page', () => {
 
 describe('IA AV Player: autoplay skipped off the page', () => {
   test('does not fire later, after the player is put back', async () => {
-    const el = await fixture<IAAvPlayer>(
+    const el = await fixture<IAAVPlayer>(
       html`<ia-av-player autoplay></ia-av-player>`,
     );
     made.push(el);
@@ -348,7 +348,7 @@ describe('IA AV Player: errors', () => {
 });
 
 describe('IA AV Player: keyboard', () => {
-  const key = async (el: IAAvPlayer, target: Element, name: string) => {
+  const key = async (el: IAAVPlayer, target: Element, name: string) => {
     const event = new KeyboardEvent('keydown', {
       key: name,
       bubbles: true,
@@ -568,7 +568,7 @@ describe('IA AV Player: keyboard', () => {
 });
 
 describe('IA AV Player: layout', () => {
-  const shown = (el: IAAvPlayer, selector: string) =>
+  const shown = (el: IAAVPlayer, selector: string) =>
     getComputedStyle($<HTMLElement>(el, selector)).display !== 'none';
 
   test.each([
@@ -692,7 +692,7 @@ describe('IA AV Player: pages and the OS', () => {
 });
 
 describe('IA AV Player: accessibility', () => {
-  const violations = async (el: IAAvPlayer) =>
+  const violations = async (el: IAAVPlayer) =>
     (await axe.run(el)).violations.map(v => v.id);
 
   test('has a named region and a readable seek position', async () => {

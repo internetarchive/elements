@@ -4,12 +4,12 @@ import { customElement } from '@src/utils/custom-element';
 
 import type { PropInputSettings } from '@demo/story-components/story-prop-settings';
 import type { StyleInputSettings } from '@demo/story-components/story-styles-settings';
-import type { IAAvPlayer } from './ia-av-player';
+import type { IAAVPlayer } from './ia-av-player';
 import type {
-  AvExternalSelectDetail,
-  AvListTrack,
-  AvTrack,
-  AvTrackDetail,
+  AVExternalSelectDetail,
+  AVListTrack,
+  AVTrack,
+  AVTrackDetail,
 } from './models';
 
 import './ia-av-player';
@@ -31,7 +31,7 @@ import {
 import { thumbnailsFromFiles } from './thumbnails';
 
 /** The item's tracks with their thumbnails, found in its file list */
-async function tracksWithThumbnails(item: DemoItem): Promise<AvTrack[]> {
+async function tracksWithThumbnails(item: DemoItem): Promise<AVTrack[]> {
   const identifier = item.thumbnailsFrom!;
   const response = await fetch(`https://archive.org/metadata/${identifier}`);
   const { files } = (await response.json()) as { files: { name: string }[] };
@@ -47,7 +47,7 @@ const START_WIDTH = 780;
 /** How far from the end "Jump near the end" lands, in seconds */
 const NEAR_END_SECONDS = 5;
 
-const propInputSettings: PropInputSettings<IAAvPlayer>[] = [
+const propInputSettings: PropInputSettings<IAAVPlayer>[] = [
   {
     label: 'Back button seconds',
     propertyName: 'backSeconds',
@@ -137,7 +137,7 @@ const styleInputSettings: StyleInputSettings[] = [
 ];
 
 @customElement('ia-av-player-story')
-export class IAAvPlayerStory extends LitElement {
+export class IAAVPlayerStory extends LitElement {
   @state() private item = STORY_START.item;
 
   @state() private width = START_WIDTH;
@@ -146,10 +146,10 @@ export class IAAvPlayerStory extends LitElement {
   @state() private external = false;
 
   /** The last external row chosen */
-  @state() private picked?: AvListTrack;
+  @state() private picked?: AVListTrack;
 
   /** Items whose thumbnails have been looked up, by key */
-  @state() private previewed: Record<string, AvTrack[]> = {};
+  @state() private previewed: Record<string, AVTrack[]> = {};
 
   private readonly lookedUp = new Set<string>();
 
@@ -197,8 +197,8 @@ export class IAAvPlayerStory extends LitElement {
   }
 
   /** Keeps the copied link pointing at what's loaded */
-  private handleTrackChange(e: CustomEvent<AvTrackDetail>): void {
-    const player = e.target as IAAvPlayer;
+  private handleTrackChange(e: CustomEvent<AVTrackDetail>): void {
+    const player = e.target as IAAVPlayer;
     player.shareUrl = storyLink(this.item.key, e.detail.track.id);
   }
 
@@ -206,7 +206,7 @@ export class IAAvPlayerStory extends LitElement {
     return this.external && this.item.key === EXTERNAL_ITEM;
   }
 
-  private handleExternalSelect(e: CustomEvent<AvExternalSelectDetail>): void {
+  private handleExternalSelect(e: CustomEvent<AVExternalSelectDetail>): void {
     this.picked = e.detail.track;
   }
 
@@ -270,7 +270,7 @@ export class IAAvPlayerStory extends LitElement {
     return html`
       <story-template
         elementTag="ia-av-player"
-        elementClassName="IAAvPlayer"
+        elementClassName="IAAVPlayer"
         labs
         .propInputData=${{ settings: propInputSettings }}
         .styleInputData=${{ settings: styleInputSettings }}

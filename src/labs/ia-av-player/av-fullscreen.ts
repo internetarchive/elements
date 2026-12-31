@@ -4,7 +4,7 @@ type WebKitVideo = HTMLVideoElement & {
   webkitExitFullscreen?: () => void;
 };
 
-export interface AvFullscreenOptions {
+export interface AVFullscreenOptions {
   video: HTMLVideoElement;
   /** The box that goes fullscreen, once it's rendered. */
   stage: () => HTMLElement | null | undefined;
@@ -17,8 +17,8 @@ export interface AvFullscreenOptions {
  * Puts a player's stage in fullscreen, or the video itself where a page can't
  * do that with an element.
  */
-export class AvFullscreen {
-  private readonly options: AvFullscreenOptions;
+export class AVFullscreen {
+  private readonly options: AVFullscreenOptions;
 
   private readonly video: WebKitVideo;
 
@@ -29,7 +29,7 @@ export class AvFullscreen {
   /** Waits for the metadata that WebKit needs before it can enter */
   private pending?: AbortController;
 
-  constructor(options: AvFullscreenOptions) {
+  constructor(options: AVFullscreenOptions) {
     this.options = options;
     this.video = options.video;
     this.video.addEventListener('webkitbeginfullscreen', () => {

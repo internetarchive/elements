@@ -8,7 +8,7 @@ type WebKitVideo = HTMLVideoElement & {
 const WEBKIT_MODE = 'picture-in-picture';
 
 /** Moves a video into and out of picture in picture. */
-export class AvPictureInPicture {
+export class AVPictureInPicture {
   private readonly video: WebKitVideo;
 
   private readonly onChange: (active: boolean) => void;

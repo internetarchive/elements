@@ -4,14 +4,14 @@ import { html, svg } from 'lit';
 import axe from 'axe-core';
 
 import './ia-av-player-menu';
-import type { AvMenuSection, IAAvPlayerMenu } from './ia-av-player-menu';
+import type { AVMenuSection, IAAVPlayerMenu } from './ia-av-player-menu';
 
 const icon = svg`<svg viewBox="0 0 24 24"></svg>`;
 const section = (
   id: string,
   labels: string[],
   selected: number,
-): AvMenuSection => ({
+): AVMenuSection => ({
   id,
   label: id,
   icon,
@@ -27,10 +27,10 @@ const three = () => [
 ];
 
 async function menu(
-  sections: AvMenuSection[] = [speed()],
+  sections: AVMenuSection[] = [speed()],
   openSection?: string,
-): Promise<IAAvPlayerMenu> {
-  const el = await fixture<IAAvPlayerMenu>(
+): Promise<IAAVPlayerMenu> {
+  const el = await fixture<IAAVPlayerMenu>(
     html`<ia-av-player-menu
       .sections=${sections}
       .openSection=${openSection}
@@ -40,18 +40,18 @@ async function menu(
   return el;
 }
 
-const all = (el: IAAvPlayerMenu, selector: string) => [
+const all = (el: IAAVPlayerMenu, selector: string) => [
   ...el.shadowRoot!.querySelectorAll<HTMLButtonElement>(selector),
 ];
-const items = (el: IAAvPlayerMenu) => all(el, '[role="menuitemradio"]');
-const tabs = (el: IAAvPlayerMenu) => all(el, '[role="tab"]');
+const items = (el: IAAVPlayerMenu) => all(el, '[role="menuitemradio"]');
+const tabs = (el: IAAVPlayerMenu) => all(el, '[role="tab"]');
 
-const focused = (el: IAAvPlayerMenu) => {
+const focused = (el: IAAVPlayerMenu) => {
   const active = el.shadowRoot!.activeElement;
   return active?.getAttribute('aria-label') ?? active?.textContent?.trim();
 };
 
-async function press(el: IAAvPlayerMenu, key: string): Promise<void> {
+async function press(el: IAAVPlayerMenu, key: string): Promise<void> {
   el.shadowRoot!.activeElement!.dispatchEvent(
     new KeyboardEvent('keydown', { key, bubbles: true, composed: true }),
   );

@@ -12,7 +12,7 @@ import { property, queryAll, state } from 'lit/decorators.js';
 import { customElement } from '@src/utils/custom-element';
 
 import { COPIED_MESSAGE_MS } from './constants';
-import type { AvLinkCopiedDetail, AvMediaType } from './models';
+import type { AVLinkCopiedDetail, AVMediaType } from './models';
 
 /** The menu's width in px, which also keeps it inside the player. */
 const MENU_WIDTH = 229;
@@ -42,13 +42,13 @@ function focusedElement(): HTMLElement | null {
  */
 @customElement('ia-av-player-context-menu')
 @localized()
-export class IAAvPlayerContextMenu extends LitElement {
+export class IAAVPlayerContextMenu extends LitElement {
   /** The link to copy, with or without the current time */
   @property({ attribute: false }) urlFor: (atCurrentTime: boolean) => string =
     () => location.href;
 
   @property({ type: String, attribute: 'media-type' })
-  mediaType: AvMediaType = 'audio';
+  mediaType: AVMediaType = 'audio';
 
   /** Whether to offer picture in picture */
   @property({ type: Boolean }) pictureInPictureAvailable = false;
@@ -259,7 +259,7 @@ export class IAAvPlayerContextMenu extends LitElement {
 
     this.dispatchEvent(
       copied
-        ? new CustomEvent<AvLinkCopiedDetail>('linkcopied', {
+        ? new CustomEvent<AVLinkCopiedDetail>('linkcopied', {
             detail: { url, atCurrentTime },
           })
         : new CustomEvent('copyfailed'),
@@ -360,6 +360,6 @@ export class IAAvPlayerContextMenu extends LitElement {
 
 declare global {
   interface HTMLElementTagNameMap {
-    'ia-av-player-context-menu': IAAvPlayerContextMenu;
+    'ia-av-player-context-menu': IAAVPlayerContextMenu;
   }
 }

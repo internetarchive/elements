@@ -8,21 +8,21 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { html } from 'lit';
 
 import './ia-av-player';
-import type { IAAvPlayer } from './ia-av-player';
-import type { AvPlayerStatus, AvSource, AvTrack } from './models';
+import type { IAAVPlayer } from './ia-av-player';
+import type { AVPlayerStatus, AVSource, AVTrack } from './models';
 import testCard from './assets/test-card.webm';
 import arrowMp3 from '@src/elements/ia-audio-element/assets/arrow.mp3';
 
 const BROKEN = 'data:video/webm;base64,AAAA';
 
 /** A source of the bundled clip, told apart by a fragment */
-const source = (height: number, url = `${testCard}#${height}`): AvSource => ({
+const source = (height: number, url = `${testCard}#${height}`): AVSource => ({
   url,
   mimetype: 'video/webm',
   height,
 });
 
-const clip = (id: string, sources: AvSource[]): AvTrack => ({
+const clip = (id: string, sources: AVSource[]): AVTrack => ({
   id,
   title: `Video ${id}`,
   duration: 3,
@@ -30,10 +30,10 @@ const clip = (id: string, sources: AvSource[]): AvTrack => ({
 });
 const two = () => [source(240), source(480)];
 
-const made: IAAvPlayer[] = [];
+const made: IAAVPlayer[] = [];
 
-async function player(tracks: AvTrack[]): Promise<IAAvPlayer> {
-  const el = await fixture<IAAvPlayer>(
+async function player(tracks: AVTrack[]): Promise<IAAVPlayer> {
+  const el = await fixture<IAAVPlayer>(
     html`<ia-av-player
       media-type="video"
       style="width: 800px"
@@ -45,21 +45,21 @@ async function player(tracks: AvTrack[]): Promise<IAAvPlayer> {
   return el;
 }
 
-const host = (el: IAAvPlayer) =>
+const host = (el: IAAVPlayer) =>
   el.shadowRoot!.querySelector('ia-av-player-video-controls')!;
-const video = (el: IAAvPlayer) => el.shadowRoot!.querySelector('video')!;
+const video = (el: IAAVPlayer) => el.shadowRoot!.querySelector('video')!;
 
-async function settle(el: IAAvPlayer): Promise<void> {
+async function settle(el: IAAVPlayer): Promise<void> {
   await elementUpdated(el);
   await aTimeout(50);
   await elementUpdated(host(el));
 }
 
-const until = (el: IAAvPlayer, value: AvPlayerStatus) =>
+const until = (el: IAAVPlayer, value: AVPlayerStatus) =>
   vi.waitFor(() => expect(el.status).to.equal(value), 4000);
 
 /** The labels and checked state in the menu's quality section */
-async function qualityMenu(el: IAAvPlayer): Promise<HTMLElement[]> {
+async function qualityMenu(el: IAAVPlayer): Promise<HTMLElement[]> {
   host(el).shadowRoot!.querySelector<HTMLElement>('.settings')!.click();
   await settle(el);
   const menu = host(el).shadowRoot!.querySelector('ia-av-player-menu')!;
@@ -194,12 +194,12 @@ describe('IA AV Player quality', () => {
 });
 
 describe('IA AV Player quality, sources with no picture', () => {
-  const ogg = (height: number): AvSource => ({
+  const ogg = (height: number): AVSource => ({
     ...source(height, `${testCard}#ogg${height}`),
     mimetype: 'video/ogg',
   });
   /** Sound only under a video type: loads with a videoWidth of 0 */
-  const soundOnly = (height: number): AvSource => ({
+  const soundOnly = (height: number): AVSource => ({
     url: arrowMp3,
     mimetype: 'video/mp4',
     height,

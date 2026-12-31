@@ -3,11 +3,11 @@ import { describe, expect, test, vi } from 'vitest';
 import { html } from 'lit';
 
 import './ia-av-player-video-controls';
-import type { IAAvPlayerVideoControls } from './ia-av-player-video-controls';
+import type { IAAVPlayerVideoControls } from './ia-av-player-video-controls';
 import { seekPointer } from './ia-av-player-preview';
-import type { AvPlayerState } from './models';
+import type { AVPlayerState } from './models';
 
-const STATE: AvPlayerState = {
+const STATE: AVPlayerState = {
   status: 'paused',
   wantsToPlay: false,
   trackIndex: 0,
@@ -24,7 +24,7 @@ const PICTURE =
   'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3"/>';
 
 async function controls(width = 800, url = PICTURE) {
-  const el = await fixture<IAAvPlayerVideoControls>(
+  const el = await fixture<IAAVPlayerVideoControls>(
     html`<ia-av-player-video-controls
       style="position: relative; width: ${width}px; height: 600px"
       .state=${STATE}

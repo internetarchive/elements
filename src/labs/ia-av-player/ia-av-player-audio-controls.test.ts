@@ -3,10 +3,10 @@ import { describe, expect, test } from 'vitest';
 import { html } from 'lit';
 
 import './ia-av-player-audio-controls';
-import type { IAAvPlayerAudioControls } from './ia-av-player-audio-controls';
-import type { AvPlayerAction, AvPlayerState } from './models';
+import type { IAAVPlayerAudioControls } from './ia-av-player-audio-controls';
+import type { AVPlayerAction, AVPlayerState } from './models';
 
-const STATE: AvPlayerState = {
+const STATE: AVPlayerState = {
   status: 'paused',
   wantsToPlay: false,
   trackIndex: 0,
@@ -20,13 +20,13 @@ const STATE: AvPlayerState = {
 };
 
 async function controls(state = STATE) {
-  const actions: AvPlayerAction[] = [];
-  const el = await fixture<IAAvPlayerAudioControls>(
+  const actions: AVPlayerAction[] = [];
+  const el = await fixture<IAAVPlayerAudioControls>(
     html`<ia-av-player-audio-controls
       style="width: 780px"
       .state=${state}
       .trackCount=${3}
-      @avaction=${(e: CustomEvent<AvPlayerAction>) => actions.push(e.detail)}
+      @avaction=${(e: CustomEvent<AVPlayerAction>) => actions.push(e.detail)}
     ></ia-av-player-audio-controls>`,
   );
   const scrubber = el.shadowRoot!.querySelector('ia-scrubber-bar')!;
