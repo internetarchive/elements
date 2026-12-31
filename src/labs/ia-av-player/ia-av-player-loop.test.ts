@@ -459,7 +459,7 @@ describe('IA AV Player: looping', () => {
       el.setSleepTimer('track');
       if (order === 'timer first') el.setLoop(10, 20);
       await elementUpdated(el);
-      expect(statusText(el)).to.contain("The loop won't run");
+      expect(statusText(el)).to.contain(". The loop won't run");
     },
   );
 

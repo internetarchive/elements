@@ -690,7 +690,7 @@ export class IAAVPlayer extends LitElement {
   private noteHeldLoop(): void {
     if (this.sleepTimer !== 'track' || this.loopRange?.end == null) return;
     const held = msg("The loop won't run until that sleep timer is off.");
-    this.announcement = `${this.announcement} ${held}`;
+    this.announcement = `${this.announcement}. ${held}`;
   }
 
   private announceSleepTimer({
