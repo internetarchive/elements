@@ -227,6 +227,71 @@ describe('deep zoom', () => {
     expect(el.shadowRoot!.querySelector('.image-area.deep-zoomed')).toBeNull();
   });
 
+  test('draws the picture the slide loaded and asks for it once', async () => {
+    const url = `${BASE}?once=${Date.now()}`;
+    const el = await viewerOf([iiifImage({ url })], {
+      zoomEngine: 'openseadragon',
+      zoomStart: 'open',
+    });
+    await until(() => zoomOf(el)?.hasAttribute('active'));
+    const zoom = zoomOf(el)!;
+    await until(() => (zoom as never as { ready: boolean }).ready);
+    const slideImage = el
+      .shadowRoot!.querySelector('ia-imgview-slide')!
+      .shadowRoot!.querySelector('img.main, img:not(.thumbnail)');
+    const source = osdOf(zoom)!.world.getItemAt(0).source as never as {
+      image: Element;
+    };
+    expect(source.image).toBe(slideImage);
+    const requests = performance
+      .getEntriesByType('resource')
+      .filter(e => e.name.endsWith(url));
+    expect(requests.length).toBe(1);
+  });
+
+  test('draws the loaded picture of the next image too', async () => {
+    const stamp = Date.now();
+    const urls = [`${BASE}?a=${stamp}`, `${BASE}?b=${stamp}`];
+    const el = await viewerOf(
+      urls.map((url, i) => iiifImage({ name: `${i}.png`, url })),
+      { zoomEngine: 'openseadragon', zoomStart: 'open' },
+    );
+    await until(() => zoomOf(el)?.hasAttribute('active'));
+    await pause(300);
+    el.shadowRoot!.querySelector('ia-imgview-controls')!
+      .shadowRoot!.querySelector<HTMLElement>('.next')!
+      .click();
+    await until(() => el.currentImage?.name === '1.png');
+    await until(() => zoomOf(el)?.hasAttribute('active'));
+    const zoom = zoomOf(el)!;
+    await until(() => (zoom as never as { ready: boolean }).ready);
+    const source = osdOf(zoom)!.world.getItemAt(0).source as never as {
+      image: HTMLImageElement;
+    };
+    expect(source.image.currentSrc.endsWith(urls[1])).toBe(true);
+    // The neighbor preload and the slide may both ask, and the browser
+    // answers the second from the first. OpenSeadragon adds nothing.
+    const requests = performance
+      .getEntriesByType('resource')
+      .filter(e => e.name.endsWith(urls[1]) && e.transferSize > 0);
+    expect(requests.length).toBe(1);
+  });
+
+  test('a zoom press right after it opens zooms the picture', async () => {
+    const el = await viewerOf([iiifImage({ url: BASE })], {
+      zoomEngine: 'openseadragon',
+      zoomStart: 'open',
+    });
+    await until(() => zoomOf(el)?.hasAttribute('active'));
+    openButtonOf(el).click();
+    const viewer = await until(() => osdOf(zoomOf(el)!)).then(
+      () => osdOf(zoomOf(el)!)!,
+    );
+    await until(
+      () => viewer.viewport.getZoom() > viewer.viewport.getHomeZoom(),
+    );
+  });
+
   test('waits for the first zoom press by default', async () => {
     const el = await viewerOf([iiifImage({ url: BASE })], {
       zoomEngine: 'openseadragon',

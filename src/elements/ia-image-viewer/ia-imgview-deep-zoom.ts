@@ -45,6 +45,61 @@ const TILE_CROSS_ORIGIN = 'Anonymous';
 const flatImage = (url: string): OpenSeadragon.TileSourceOptions =>
   ({ type: 'image', url, buildPyramid: false }) as never;
 
+/**
+ * A plain picture as a tile source that draws an `<img>` the page has already
+ * loaded, so the picture isn't downloaded a second time and the source is
+ * ready as soon as it's handed over. A picture that hasn't loaded is fetched
+ * the usual way.
+ */
+const loadedImageSource = (
+  lib: typeof OpenSeadragon,
+  image: HTMLImageElement,
+  url: string,
+): OpenSeadragon.TileSource => {
+  const Base = (
+    lib as unknown as { ImageTileSource: new (o: object) => object }
+  ).ImageTileSource;
+  class LoadedImageSource extends Base {
+    getImageInfo(imageUrl: string): void {
+      const source = this as unknown as {
+        image: HTMLImageElement;
+        width: number;
+        height: number;
+        tileWidth: number;
+        tileHeight: number;
+        tileOverlap: number;
+        minLevel: number;
+        maxLevel: number;
+        levels: unknown;
+        _buildLevels(i: HTMLImageElement): unknown[];
+        raiseEvent(name: string, data: object): void;
+        getImageInfo(u: string): void;
+      };
+      if (!image.complete || !image.naturalWidth) {
+        (Base.prototype as typeof source).getImageInfo.call(source, imageUrl);
+        return;
+      }
+      // The base class defers this call, so its handlers are on by now.
+      source.width = image.naturalWidth;
+      source.height = image.naturalHeight;
+      source.tileWidth = source.width;
+      source.tileHeight = source.height;
+      source.tileOverlap = 0;
+      source.minLevel = 0;
+      source.image = image;
+      source.levels = source._buildLevels(image);
+      source.maxLevel = (source.levels as unknown[]).length - 1;
+      source.raiseEvent('ready', { tileSource: source });
+    }
+  }
+  return new LoadedImageSource({
+    type: 'image',
+    url,
+    buildPyramid: false,
+    crossOriginPolicy: false,
+  }) as unknown as OpenSeadragon.TileSource;
+};
+
 /** Why deep zoom gave up. */
 export type DeepZoomFailure = 'failed' | 'timeout';
 
@@ -89,6 +144,12 @@ export class IAImageViewerDeepZoom extends LitElement {
    * the whole picture.
    */
   @property({ attribute: false }) baseUrl?: string;
+
+  /**
+   * The loaded `<img>` showing `baseUrl`, when the viewer has one. It's drawn
+   * as is, so the picture is downloaded once.
+   */
+  @property({ attribute: false }) baseImage?: HTMLImageElement;
 
   /** Names the zoomable region for a screen reader. */
   @property({ attribute: false }) label = '';
@@ -200,9 +261,8 @@ export class IAImageViewerDeepZoom extends LitElement {
     this.tiled = !baseUrl;
     const viewer = create({
       element,
-      // The picture the viewer already has comes from this page's own cache,
-      // so it's drawn as is. Tiles need CORS.
-      tileSources: baseUrl ? flatImage(baseUrl) : infoUrl,
+      // The picture the viewer already has is drawn as is. Tiles need CORS.
+      tileSources: this.baseSource(create, baseUrl) ?? infoUrl,
       crossOriginPolicy: baseUrl ? false : TILE_CROSS_ORIGIN,
       // Our own buttons replace all of these.
       showNavigationControl: false,
@@ -230,6 +290,21 @@ export class IAImageViewerDeepZoom extends LitElement {
     });
     this.osd = viewer;
     this.watch(viewer, session);
+  }
+
+  /** The picture at fit as a tile source, from the loaded `<img>` if it has
+   *  the right picture. */
+  private baseSource(
+    lib: typeof OpenSeadragon,
+    baseUrl?: string,
+  ): OpenSeadragon.TileSourceOptions | undefined {
+    if (!baseUrl) return undefined;
+    const image = this.baseImage;
+    const sameUrl =
+      !!image && image.currentSrc === new URL(baseUrl, location.href).href;
+    return image && sameUrl
+      ? (loadedImageSource(lib, image, baseUrl) as never)
+      : flatImage(baseUrl);
   }
 
   private watch(viewer: OpenSeadragon.Viewer, session: number): void {

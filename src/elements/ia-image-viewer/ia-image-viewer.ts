@@ -490,6 +490,23 @@ export class IAImageViewer extends LitElement {
     return iiifInfoUrlOf(image);
   }
 
+  /**
+   * The `<img>` a slide has loaded for `image`, which deep zoom draws as is
+   * so the picture is downloaded once.
+   */
+  private loadedImageFor(
+    image: ImageViewerImage,
+  ): HTMLImageElement | undefined {
+    const slides =
+      this.shadowRoot?.querySelectorAll<IAImageViewerSlide>(
+        'ia-imgview-slide',
+      ) ?? [];
+    for (const slide of slides) {
+      if (slide.image?.url === image.url) return slide.loadedImage;
+    }
+    return undefined;
+  }
+
   private deepZoomTemplate(
     image: ImageViewerImage,
   ): DirectiveResult | typeof nothing {
@@ -501,6 +518,7 @@ export class IAImageViewer extends LitElement {
       html`<ia-imgview-deep-zoom
         .infoUrl=${infoUrl}
         .baseUrl=${this.screenSizeCopy(image) ?? image.url}
+        .baseImage=${this.loadedImageFor(image)}
         .label=${image.title ?? image.name}
         .active=${this.deepZoomUrl === image.url}
         .limits=${{
