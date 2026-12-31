@@ -396,6 +396,16 @@ export class IAItemNavigator extends LitElement {
             --item-navigator-menu-margin,
             42px
           );
+          /*
+           * How far the theater is padded in from the left while the rail
+           * floats over it. Defaults to the rail's width so nothing overlaps;
+           * set it to 0 for a theater that lays out its own chrome (and keeps
+           * its bottom bar full width) and is happy to sit under the rail.
+           */
+          --item-navigator-theater-inset--: var(
+            --item-navigator-theater-inset,
+            var(--item-navigator-menu-margin--)
+          );
           --item-navigator-theater-bg-color--: var(
             --item-navigator-theater-bg-color,
             #000
@@ -673,7 +683,7 @@ export class IAItemNavigator extends LitElement {
         .has-menu:not(.open) #reader > *,
         .has-menu:not(.open) .loading-area {
           box-sizing: border-box;
-          padding-left: ${menuMargin};
+          padding-left: var(--item-navigator-theater-inset--);
         }
 
         /* Opening straight to a panel is one movement. The panel is nested in

@@ -8,6 +8,7 @@ import './menus/ia-itemnav-sort-files-button';
 import './menus/ia-itemnav-share-panel';
 import { viewableFilesIcon } from './menus/ia-itemnav-viewable-files-panel';
 import { shareIcon } from './menus/ia-itemnav-share-panel';
+import collapseSidebar from '@src/icons/collapse-sidebar';
 import list from '@src/icons/list';
 import { iconBox } from '@src/utils/icon-box';
 import type {
@@ -23,6 +24,32 @@ import type {
 import '@demo/story-template';
 
 /** A generic list-ish glyph for the "About" demo menu entry. */
+/** A `--item-navigator-<name>` range knob for the style panel. */
+const range = (
+  label: string,
+  name: string,
+  defaultValue: number,
+  [min, max, step]: [number, number, number],
+  unit: string,
+) => ({
+  label,
+  cssVariable: `--item-navigator-${name}`,
+  defaultValue,
+  inputType: 'range' as const,
+  min,
+  max,
+  step,
+  unit,
+});
+
+/** A `--item-navigator-<name>` color knob for the style panel. */
+const color = (label: string, name: string, defaultValue: string) => ({
+  label,
+  cssVariable: `--item-navigator-${name}`,
+  defaultValue,
+  inputType: 'color' as const,
+});
+
 const demoIcon = iconBox(list);
 
 /**
@@ -207,6 +234,9 @@ export class IAItemNavigatorStory extends LitElement {
 
   @state() private fullscreen = false;
 
+  /** Whether the theater is inset beside the closed rail; the demo starts without. */
+  @state() private theaterInset = false;
+
   @state() private animationsOn = true;
 
   @state() private sortOrderBy: FileSortOption = 'default';
@@ -324,126 +354,76 @@ export class IAItemNavigatorStory extends LitElement {
         icon: viewableFilesIcon,
       },
       { id: 'share', label: 'Share this item', icon: shareIcon },
+      // `fullscreen` is the navigator's hook for a shortcut the host renders
+      // itself, so this is a plain button rather than one that opens a panel.
+      {
+        id: 'fullscreen',
+        label: 'Toggle theater inset',
+        icon: this.insetToggle,
+      },
     ];
+  }
+
+  /**
+   * Demo-only: flips --item-navigator-theater-inset between default and 0.
+   * The chevron points right with no inset and left with the inset.
+   * It renders inside the navigator's rail, so the same button styling that
+   * sizes and spaces the real shortcuts applies.
+   */
+  private get insetToggle() {
+    return html`<li>
+      <button
+        class="shortcut inset-toggle"
+        title="Toggle theater inset"
+        aria-label="Toggle theater inset"
+        aria-pressed=${this.theaterInset ? 'false' : 'true'}
+        @click=${() => (this.theaterInset = !this.theaterInset)}
+      >
+        <span
+          class="ia-icon"
+          style=${this.theaterInset ? nothing : 'transform: scaleX(-1)'}
+          >${collapseSidebar}</span
+        >
+      </button>
+    </li>`;
+  }
+
+  private get navigatorStyle() {
+    return [
+      this.animationsOn ? '' : '--item-navigator-animation-timing: 0ms;',
+      this.theaterInset ? '' : '--item-navigator-theater-inset: 0px;',
+    ].join(' ');
   }
 
   private get styleInputData(): StyleInputData {
     return {
       settings: [
         // Sizing / motion
-        {
-          label: 'Base font size',
-          cssVariable: '--item-navigator-base-font-size',
-          defaultValue: 10,
-          inputType: 'range',
-          min: 8,
-          max: 16,
-          step: 1,
-          unit: 'px',
-        },
-        {
-          label: 'Menu width',
-          cssVariable: '--item-navigator-menu-width',
-          defaultValue: 320,
-          inputType: 'range',
-          min: 200,
-          max: 480,
-          step: 10,
-          unit: 'px',
-        },
-        {
-          label: 'Shortcut rail width',
-          cssVariable: '--item-navigator-menu-margin',
-          defaultValue: 42,
-          inputType: 'range',
-          min: 30,
-          max: 64,
-          step: 2,
-          unit: 'px',
-        },
-        {
-          label: 'Loading indicator width',
-          cssVariable: '--item-navigator-loading-indicator-width',
-          defaultValue: 5,
-          inputType: 'range',
-          min: 3,
-          max: 12,
-          step: 0.5,
-          unit: 'em',
-        },
-        {
-          label: 'Animation timing',
-          cssVariable: '--item-navigator-animation-timing',
-          defaultValue: 200,
-          inputType: 'range',
-          min: 0,
-          max: 800,
-          step: 50,
-          unit: 'ms',
-        },
+        range('Base font size', 'base-font-size', 10, [8, 16, 1], 'px'),
+        range('Menu width', 'menu-width', 320, [200, 480, 10], 'px'),
+        range('Shortcut rail width', 'menu-margin', 42, [30, 64, 2], 'px'),
+        range('Theater inset', 'theater-inset', 42, [0, 64, 2], 'px'),
+        range(
+          'Loading indicator width',
+          'loading-indicator-width',
+          5,
+          [3, 12, 0.5],
+          'em',
+        ),
+        range('Animation timing', 'animation-timing', 200, [0, 800, 50], 'ms'),
         // Text + icons
-        {
-          label: 'Text color',
-          cssVariable: '--item-navigator-text-color',
-          defaultValue: '#ffffff',
-          inputType: 'color',
-        },
-        {
-          label: 'Icon color',
-          cssVariable: '--item-navigator-icon-color',
-          defaultValue: '#ffffff',
-          inputType: 'color',
-        },
-        {
-          label: 'Icon color · active',
-          cssVariable: '--item-navigator-icon-active-color',
-          defaultValue: '#ffffff',
-          inputType: 'color',
-        },
-        {
-          label: 'Icon color · inactive',
-          cssVariable: '--item-navigator-icon-inactive-color',
-          defaultValue: '#999999',
-          inputType: 'color',
-        },
+        color('Text color', 'text-color', '#ffffff'),
+        color('Icon color', 'icon-color', '#ffffff'),
+        color('Icon color · active', 'icon-active-color', '#ffffff'),
+        color('Icon color · inactive', 'icon-inactive-color', '#999999'),
         // Borders / accents
-        {
-          label: 'Border color',
-          cssVariable: '--item-navigator-border-color',
-          defaultValue: '#4b4b4b',
-          inputType: 'color',
-        },
-        {
-          label: 'Active file border',
-          cssVariable: '--item-navigator-active-file-border-color',
-          defaultValue: '#538bc5',
-          inputType: 'color',
-        },
+        color('Border color', 'border-color', '#4b4b4b'),
+        color('Active file border', 'active-file-border-color', '#538bc5'),
         // Backgrounds
-        {
-          label: 'Theater background',
-          cssVariable: '--item-navigator-theater-bg-color',
-          defaultValue: '#000000',
-          inputType: 'color',
-        },
-        {
-          label: 'Menu drawer background',
-          cssVariable: '--item-navigator-menu-slider-bg',
-          defaultValue: '#212121',
-          inputType: 'color',
-        },
-        {
-          label: 'Active panel background',
-          cssVariable: '--item-navigator-active-button-bg',
-          defaultValue: '#333333',
-          inputType: 'color',
-        },
-        {
-          label: 'Embed field background',
-          cssVariable: '--item-navigator-share-embed-bg',
-          defaultValue: '#151515',
-          inputType: 'color',
-        },
+        color('Theater background', 'theater-bg-color', '#000000'),
+        color('Menu drawer background', 'menu-slider-bg', '#212121'),
+        color('Active panel background', 'active-button-bg', '#333333'),
+        color('Embed field background', 'share-embed-bg', '#151515'),
       ],
       palettes: DEMO_PALETTES,
       revertable: true,
@@ -463,9 +443,7 @@ export class IAItemNavigatorStory extends LitElement {
           <div class="frame-wrapper ${this.fullscreen ? 'fullscreen' : ''}">
             <ia-item-navigator
               baseHost="archive.org"
-              style=${this.animationsOn
-                ? nothing
-                : '--item-navigator-animation-timing: 0ms'}
+              style=${this.navigatorStyle || nothing}
               identifier=${this.demoIdentifier}
               .menuContents=${this.menuContents}
               .menuShortcuts=${this.menuShortcuts}
