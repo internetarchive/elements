@@ -256,6 +256,24 @@ describe('IA AV Player: picking up', () => {
     URL.revokeObjectURL(signed);
   });
 
+  test('keeps the list when the name changes after carrying on', async () => {
+    const signed = silence();
+    const el = await playing(await player({ initialTrackId: TWO }));
+    el.tracks = list().map(made => ({
+      ...made,
+      sources: [{ url: signed, mimetype: 'audio/wav' }],
+    }));
+    await until(el, 'playing');
+    const seen: string[] = [];
+    el.addEventListener('trackchange', () => seen.push('trackchange'));
+    el.itemId = 'another-made-up-item';
+    await elementUpdated(el);
+    expect(seen).to.deep.equal([]);
+    expect(el.status).to.equal('playing');
+    el.pause();
+    URL.revokeObjectURL(signed);
+  });
+
   /** Plays the second track to 30, then gives the list new files */
   async function newFiles(
     itemId: string | null,

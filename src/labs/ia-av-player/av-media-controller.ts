@@ -169,7 +169,7 @@ export class AVMediaController {
   /** The item the loaded track belongs to */
   private loadedItem?: string;
 
-  /** Set while new files have been carried on with, and nothing sought since */
+  /** Set while new files are carried on with, for the rest of that update */
   private carried = false;
 
   /** Set by a Play that came before there was anything to pick up in */
@@ -750,6 +750,8 @@ export class AVMediaController {
     }
     this.carried = true;
     this.switchSource(source);
+    // Only a name set along with the list says the list was another item's.
+    queueMicrotask(() => (this.carried = false));
     return true;
   }
 
