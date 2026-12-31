@@ -207,6 +207,9 @@ export class IAItemNavigatorStory extends LitElement {
 
   @state() private fullscreen = false;
 
+  /** Whether the theater is inset beside the closed rail; the demo starts without. */
+  @state() private theaterInset = false;
+
   @state() private animationsOn = true;
 
   @state() private sortOrderBy: FileSortOption = 'default';
@@ -324,7 +327,37 @@ export class IAItemNavigatorStory extends LitElement {
         icon: viewableFilesIcon,
       },
       { id: 'share', label: 'Share this item', icon: shareIcon },
+      // `fullscreen` is the navigator's hook for a shortcut the host renders
+      // itself, so this is a plain button rather than one that opens a panel.
+      {
+        id: 'fullscreen',
+        label: 'Toggle theater inset',
+        icon: this.insetToggle,
+      },
     ];
+  }
+
+  /** Demo-only: flips --item-navigator-theater-inset between default and 0. */
+  private get insetToggle() {
+    return html`<li>
+      <button
+        class="inset-toggle"
+        style="width: 100%; height: 4.2em; padding: 0; border: 0; background: none; color: var(--item-navigator-icon-color--); font: inherit; font-size: 2em; cursor: pointer;"
+        title="Toggle theater inset"
+        aria-label="Toggle theater inset"
+        aria-pressed=${this.theaterInset ? 'false' : 'true'}
+        @click=${() => (this.theaterInset = !this.theaterInset)}
+      >
+        ${this.theaterInset ? '⇥' : '⇤'}
+      </button>
+    </li>`;
+  }
+
+  private get navigatorStyle() {
+    return [
+      this.animationsOn ? '' : '--item-navigator-animation-timing: 0ms;',
+      this.theaterInset ? '' : '--item-navigator-theater-inset: 0px;',
+    ].join(' ');
   }
 
   private get styleInputData(): StyleInputData {
@@ -463,9 +496,7 @@ export class IAItemNavigatorStory extends LitElement {
           <div class="frame-wrapper ${this.fullscreen ? 'fullscreen' : ''}">
             <ia-item-navigator
               baseHost="archive.org"
-              style=${this.animationsOn
-                ? nothing
-                : '--item-navigator-animation-timing: 0ms'}
+              style=${this.navigatorStyle || nothing}
               identifier=${this.demoIdentifier}
               .menuContents=${this.menuContents}
               .menuShortcuts=${this.menuShortcuts}
