@@ -49,6 +49,11 @@ export interface AvTrack {
   captions?: AvCaption[];
   /** For a video's seek preview, in ascending order of `start`. */
   thumbnails?: AvThumbnail[];
+  /**
+   * The words or lyrics, as SRT or WebVTT. Fetched by the page, so its server
+   * has to allow that.
+   */
+  transcriptUrl?: string;
   /** `false` means playback never rolls into this track by itself. */
   autoplay?: boolean;
 }
@@ -153,6 +158,7 @@ export interface AvPlayerEventMap {
   captionchange: { caption: AvCaption | null };
   qualitychange: { source: AvSource };
   endscreenchange: AvEndScreenDetail;
+  transcripttoggle: { open: boolean };
 }
 
 export type AvEmit = <K extends keyof AvPlayerEventMap>(

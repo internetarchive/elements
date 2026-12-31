@@ -175,6 +175,7 @@ export class IAAvPlayerStory extends LitElement {
             .mediaType=${this.item.mediaType ?? 'audio'}
             .tracks=${this.previewed[this.item.key] ?? this.item.tracks}
             .albumTitle=${this.item.albumTitle}
+            .transcriptLabel=${this.item.transcriptLabel}
             @trackchange=${this.handleTrackChange}
           >
             ${this.endScreenTemplate}
@@ -224,6 +225,12 @@ export class IAAvPlayerStory extends LitElement {
             and 0 to 9 jump through the track. F makes a video full screen and C
             turns its captions on and off. Right-click the controls to copy a
             link or list the keys.
+          </p>
+          <p>
+            A track with a <code>transcriptUrl</code> gets a button that opens
+            its lines, loaded the first time. Picking a line goes to it. With
+            the keyboard, Up, Down, Home and End move between lines, Enter picks
+            one and Escape closes the panel.
           </p>
           <p>
             A video's <code>endscreen</code> slot shows once its playlist has

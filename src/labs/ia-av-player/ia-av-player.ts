@@ -16,6 +16,7 @@ import './ia-av-player-audio-controls';
 import './ia-av-player-context-menu';
 import './ia-av-player-playlist';
 import './ia-av-player-shortcuts';
+import './ia-av-player-transcript';
 import './ia-av-player-video-controls';
 import { fromEndScreen } from './ia-av-player-video-controls';
 
@@ -60,8 +61,8 @@ const NO_THUMBNAILS: readonly AvThumbnail[] = [];
  * `playlistended`, `statuschange`, `timeupdate`, `volumechange`,
  * `ratechange`, `playbackblocked`, `playbackerror`, `linkcopied`,
  * `playlistpagechange`, `fullscreenchange`, `pictureinpicturechange`,
- * `captionchange`, `qualitychange` and `endscreenchange`. Each event's `detail`
- * is listed in `AvPlayerEventMap`.
+ * `captionchange`, `qualitychange`, `endscreenchange` and `transcripttoggle`.
+ * Each event's `detail` is listed in `AvPlayerEventMap`.
  *
  * @slot endscreen - For a video: what to offer once the playlist has ended, or
  * when its button is pressed
@@ -108,6 +109,17 @@ export class IAAvPlayer extends LitElement {
   @property({ type: String, attribute: 'end-screen-label' })
   endScreenLabel?: string;
 
+  /** The transcript's name, and its button's. Defaults to "Transcript". */
+  @property({ type: String, attribute: 'transcript-label' })
+  transcriptLabel?: string;
+
+  /**
+   * Whether the transcript is open, on tracks that have a `transcriptUrl`. The
+   * listener's button changes it too, with a `transcripttoggle`.
+   */
+  @property({ type: Boolean, attribute: 'transcript-open' })
+  transcriptOpen = false;
+
   /** Whether the `endscreen` slot has anything in it */
   @state() private endScreenFilled = false;
 
@@ -118,10 +130,12 @@ export class IAAvPlayer extends LitElement {
   private endScreenReported = false;
 
   /**
-   * Loads a caption file's text. Replace it to send credentials, say. Rejects
-   * when the file can't be had.
+   * Loads a caption or transcript file's text. Replace it to send credentials,
+   * say. Rejects when the file can't be had.
    */
   @property({ attribute: false }) loadTimedText = fetchTimedText;
+
+  private readonly loadTranscript = (url: string) => this.loadTimedText(url);
 
   @state() private announcement = '';
 
@@ -471,6 +485,7 @@ export class IAAvPlayer extends LitElement {
       ${video ? nothing : this.audio}
       <section role="region" aria-label=${this.label ?? label}>
         ${video ? this.stageTemplate(state) : this.audioControlsTemplate(state)}
+        ${this.transcriptTemplate(state)}
         <ia-av-player-playlist
           part="playlist"
           .tracks=${this.tracks}
@@ -499,6 +514,38 @@ export class IAAvPlayer extends LitElement {
       @avaction=${this.handleAction}
       @contextmenu=${this.handleContextMenu}
     ></ia-av-player-audio-controls>`;
+  }
+
+  private transcriptTemplate(state: AvPlayerState): TemplateResult {
+    return html`<ia-av-player-transcript
+      part="transcript"
+      .url=${this.currentTrack?.transcriptUrl}
+      .label=${this.transcriptLabel ?? msg('Transcript')}
+      .open=${this.transcriptOpen}
+      .currentTime=${state.currentTime}
+      .duration=${state.duration}
+      .load=${this.loadTranscript}
+      @transcripttoggle=${this.handleTranscriptToggle}
+      @transcriptpick=${this.handleTranscriptPick}
+      @transcripterror=${this.handleTranscriptError}
+    ></ia-av-player-transcript>`;
+  }
+
+  private handleTranscriptToggle(e: CustomEvent<{ open: boolean }>): void {
+    this.announcement = '';
+    this.transcriptOpen = e.detail.open;
+    this.emit('transcripttoggle', e.detail);
+  }
+
+  /** Audio plays from the line, and a video stays paused if it is */
+  private handleTranscriptPick(e: CustomEvent<{ seconds: number }>): void {
+    this.announcement = '';
+    const type = this.mediaType === 'video' ? 'seekTo' : 'scrubTo';
+    this.actions[type](e.detail.seconds);
+  }
+
+  private handleTranscriptError(): void {
+    this.announcement = msg("The transcript couldn't be loaded.");
   }
 
   /** The video and everything that has to show with it in fullscreen */

@@ -59,5 +59,17 @@ export const SAME_SEEK_WITHIN = 0.25;
 export const VIDEO_SEEK_THUMB_WIDTH = 13;
 /** How close the seek preview gets to the stage's edges, in px. */
 export const PREVIEW_STAGE_MARGIN = 12;
+/**
+ * A player at least this wide, in px, shows each transcript line on its own. A
+ * narrower one runs them together.
+ */
+export const TRANSCRIPT_LINE_EACH_FROM = 490;
+/** A time this long, in seconds, is written with hours. */
+export const SECONDS_PER_HOUR = 3600;
+/**
+ * Taken off a transcript line's end, in seconds, so a seek to the next line
+ * doesn't light both.
+ */
+export const TRANSCRIPT_LINE_END_TRIM = 0.001;
 /** A thumbnail takes over this many seconds before the time in its name. */
 export const THUMBNAIL_LEAD_SECONDS = 5;

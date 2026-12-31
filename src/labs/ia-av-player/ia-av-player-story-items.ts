@@ -131,6 +131,12 @@ const PRIDE_AND_PREJUDICE: [file: string, title: string, seconds: number][] = [
   ['60-61', 'Chapters 60-61', 1035],
 ];
 
+/** A 78rpm side with a speech-to-text file of its words */
+const MARY_OF_ARGYLE = {
+  item: '78_mary-of-argyle_colin-omore-nelson-jefferys_gbia0079739a',
+  base: "Mary of Argyle - Colin O'More - Nelson - Jefferys",
+};
+
 /** A made-up waveform: black, with the audio's shape cut out of it */
 const generatedWaveform = `data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="60" viewBox="0 0 800 60" preserveAspectRatio="none"><path fill-rule="evenodd" d="M0 0H800V60H0Z${Array.from(
@@ -168,6 +174,8 @@ export interface DemoItem {
    * file's path without the ending.
    */
   thumbnailsFrom?: string;
+  /** The player's default unless set */
+  transcriptLabel?: string;
   tracks: AvTrack[];
 }
 
@@ -231,6 +239,33 @@ export const STORY_ITEMS: DemoItem[] = [
     }),
   },
   {
+    key: 'lyrics',
+    name: 'Lyrics',
+    albumTitle: 'Mary of Argyle',
+    transcriptLabel: 'Lyrics (AI)',
+    tracks: [
+      {
+        id: 'mary-of-argyle',
+        title: 'Mary of Argyle',
+        duration: 185,
+        sources: [
+          {
+            url: downloadUrl(MARY_OF_ARGYLE.item, `${MARY_OF_ARGYLE.base}.mp3`),
+            mimetype: 'audio/mpeg',
+          },
+        ],
+        waveformUrl: downloadUrl(
+          MARY_OF_ARGYLE.item,
+          `${MARY_OF_ARGYLE.base}.png`,
+        ),
+        transcriptUrl: corsUrl(
+          MARY_OF_ARGYLE.item,
+          `${MARY_OF_ARGYLE.base}.asr.vtt`,
+        ),
+      },
+    ],
+  },
+  {
     key: 'film',
     name: 'Film',
     albumTitle: 'A Case of Spring Fever',
@@ -247,6 +282,7 @@ export const STORY_ITEMS: DemoItem[] = [
           'CaseofSp1940.thumbs/CaseofSp1940_000030.jpg',
         ),
         captions: aiCaptions('CaseofSp1940', 'CaseofSp1940.asr.vtt'),
+        transcriptUrl: corsUrl('CaseofSp1940', 'CaseofSp1940.asr.vtt'),
       },
     ],
   },
