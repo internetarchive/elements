@@ -424,8 +424,7 @@ export class ImageViewerGestures implements ReactiveController {
 
   private onKeydown = (e: KeyboardEvent): void => {
     const target = e.target as HTMLElement;
-    const unclaimed = target === document.body && !e.defaultPrevented;
-    if (e.key === 'Escape' && unclaimed && this.exitSomething()) return;
+    if (e.key === 'Escape' && !e.defaultPrevented && this.exitFor(e)) return;
     if (this.host.imageCount <= 1 || e.defaultPrevented) return;
     if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return;
     if (target.isContentEditable) return;
@@ -445,11 +444,31 @@ export class ImageViewerGestures implements ReactiveController {
    * Backs out one step for an Escape nothing else has claimed: from deep zoom,
    * or from an image to its thumbnails. False if there was nothing to leave.
    */
-  private exitSomething(): boolean {
-    // Safari leaves focus on the page after a click on a zoom button.
-    if (this.host.zooming) this.host.exitZoom?.();
-    else if (this.host.closable) this.host.closeImage();
-    else return false;
+  private exitFor(e: KeyboardEvent): boolean {
+    const focused = e.composedPath()[0];
+    const onPage = focused === document.body;
+    // A click on a button doesn't focus it in Safari, which leaves focus on
+    // the page, or on something around the viewer.
+    if (this.host.zooming && (onPage || this.isAround(focused))) {
+      // Keeps a dialog around the viewer from closing on the same press.
+      e.preventDefault();
+      this.host.exitZoom?.();
+    } else if (this.host.closable && onPage) {
+      this.host.closeImage();
+    } else {
+      return false;
+    }
     return true;
+  }
+
+  /** Whether the viewer sits somewhere inside `target`. */
+  private isAround(target: EventTarget): boolean {
+    let node: Node | null = this.host as unknown as Node;
+    while (node) {
+      if (node === target) return true;
+      if (node instanceof ShadowRoot) node = node.host;
+      else node = (node as Element).assignedSlot ?? node.parentNode;
+    }
+    return false;
   }
 }

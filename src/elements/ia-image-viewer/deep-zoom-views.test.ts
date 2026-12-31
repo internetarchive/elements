@@ -127,6 +127,15 @@ describe('deep zoom with the views', () => {
     expect(tile(el, 2)).to.not.exist;
   });
 
+  test('Escape with focus around the viewer leaves the zoom', async () => {
+    const el = await viewer();
+    await zoomIn(el);
+    // Safari focuses what's around a clicked button, not the button.
+    const around = el.parentElement as HTMLElement;
+    escape(around);
+    await vi.waitFor(() => expect(zoomed(el)).toBe(false), { timeout: 5000 });
+  });
+
   test('a finger down as the zoom arrives does not start a swipe', async () => {
     const el = await viewer();
     const area = find<HTMLElement>(el, '.image-area') as HTMLElement;
@@ -243,6 +252,19 @@ describe('deep zoom with the views', () => {
     expect(el.currentIndex).toBe(0);
     await zoomIn(el);
   });
+
+  test.each([0, 50, 150, 400, 1000])(
+    'one press zooms a picked image, %i ms after it opens',
+    async wait => {
+      const el = await viewer('openseadragon', 'open');
+      await vi.waitFor(() => expect(canvas(el)).not.toBeNull(), {
+        timeout: 5000,
+      });
+      await openTile(el, 2);
+      await new Promise(resolve => setTimeout(resolve, wait));
+      await zoomIn(el);
+    },
+  );
 
   test.each(['default', 'openseadragon'] as const)(
     'swipes, switches view and closes with the %s engine',
