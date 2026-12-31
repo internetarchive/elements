@@ -319,7 +319,10 @@ export class StoryTemplate extends LitElement {
     if (typeof stringifiedProps !== 'string' || !appliedProps) return;
 
     this.stringifiedProps = stringifiedProps;
-    const demoComponent = this.slottedDemoComponent;
+    // A demo may wrap the element, to give it a stage.
+    const slotted = this.slottedDemoComponent;
+    const demoComponent =
+      (this.elementTag && slotted?.querySelector(this.elementTag)) || slotted;
     if (!demoComponent) return;
     appliedProps.forEach(prop => {
       Reflect.set(demoComponent, prop.propName, prop.value);

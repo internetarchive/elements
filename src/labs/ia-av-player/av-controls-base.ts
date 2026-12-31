@@ -932,13 +932,15 @@ export abstract class AVControlsBase extends LitElement {
       this.closeMenu();
       return;
     }
+    const loopAction = this.loopAvailable ? avLoopKeyAction(e.key) : null;
     const action =
-      (this.loopAvailable ? avLoopKeyAction(e.key) : null) ??
-      this.keyAction(e.key, keyZone(e.composedPath()[0]));
+      loopAction ?? this.keyAction(e.key, keyZone(e.composedPath()[0]));
     if (!action) return;
     e.preventDefault();
     e.stopPropagation();
     if (hasPointerFocus(e.composedPath()[0])) swallowRelease(e);
+    // A held loop key would move the point it just set.
+    if (loopAction && e.repeat) return;
     this.send(action);
   }
 
