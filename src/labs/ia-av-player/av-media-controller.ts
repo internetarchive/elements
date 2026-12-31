@@ -3,6 +3,7 @@ import {
   DEFAULT_VOLUME,
   SAME_SEEK_WITHIN,
 } from './constants';
+import { AvPlayOrder, type AvRepeatMode } from './av-play-order';
 import type {
   AvEmit,
   AvPlayerState,
@@ -84,6 +85,9 @@ export class AvMediaController {
   unmuteVolume = DEFAULT_UNMUTE_VOLUME;
 
   private media: AvMediaTarget;
+
+  /** What follows what, with shuffle and repeat */
+  private readonly order = new AvPlayOrder();
 
   /** Takes the listeners off the element */
   private listeners = new AbortController();
@@ -294,6 +298,33 @@ export class AvMediaController {
     this.changed();
   }
 
+  get shuffle(): boolean {
+    return this.order.shuffle;
+  }
+
+  set shuffle(value: boolean) {
+    if (value === this.order.shuffle) return;
+    this.order.shuffle = value;
+    this.changed();
+    this.options.emit('shufflechange', { shuffle: value });
+  }
+
+  get repeat(): AvRepeatMode {
+    return this.order.repeat;
+  }
+
+  set repeat(value: AvRepeatMode) {
+    if (value === this.order.repeat) return;
+    this.order.repeat = value;
+    this.changed();
+    this.options.emit('repeatchange', { repeat: value });
+  }
+
+  /** Whether Next has a track to go to */
+  get canGoNext(): boolean {
+    return this.order.hasNext;
+  }
+
   get initialTrackId(): string | undefined {
     return this._initialTrackId;
   }
@@ -347,6 +378,7 @@ export class AvMediaController {
     const previous = this._tracks;
     const current = this.currentTrack;
     this._tracks = tracks;
+    this.order.setItems(tracks);
 
     const unchanged =
       tracks.length === previous.length &&
@@ -435,7 +467,14 @@ export class AvMediaController {
 
   /** Selects a track by position, starting it unless told not to */
   select(index: number, play = true): void {
-    if (!this._tracks[index]) return;
+    const chosen = this._tracks[index];
+    if (!chosen) return;
+    // A first choice leaves the track it replaces unplayed.
+    if (!this.startSpent && index !== this.index) this.order.start(chosen.id);
+    this.show(index, play);
+  }
+
+  private show(index: number, play: boolean): void {
     this.startSpent = true;
     this.commands += 1;
     if (index === this.index) {
@@ -451,16 +490,33 @@ export class AvMediaController {
   }
 
   next(): void {
-    this.select(this.index + 1);
+    const id = this.order.next();
+    if (id !== undefined) this.goTo(id);
   }
 
   previous(): void {
-    if (this.index > 0) {
-      this.select(this.index - 1);
+    const id = this.order.previous();
+    if (id !== undefined) {
+      this.goTo(id);
       return;
     }
     this.seekTo(0);
     this.play();
+  }
+
+  /** Plays the track the order moved to, from its start if it's this one */
+  private goTo(id: string): void {
+    const index = this.indexOf(id);
+    if (index !== this.index) {
+      this.show(index, true);
+      return;
+    }
+    this.seekTo(0);
+    this.play();
+  }
+
+  private indexOf(id: string): number {
+    return this._tracks.findIndex(track => track.id === id);
   }
 
   private playable(source: AvSource): boolean {
@@ -553,6 +609,9 @@ export class AvMediaController {
   }
 
   private load(index: number, reason: AvTrackChangeReason): void {
+    const { id } = this._tracks[index];
+    if (reason === 'initial' && !this.startSpent) this.order.start(id);
+    else this.order.jump(id);
     this.index = index;
     this.failed = false;
     this.finished = false;
@@ -687,18 +746,30 @@ export class AvMediaController {
       return;
     }
 
-    const next = this._tracks[index + 1];
-    if (next && next.autoplay !== false) {
-      this.load(index + 1, 'auto');
+    const step = this.order.advance();
+    if (step.type === 'replay') {
+      this.replay();
+    } else if (step.type === 'play') {
+      this.load(this.indexOf(step.id), 'auto');
       this.startPlayback();
       this.changed();
-      return;
+    } else {
+      this.finished = true;
+      this.wantsToPlay = false;
+      this.rolling = false;
+      this.changed();
+      if (step.over) this.options.emit('playlistended', undefined);
     }
-    this.finished = true;
-    this.wantsToPlay = false;
-    this.rolling = false;
-    this.changed();
-    if (!next) this.options.emit('playlistended', undefined);
+  }
+
+  /** Starts the ended track over, as a new play of it */
+  private replay(): void {
+    this.announcedStart = false;
+    this.options.onMove?.();
+    this.moveTo(0);
+    this.options.onSeek?.();
+    this.startPlayback();
+    this.timeChanged();
   }
 
   /**

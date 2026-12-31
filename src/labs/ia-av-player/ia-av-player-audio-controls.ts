@@ -15,9 +15,13 @@ import { iconBoxStyles } from '@src/utils/icon-box';
 
 import '@src/elements/ia-waveform-progress/ia-waveform-progress';
 
-import { AvControlsBase } from './av-controls-base';
+import { AvControlsBase, orderButtonStyles } from './av-controls-base';
 import { notePointerClick } from './av-pointer-focus';
-import { HIDE_TIME_BELOW, HIDE_TOTAL_BELOW } from './constants';
+import {
+  AUDIO_ORDER_BUTTONS_FROM,
+  HIDE_TIME_BELOW,
+  HIDE_TOTAL_BELOW,
+} from './constants';
 
 const controlStyles = css`
   :host {
@@ -131,7 +135,9 @@ const controlStyles = css`
   }
 
   .previous .ia-icon,
-  .next .ia-icon {
+  .next .ia-icon,
+  .shuffle .ia-icon,
+  .repeat .ia-icon {
     width: 20px;
     height: 20px;
   }
@@ -395,6 +401,8 @@ export class IAAvPlayerAudioControls extends AvControlsBase {
 
   protected scrubAction = 'scrubTo' as const;
 
+  protected orderButtonsFrom = AUDIO_ORDER_BUTTONS_FROM;
+
   protected get keyRoot(): HTMLElement | undefined {
     return this.pill;
   }
@@ -444,7 +452,7 @@ export class IAAvPlayerAudioControls extends AvControlsBase {
       ${this.playTemplate} ${this.backTemplate} ${this.volumeTemplate}
       <div class="after-volume">
         ${multi ? this.trackButtonsTemplate : nothing} ${this.castTemplate}
-        ${this.settingsTemplate}
+        ${this.settingsTemplate} ${this.shuffleTemplate} ${this.repeatTemplate}
       </div>
       ${this.timeTemplate}
     </div>`;
@@ -468,7 +476,13 @@ export class IAAvPlayerAudioControls extends AvControlsBase {
   }
 
   static get styles(): CSSResultGroup {
-    return [iconBoxStyles, controlStyles, waveStyles, layoutStyles];
+    return [
+      iconBoxStyles,
+      controlStyles,
+      orderButtonStyles,
+      waveStyles,
+      layoutStyles,
+    ];
   }
 }
 

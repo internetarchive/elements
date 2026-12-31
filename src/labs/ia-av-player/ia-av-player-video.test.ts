@@ -635,8 +635,8 @@ describe('IA AV Player video: accessibility', () => {
     await until(el, 'playing');
     await settle(el);
     $(el, '.bar .play').focus();
-    const order = ['back', 'mute', 'volume-range', 'previous', 'next'];
-    order.push('settings', 'pip', 'fullscreen');
+    const order = ['back', 'mute', 'volume-range', 'shuffle', 'repeat'];
+    order.push('previous', 'next', 'settings', 'pip', 'fullscreen');
 
     for (const name of order) {
       await userEvent.tab();

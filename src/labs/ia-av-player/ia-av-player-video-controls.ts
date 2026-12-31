@@ -25,7 +25,11 @@ import { iconBox, iconBoxStyles } from '@src/utils/icon-box';
 
 import './ia-av-player-preview';
 
-import { AvControlsBase } from './av-controls-base';
+import {
+  AvControlsBase,
+  ORDER_BUTTONS,
+  orderButtonStyles,
+} from './av-controls-base';
 import { avKeyAction, type AvKeyZone } from './av-key-action';
 import {
   hasPointerFocus,
@@ -42,6 +46,7 @@ import {
   DEFAULT_CONTROLS_HIDE_DELAY_MS,
   END_SCREEN_NARROW_BAR_BELOW,
   NARROW_BAR_BELOW,
+  VIDEO_ORDER_BUTTONS_FROM,
   VIDEO_SEEK_THUMB_WIDTH,
 } from './constants';
 import type { AvMenuSection, AvOptionSelectDetail } from './ia-av-player-menu';
@@ -136,6 +141,8 @@ const buttonStyles = css`
 
   .previous .ia-icon,
   .next .ia-icon,
+  .shuffle .ia-icon,
+  .repeat .ia-icon,
   .fullscreen .ia-icon {
     width: 20px;
     height: 20px;
@@ -629,6 +636,8 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
 
   protected scrubAction = 'seekTo' as const;
 
+  protected orderButtonsFrom = VIDEO_ORDER_BUTTONS_FROM;
+
   private hideTimer?: ReturnType<typeof setTimeout>;
 
   /** A compact stage previews only while dragging */
@@ -874,6 +883,7 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
       <div class=${classMap({ buttons: true, 'volume-open': this.volumeOpen })}>
         ${this.barStartTemplate}
         <span class="gap"></span>
+        ${this.shuffleTemplate} ${this.repeatTemplate}
         ${this.trackCount > 1 ? this.trackButtonsTemplate : nothing}
         ${this.endButtonTemplate} ${this.castTemplate} ${this.captionsTemplate}
         ${this.settingsTemplate} ${this.pictureInPictureTemplate}
@@ -1128,7 +1138,8 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
   private handOnFocus(): void {
     const before = this.focusedBefore;
     this.focusedBefore = undefined;
-    if (!before || before.isConnected) return;
+    // The base class places focus from a shuffle or repeat button.
+    if (!before || before.isConnected || before.matches(ORDER_BUTTONS)) return;
     const same = before.classList.contains('back') ? '.back' : '.play';
     const next =
       this.shadowRoot?.querySelector<HTMLElement>(same) ??
@@ -1156,6 +1167,7 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
       stageStyles,
       barStyles,
       buttonStyles,
+      orderButtonStyles,
       volumeStyles,
       captionStyles,
       endScreenStyles,
