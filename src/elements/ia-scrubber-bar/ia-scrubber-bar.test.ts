@@ -325,6 +325,52 @@ describe('IA Scrubber Bar', () => {
   });
 });
 
+describe('IA Scrubber Bar buffered shading', () => {
+  const background = (el: IAScrubberBar) =>
+    getComputedStyle(el.shadowRoot!.querySelector('.color-fill')!)
+      .backgroundImage;
+
+  test('shades nothing unless buffered is set', async () => {
+    const el = await scrubberFixture();
+    const container = el.shadowRoot!.querySelector<HTMLElement>('.container')!;
+
+    expect(container.style.getPropertyValue('--buffer-percent--')).to.equal('');
+    // The buffer stops sit at 0%, under the fill, so they cover nothing.
+    expect(background(el)).to.contain('0.25) 0%, rgba(0, 0, 0, 0.1) 0%');
+  });
+
+  test('shades up to the buffered position, in the themed color', async () => {
+    const el = await fixture<IAScrubberBar>(
+      html`<ia-scrubber-bar
+        style="--ia-theme-scrubber-buffer-color: rgb(1, 2, 3)"
+        max="200"
+        value="20"
+        .buffered=${100}
+      ></ia-scrubber-bar>`,
+    );
+    await elementUpdated(el);
+
+    expect(background(el)).to.contain('rgb(1, 2, 3) 50%');
+
+    el.buffered = undefined;
+    await elementUpdated(el);
+    expect(background(el)).not.to.contain('50%');
+  });
+
+  test('does not start a scrub on a right click', async () => {
+    const el = await scrubberFixture();
+    const slider = sliderIn(el);
+    let events = 0;
+    el.addEventListener('userInteractionStarted', () => (events += 1));
+    el.addEventListener('userInteractionEnded', () => (events += 1));
+
+    slider.dispatchEvent(new MouseEvent('mousedown', { button: 2 }));
+    slider.dispatchEvent(new MouseEvent('mouseup', { button: 2 }));
+
+    expect(events).to.equal(0);
+  });
+});
+
 describe('IA Section Marker', () => {
   test('marker mode defaults to `neither`', async () => {
     const el = await fixture<IASectionMarker>(

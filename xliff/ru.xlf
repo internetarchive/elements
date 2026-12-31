@@ -1423,6 +1423,57 @@
 <trans-unit id="s1cfb24fa28794e0b">
   <source>Now playing: <x id="0" equiv-text="${track.title}"/></source>
 </trans-unit>
+<trans-unit id="s032cd9f1245d3645">
+  <source>Space</source>
+</trans-unit>
+<trans-unit id="s01c616b90d78dd42">
+  <source>Play or pause</source>
+</trans-unit>
+<trans-unit id="sebdb0a6862d8b8a1">
+  <source>Increase volume</source>
+</trans-unit>
+<trans-unit id="s8fea1d41f09649cd">
+  <source>Decrease volume</source>
+</trans-unit>
+<trans-unit id="sce5fd90a89fa9048">
+  <source>Seek forward</source>
+</trans-unit>
+<trans-unit id="sd6db669f9bee6d16">
+  <source>Seek backward</source>
+</trans-unit>
+<trans-unit id="s1bec414725497d2d">
+  <source>Mute or unmute</source>
+</trans-unit>
+<trans-unit id="s30f79b0df470d08e">
+  <source>Jump to 0% to 90%</source>
+</trans-unit>
+<trans-unit id="s6f14209d4e91fc87">
+  <source>Player menu</source>
+</trans-unit>
+<trans-unit id="s6ab9f489a3411b9a">
+  <source>Copy audio link</source>
+</trans-unit>
+<trans-unit id="sab0cba46fe4e33eb">
+  <source>Copy audio link at current time</source>
+</trans-unit>
+<trans-unit id="se3b4c857f91f80d7">
+  <source>Keyboard shortcuts</source>
+</trans-unit>
+<trans-unit id="s1f224cf8b88cb893">
+  <source>Link copied</source>
+</trans-unit>
+<trans-unit id="s5c98729517afc6f1">
+  <source>Couldn't copy the link.</source>
+</trans-unit>
+<trans-unit id="s94097546b7dcf978">
+  <source>Previous page of tracks</source>
+</trans-unit>
+<trans-unit id="s006febc8b9ee04d8">
+  <source>Next page of tracks</source>
+</trans-unit>
+<trans-unit id="s7d09afc329d9995b">
+  <source>Page <x id="0" equiv-text="${number}"/> of <x id="1" equiv-text="${pages}"/></source>
+</trans-unit>
 </body>
 </file>
 </xliff>

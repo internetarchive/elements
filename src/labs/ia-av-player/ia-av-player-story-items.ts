@@ -1,0 +1,219 @@
+/** The items the demo can play, and the place its address points to. */
+import { downloadUrl } from '@src/utils/download-url/download-url';
+
+import type { AvTrack } from './models';
+
+import arrowMp3 from '@src/elements/ia-audio-element/assets/arrow.mp3';
+import arrowOgg from '@src/elements/ia-audio-element/assets/arrow.ogg';
+import springMp3 from '@src/elements/ia-audio-element/assets/spring.mp3';
+import springOgg from '@src/elements/ia-audio-element/assets/spring.ogg';
+
+/** A file in a public item, as an MP3 with an Ogg behind it */
+const sources = (identifier: string, mp3: string, ogg: string) => [
+  { url: downloadUrl(identifier, mp3), mimetype: 'audio/mpeg' },
+  { url: downloadUrl(identifier, ogg), mimetype: 'audio/ogg' },
+];
+
+const ART_OF_WAR: [file: string, title: string, seconds: number][] = [
+  ['01-02', '1 Laying Plans - 2 Waging War', 506],
+  ['03-04', '3 Attack By Stratagem - 4 Tactical Dispositions', 465],
+  ['05-06', '5 Energy - 6 Weak Points and Strong', 636],
+  ['07-08', '7 Maneuvering - 8 Variation in Tactics', 530],
+  ['09-10', '9 The Army on the March - 10 Terrain', 882],
+  ['11', '11 The Nine Situations', 776],
+  ['12-13', '12 The Attack By Fire - 13 The Use of Spies', 539],
+];
+
+/** File numbers, titles and lengths, from the item's metadata */
+const PRIDE_AND_PREJUDICE: [file: string, title: string, seconds: number][] = [
+  ['01-03', 'Chapters 1-3', 1132],
+  ['04-05', 'Chapters 4-5', 865],
+  ['06', 'Chapter 6', 777],
+  ['07', 'Chapter 7', 638],
+  ['08', 'Chapter 8', 819],
+  ['09', 'Chapter 9', 701],
+  ['10-11', 'Chapters 10-11', 1563],
+  ['12-13', 'Chapters 12-13', 901],
+  ['14-15', 'Chapters 14-15', 997],
+  ['16-17', 'Chapters 16-17', 1831],
+  ['18-19', 'Chapters 18-19', 2853],
+  ['20', 'Chapter 20', 750],
+  ['21-22', 'Chapters 21-22', 1643],
+  ['23-25', 'Chapters 23-25', 2269],
+  ['26', 'Chapter 26', 740],
+  ['27', 'Chapter 27', 419],
+  ['28-29', 'Chapters 28-29', 1590],
+  ['30', 'Chapter 30', 402],
+  ['31', 'Chapter 31', 526],
+  ['32-33', 'Chapters 32-33', 1140],
+  ['34-35', 'Chapters 34-35', 2158],
+  ['36-37', 'Chapters 36-37', 1414],
+  ['38-39', 'Chapters 38-39', 1030],
+  ['40-41', 'Chapters 40-41', 1677],
+  ['42-43', 'Chapters 42-43', 2624],
+  ['44-45', 'Chapters 44-45', 1470],
+  ['46', 'Chapter 46', 1191],
+  ['47-48', 'Chapters 47-48', 2320],
+  ['49', 'Chapter 49', 935],
+  ['50-51', 'Chapters 50-51', 1379],
+  ['52-53f', 'Chapters 52-53', 2287],
+  ['54', 'Chapter 54', 632],
+  ['55', 'Chapter 55', 956],
+  ['56-57', 'Chapters 56-57', 1714],
+  ['58', 'Chapter 58', 908],
+  ['59', 'Chapter 59', 919],
+  ['60-61', 'Chapters 60-61', 1035],
+];
+
+/** A made-up waveform: black, with the audio's shape cut out of it */
+const generatedWaveform = `data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="60" viewBox="0 0 800 60" preserveAspectRatio="none"><path fill-rule="evenodd" d="M0 0H800V60H0Z${Array.from(
+    { length: 200 },
+    (_, i) => {
+      const h = 4 + Math.abs(Math.sin(i / 3) * 24 + Math.sin(i / 11) * 24);
+      return `M${i * 4} ${30 - h / 2}h3v${h}h-3Z`;
+    },
+  ).join('')}"/></svg>`,
+)}`;
+
+/** A LibriVox chapter: MP3, then Ogg, with the Ogg's waveform */
+const librivoxTrack = (
+  identifier: string,
+  file: string,
+  title: string,
+  duration: number,
+): AvTrack => ({
+  id: file,
+  title,
+  duration,
+  sources: sources(identifier, `${file}_64kb.mp3`, `${file}.ogg`),
+  waveformUrl: downloadUrl(identifier, `${file}.png`),
+});
+
+export interface DemoItem {
+  /** The `item` parameter of the demo's address */
+  key: string;
+  name: string;
+  albumTitle: string;
+  tracks: AvTrack[];
+}
+
+export const STORY_ITEMS: DemoItem[] = [
+  {
+    key: 'album',
+    name: 'Album',
+    albumTitle: 'The Art of War',
+    tracks: ART_OF_WAR.map(([number, title, duration]) =>
+      librivoxTrack(
+        'art_of_war_librivox',
+        `art_of_war_${number}_sun_tzu`,
+        title,
+        duration,
+      ),
+    ),
+  },
+  {
+    key: 'single',
+    name: 'Single track',
+    albumTitle: 'I Have a Dream',
+    tracks: [
+      {
+        id: 'MLKDream',
+        title: 'I Have a Dream',
+        duration: 987,
+        sources: sources('MLKDream', 'MLKDream.mp3', 'MLKDream.ogg'),
+        waveformUrl: downloadUrl('MLKDream', 'MLKDream.png'),
+      },
+    ],
+  },
+  {
+    key: 'formats',
+    name: 'Two formats',
+    albumTitle: 'Democracy Now! November 25, 1997',
+    tracks: (['mp3', 'ogg'] as const).map(format => ({
+      id: format,
+      title: `Democracy Now! (${format.toUpperCase()} only)`,
+      duration: 3525,
+      sources: [
+        {
+          url: downloadUrl('dn1997-1125', `dn1997-1125.${format}`),
+          mimetype: format === 'mp3' ? 'audio/mpeg' : 'audio/ogg',
+        },
+      ],
+      waveformUrl: downloadUrl('dn1997-1125', 'dn1997-1125.png'),
+    })),
+  },
+  {
+    key: 'long',
+    name: 'Long album',
+    albumTitle: 'Pride and Prejudice',
+    tracks: PRIDE_AND_PREJUDICE.map(([number, title, duration]) => {
+      const file = `prideandprejudice_${number}_austen`;
+      return librivoxTrack(
+        'pride_and_prejudice_librivox',
+        file,
+        title,
+        duration,
+      );
+    }),
+  },
+  {
+    key: 'offline',
+    name: 'Offline',
+    albumTitle: 'Bundled clips',
+    tracks: [
+      {
+        id: 'arrow',
+        title: 'Arrow',
+        sources: [
+          { url: arrowMp3, mimetype: 'audio/mpeg' },
+          { url: arrowOgg, mimetype: 'audio/ogg' },
+        ],
+        waveformUrl: generatedWaveform,
+      },
+      {
+        id: 'spring',
+        title: 'Spring',
+        sources: [
+          { url: springMp3, mimetype: 'audio/mpeg' },
+          { url: springOgg, mimetype: 'audio/ogg' },
+        ],
+        waveformUrl: generatedWaveform,
+      },
+      {
+        id: 'broken',
+        title: 'A broken file',
+        sources: [
+          { url: 'data:audio/mpeg;base64,AAAA', mimetype: 'audio/mpeg' },
+        ],
+      },
+    ],
+  },
+];
+
+/**
+ * What `?item=`, `track=` and `start=` in the address ask for. With no item it
+ * is the bundled clips, so nothing is downloaded until an item is picked.
+ */
+function readStart() {
+  const params = new URLSearchParams(location.search);
+  const item =
+    STORY_ITEMS.find(each => each.key === params.get('item')) ??
+    STORY_ITEMS.find(each => each.key === 'offline')!;
+  return {
+    item,
+    trackId: params.get('track') ?? undefined,
+    seconds: Number(params.get('start')) || 0,
+  };
+}
+
+export const STORY_START = readStart();
+
+/** This page's address, pointing at a track */
+export function storyLink(item: string, track: string): string {
+  const url = new URL(location.href);
+  url.searchParams.set('item', item);
+  url.searchParams.set('track', track);
+  url.searchParams.delete('start');
+  return url.href;
+}

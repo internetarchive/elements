@@ -62,6 +62,7 @@ const IDLE_STATE: AvPlayerState = {
   trackIndex: -1,
   currentTime: 0,
   duration: 0,
+  bufferedEnd: 0,
   volume: DEFAULT_VOLUME,
   muted: false,
   playbackRate: 1,
@@ -358,6 +359,7 @@ const waveStyles = css`
       --av-player-progress-color--,
       #000
     );
+    --ia-theme-scrubber-buffer-color: var(--av-player-buffered-color--, #999);
     --ia-theme-scrubber-focus-outline: 2px solid
       var(--av-player-focus-color--, #5b9dff);
   }
@@ -692,6 +694,7 @@ export class IAAvPlayerAudioControls extends LitElement {
         .max=${duration || 1}
         .step=${0.1}
         .value=${time}
+        .buffered=${this.state.bufferedEnd}
         .valueText=${valueText}
         @valuechange=${this.handleScrub}
         @userInteractionStarted=${this.handleScrubStart}

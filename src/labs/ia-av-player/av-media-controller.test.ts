@@ -447,3 +447,32 @@ describe('AvMediaController: volume', () => {
     expect(controller.muted).to.be.false;
   });
 });
+
+describe('AvMediaController: buffered', () => {
+  test('reports the end of the range holding the current time', async () => {
+    const { controller, media } = harness();
+    expect(controller.state.bufferedEnd).to.equal(0);
+
+    controller.setTracks(tracks());
+    controller.play();
+    await until(controller, 'playing');
+    await vi.waitFor(() =>
+      expect(controller.state.bufferedEnd).to.be.greaterThan(0),
+    );
+
+    const ranges = [
+      [0, 10],
+      [20, 30],
+    ];
+    vi.spyOn(media, 'buffered', 'get').mockReturnValue({
+      length: ranges.length,
+      start: i => ranges[i][0],
+      end: i => ranges[i][1],
+    });
+    const time = vi.spyOn(media, 'currentTime', 'get');
+    time.mockReturnValue(25);
+    expect(controller.bufferedEnd).to.equal(30);
+    time.mockReturnValue(15);
+    expect(controller.bufferedEnd).to.equal(0);
+  });
+});

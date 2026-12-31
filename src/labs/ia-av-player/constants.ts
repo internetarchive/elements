@@ -18,5 +18,14 @@ export const SCRUB_SETTLE_MS = 200;
 export const HIDE_TOTAL_BELOW = 545;
 export const HIDE_TIME_BELOW = 490;
 export const TWO_COLUMN_FROM = 725;
-/** The most tracks a wide playlist shows in a single column. */
-export const SINGLE_COLUMN_MAX_TRACKS = 8;
+/**
+ * A wide playlist fills each column with this many tracks, and shows this many
+ * columns per page.
+ */
+export const ROWS_PER_COLUMN = 8;
+export const COLUMNS_PER_PAGE = 2;
+/** Past this many pages, the dots become a "3 / 63" count. */
+export const MAX_PAGE_DOTS = 12;
+
+/** How long a context menu item reads "Link copied". */
+export const COPIED_MESSAGE_MS = 1200;

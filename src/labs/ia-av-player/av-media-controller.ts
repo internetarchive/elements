@@ -94,6 +94,7 @@ export class AvMediaController {
       error: () => this.handleError(),
       loadedmetadata: () => this.handleMetadata(),
       durationchange: () => this.changed(),
+      progress: () => this.changed(),
       timeupdate: () => this.timeChanged(),
       seeked: () => this.timeChanged(),
       volumechange: () => this.handleVolumeChange(),
@@ -126,6 +127,19 @@ export class AvMediaController {
     if (this.index < 0) return 0;
     if (Number.isFinite(duration) && duration > 0) return duration;
     return this.currentTrack?.duration ?? 0;
+  }
+
+  /** End of the buffered range holding `currentTime`, else 0 */
+  get bufferedEnd(): number {
+    if (this.index < 0) return 0;
+    const { buffered } = this.media;
+    const time = this.currentTime;
+    for (let i = 0; i < buffered.length; i += 1) {
+      if (buffered.start(i) <= time && time <= buffered.end(i)) {
+        return buffered.end(i);
+      }
+    }
+    return 0;
   }
 
   get status(): AvPlayerStatus {
@@ -210,6 +224,7 @@ export class AvMediaController {
       trackIndex: this.index,
       currentTime: this.currentTime,
       duration: this.duration,
+      bufferedEnd: this.bufferedEnd,
       volume: this.volume,
       muted: this.muted,
       playbackRate: this.playbackRate,

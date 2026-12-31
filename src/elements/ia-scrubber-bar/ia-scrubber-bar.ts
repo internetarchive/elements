@@ -71,6 +71,12 @@ export class IAScrubberBar extends LitElement {
   /** How finely the scrubber can be moved */
   @property({ type: Number }) step = 0.1;
 
+  /**
+   * How far the media has loaded, in the same unit as `value`. Shades the
+   * track up to that point.
+   */
+  @property({ type: Number }) buffered?: number;
+
   /** Where to draw section boundaries, as percentages of the track */
   @property({ type: Array }) sectionMarkerPercentages: number[] = [];
 
@@ -99,10 +105,14 @@ export class IAScrubberBar extends LitElement {
 
   /** How far along the track the playhead is, as a percentage */
   get percentage(): number {
+    return this.percentOf(this.currentValue);
+  }
+
+  private percentOf(value: number): number {
     const range = this.max - this.min;
     if (range === 0) return 0;
 
-    return ((this.currentValue - this.min) / range) * 100;
+    return ((value - this.min) / range) * 100;
   }
 
   render(): TemplateResult {
@@ -133,8 +143,8 @@ export class IAScrubberBar extends LitElement {
           max=${this.max}
           step=${this.step}
           .value=${String(this.currentValue)}
-          @mousedown=${this.interactionStarted}
-          @mouseup=${this.interactionEnded}
+          @mousedown=${this.handleMouseDown}
+          @mouseup=${this.handleMouseUp}
           @touchstart=${this.interactionStarted}
           @touchend=${this.interactionEnded}
           @touchcancel=${this.interactionEnded}
@@ -149,14 +159,26 @@ export class IAScrubberBar extends LitElement {
   }
 
   updated(changedProperties: PropertyValues): void {
-    // Set through CSSOM, which a page's `style-src-attr` policy allows.
-    this.shadowRoot
-      ?.querySelector<HTMLElement>('.container')
-      ?.style.setProperty('--fill-percent--', `${this.percentage}%`);
+    this.updateFill();
 
     if (this.userIsInteracting || !changedProperties.has('value')) return;
 
     this.currentValue = this.value;
+  }
+
+  private updateFill(): void {
+    // Set through CSSOM, which a page's `style-src-attr` policy allows.
+    const style =
+      this.shadowRoot?.querySelector<HTMLElement>('.container')?.style;
+    style?.setProperty('--fill-percent--', `${this.percentage}%`);
+    if (this.buffered === undefined) {
+      style?.removeProperty('--buffer-percent--');
+    } else {
+      style?.setProperty(
+        '--buffer-percent--',
+        `${this.percentOf(this.buffered)}%`,
+      );
+    }
   }
 
   /**
@@ -205,6 +227,17 @@ export class IAScrubberBar extends LitElement {
         detail: { value: this.currentValue },
       }),
     );
+  }
+
+  /** Only the main button scrubs; a right click opens a menu instead */
+  private handleMouseDown(e: Event): void {
+    if ((e as MouseEvent).button > 0) return;
+    this.interactionStarted();
+  }
+
+  private handleMouseUp(e: Event): void {
+    if ((e as MouseEvent).button > 0) return;
+    this.interactionEnded();
   }
 
   private interactionStarted(): void {
@@ -307,6 +340,10 @@ export class IAScrubberBar extends LitElement {
           --ia-theme-scrubber-track-color,
           rgba(0, 0, 0, 0.1)
         );
+        --scrubber-buffer-color--: var(
+          --ia-theme-scrubber-buffer-color,
+          rgba(0, 0, 0, 0.25)
+        );
         --scrubber-track-fill-color--: var(
           --ia-theme-scrubber-track-fill-color,
           #3272b6
@@ -343,7 +380,9 @@ export class IAScrubberBar extends LitElement {
           to right,
           var(--scrubber-track-fill-color--) 0%,
           var(--scrubber-track-fill-color--) var(--fill-percent--),
-          var(--scrubber-track-color--) var(--fill-percent--),
+          var(--scrubber-buffer-color--) var(--fill-percent--),
+          var(--scrubber-buffer-color--) var(--buffer-percent--, 0%),
+          var(--scrubber-track-color--) var(--buffer-percent--, 0%),
           var(--scrubber-track-color--) 100%
         );
       }
