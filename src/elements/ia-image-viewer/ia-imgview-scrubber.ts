@@ -250,6 +250,8 @@ export class IAImageViewerScrubber extends LitElement {
         .track {
           position: relative;
           height: 100%;
+          /* The marker's rail moves past the end, which mustn't widen the page. */
+          overflow: hidden;
           cursor: pointer;
           /* Dragging along it is never a scroll. */
           touch-action: none;

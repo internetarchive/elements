@@ -300,6 +300,9 @@ describe('image viewer movement, close button and scrubber', () => {
 
     press(slider, 'End');
     await vi.waitFor(() => expect(el.currentIndex).to.equal(COUNT - 1));
+    // At the far end, nothing reaches past the scrubber.
+    const host = scrubber(el) as HTMLElement;
+    expect(host.scrollWidth).to.equal(host.clientWidth);
   });
 
   test('asks for few images over a whole scrub', async () => {
