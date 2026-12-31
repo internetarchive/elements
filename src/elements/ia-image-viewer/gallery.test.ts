@@ -335,7 +335,7 @@ describe('image viewer gallery', () => {
     expect(srcs.every(src => src?.startsWith('data:image/svg+xml'))).toBe(true);
   });
 
-  test('picking a tile shows that image and returns focus', async () => {
+  test('picking a tile shows that image and focuses close', async () => {
     const el = await viewer(20, 'single grid');
     const changed = vi.fn();
     el.addEventListener('imageChanged', changed);
@@ -349,9 +349,7 @@ describe('image viewer gallery', () => {
     expect(changed).toHaveBeenCalledOnce();
     expect(changed.mock.calls[0][0].detail.index).toBe(7);
     await vi.waitFor(() =>
-      expect(viewControls(el)?.shadowRoot?.activeElement).to.equal(
-        viewButton(el, 'single'),
-      ),
+      expect(el.shadowRoot?.activeElement?.className).toBe('close'),
     );
     expect(
       querySlide(el, 'img.main-image')?.getAttribute('data-image-name'),

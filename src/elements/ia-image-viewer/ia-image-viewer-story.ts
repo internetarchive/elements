@@ -17,6 +17,7 @@ import {
   MIN_TILE_SIZE,
   THUMBNAIL_MAX_SCALE,
 } from './gallery';
+import { TRANSITION_MS } from './fluid';
 import {
   DEMO_ITEMS,
   type DemoItemKey,
@@ -188,6 +189,16 @@ export class IAImageViewerStory extends LitElement {
           label: 'Slide duration',
           cssVariable: '--image-viewer-slide-duration',
           defaultValue: 500,
+          inputType: 'range',
+          min: 0,
+          max: 1500,
+          step: 50,
+          unit: 'ms',
+        },
+        {
+          label: 'Transition duration (with views)',
+          cssVariable: '--image-viewer-transition-duration',
+          defaultValue: TRANSITION_MS,
           inputType: 'range',
           min: 0,
           max: 1500,
@@ -383,6 +394,17 @@ export class IAImageViewerStory extends LitElement {
         <code>--image-viewer-tile-size</code>,
         <code>--image-viewer-strip-tile-size</code> and
         <code>--image-viewer-tile-gap</code>.
+      </p>
+      <p>
+        With thumbnails on offer, a picked thumbnail grows into the single view,
+        and views and tile sizes move into place. The single view gets a
+        scrubber under it, which loads the full image once it rests
+        (<code>scrub-settle-ms</code>), and a close button back to the grid or
+        filmstrip it was opened from, as does Escape. Set the movement with
+        <code>--image-viewer-transition-duration</code>,
+        <code>--image-viewer-transition-easing</code> and
+        <code>--image-viewer-fade-duration</code>. With reduced motion it only
+        fades.
       </p>
       <p>
         Size it with ordinary CSS —

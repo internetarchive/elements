@@ -32,6 +32,13 @@ import {
   type ThumbnailSelectedDetail,
   visibleRange,
 } from './gallery';
+import {
+  type Box,
+  containBox,
+  readTiming,
+  type Timing,
+  transformBetween,
+} from './fluid';
 import { imageTitle } from './image-title';
 import type { ImageViewerImage } from './models';
 
@@ -76,6 +83,9 @@ export class IAImageViewerThumbnails extends LitElement {
   /** How many screen pixels one thumbnail pixel may cover. */
   @property({ type: Number }) maxScale = THUMBNAIL_MAX_SCALE;
 
+  /** A tile whose picture is left out while it's in the air. */
+  @property({ attribute: false }) flyingIndex?: number;
+
   /** The longest side of the biggest thumbnail loaded so far. 0 before one. */
   @state() private thumbnailSide = 0;
 
@@ -110,6 +120,9 @@ export class IAImageViewerThumbnails extends LitElement {
   @query('.caption-probe') private captionProbe?: HTMLElement;
 
   private failed = new Set<string>();
+
+  /** Where the tiles were before a change of size, to move them from. */
+  private movingFrom?: Map<number, DOMRect>;
 
   /** How the next render's scroll position gets onto the scroller. */
   private pendingScroll?: ScrollBehavior;
@@ -227,9 +240,78 @@ export class IAImageViewerThumbnails extends LitElement {
     const behavior = this.pendingScroll;
     // The scroll waits for the tiles' area, or there's nowhere to scroll to.
     const content = this.shadowRoot?.querySelector('.content');
-    if (!behavior || !this.viewport || !content) return;
+    if (!behavior || !this.viewport || !content) return this.moveTiles();
     this.pendingScroll = undefined;
     this.scrollViewport(behavior);
+    this.moveTiles();
+  }
+
+  /** Moves the tiles on from where a change of size found them. */
+  private moveTiles(): void {
+    const from = this.movingFrom;
+    this.movingFrom = undefined;
+    if (from) this.moveFrom(from, readTiming(this));
+  }
+
+  private tileElement(index: number): HTMLElement | null {
+    const tile = this.shadowRoot?.querySelector<HTMLElement>(
+      `.tile[data-index="${index}"]`,
+    );
+    return tile ?? null;
+  }
+
+  /** Resolves once the tiles are measured, placed and scrolled into view. */
+  async ready(): Promise<void> {
+    await this.updateComplete;
+    // The first measure may still be on its way.
+    if (!this.metrics) this.measure();
+    while (!(await this.updateComplete));
+  }
+
+  /** Where each rendered tile is on screen now, moving or not. */
+  tileRects(): Map<number, DOMRect> {
+    const tiles = this.shadowRoot?.querySelectorAll<HTMLElement>('.tile');
+    return new Map(
+      Array.from(tiles ?? [], tile => [
+        Number(tile.dataset['index']),
+        tile.getBoundingClientRect(),
+      ]),
+    );
+  }
+
+  /**
+   * Moves each tile to its place from where it was in `from`, and fades in the
+   * ones that weren't there. Nothing moves with reduced motion.
+   */
+  moveFrom(from: Map<number, DOMRect>, { duration, easing }: Timing): void {
+    if (from.size === 0 || prefersReducedMotion()) return;
+    for (const index of this.tileRects().keys()) {
+      const tile = this.tileElement(index);
+      if (!tile) continue;
+      tile.getAnimations().forEach(animation => animation.cancel());
+      const was = from.get(index);
+      const place = tile.getBoundingClientRect();
+      const start = was
+        ? { transformOrigin: '0 0', transform: transformBetween(was, place) }
+        : { opacity: 0 };
+      const end = was ? { transformOrigin: '0 0', transform: 'none' } : {};
+      tile.animate([start, end], { duration, easing });
+    }
+  }
+
+  /** The width-to-height ratio of a tile's thumbnail, once it has loaded. */
+  ratioOf(index: number): number | undefined {
+    const img = this.tileElement(index)?.querySelector('img');
+    if (!img?.naturalHeight) return undefined;
+    return img.naturalWidth / img.naturalHeight;
+  }
+
+  /** Where a tile's picture is on screen, if the tile is rendered. */
+  pictureRect(index: number, ratio?: number): Box | undefined {
+    const tile = this.tileElement(index);
+    const box = (tile?.querySelector('img') ?? tile)?.getBoundingClientRect();
+    if (!box?.width || !ratio) return undefined;
+    return containBox(box, ratio);
   }
 
   private measure(): void {
@@ -240,9 +322,16 @@ export class IAImageViewerThumbnails extends LitElement {
     const next = { width, height, tile, gap, caption };
     if (!width || !tile || this.sameMetrics(next)) return;
     const before = this.anchorPosition();
+    this.noteResize(next.tile);
     this.metrics = next;
     if (before) this.holdStill(before);
     else this.showCurrent(false);
+  }
+
+  /** Notes where the tiles are when they're about to change size. */
+  private noteResize(tile: number): void {
+    const resized = this.metrics && this.metrics.tile !== tile;
+    if (resized) this.movingFrom = this.tileRects();
   }
 
   private sameMetrics(next: GalleryMetrics): boolean {
@@ -374,9 +463,7 @@ export class IAImageViewerThumbnails extends LitElement {
   private async focusTile(index: number): Promise<void> {
     this.activeIndex = index;
     await this.updateComplete;
-    this.shadowRoot
-      ?.querySelector<HTMLElement>(`.tile[data-index="${index}"]`)
-      ?.focus({ preventScroll: true });
+    this.tileElement(index)?.focus({ preventScroll: true });
   }
 
   /** Scrolls just far enough for a tile to be fully on screen. */
@@ -476,6 +563,10 @@ export class IAImageViewerThumbnails extends LitElement {
     this.requestUpdate();
   }
 
+  private tileClass(index: number): string {
+    return index === this.flyingIndex ? 'tile flying' : 'tile';
+  }
+
   private tileTemplate(index: number, layout: GalleryLayout): TemplateResult {
     const image = this.images[index];
     const { thumbnail } = image;
@@ -493,7 +584,7 @@ export class IAImageViewerThumbnails extends LitElement {
 
     return html`<button
       type="button"
-      class="tile"
+      class=${this.tileClass(index)}
       data-index=${index}
       style=${styleMap(place)}
       tabindex=${index === this.activeIndex ? 0 : -1}
@@ -683,6 +774,10 @@ export class IAImageViewerThumbnails extends LitElement {
 
         .tile:focus-visible .caption-text {
           -webkit-line-clamp: none;
+        }
+
+        .tile.flying img {
+          visibility: hidden;
         }
 
         .tile:hover,

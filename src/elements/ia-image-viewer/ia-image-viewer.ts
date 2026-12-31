@@ -13,6 +13,7 @@ import { classMap } from 'lit/directives/class-map.js';
 import { keyed } from 'lit/directives/keyed.js';
 import { localized, msg, str } from '@lit/localize';
 
+import closeIcon from '@src/icons/close';
 import themeStyles from '@src/themes/theme-styles';
 import { prefersReducedMotion } from '@src/utils/prefers-reduced-motion';
 import { ImageViewerGestures } from './image-viewer-gestures';
@@ -29,8 +30,11 @@ import {
 import type { IAImageViewerSlide } from './ia-imgview-slide';
 import './ia-imgview-slide';
 import './ia-imgview-controls';
+import type { IAImageViewerThumbnails } from './ia-imgview-thumbnails';
 import './ia-imgview-thumbnails';
 import './ia-imgview-view-controls';
+import './ia-imgview-scrub-preview';
+import { SCRUB_SETTLE_MS, type ScrubDetail } from './ia-imgview-scrubber';
 import {
   GALLERY_OVERSCAN,
   type ImageViewerView,
@@ -40,6 +44,8 @@ import {
   type ThumbnailSelectedDetail,
 } from './gallery';
 import { imageTitle } from './image-title';
+import { fluidStyles } from './image-viewer-fluid-styles';
+import { ImageViewerTransitions } from './image-viewer-transitions';
 import { ImageViewerViews } from './image-viewer-views';
 import {
   SCREEN_SIZE_FLIP_DELAY_MS,
@@ -166,7 +172,19 @@ export class IAImageViewer extends LitElement {
   @property({ type: Number, attribute: 'gallery-overscan' })
   galleryOverscan = GALLERY_OVERSCAN;
 
+  /**
+   * How long the scrubber under the single image rests before the image it's on
+   * loads in full.
+   */
+  @property({ type: Number, attribute: 'scrub-settle-ms' })
+  scrubSettleMs = SCRUB_SETTLE_MS;
+
   private viewState = new ImageViewerViews(this);
+
+  private transitions = new ImageViewerTransitions(this);
+
+  /** The image the scrubber is on, while it's ahead of the viewer. */
+  @state() private scrubIndex?: number;
 
   /**
    * Whether the thumbnail grid is showing in place of the image. Read by the
@@ -174,6 +192,24 @@ export class IAImageViewer extends LitElement {
    */
   get galleryOpen(): boolean {
     return this.viewState.active === 'grid';
+  }
+
+  /**
+   * Whether the viewer offers thumbnails, which is what turns on its movement,
+   * close button and scrubber. Read by the gesture controller.
+   */
+  get fluid(): boolean {
+    return this.viewState.fluid;
+  }
+
+  /** Whether there's a close button. Read by the gesture controller. */
+  get closable(): boolean {
+    return !!this.viewState.closeTo;
+  }
+
+  /** Read by the gesture controller, which adds slides after a render. */
+  renderNow(): void {
+    this.performUpdate();
   }
 
   /** Screen-size copies that failed, so they aren't tried again. */
@@ -284,10 +320,13 @@ export class IAImageViewer extends LitElement {
     if (changed.has('currentIndex') || changed.has('images')) {
       this.failedOnScreen = undefined;
     }
+    // A change the scrubber didn't make ends a scrub.
+    if (changed.has('view')) this.endScrub();
     if (changed.has('images') || changed.has('currentImageName')) {
       const previous = changed.get('images') as ImageViewerImage[] | undefined;
       this.currentIndex = this.indexToShow(changed, previous);
 
+      if (this.isNewTarget(changed)) this.endScrub();
       this.animating = false;
       this.slideGeneration = 0;
       this.slideTarget = null;
@@ -400,6 +439,7 @@ export class IAImageViewer extends LitElement {
       this.animating && this.slideTarget !== null
         ? this.slideTarget
         : this.currentIndex;
+    const shownIndex = this.scrubIndex ?? displayIndex;
     const { offered, active, titlesOffered } = this.viewState;
     const hasViewControls = offered.length > 0 || titlesOffered;
     const captioned = this.showTitles && active !== 'grid';
@@ -413,7 +453,11 @@ export class IAImageViewer extends LitElement {
         @keydown=${this.onViewerKeydown}
       >
         <div class="stage">
-          <div class="image-area" ?data-covered=${this.galleryOpen}>
+          <div
+            class="image-area"
+            ?data-covered=${this.galleryOpen}
+            ?data-scrubbing=${this.scrubIndex !== undefined}
+          >
             ${this.wrapEdge
               ? html`<div
                   class="wrap-glow ${this.wrapEdge === 'start'
@@ -442,13 +486,17 @@ export class IAImageViewer extends LitElement {
                   : nothing}
               </div>`,
             )}
+            ${this.scrubPreviewTemplate} ${this.closeButtonTemplate}
           </div>
           ${active === 'grid' ? this.thumbnailsTemplate(displayIndex) : nothing}
-          ${captioned ? this.captionTemplate(displayIndex) : nothing}
+          ${captioned ? this.captionTemplate(shownIndex) : nothing}
+          ${this.fluid && active === 'single'
+            ? this.scrubberTemplate(displayIndex)
+            : nothing}
           ${showControls
             ? html`
                 <ia-imgview-controls
-                  .currentIndex=${displayIndex}
+                  .currentIndex=${shownIndex}
                   .totalImages=${this.images.length}
                   .hasViews=${hasViewControls}
                   .galleryOpen=${active === 'grid'}
@@ -464,6 +512,7 @@ export class IAImageViewer extends LitElement {
           ? this.thumbnailsTemplate(displayIndex, true)
           : nothing}
         ${this.announcementTemplate}
+        <div class="flight" aria-hidden="true"></div>
       </div>
     `;
   }
@@ -481,6 +530,130 @@ export class IAImageViewer extends LitElement {
       @thumbnailSelected=${this.onThumbnailSelected}
       @tileRangeChanged=${this.viewState.onTileRange}
     ></ia-imgview-thumbnails>`;
+  }
+
+  private get closeButtonTemplate(): TemplateResult | typeof nothing {
+    const to = this.viewState.closeTo;
+    if (!to) return nothing;
+    const label =
+      to === 'grid' ? msg('Back to grid') : msg('Back to filmstrip');
+    return html`<button
+      type="button"
+      class="close"
+      aria-label=${label}
+      title=${label}
+      @click=${this.closeImage}
+    >
+      ${closeIcon}
+    </button>`;
+  }
+
+  private scrubberTemplate(index: number): TemplateResult {
+    return html`<ia-imgview-scrubber
+      .images=${this.images}
+      .value=${index}
+      .settleMs=${this.scrubSettleMs}
+      @scrubInput=${this.onScrubInput}
+      @scrubChange=${this.onScrubChange}
+    ></ia-imgview-scrubber>`;
+  }
+
+  private get scrubPreviewTemplate(): TemplateResult | typeof nothing {
+    if (this.scrubIndex === undefined) return nothing;
+    return html`<ia-imgview-scrub-preview
+      .src=${this.images[this.scrubIndex]?.thumbnail}
+    ></ia-imgview-scrub-preview>`;
+  }
+
+  /** Ends a scrub that something else has overtaken. */
+  private endScrub(): void {
+    this.shadowRoot?.querySelector('ia-imgview-scrubber')?.stop();
+    if (this.scrubIndex === undefined) return;
+    this.scrubIndex = undefined;
+    // Asks for what was held off while the scrubber moved.
+    this.preloadAroundIndex(this.currentIndex);
+  }
+
+  /**
+   * Whether new `images` or a new name mean a different image is wanted than
+   * the one on screen, rather than a host handing over the same things again.
+   */
+  private isNewTarget(changed: PropertyValues): boolean {
+    const previous = changed.get('images') as ImageViewerImage[] | undefined;
+    if (previous && previous.length !== this.images.length) return true;
+    const showing = (previous ?? this.images)[this.currentIndex]?.name;
+    const asked = changed.has('currentImageName') && this.currentImageName;
+    const wanted = asked || this.images[this.currentIndex]?.name;
+    return showing !== wanted;
+  }
+
+  /**
+   * Lands a slide that's under way, and renders where it landed. False if
+   * none was.
+   */
+  private finishSlide(): boolean {
+    if (!this.animating || this.slideTarget === null) return false;
+    this.currentIndex = this.slideTarget;
+    this.slideGeneration++;
+    this.settleAtCurrentIndex();
+    this.performUpdate();
+    return true;
+  }
+
+  private onScrubInput(e: CustomEvent<ScrubDetail>): void {
+    this.transitions.cancel();
+    this.finishSlide();
+    // Nothing is fetched in full while the scrubber is moving.
+    this.preloadPendingIndex = null;
+    this.releaseHeldCopy();
+    this.scrubIndex = e.detail.index;
+  }
+
+  /** The scrubber came to rest, so its image is shown in full. */
+  private onScrubChange(e: CustomEvent<ScrubDetail>): void {
+    const { index } = e.detail;
+    if (index === this.currentIndex) this.preloadAroundIndex(index);
+    else if (this.images[index]) this.showImageAt(index);
+    this.scrubIndex = undefined;
+  }
+
+  /** Closes the single image back to its tile, which takes focus. */
+  async closeImage(): Promise<void> {
+    const to = this.viewState.closeTo;
+    if (!to) return;
+    const done = await this.changeView(() => this.viewState.select(to));
+    if (done) await this.thumbnails?.focusCurrent();
+  }
+
+  private get currentSlide(): IAImageViewerSlide | null {
+    const found = this.shadowRoot?.querySelector<IAImageViewerSlide>(
+      '.slide-track ia-imgview-slide',
+    );
+    return found ?? null;
+  }
+
+  private get thumbnails(): IAImageViewerThumbnails | null {
+    const found = this.shadowRoot?.querySelector('ia-imgview-thumbnails');
+    return found ?? null;
+  }
+
+  /**
+   * Makes a change of view, moving things to where it puts them. False if
+   * another change overtook this one, which then has the say over focus.
+   */
+  private async changeView(
+    change: () => void,
+    picked?: number,
+  ): Promise<boolean> {
+    this.endScrub();
+    if (this.fluid) {
+      // A slide landed just now has a new slide element, still to render.
+      if (this.finishSlide()) await this.currentSlide?.updateComplete;
+      return this.transitions.run(change, picked);
+    }
+    change();
+    await this.updateComplete;
+    return true;
   }
 
   private get viewControlsTemplate(): TemplateResult {
@@ -513,12 +686,10 @@ export class IAImageViewer extends LitElement {
     e: CustomEvent<{ view: ImageViewerView; byPointer: boolean }>,
   ): Promise<void> {
     const { view, byPointer } = e.detail;
-    this.viewState.select(view);
-    if (view !== 'grid' || !byPointer) return;
-    await this.updateComplete;
-    await this.shadowRoot
-      ?.querySelector('ia-imgview-thumbnails')
-      ?.focusCurrent();
+    if (view === this.viewState.active) return;
+    const done = await this.changeView(() => this.viewState.select(view));
+    if (!done || view !== 'grid' || !byPointer) return;
+    await this.thumbnails?.focusCurrent();
   }
 
   private onTileSizeInput(e: CustomEvent<{ size: number }>): void {
@@ -529,23 +700,34 @@ export class IAImageViewer extends LitElement {
   async closeGallery(): Promise<void> {
     const view = this.viewState.besidesGrid;
     if (!view) return;
-    this.viewState.select(view);
-    await this.updateComplete;
+    const done = await this.changeView(() => this.viewState.select(view));
+    if (!done) return;
     await this.shadowRoot
       ?.querySelector('ia-imgview-view-controls')
       ?.focusSelected();
   }
 
   private onViewerKeydown(e: KeyboardEvent): void {
-    if (e.key !== 'Escape' || !this.galleryOpen) return;
+    if (e.key !== 'Escape') return;
+    if (!this.galleryOpen && !this.closable) return;
     e.preventDefault();
     e.stopPropagation();
-    this.closeGallery();
+    if (this.galleryOpen) this.closeGallery();
+    else this.closeImage();
   }
 
-  private onThumbnailSelected(e: CustomEvent<ThumbnailSelectedDetail>): void {
-    this.showImageAt(e.detail.index);
-    if (this.galleryOpen) this.closeGallery();
+  /** Opens the picked image, growing it from its tile. */
+  private async onThumbnailSelected(
+    e: CustomEvent<ThumbnailSelectedDetail>,
+  ): Promise<void> {
+    const { index } = e.detail;
+    const view = this.galleryOpen ? this.viewState.besidesGrid : undefined;
+    const done = await this.changeView(() => {
+      this.showImageAt(index);
+      if (view) this.viewState.select(view);
+    }, index);
+    if (!done || !view) return;
+    this.shadowRoot?.querySelector<HTMLElement>('.close')?.focus();
   }
 
   /** Jumps straight to an image, without sliding through the ones between. */
@@ -859,6 +1041,8 @@ export class IAImageViewer extends LitElement {
    * force the track element to be recreated, which restarts the CSS animation.
    */
   settleIfAnimating(): void {
+    this.transitions.cancel();
+    this.endScrub();
     if (!this.animating || this.slideTarget === null) return;
     this.currentIndex = this.slideTarget;
     this.slideGeneration++;
@@ -998,6 +1182,7 @@ export class IAImageViewer extends LitElement {
   static get styles(): CSSResultGroup {
     return [
       themeStyles,
+      fluidStyles,
       css`
         :host {
           --image-viewer-slide-duration--: var(

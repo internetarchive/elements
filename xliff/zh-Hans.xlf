@@ -1404,6 +1404,18 @@
   <source>Show titles</source>
   <target state="needs-review-translation">显示标题</target>
 </trans-unit>
+<trans-unit id="s70211dd0cb6524dd">
+  <source>Back to grid</source>
+<target state="needs-review-translation">返回网格</target>
+</trans-unit>
+<trans-unit id="s1cefb5489d04bfe7">
+  <source>Back to filmstrip</source>
+<target state="needs-review-translation">返回胶片条</target>
+</trans-unit>
+<trans-unit id="scecbb640daa0c549">
+  <source>Scrub through images</source>
+<target state="needs-review-translation">拖动浏览图片</target>
+</trans-unit>
 </body>
 </file>
 </xliff>
