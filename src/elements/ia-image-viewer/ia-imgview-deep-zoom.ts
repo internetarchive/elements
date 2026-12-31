@@ -19,9 +19,6 @@ import { DEEP_ZOOM_LIMITS, type DeepZoomLimits } from './models';
 /** How much one press of a zoom button zooms by. */
 const ZOOM_STEP = 1.6;
 
-/** How far in the first zoom goes, once the sharp picture is ready. */
-const FIRST_ZOOM = 2.5;
-
 /** How long to wait after the last zoom change before announcing it. */
 const ANNOUNCE_DELAY_MS = 400;
 
@@ -30,6 +27,23 @@ const ANIMATION_TIME_S = 1.2;
 
 /** How much of the image has to stay in view while panning (0 to 1). */
 const VISIBILITY_RATIO = 1;
+
+/** How much a zoom has to differ from fit for the picture to count as zoomed. */
+const ZOOMED_TOLERANCE = 1.001;
+
+/** What a wheel turn of `WHEEL_UNIT` pixels zooms by. */
+const WHEEL_ZOOM = 1.25;
+const WHEEL_UNIT = 100;
+
+/** How far an arrow key pans, as a fraction of the visible part of the image. */
+const KEY_PAN = 0.2;
+
+/** Tiles are fetched from another origin, so they need CORS to be drawn. */
+const TILE_CROSS_ORIGIN = 'Anonymous';
+
+/** A plain picture as a tile source, without the pyramid OpenSeadragon builds. */
+const flatImage = (url: string): OpenSeadragon.TileSourceOptions =>
+  ({ type: 'image', url, buildPyramid: false }) as never;
 
 /** Why deep zoom gave up. */
 export type DeepZoomFailure = 'failed' | 'timeout';
@@ -42,21 +56,39 @@ export type DeepZoomFailure = 'failed' | 'timeout';
  * on, so a page that never zooms never downloads it. Its own buttons are off;
  * this element supplies the buttons and their labels.
  *
+ * It starts hidden, drawing `baseUrl` (the picture the viewer shows) at the
+ * same size and place. It appears, and the viewer's picture goes, as soon as
+ * a zoom takes it past fit, and goes again when it's back at fit. Tiles are
+ * only asked for once the zoom is past what `baseUrl` shows sharply.
+ *
+ * Until it's shown, the viewer's own swipe, arrow keys and clicks work as
+ * they always do. This element handles pinch, ctrl/cmd + wheel and double
+ * click or tap at fit, because only its canvas can zoom. A plain wheel is left
+ * to scroll the page, until the picture is zoomed in.
+ *
  * The instance, its tile cache and its canvases are released when `active`
  * turns off, when the element is disconnected, and when it gives up.
  *
  * @fires deepZoomRequested - The zoom-in button was pressed while inactive.
- * @fires deepZoomReady - The first sharp picture is on screen, so whatever is
- *   underneath can be hidden.
- * @fires deepZoomFailed - Detail `{ reason }`. The tile source didn't open, a
- *   tile failed before the picture was ready, or it took too long.
- * @fires deepZoomExit - The person asked to leave deep zoom.
+ * @fires deepZoomVisible - Detail `{ visible }`. The zoomed picture came on
+ *   screen, or went back to fit and left it.
+ * @fires deepZoomFailed - Detail `{ reason }`. It couldn't open, or took too
+ *   long, so there was never a zoomed picture.
+ * @fires deepZoomTilesFailed - The tiles couldn't be had. The base picture
+ *   stays, softer than it should be.
  */
 @customElement('ia-imgview-deep-zoom')
 @localized()
 export class IAImageViewerDeepZoom extends LitElement {
   /** The IIIF `info.json` to read tiles from. */
   @property({ attribute: false }) infoUrl?: string;
+
+  /**
+   * The picture the viewer shows at fit. Drawn as the bottom layer, so tiles
+   * are only needed past what it can show sharply. Without it, the tiles are
+   * the whole picture.
+   */
+  @property({ attribute: false }) baseUrl?: string;
 
   /** Names the zoomable region for a screen reader. */
   @property({ attribute: false }) label = '';
@@ -65,28 +97,55 @@ export class IAImageViewerDeepZoom extends LitElement {
 
   @property({ attribute: false }) limits: Partial<DeepZoomLimits> = {};
 
-  /** Between asking to open and the first sharp picture. */
+  /** Between asking to open and the first picture. */
   @state() private loading = false;
 
+  /** The viewer is open and has drawn its first picture, hidden or not. */
   @state() private ready = false;
+
+  /** The zoomed picture is on screen, so the viewer's own is hidden. */
+  @state() private shown = false;
 
   @state() private announcement = '';
 
   @query('.osd') private osdContainer?: HTMLElement;
 
-  @query('.open') private openButton?: HTMLButtonElement;
-
   private osd?: OpenSeadragon.Viewer;
+
+  /** The OpenSeadragon module, once it's loaded. */
+  private lib?: typeof OpenSeadragon;
 
   /** Bumped on every teardown, so a late import or event can tell it's stale. */
   private session = 0;
 
-  /** Set when the person left deep zoom, who then expects focus back. */
-  private refocus = false;
+  /** Whether the tiles have been added to the viewer. */
+  private tiled = false;
+
+  /** Whether `deepZoomTilesFailed` has gone out, which it does once. */
+  private tilesFailedSent = false;
+
+  /** A zoom step asked for while the viewer was still opening. */
+  private pendingZoom = false;
+
+  /** Where two fingers were last, as a distance, while pinching at fit. */
+  private pinchDistance = 0;
 
   private timeoutTimer?: ReturnType<typeof setTimeout>;
 
   private announceTimer?: ReturnType<typeof setTimeout>;
+
+  /** The element the picture sits in, which sees gestures at fit. */
+  private area?: HTMLElement;
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    this.area = this.parentElement ?? undefined;
+    const { area } = this;
+    area?.addEventListener('wheel', this.onAreaWheel, { passive: false });
+    area?.addEventListener('dblclick', this.onAreaDoubleClick);
+    area?.addEventListener('touchstart', this.onAreaTouch, { passive: false });
+    area?.addEventListener('touchmove', this.onAreaTouch, { passive: false });
+  }
 
   protected updated(changed: PropertyValues): void {
     if (!changed.has('active')) return;
@@ -94,16 +153,17 @@ export class IAImageViewerDeepZoom extends LitElement {
       void this.open();
     } else if (changed.get('active') === true) {
       this.teardown();
-      if (this.refocus) {
-        // Hands focus back to the button that opened deep zoom.
-        this.refocus = false;
-        void this.updateComplete.then(() => this.openButton?.focus());
-      }
     }
   }
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    const { area } = this;
+    area?.removeEventListener('wheel', this.onAreaWheel);
+    area?.removeEventListener('dblclick', this.onAreaDoubleClick);
+    area?.removeEventListener('touchstart', this.onAreaTouch);
+    area?.removeEventListener('touchmove', this.onAreaTouch);
+    this.area = undefined;
     this.teardown();
   }
 
@@ -112,7 +172,7 @@ export class IAImageViewerDeepZoom extends LitElement {
   }
 
   private async open(): Promise<void> {
-    const { infoUrl } = this;
+    const { infoUrl, baseUrl } = this;
     if (!infoUrl) return this.fail('failed');
     const session = ++this.session;
     this.loading = true;
@@ -135,14 +195,20 @@ export class IAImageViewerDeepZoom extends LitElement {
     await this.updateComplete;
     const element = this.osdContainer;
     if (session !== this.session || !element) return;
+    this.lib = create;
 
+    this.tiled = !baseUrl;
     const viewer = create({
       element,
-      tileSources: infoUrl,
-      crossOriginPolicy: 'Anonymous',
+      // The picture the viewer already has comes from this page's own cache,
+      // so it's drawn as is. Tiles need CORS.
+      tileSources: baseUrl ? flatImage(baseUrl) : infoUrl,
+      crossOriginPolicy: baseUrl ? false : TILE_CROSS_ORIGIN,
       // Our own buttons replace all of these.
       showNavigationControl: false,
       showNavigator: false,
+      // Our own keys, which leave left and right to the viewer.
+      keyboardNavEnabled: false,
       // Tiles appear at full strength so that nothing flashes between the
       // picture underneath and the tiles over it.
       blendTime: 0,
@@ -153,7 +219,13 @@ export class IAImageViewerDeepZoom extends LitElement {
       timeout: settings.timeoutMs,
       visibilityRatio: VISIBILITY_RATIO,
       constrainDuringPan: true,
-      gestureSettingsMouse: { clickToZoom: false },
+      // The page scrolls under a plain wheel, so the wheel is ours (see
+      // `onAreaWheel`), and a click is left alone.
+      gestureSettingsMouse: {
+        clickToZoom: false,
+        scrollToZoom: false,
+        dblClickToZoom: true,
+      },
       gestureSettingsTouch: { pinchRotate: false },
     });
     this.osd = viewer;
@@ -168,17 +240,97 @@ export class IAImageViewerDeepZoom extends LitElement {
     // keeps showing the coarser tiles it has.
     viewer.addHandler('tile-load-failed', () => {
       if (!this.ready) this.failIfCurrent(session, 'failed');
+      else this.tilesFailed(session);
     });
     viewer.addHandler('fully-loaded-change', event => {
       if (session !== this.session || this.ready || !event.fullyLoaded) return;
       this.ready = true;
       this.loading = false;
       clearTimeout(this.timeoutTimer);
-      this.dispatchEvent(new CustomEvent('deepZoomReady'));
-      viewer.viewport.zoomBy(FIRST_ZOOM);
-      viewer.canvas.focus({ preventScroll: true });
+      if (this.pendingZoom) {
+        this.pendingZoom = false;
+        viewer.viewport.zoomBy(ZOOM_STEP);
+      }
     });
-    viewer.addHandler('zoom', () => this.scheduleAnnouncement(viewer));
+    // A picture smaller than the space isn't blown up to fit it, same as the
+    // slide it covers, so it keeps its size at fit.
+    viewer.addHandler('open', () => this.keepNaturalSize(viewer));
+    viewer.addHandler('resize', () => this.keepNaturalSize(viewer));
+    viewer.addHandler('zoom', () => {
+      if (session !== this.session) return;
+      this.onZoom(viewer, session);
+    });
+    viewer.addHandler('animation-finish', () => {
+      if (session === this.session && !this.isZoomed(viewer)) this.hide();
+    });
+  }
+
+  private keepNaturalSize(viewer: OpenSeadragon.Viewer): void {
+    const item = viewer.world.getItemAt(0);
+    if (!item || !this.baseUrl) return;
+    const { x: width, y: height } = item.getContentSize();
+    const space = viewer.viewport.getContainerSize();
+    viewer.viewport.setMargins({
+      left: Math.max(0, (space.x - width) / 2),
+      right: Math.max(0, (space.x - width) / 2),
+      top: Math.max(0, (space.y - height) / 2),
+      bottom: Math.max(0, (space.y - height) / 2),
+    });
+    if (!this.isZoomed(viewer)) viewer.viewport.goHome(true);
+  }
+
+  private isZoomed(viewer: OpenSeadragon.Viewer): boolean {
+    const { viewport } = viewer;
+    return viewport.getZoom() > viewport.getHomeZoom() * ZOOMED_TOLERANCE;
+  }
+
+  private onZoom(viewer: OpenSeadragon.Viewer, session: number): void {
+    if (this.ready && this.isZoomed(viewer)) {
+      this.show();
+      this.ensureTiles(viewer, session);
+    }
+    this.scheduleAnnouncement(viewer);
+  }
+
+  /** Brings the zoomed picture on screen. It matches the one it covers. */
+  private show(): void {
+    if (this.shown) return;
+    this.shown = true;
+    this.dispatchEvent(
+      new CustomEvent('deepZoomVisible', { detail: { visible: true } }),
+    );
+  }
+
+  private hide(): void {
+    if (!this.shown) return;
+    this.shown = false;
+    this.dispatchEvent(
+      new CustomEvent('deepZoomVisible', { detail: { visible: false } }),
+    );
+  }
+
+  /** Adds the tiles over the base picture once it's past its sharp zoom. */
+  private ensureTiles(viewer: OpenSeadragon.Viewer, session: number): void {
+    const { infoUrl } = this;
+    if (this.tiled || !infoUrl) return;
+    const { viewport } = viewer;
+    const past = viewport.getHomeZoom() * this.settings.tilesAfterZoom;
+    if (viewport.getZoom() <= past) return;
+    this.tiled = true;
+    viewer.addTiledImage({
+      tileSource: infoUrl,
+      crossOriginPolicy: TILE_CROSS_ORIGIN,
+      x: 0,
+      y: 0,
+      width: 1,
+      error: () => this.tilesFailed(session),
+    });
+  }
+
+  private tilesFailed(session: number): void {
+    if (session !== this.session || this.tilesFailedSent) return;
+    this.tilesFailedSent = true;
+    this.dispatchEvent(new CustomEvent('deepZoomTilesFailed'));
   }
 
   private scheduleAnnouncement(viewer: OpenSeadragon.Viewer): void {
@@ -187,7 +339,7 @@ export class IAImageViewerDeepZoom extends LitElement {
       if (viewer !== this.osd) return;
       const { viewport } = viewer;
       const percent = Math.round(
-        viewport.viewportToImageZoom(viewport.getZoom(true)) * 100,
+        (viewport.getZoom(true) / viewport.getHomeZoom()) * 100,
       );
       this.announcement = msg(str`Zoom ${percent}%`);
     }, ANNOUNCE_DELAY_MS);
@@ -213,7 +365,11 @@ export class IAImageViewerDeepZoom extends LitElement {
     this.osd = undefined;
     this.loading = false;
     this.ready = false;
+    this.tiled = false;
+    this.tilesFailedSent = false;
+    this.pendingZoom = false;
     this.announcement = '';
+    this.hide();
     if (!viewer) return;
     const canvases = Array.from(
       this.osdContainer?.querySelectorAll('canvas') ?? [],
@@ -232,18 +388,48 @@ export class IAImageViewerDeepZoom extends LitElement {
     }
   }
 
-  private zoomBy(factor: number): void {
-    this.osd?.viewport.zoomBy(factor);
+  /**
+   * Zooms by `factor`, around `at` (client coordinates) if given. Before the
+   * viewer is open the zoom waits for it.
+   */
+  private zoomBy(factor: number, at?: { x: number; y: number }): void {
+    const viewer = this.osd;
+    if (!viewer || !this.ready || !this.lib) {
+      if (factor > 1) this.pendingZoom = true;
+      return;
+    }
+    viewer.viewport.zoomBy(factor, at ? this.pointAt(viewer, at) : undefined);
+    viewer.viewport.applyConstraints();
   }
 
-  private fit(): void {
+  /** The viewport point under a client coordinate. */
+  private pointAt(
+    viewer: OpenSeadragon.Viewer,
+    at: { x: number; y: number },
+  ): OpenSeadragon.Point {
+    const box = viewer.container.getBoundingClientRect();
+    const pixel = new this.lib!.Point(at.x - box.left, at.y - box.top);
+    return viewer.viewport.pointFromPixel(pixel);
+  }
+
+  /** Zooms back out to the whole picture. */
+  fit(): void {
     this.osd?.viewport.goHome();
   }
 
-  private onKeydown(e: KeyboardEvent): void {
-    if (e.key !== 'Escape') return;
-    e.stopPropagation();
-    this.exit();
+  /** Pan by a fraction of what's in view. */
+  private pan(dx: number, dy: number): void {
+    const viewer = this.osd;
+    if (!viewer || !this.lib) return;
+    const { viewport } = viewer;
+    const bounds = viewport.getBounds();
+    viewport.panBy(
+      new this.lib.Point(
+        dx * bounds.width * KEY_PAN,
+        dy * bounds.height * KEY_PAN,
+      ),
+    );
+    viewport.applyConstraints();
   }
 
   /** Stops a zoom, without saying anything, whether open or still opening. */
@@ -251,17 +437,92 @@ export class IAImageViewerDeepZoom extends LitElement {
     if (this.active) this.teardown();
   }
 
-  /** Leaves deep zoom as the person asked, handing focus to the zoom button. */
-  exit(): void {
-    this.refocus = true;
-    this.dispatchEvent(new CustomEvent('deepZoomExit'));
+  /** What each key does. Shift makes left and right pan, and they're otherwise
+   *  left to the viewer, which changes the image with them. */
+  private keyActions(shift: boolean): Record<string, (() => void) | undefined> {
+    const zoomIn = () => this.zoomBy(ZOOM_STEP);
+    const zoomOut = () => this.zoomBy(1 / ZOOM_STEP);
+    return {
+      '+': zoomIn,
+      '=': zoomIn,
+      '-': zoomOut,
+      _: zoomOut,
+      '0': () => this.fit(),
+      ArrowUp: () => this.pan(0, -1),
+      ArrowDown: () => this.pan(0, 1),
+      ArrowLeft: shift ? () => this.pan(-1, 0) : undefined,
+      ArrowRight: shift ? () => this.pan(1, 0) : undefined,
+    };
   }
+
+  /**
+   * Keys on the zoomed picture. Left and right aren't used here, so they keep
+   * changing the image; shift with them pans sideways.
+   */
+  private onKeydown(e: KeyboardEvent): void {
+    if (!this.osd || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      this.fit();
+      return;
+    }
+    const action = this.keyActions(e.shiftKey)[e.key];
+    if (!action) return;
+    action();
+    e.preventDefault();
+  }
+
+  // Gestures at fit. The zoomed picture isn't on screen then, so what it
+  // can't see it can't zoom: these do it for it. Once it's shown, its own
+  // handling takes over for touch and double click. The toolbar's own events
+  // are left to its buttons.
+
+  private fromToolbar(e: Event): boolean {
+    const toolbar = this.shadowRoot?.querySelector('.toolbar');
+    return !!toolbar && e.composedPath().includes(toolbar);
+  }
+
+  private onAreaWheel = (e: WheelEvent): void => {
+    if (!this.active || this.fromToolbar(e)) return;
+    // A plain wheel scrolls the page. A pinch on a trackpad arrives as a wheel
+    // with ctrl held.
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    this.zoomBy(Math.pow(WHEEL_ZOOM, -e.deltaY / WHEEL_UNIT), {
+      x: e.clientX,
+      y: e.clientY,
+    });
+  };
+
+  private onAreaDoubleClick = (e: MouseEvent): void => {
+    if (!this.active || this.shown || this.fromToolbar(e)) return;
+    this.zoomBy(ZOOM_STEP, { x: e.clientX, y: e.clientY });
+  };
+
+  private onAreaTouch = (e: TouchEvent): void => {
+    if (!this.active || this.shown || this.fromToolbar(e)) return;
+    if (e.touches.length !== 2) {
+      this.pinchDistance = 0;
+      return;
+    }
+    const [a, b] = [e.touches[0], e.touches[1]];
+    const distance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    const centre = {
+      x: (a.clientX + b.clientX) / 2,
+      y: (a.clientY + b.clientY) / 2,
+    };
+    if (e.type === 'touchmove' && this.pinchDistance > 0 && distance > 0) {
+      e.preventDefault();
+      this.zoomBy(distance / this.pinchDistance, centre);
+    }
+    this.pinchDistance = distance;
+  };
 
   render(): TemplateResult | typeof nothing {
     if (!this.infoUrl) return nothing;
     return html`
       <div
-        class="osd ${this.ready ? 'ready' : ''}"
+        class="osd ${this.shown ? 'shown' : ''}"
         role="group"
         aria-label=${msg(str`Zoomable image: ${this.label}`)}
         @keydown=${this.onKeydown}
@@ -275,16 +536,12 @@ export class IAImageViewerDeepZoom extends LitElement {
     `;
   }
 
-  /**
-   * The first button is the same element before and after deep zoom opens, so
-   * focus stays on it through opening, failing and closing.
-   */
+  /** The same element before and after deep zoom opens, so focus stays on it. */
   private get zoomInButton(): TemplateResult {
     const busy = this.active && this.loading;
     return html`<button
       class="open"
       aria-label=${msg('Zoom in')}
-      aria-disabled=${busy ? 'true' : 'false'}
       aria-busy=${busy ? 'true' : 'false'}
       @click=${this.onZoomIn}
     >
@@ -294,33 +551,32 @@ export class IAImageViewerDeepZoom extends LitElement {
 
   private onZoomIn(): void {
     if (!this.active) {
+      this.pendingZoom = true;
       this.dispatchEvent(new CustomEvent('deepZoomRequested'));
-    } else if (!this.loading) {
+    } else {
       this.zoomBy(ZOOM_STEP);
     }
   }
 
   private get activeButtons(): TemplateResult {
-    const busy = this.loading;
     return html`
       <button
         aria-label=${msg('Zoom out')}
-        ?disabled=${busy}
+        ?disabled=${!this.ready}
         @click=${() => this.zoomBy(1 / ZOOM_STEP)}
       >
         ${this.minus}
       </button>
       <button
         aria-label=${msg('Fit image to screen')}
-        ?disabled=${busy}
+        ?disabled=${!this.ready}
         @click=${this.fit}
       >
         ${this.fitIcon}
       </button>
-      <button aria-label=${msg('Close zoom')} @click=${this.exit}>
-        ${this.close}
-      </button>
-      ${busy ? html`<span class="spinner" aria-hidden="true"></span>` : nothing}
+      ${this.loading
+        ? html`<span class="spinner" aria-hidden="true"></span>`
+        : nothing}
     `;
   }
 
@@ -342,12 +598,6 @@ export class IAImageViewerDeepZoom extends LitElement {
     </svg>`;
   }
 
-  private get close(): TemplateResult {
-    return html`<svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M6 6l12 12M18 6L6 18" />
-    </svg>`;
-  }
-
   static get styles(): CSSResultGroup {
     return [
       themeStyles,
@@ -359,24 +609,23 @@ export class IAImageViewerDeepZoom extends LitElement {
           );
           position: absolute;
           inset: 0;
-          z-index: 3;
-          /* Only the buttons and, once active, the canvas take the pointer. */
+          /* Under the viewer's previous and next buttons, which sit at the
+             sides of the picture. */
+          z-index: 0;
+          /* Only the buttons and, once shown, the canvas take the pointer. */
           pointer-events: none;
         }
 
+        /* Always laid out, so it draws at the same size as the picture it
+           will cover, but only seen once the zoom has left fit. */
         .osd {
           position: absolute;
           inset: 0;
-          opacity: 0;
           visibility: hidden;
         }
 
-        :host([active]) .osd {
+        .osd.shown {
           visibility: visible;
-        }
-
-        .osd.ready {
-          opacity: 1;
           pointer-events: auto;
         }
 
@@ -386,7 +635,8 @@ export class IAImageViewerDeepZoom extends LitElement {
 
         .toolbar {
           position: absolute;
-          right: 0.8rem;
+          left: 50%;
+          transform: translateX(-50%);
           bottom: 0.8rem;
           display: flex;
           align-items: center;
@@ -415,7 +665,6 @@ export class IAImageViewerDeepZoom extends LitElement {
           opacity: 1;
         }
 
-        button[aria-disabled='true'],
         button:disabled {
           cursor: default;
           opacity: 0.35;

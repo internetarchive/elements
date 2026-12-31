@@ -28,7 +28,7 @@ export type ImageViewerGestureHost = ReactiveControllerHost & {
   /** True while something else, such as deep zoom, owns touch, wheel and keys. */
   readonly gesturesPaused?: boolean;
 
-  /** True while deep zoom is open or opening. */
+  /** True while a zoomed picture is on screen. */
   readonly zooming?: boolean;
 
   exitZoom?(): void;
@@ -239,6 +239,10 @@ export class ImageViewerGestures implements ReactiveController {
   }
 
   private onTouchStart = (e: TouchEvent): void => {
+    if (e.touches.length > 1) {
+      // A second finger makes it a pinch, not a swipe.
+      return this.abandonSwipe();
+    }
     if (this.host.imageCount <= 1 || this.host.gesturesPaused) return;
     if (this.isZooming(e)) return this.abandonSwipe();
     this.caughtAt = 0;
@@ -269,7 +273,7 @@ export class ImageViewerGestures implements ReactiveController {
   private onTouchMove = (e: TouchEvent): void => {
     if (this.touchStartX === null || this.touchStartY === null) return;
     // Deep zoom can finish opening under a finger that's already down.
-    if (this.host.gesturesPaused || this.isZooming(e)) {
+    if (e.touches.length > 1 || this.host.gesturesPaused || this.isZooming(e)) {
       return this.abandonSwipe();
     }
     const dx = e.touches[0].clientX - this.touchStartX;
@@ -422,7 +426,7 @@ export class ImageViewerGestures implements ReactiveController {
     const target = e.target as HTMLElement;
     const unclaimed = target === document.body && !e.defaultPrevented;
     if (e.key === 'Escape' && unclaimed && this.exitSomething()) return;
-    if (this.host.imageCount <= 1 || this.host.gesturesPaused) return;
+    if (this.host.imageCount <= 1 || e.defaultPrevented) return;
     if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return;
     if (target.isContentEditable) return;
     if (this.host.galleryOpen) {

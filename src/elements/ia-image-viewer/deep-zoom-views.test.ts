@@ -9,7 +9,7 @@ import type { IAImageViewerScrubber } from './ia-imgview-scrubber';
 import type { IAImageViewerThumbnails } from './ia-imgview-thumbnails';
 import type { IAImageViewerViewControls } from './ia-imgview-view-controls';
 import { settle, swipe } from './image-viewer.test-helpers';
-import type { ZoomEngine } from './models';
+import type { ZoomEngine, ZoomStart } from './models';
 
 const IIIF = '/__test__/iiif';
 
@@ -22,6 +22,7 @@ const images = Array.from({ length: 5 }, (_, i) => ({
 
 async function viewer(
   engine: ZoomEngine = 'openseadragon',
+  zoomStart: ZoomStart = 'zoom',
 ): Promise<IAImageViewer> {
   const el = await fixture<IAImageViewer>(
     html`<ia-image-viewer
@@ -29,6 +30,7 @@ async function viewer(
       views="single filmstrip grid"
       no-stored-settings
       .zoomEngine=${engine}
+      .zoomStart=${zoomStart}
       .images=${images}
     ></ia-image-viewer>`,
   );
@@ -108,7 +110,8 @@ describe('deep zoom with the views', () => {
     await openTile(el, 2);
     await zoomIn(el);
     escape(zoomButton(el, '.open'));
-    await vi.waitFor(() => expect(zoomed(el)).toBe(false));
+    // The zoom eases back to fit before the slide returns.
+    await vi.waitFor(() => expect(zoomed(el)).toBe(false), { timeout: 5000 });
     expect(tile(el, 2)).to.not.exist;
     escape(zoomButton(el, '.open'));
     await vi.waitFor(() => expect(tile(el, 2)).to.exist);
@@ -119,7 +122,8 @@ describe('deep zoom with the views', () => {
     await openTile(el, 2);
     await zoomIn(el);
     escape(document.body);
-    await vi.waitFor(() => expect(zoomed(el)).toBe(false));
+    // The zoom eases back to fit before the slide returns.
+    await vi.waitFor(() => expect(zoomed(el)).toBe(false), { timeout: 5000 });
     expect(tile(el, 2)).to.not.exist;
   });
 
@@ -143,6 +147,22 @@ describe('deep zoom with the views', () => {
     touch('touchend', 200);
     expect(canvas(el)).not.toBeNull();
     expect(el.currentIndex).toBe(0);
+  });
+
+  test('an arrow key changes the image and leaves the zoom', async () => {
+    const el = await viewer();
+    await zoomIn(el);
+    zoom(el)
+      ?.shadowRoot?.querySelector('.osd')
+      ?.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'ArrowRight',
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    await vi.waitFor(() => expect(el.currentIndex).toBe(1));
+    expect(zoomed(el)).toBe(false);
   });
 
   test('the close button goes back to the grid from a zoomed image', async () => {
@@ -192,6 +212,36 @@ describe('deep zoom with the views', () => {
     expect(el.currentIndex).toBe(1);
     expect(zoomed(el)).toBe(false);
     expect(canvas(el)).toBeNull();
+  });
+
+  test('set to open, a view switch starts a fresh zoom at fit', async () => {
+    const el = await viewer('openseadragon', 'open');
+    await vi.waitFor(() => expect(canvas(el)).not.toBeNull(), {
+      timeout: 5000,
+    });
+    await zoomIn(el);
+    const before = canvas(el);
+    chooseView(el, 'filmstrip');
+    await vi.waitFor(() => expect(tile(el, 0)).to.exist);
+    await vi.waitFor(
+      () => {
+        expect(canvas(el)).not.toBeNull();
+        expect(canvas(el)).not.toBe(before);
+      },
+      { timeout: 5000 },
+    );
+    expect(zoomed(el)).toBe(false);
+    await zoomIn(el);
+  });
+
+  test('set to open, a swipe that snaps back leaves zoom working', async () => {
+    const el = await viewer('openseadragon', 'open');
+    await vi.waitFor(() => expect(canvas(el)).not.toBeNull(), {
+      timeout: 5000,
+    });
+    await swipe(el, -25);
+    expect(el.currentIndex).toBe(0);
+    await zoomIn(el);
   });
 
   test.each(['default', 'openseadragon'] as const)(

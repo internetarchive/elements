@@ -105,6 +105,13 @@ function fakeIiif(): Plugin {
           );
           return;
         }
+        if (req.url?.startsWith('/base.svg')) {
+          res.setHeader('Content-Type', 'image/svg+xml');
+          res.end(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#357"/></svg>',
+          );
+          return;
+        }
         res.setHeader('Content-Type', 'image/gif');
         res.end(gif);
       });
