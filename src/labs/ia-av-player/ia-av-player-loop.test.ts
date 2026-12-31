@@ -197,6 +197,24 @@ describe('IA AV Player: loop controls', () => {
     expect(el.loopRange).to.equal(null);
   });
 
+  test('ignores a held loop key', async () => {
+    const el = await player();
+    el.seekTo(9);
+    press(el, 'a');
+    el.seekTo(45);
+    press(el, 'b');
+    const held = new KeyboardEvent('keydown', {
+      key: 'b',
+      repeat: true,
+      bubbles: true,
+      composed: true,
+      cancelable: true,
+    });
+    $(el, '.pill, .surface')!.dispatchEvent(held);
+    expect(held.defaultPrevented).to.be.true;
+    expect(el.loopRange).to.deep.equal({ start: 9, end: 45 });
+  });
+
   test('lists its keys in the shortcuts', async () => {
     const el = await player();
     const shortcuts = el.shadowRoot!.querySelector(
