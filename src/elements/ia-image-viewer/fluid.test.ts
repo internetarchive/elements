@@ -239,6 +239,20 @@ describe('image viewer movement, close button and scrubber', () => {
     expect(closeButton(el)).to.not.exist;
   });
 
+  test('closes to the last tile, fully on screen', async () => {
+    const el = await viewer('single grid', COUNT, 'width: 320px');
+    el.currentImageName = `photo${COUNT}.jpg`;
+    await settle(el);
+    await openTile(el, COUNT - 1);
+    closeButton(el)?.click();
+    await vi.waitFor(() => {
+      const last = tile(el, COUNT - 1)?.getBoundingClientRect() as DOMRect;
+      const grid = thumbnails(el)?.getBoundingClientRect() as DOMRect;
+      expect(last.bottom).to.be.at.most(grid.bottom + 1);
+      expect(last.top).to.be.at.least(grid.top - 1);
+    });
+  });
+
   test('closes with Escape, to the filmstrip too', async () => {
     const el = await viewer();
     chooseView(el, 'filmstrip');

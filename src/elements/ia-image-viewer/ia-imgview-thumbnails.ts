@@ -260,11 +260,16 @@ export class IAImageViewerThumbnails extends LitElement {
     return tile ?? null;
   }
 
-  /** Resolves once the tiles are measured, placed and scrolled into view. */
+  /**
+   * Resolves once the tiles are measured as they now are, with the current
+   * image's scrolled into view.
+   */
   async ready(): Promise<void> {
     await this.updateComplete;
-    // The first measure may still be on its way.
-    if (!this.metrics) this.measure();
+    // Without waiting to be told that the space has changed size.
+    this.measure();
+    this.showCurrent(false);
+    this.requestUpdate();
     while (!(await this.updateComplete));
   }
 

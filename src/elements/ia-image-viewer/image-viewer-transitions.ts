@@ -4,6 +4,7 @@ import { prefersReducedMotion } from '@src/utils/prefers-reduced-motion';
 import { type Box, readTiming, type Timing, transformBetween } from './fluid';
 import type { IAImageViewerSlide } from './ia-imgview-slide';
 import type { IAImageViewerThumbnails } from './ia-imgview-thumbnails';
+import type { IAImageViewerViewControls } from './ia-imgview-view-controls';
 import type { ImageViewerImage } from './models';
 
 /** What the transitions controller needs from the viewer. */
@@ -74,10 +75,23 @@ export class ImageViewerTransitions implements ReactiveController {
     const generation = this.generation;
     await this.host.updateComplete;
     await this.thumbnails?.ready();
+    await this.settleControls();
     await this.slide?.updateComplete;
     if (generation !== this.generation) return false;
     this.animate(before);
     return true;
+  }
+
+  /**
+   * The size slider shows up once the thumbnails have said what sizes there
+   * are, and on a narrow screen takes room from them when it does.
+   */
+  private async settleControls(): Promise<void> {
+    if (!this.thumbnails) return;
+    await this.host.updateComplete;
+    await this.find<IAImageViewerViewControls>('ia-imgview-view-controls')
+      ?.updateComplete;
+    await this.thumbnails?.ready();
   }
 
   /** Moves from what was on screen to what's there now. */
