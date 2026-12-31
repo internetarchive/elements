@@ -269,6 +269,16 @@ export class IAImageViewerStory extends LitElement {
             it may take a while. The neighbors' thumbnails are always preloaded.
           </p>
           <p>
+            A large image can also carry a <code>screenSizeUrl</code>, a copy
+            sized for the screen. The viewer shows that and leaves the file at
+            <code>url</code> for the link to open. It falls back to
+            <code>url</code> if the copy fails or takes longer than
+            <code>screenSizeTimeoutMs</code>, preloads
+            <code>screenSizePreloadCount</code> copies on each side one at a
+            time, and fires <code>screenSizeRequestEnded</code> for each
+            request.
+          </p>
+          <p>
             Size it with ordinary CSS —
             <code>ia-image-viewer { height: 400px }</code>. It fills the box it
             is given, so there is no height custom property to set.
