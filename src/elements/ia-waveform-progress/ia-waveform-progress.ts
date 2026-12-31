@@ -17,6 +17,7 @@ import type { ZoneOfSilence } from './models';
  */
 const Events = {
   ValueChange: 'valuechange',
+  WaveformError: 'waveformerror',
 };
 
 /**
@@ -24,7 +25,8 @@ const Events = {
  * out the stretches of silence.
  *
  * When `interactive` is set, dragging anywhere across the waveform scrubs, and
- * the element emits `valuechange` with the new percentage.
+ * the element emits `valuechange` with the new percentage. It emits
+ * `waveformerror` when the image at `waveformUrl` can't be loaded.
  */
 @customElement('ia-waveform-progress')
 export class IAWaveformProgress extends LitElement {
@@ -57,12 +59,22 @@ export class IAWaveformProgress extends LitElement {
   render(): TemplateResult {
     return html`
       <div class="container">
-        <div id="fill" style="width: ${this.displayedPercent}%"></div>
-        <img class="waveform-image" src=${this.waveformUrl} alt="" />
+        <div id="fill"></div>
+        <img
+          class="waveform-image"
+          src=${this.waveformUrl}
+          alt=""
+          @error=${this.handleImageError}
+        />
         ${this.zonesOfSilenceTemplate}
         ${this.interactive ? this.interactionCoverTemplate : nothing}
       </div>
     `;
+  }
+
+  private handleImageError(): void {
+    if (!this.waveformUrl) return;
+    this.dispatchEvent(new CustomEvent(Events.WaveformError));
   }
 
   private get zonesOfSilenceTemplate(): TemplateResult {
@@ -96,6 +108,11 @@ export class IAWaveformProgress extends LitElement {
   }
 
   updated(changedProperties: PropertyValues): void {
+    // Set through CSSOM, which a page's `style-src-attr` policy allows.
+    this.shadowRoot
+      ?.getElementById('fill')
+      ?.style.setProperty('width', `${this.displayedPercent}%`);
+
     if (!changedProperties.has('percentComplete') || this.userIsInteracting) {
       return;
     }

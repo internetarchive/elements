@@ -249,3 +249,16 @@ describe('IA Waveform Progress', () => {
     );
   });
 });
+
+describe('IA Waveform Progress image failures', () => {
+  test('emits waveformerror when the image cannot be loaded', async () => {
+    const el = await fixture<IAWaveformProgress>(
+      html`<ia-waveform-progress></ia-waveform-progress>`,
+    );
+
+    const event = oneEvent(el, 'waveformerror');
+    el.waveformUrl = 'data:image/png;base64,AAAA';
+
+    expect(await event).to.exist;
+  });
+});

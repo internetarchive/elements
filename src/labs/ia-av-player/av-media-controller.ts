@@ -1,0 +1,577 @@
+import { DEFAULT_UNMUTE_VOLUME, DEFAULT_VOLUME } from './constants';
+import type {
+  AvEmit,
+  AvPlayerState,
+  AvPlayerStatus,
+  AvTrack,
+  AvTrackChangeReason,
+} from './models';
+
+const clamp = (value: number, max: number): number =>
+  Math.min(Math.max(value, 0), max);
+
+const sourceKey = (track: AvTrack): string =>
+  JSON.stringify(track.sources.map(source => source.url));
+
+const sameTrack = (a: AvTrack, b: AvTrack | undefined): boolean =>
+  !!b && a.id === b.id && sourceKey(a) === sourceKey(b);
+
+export interface AvMediaControllerOptions {
+  emit: AvEmit;
+  /** Called after any change to what `state` returns. */
+  onChange: () => void;
+}
+
+/**
+ * Drives one media element through a playlist and keeps the single state the
+ * player renders from. It sets `src` on the element directly, and calls
+ * `play()` synchronously so a user gesture carries through to the browser.
+ */
+export class AvMediaController {
+  /** The volume set when unmuting at volume 0 */
+  unmuteVolume = DEFAULT_UNMUTE_VOLUME;
+
+  private readonly media: HTMLMediaElement;
+
+  private readonly options: AvMediaControllerOptions;
+
+  private _tracks: AvTrack[] = [];
+
+  private index = -1;
+
+  /** Index into the current track's sources, -1 when none can be played */
+  private sourceIndex = -1;
+
+  private wantsToPlay = false;
+
+  /** Whether sound is coming out: `playing` since the last load or stall */
+  private rolling = false;
+
+  private hasPlayed = false;
+
+  private failed = false;
+
+  private finished = false;
+
+  private announcedStart = false;
+
+  /** Counts play, pause, seek and track choices */
+  private commands = 0;
+
+  /** A position to apply once the media knows its length */
+  private pendingSeek: number | null = null;
+
+  private _initialTrackId?: string;
+
+  private _startTime = 0;
+
+  /** Set once the listener has been somewhere, so `startTime` stays spent */
+  private startSpent = false;
+
+  private _rate = 1;
+
+  private lastStatus: AvPlayerStatus = 'idle';
+
+  private lastVolume = '';
+
+  private lastRate = 1;
+
+  constructor(media: HTMLMediaElement, options: AvMediaControllerOptions) {
+    this.media = media;
+    this.options = options;
+    media.volume = DEFAULT_VOLUME;
+    this.lastVolume = this.volumeKey;
+    this.listen();
+  }
+
+  private listen(): void {
+    const handlers: Record<string, () => void> = {
+      play: () => this.handlePlay(),
+      playing: () => this.handlePlaying(),
+      pause: () => this.handlePause(),
+      waiting: () => this.handleWaiting(),
+      ended: () => this.handleEnded(),
+      error: () => this.handleError(),
+      loadedmetadata: () => this.handleMetadata(),
+      durationchange: () => this.changed(),
+      timeupdate: () => this.timeChanged(),
+      seeked: () => this.timeChanged(),
+      volumechange: () => this.handleVolumeChange(),
+      ratechange: () => this.handleRateChange(),
+    };
+    for (const [type, handler] of Object.entries(handlers)) {
+      this.media.addEventListener(type, handler);
+    }
+  }
+
+  get tracks(): AvTrack[] {
+    return this._tracks;
+  }
+
+  get currentTrack(): AvTrack | undefined {
+    return this._tracks[this.index];
+  }
+
+  get currentTrackIndex(): number {
+    return this.index;
+  }
+
+  get currentTime(): number {
+    if (this.index < 0) return 0;
+    return this.pendingSeek ?? this.media.currentTime;
+  }
+
+  get duration(): number {
+    const { duration } = this.media;
+    if (this.index < 0) return 0;
+    if (Number.isFinite(duration) && duration > 0) return duration;
+    return this.currentTrack?.duration ?? 0;
+  }
+
+  get status(): AvPlayerStatus {
+    if (this.failed) return 'error';
+    if (this.finished) return 'ended';
+    if (this.wantsToPlay) return this.rolling ? 'playing' : 'loading';
+    return this.hasPlayed ? 'paused' : 'idle';
+  }
+
+  get paused(): boolean {
+    return !this.wantsToPlay;
+  }
+
+  get volume(): number {
+    return this.media.volume;
+  }
+
+  set volume(value: number) {
+    if (!Number.isFinite(value)) return;
+    this.media.volume = clamp(value, 1);
+    this.changed();
+  }
+
+  get muted(): boolean {
+    return this.media.muted;
+  }
+
+  set muted(value: boolean) {
+    this.media.muted = value;
+    this.changed();
+  }
+
+  get playbackRate(): number {
+    return this._rate;
+  }
+
+  set playbackRate(value: number) {
+    if (!(value > 0)) return;
+    this._rate = value;
+    this.applyRate();
+    this.changed();
+  }
+
+  get initialTrackId(): string | undefined {
+    return this._initialTrackId;
+  }
+
+  set initialTrackId(id: string | undefined) {
+    this._initialTrackId = id;
+    if (this.untouched && this.initialIndex !== this.index) {
+      this.load(this.initialIndex, 'initial');
+      this.changed();
+    }
+  }
+
+  get startTime(): number {
+    return this._startTime;
+  }
+
+  set startTime(seconds: number) {
+    this._startTime = seconds > 0 ? seconds : 0;
+    if (this.untouched) {
+      this.pendingSeek = this._startTime || null;
+      this.timeChanged();
+    }
+  }
+
+  /** Whether a track is loaded that the listener hasn't done anything with */
+  private get untouched(): boolean {
+    return this.index >= 0 && !this.wantsToPlay && !this.startSpent;
+  }
+
+  private get initialIndex(): number {
+    const found = this._tracks.findIndex(t => t.id === this._initialTrackId);
+    return Math.max(found, 0);
+  }
+
+  get state(): AvPlayerState {
+    return {
+      status: this.status,
+      wantsToPlay: this.wantsToPlay,
+      trackIndex: this.index,
+      currentTime: this.currentTime,
+      duration: this.duration,
+      volume: this.volume,
+      muted: this.muted,
+      playbackRate: this.playbackRate,
+    };
+  }
+
+  setTracks(tracks: AvTrack[]): void {
+    const previous = this._tracks;
+    const current = this.currentTrack;
+    this._tracks = tracks;
+
+    const unchanged =
+      tracks.length === previous.length &&
+      tracks.every((track, i) => sameTrack(track, previous[i]));
+    if (!unchanged) {
+      const kept = tracks.findIndex(t => t.id === current?.id);
+      if (current && kept >= 0 && sameTrack(current, tracks[kept])) {
+        this.index = kept;
+      } else {
+        this.replaceCurrent();
+      }
+    }
+    this.changed();
+  }
+
+  /** Loads a track after the list it came from has been swapped out */
+  private replaceCurrent(): void {
+    if (!this._tracks.length) {
+      this.unload();
+      return;
+    }
+    this.load(this.initialIndex, 'initial');
+    if (this.wantsToPlay) this.startPlayback();
+  }
+
+  private unload(): void {
+    if (this.index < 0) return;
+    this.index = -1;
+    this.sourceIndex = -1;
+    this.pendingSeek = null;
+    this.rolling = false;
+    this.failed = false;
+    this.finished = false;
+    this.clearSource();
+  }
+
+  play(): void {
+    this.commands += 1;
+    this.wantsToPlay = true;
+    if (this.index < 0) {
+      // Safari only lets an element play later if a user gesture has touched
+      // it, so load the empty element while this call may be inside one.
+      this.media.load();
+      this.changed();
+      return;
+    }
+    if (this.failed) this.reload();
+    if (this.finished) this.restart();
+    this.startPlayback();
+    this.changed();
+  }
+
+  pause(): void {
+    this.commands += 1;
+    this.wantsToPlay = false;
+    this.media.pause();
+    this.changed();
+  }
+
+  togglePlay(): void {
+    if (this.wantsToPlay) this.pause();
+    else this.play();
+  }
+
+  seekTo(seconds: number): void {
+    if (this.index < 0 || !Number.isFinite(seconds)) return;
+    const target = clamp(seconds, this.duration || Number.MAX_SAFE_INTEGER);
+    this.commands += 1;
+    this.finished = false;
+    this.startSpent = true;
+    if (this.media.readyState === HTMLMediaElement.HAVE_NOTHING) {
+      this.pendingSeek = target;
+    } else {
+      this.pendingSeek = null;
+      this.media.currentTime = target;
+    }
+    this.timeChanged();
+  }
+
+  seekBy(seconds: number): void {
+    this.seekTo(this.currentTime + seconds);
+  }
+
+  /** Selects a track by position, starting it unless told not to */
+  select(index: number, play = true): void {
+    if (!this._tracks[index]) return;
+    this.startSpent = true;
+    this.commands += 1;
+    if (index === this.index) {
+      // A track that has just ended still wants to play, but needs a restart.
+      if (play && (!this.wantsToPlay || this.media.ended)) this.play();
+      return;
+    }
+    this.wantsToPlay = play;
+    if (!play) this.media.pause();
+    this.load(index, 'user');
+    if (play) this.startPlayback();
+    this.changed();
+  }
+
+  next(): void {
+    this.select(this.index + 1);
+  }
+
+  previous(): void {
+    if (this.index > 0) {
+      this.select(this.index - 1);
+      return;
+    }
+    this.seekTo(0);
+    this.play();
+  }
+
+  private firstPlayable(from: number): number {
+    const sources = this.currentTrack?.sources ?? [];
+    return sources.findIndex(
+      (source, i) =>
+        i >= from && this.media.canPlayType(source.mimetype) !== '',
+    );
+  }
+
+  private load(index: number, reason: AvTrackChangeReason): void {
+    this.index = index;
+    this.failed = false;
+    this.finished = false;
+    this.rolling = false;
+    this.announcedStart = false;
+    this.pendingSeek =
+      reason === 'initial' && !this.startSpent ? this._startTime || null : null;
+    this.sourceIndex = this.firstPlayable(0);
+    if (this.sourceIndex >= 0) this.setSource();
+    else this.clearSource();
+    const track = this._tracks[index];
+    this.options.emit('trackchange', { track, index, reason });
+  }
+
+  private applyRate(): void {
+    this.media.defaultPlaybackRate = this._rate;
+    this.media.playbackRate = this._rate;
+  }
+
+  private setSource(): void {
+    this.applyRate();
+    this.media.src = this._tracks[this.index].sources[this.sourceIndex].url;
+  }
+
+  private clearSource(): void {
+    if (!this.media.hasAttribute('src')) return;
+    this.media.removeAttribute('src');
+    this.media.load();
+  }
+
+  /** Tries the current track again from its first source */
+  private reload(): void {
+    const position = this.pendingSeek;
+    this.failed = false;
+    this.rolling = false;
+    this.sourceIndex = this.firstPlayable(0);
+    if (this.sourceIndex >= 0) this.setSource();
+    this.pendingSeek = position;
+  }
+
+  private restart(): void {
+    this.finished = false;
+    this.seekTo(0);
+  }
+
+  private startPlayback(): void {
+    if (this.index < 0) return;
+    if (this.sourceIndex < 0) {
+      this.fail();
+      return;
+    }
+    this.media.play()?.catch((error: unknown) => {
+      // Any other rejection comes from a newer load or pause, or from a source
+      // that fails, which the `error` event reports.
+      if ((error as DOMException)?.name !== 'NotAllowedError') return;
+      this.wantsToPlay = false;
+      this.changed();
+      this.options.emit('playbackblocked', undefined);
+    });
+  }
+
+  private fail(): void {
+    const track = this.currentTrack;
+    if (!track) return;
+    this.failed = true;
+    this.wantsToPlay = false;
+    this.rolling = false;
+    this.changed();
+    this.options.emit('playbackerror', { track });
+  }
+
+  private handlePlay(): void {
+    if (this.media.paused) return;
+    this.wantsToPlay = true;
+    this.changed();
+  }
+
+  private handlePlaying(): void {
+    this.rolling = true;
+    this.hasPlayed = true;
+    this.startSpent = true;
+    this.finished = false;
+    this.changed();
+    const track = this.currentTrack;
+    if (this.announcedStart || !track) return;
+    this.announcedStart = true;
+    this.options.emit('trackstarted', { track, index: this.index });
+  }
+
+  /** A pause from outside the player, such as the OS or unplugged headphones */
+  private handlePause(): void {
+    if (this.media.ended || !this.media.paused) return;
+    this.wantsToPlay = false;
+    this.changed();
+  }
+
+  private handleWaiting(): void {
+    this.rolling = false;
+    this.changed();
+  }
+
+  private handleEnded(): void {
+    const track = this.currentTrack;
+    // A seek to the very end while paused also fires `ended`.
+    if (!track || !this.wantsToPlay) return;
+    const index = this.index;
+    const { commands } = this;
+    this.options.emit('trackended', { track, index });
+    // A listener that chose what happens next has the last word.
+    if (commands !== this.commands || this.currentTrack?.id !== track.id) {
+      this.settleAfterEnd();
+      return;
+    }
+
+    const next = this._tracks[index + 1];
+    if (next && next.autoplay !== false) {
+      this.load(index + 1, 'auto');
+      this.startPlayback();
+      this.changed();
+      return;
+    }
+    this.finished = true;
+    this.wantsToPlay = false;
+    this.rolling = false;
+    this.changed();
+    if (!next) this.options.emit('playlistended', undefined);
+  }
+
+  /**
+   * After a `trackended` listener has acted, makes sure the media is doing what
+   * the state says: a seek back into the track doesn't restart it by itself.
+   */
+  private settleAfterEnd(): void {
+    if (!this.wantsToPlay || !this.media.paused) return;
+    if (!this.media.ended) {
+      this.startPlayback();
+      return;
+    }
+    this.finished = true;
+    this.wantsToPlay = false;
+    this.rolling = false;
+    this.changed();
+  }
+
+  private handleError(): void {
+    if (this.index < 0 || !this.media.hasAttribute('src')) return;
+    const position = this.currentTime;
+    const fallback = this.firstPlayable(this.sourceIndex + 1);
+    if (fallback < 0) {
+      this.pendingSeek = position || null;
+      this.fail();
+      return;
+    }
+    this.sourceIndex = fallback;
+    this.rolling = false;
+    this.setSource();
+    this.pendingSeek = position || null;
+    if (this.wantsToPlay) this.startPlayback();
+    this.changed();
+  }
+
+  private handleMetadata(): void {
+    if (this.pendingSeek !== null) {
+      this.media.currentTime = this.pendingSeek;
+      this.pendingSeek = null;
+    }
+    this.changed();
+  }
+
+  private get volumeKey(): string {
+    return `${this.media.volume}:${this.media.muted}`;
+  }
+
+  private handleVolumeChange(): void {
+    if (this.volumeKey === this.lastVolume) return;
+    this.lastVolume = this.volumeKey;
+    this.changed();
+    const { volume, muted } = this.media;
+    this.options.emit('volumechange', { volume, muted });
+  }
+
+  private handleRateChange(): void {
+    const { playbackRate } = this.media;
+    if (playbackRate === this.lastRate || !(playbackRate > 0)) return;
+    this.lastRate = playbackRate;
+    this._rate = playbackRate;
+    this.changed();
+    this.options.emit('ratechange', { playbackRate });
+  }
+
+  private timeChanged(): void {
+    this.changed();
+    const { currentTime, duration } = this;
+    this.options.emit('timeupdate', { currentTime, duration });
+  }
+
+  private changed(): void {
+    this.options.onChange();
+    const status = this.status;
+    if (status === this.lastStatus) return;
+    this.lastStatus = status;
+    this.options.emit('statuschange', { status });
+  }
+
+  /** Flips between silent and audible */
+  toggleMute(): void {
+    const silent = this.muted || this.volume === 0;
+    if (!silent) {
+      this.muted = true;
+      return;
+    }
+    if (this.volume === 0) this.volume = this.unmuteVolume;
+    this.muted = false;
+  }
+
+  /**
+   * A listener moving the volume slider, which unmutes when it goes up. The
+   * slider reads 0 while muted, so any move off 0 is a raise.
+   */
+  adjustVolume(value: number): void {
+    this.applyVolume(value, value > (this.muted ? 0 : this.volume));
+  }
+
+  /** A listener stepping the volume, which unmutes on a step up */
+  stepVolume(delta: number): void {
+    this.applyVolume(this.volume + delta, delta > 0);
+  }
+
+  private applyVolume(value: number, raising: boolean): void {
+    this.volume = Math.round(value * 100) / 100;
+    if (raising) this.muted = false;
+  }
+}

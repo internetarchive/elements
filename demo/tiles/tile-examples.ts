@@ -60,6 +60,18 @@ const waveform = svgUrl(
   '0 0 400 100',
 );
 
+/** The same shape cut out of black, the way an item's waveform image is. */
+const audioWaveform = svgUrl(
+  `<path fill-rule="evenodd" d="M0 0H400V60H0Z${Array.from(
+    { length: 100 },
+    (_, i) => {
+      const h = 4 + Math.abs(Math.sin(i / 3) * 24 + Math.sin(i / 11) * 24);
+      return `M${i * 4} ${30 - h / 2}h3v${h}h-3Z`;
+    },
+  ).join('')}"/>`,
+  '0 0 400 60',
+);
+
 const IMAGES = [
   { name: 'one.svg', title: 'First page', url: page('Page 1', '#1b3a5c') },
   { name: 'two.svg', title: 'Second page', url: page('Page 2', '#2c4a3a') },
@@ -409,6 +421,24 @@ export const TILE_EXAMPLES: Readonly<Record<string, TileExample>> = {
           }}
           .transcriptConfig=${transcriptData}
         ></ia-radio-player>`,
+      ),
+  },
+  'ia-av-player': {
+    blurb: 'An audio player with a playlist.',
+    load: () => import('@src/labs/ia-av-player/ia-av-player'),
+    width: 560,
+    render: () =>
+      dark(
+        html`<ia-av-player
+          class="fill"
+          .tracks=${['First track', 'Second track'].map((title, i) => ({
+            id: title,
+            title,
+            duration: 95 + i * 40,
+            sources: [{ url: arrowMp3, mimetype: 'audio/mpeg' }],
+            waveformUrl: audioWaveform,
+          }))}
+        ></ia-av-player>`,
       ),
   },
   'ia-scrubber-bar': {

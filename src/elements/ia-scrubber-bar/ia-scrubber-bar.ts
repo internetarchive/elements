@@ -2,6 +2,7 @@ import {
   css,
   html,
   LitElement,
+  nothing,
   type CSSResultGroup,
   type PropertyValues,
   type TemplateResult,
@@ -80,6 +81,12 @@ export class IAScrubberBar extends LitElement {
   @property({ type: String }) label?: string;
 
   /**
+   * The text a screen reader announces for the current position, such as
+   * "01:05 of 08:26". Without it the raw number is announced.
+   */
+  @property({ type: String }) valueText?: string;
+
+  /**
    * The position actually shown.
    *
    * `value` is driven from outside by whatever is playing the audio, but while
@@ -102,7 +109,7 @@ export class IAScrubberBar extends LitElement {
     const surrounding = this.surroundingMarkers;
 
     return html`
-      <div class="container" style="--fill-percent--: ${this.percentage}%">
+      <div class="container">
         <div class="color-fill"></div>
 
         <div class="marker-container">
@@ -121,6 +128,7 @@ export class IAScrubberBar extends LitElement {
           id="slider"
           type="range"
           aria-label=${this.label ?? msg('Playback position')}
+          aria-valuetext=${this.valueText ?? nothing}
           min=${this.min}
           max=${this.max}
           step=${this.step}
@@ -141,6 +149,11 @@ export class IAScrubberBar extends LitElement {
   }
 
   updated(changedProperties: PropertyValues): void {
+    // Set through CSSOM, which a page's `style-src-attr` policy allows.
+    this.shadowRoot
+      ?.querySelector<HTMLElement>('.container')
+      ?.style.setProperty('--fill-percent--', `${this.percentage}%`);
+
     if (this.userIsInteracting || !changedProperties.has('value')) return;
 
     this.currentValue = this.value;
@@ -365,6 +378,10 @@ export class IAScrubberBar extends LitElement {
         outline: none;
         position: absolute;
         bottom: 0;
+      }
+
+      input[type='range']:focus-visible {
+        outline: var(--ia-theme-scrubber-focus-outline, none);
       }
 
       input[type='range']::-webkit-slider-thumb {
