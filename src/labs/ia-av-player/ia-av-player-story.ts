@@ -159,8 +159,9 @@ const styleInputSettings: StyleInputSettings[] = [
 
 const RESUME_NOTE = html`<p>
   With an <code>itemId</code>, each track's place is kept in this browser for 30
-  days, and picked up on the next visit. The settings menu turns that off or
-  clears it.
+  days. On the next visit the player opens as usual, and pressing Play returns
+  to the track and place left, unless a track was picked first or the link says
+  where to start. The settings menu turns that off or clears it.
 </p>`;
 
 @customElement('ia-av-player-story')

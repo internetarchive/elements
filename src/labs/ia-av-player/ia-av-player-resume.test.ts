@@ -52,16 +52,19 @@ async function player({
   startTime = 0,
   mediaType = 'audio',
   noResume = false,
+  autoplay = false,
+  tracks = list(),
 } = {}): Promise<IAAVPlayer> {
   const el = await fixture<IAAVPlayer>(
     html`<ia-av-player
       style="width: 780px; background: #000"
       media-type=${mediaType}
       ?no-resume=${noResume}
+      ?autoplay=${autoplay}
       .itemId=${itemId ?? undefined}
       .initialTrackId=${initialTrackId}
       .startTime=${startTime}
-      .tracks=${list()}
+      .tracks=${tracks}
     ></ia-av-player>`,
   );
   made.push(el);
@@ -78,6 +81,26 @@ const statusText = (el: IAAVPlayer) =>
   el.shadowRoot!.querySelector('[role="status"]')!.textContent?.trim();
 const until = (el: IAAVPlayer, status: AVPlayerStatus) =>
   vi.waitFor(() => expect(el.status).to.equal(status), 4000);
+
+/** Presses Play and waits for sound */
+async function playing(el: IAAVPlayer): Promise<IAAVPlayer> {
+  el.play();
+  await until(el, 'playing');
+  return el;
+}
+
+/** Leaves the second track 30 seconds in */
+async function leftInTwo(): Promise<void> {
+  const el = await player();
+  el.selectTrack(TWO, { play: false });
+  await leave(el, 30);
+}
+
+/** Where it's playing from, give or take the time it has played */
+function expectAt(el: IAAVPlayer, id: string, seconds: number): void {
+  expect(el.currentTrack!.id).to.equal(id);
+  expect(el.currentTime).to.be.within(seconds, seconds + 3);
+}
 
 /** Plays from `seconds`, then pauses and takes the player away */
 async function leave(el: IAAVPlayer, seconds: number): Promise<void> {
@@ -120,81 +143,172 @@ afterEach(() => {
 afterAll(() => URL.revokeObjectURL(url));
 
 describe('IA AV Player: picking up', () => {
-  test('returns to the track and place left, without playing', async () => {
-    const first = await player();
-    first.selectTrack(TWO, { play: false });
-    await leave(first, 30);
-
-    const el = await player();
-    expect(el.currentTrack!.id).to.equal(TWO);
-    expect(el.currentTime).to.equal(30);
+  test('looks like a first visit until Play is pressed', async () => {
+    await leftInTwo();
+    // Files of their own, so a request for the left track's would show.
+    const tracks = list().map((made, i) => ({
+      ...made,
+      waveformUrl: `/made-up-wave-${i}.png`,
+      transcriptUrl: `/made-up-words-${i}.vtt`,
+    }));
+    performance.clearResourceTimings();
+    const words: string[] = [];
+    const events: string[] = [];
+    const el = document.createElement('ia-av-player');
+    made.push(el);
+    el.loadTimedText = async file => {
+      words.push(file);
+      return '';
+    };
+    for (const type of ['trackchange', 'timeupdate']) {
+      el.addEventListener(type, () => events.push(type));
+    }
+    Object.assign(el, { itemId: ITEM, transcriptOpen: true, tracks });
+    document.body.append(el);
+    const requested = () =>
+      performance.getEntriesByType('resource').map(entry => entry.name);
+    await vi.waitFor(() =>
+      expect(requested().join()).to.include('made-up-wave-0'),
+    );
     await aTimeout(200);
-    expect(el.paused).to.equal(true);
-    expect(el.status).to.equal('idle');
 
-    el.play();
-    await until(el, 'playing');
-    expect(media(el).currentTime).to.be.at.least(30);
+    expectAt(el, ONE, 0);
+    expect(el.currentTime).to.equal(0);
+    expect(el.status).to.equal('idle');
+    // The one `trackchange` is the first track's, as for anyone.
+    expect(events.filter(type => type === 'trackchange').length).to.equal(1);
+    expect(requested().join()).not.to.include('made-up-wave-1');
+    expect(words).to.deep.equal(['/made-up-words-0.vtt']);
+
+    await playing(el);
+    expectAt(el, TWO, 30);
     expect(statusText(el)).to.equal('Picking up at 00:30');
+    expect(events.filter(type => type === 'trackchange').length).to.equal(2);
+    await vi.waitFor(() =>
+      expect(requested().join()).to.include('made-up-wave-1'),
+    );
+  });
+
+  test('picks up from the play button, and from outside', async () => {
+    await leftInTwo();
+    const pressed = await player();
+    controls(pressed).querySelector<HTMLElement>('.play')!.click();
+    await until(pressed, 'playing');
+    expectAt(pressed, TWO, 30);
+    pressed.pause();
+
+    const outside = await player();
+    // Rejects, as the source changes under it.
+    media(outside)
+      .play()
+      .catch(() => {});
+    await until(outside, 'playing');
+    expectAt(outside, TWO, 30);
+  });
+
+  test('picks up for a Play that came before the tracks', async () => {
+    await leftInTwo();
+    const el = await player({ tracks: [] });
+    el.play();
+    el.tracks = list();
+    await until(el, 'playing');
+    expectAt(el, TWO, 30);
+  });
+
+  test('plays all of a track that was rolled on to', async () => {
+    await leftInTwo();
+    const el = await playing(await player({ initialTrackId: ONE }));
+    el.addEventListener('trackchange', () => {
+      el.pause();
+      el.play();
+    });
+    el.seekTo(SECONDS - 0.2);
+    await vi.waitFor(() => expect(el.currentTrack!.id).to.equal(TWO), 4000);
+    await until(el, 'playing');
+    expectAt(el, TWO, 0);
   });
 
   test('works for video', async () => {
     await leave(await player({ mediaType: 'video' }), 30);
     const el = await player({ mediaType: 'video' });
-    expect(el.currentTime).to.equal(30);
+    expect(el.currentTime).to.equal(0);
+    expectAt(await playing(el), ONE, 30);
   });
 
   test('works when the item is named after the tracks are set', async () => {
-    await leave(await player(), 30);
+    await leftInTwo();
     const el = await player({ itemId: null });
-    expect(el.currentTime).to.equal(0);
     el.itemId = ITEM;
-    expect(el.currentTime).to.equal(30);
+    expectAt(await playing(el), TWO, 30);
   });
 
   test('lets a start time, or a ?start link, win', async () => {
-    await leave(await player(), 30);
-    expect((await player({ startTime: 20 })).currentTime).to.equal(20);
+    await leftInTwo();
+    const timed = await player({ startTime: 20 });
+    expectAt(await playing(timed), ONE, 20);
+    timed.pause();
 
     const before = location.href;
     const linked = new URL(before);
     linked.searchParams.set('start', '0');
     history.replaceState(null, '', linked);
     try {
-      expect((await player()).currentTime).to.equal(0);
+      expectAt(await playing(await player()), ONE, 0);
     } finally {
       history.replaceState(null, '', before);
     }
   });
 
-  test('lets a link pick the track, and picks up in it', async () => {
-    const first = await player();
-    first.selectTrack(TWO, { play: false });
-    await leave(first, 30);
+  test('stays on a linked track, and picks up in it', async () => {
+    await leftInTwo();
     const other = await player({ initialTrackId: ONE });
-    expect(other.currentTrack!.id).to.equal(ONE);
+    expectAt(await playing(other), ONE, 0);
+    other.pause();
     const same = await player({ initialTrackId: TWO });
-    expect(same.currentTime).to.equal(30);
+    expect(same.currentTime).to.equal(0);
+    expectAt(await playing(same), TWO, 30);
   });
 
-  test('picks up in a track that is chosen', async () => {
-    const first = await player();
-    first.selectTrack(TWO, { play: false });
-    await leave(first, 30);
-    const el = await player({ initialTrackId: ONE });
-    el.selectTrack(TWO, { play: false });
-    expect(el.currentTime).to.equal(30);
+  test("doesn't jump once the listener has picked", async () => {
+    await leftInTwo();
+    const row = await player();
+    row.selectTrack(ONE);
+    await until(row, 'playing');
+    expectAt(row, ONE, 0);
+    row.pause();
+
+    const next = await player();
+    next.next();
+    await until(next, 'playing');
+    expectAt(next, TWO, 30);
+    next.pause();
+
+    const back = await player();
+    back.previous();
+    await until(back, 'playing');
+    expectAt(back, ONE, 0);
+    back.pause();
+
+    const sought = await player();
+    sought.seekTo(10);
+    expectAt(await playing(sought), ONE, 10);
+  });
+
+  test("doesn't jump when it plays by itself", async () => {
+    await leftInTwo();
+    const el = await player({ autoplay: true });
+    await until(el, 'playing');
+    expectAt(el, ONE, 0);
   });
 
   test('saves a track that is left for another', async () => {
-    const el = await player();
-    el.play();
-    await until(el, 'playing');
+    const el = await playing(await player());
     el.seekTo(25);
     await vi.waitFor(() => expect(media(el).seeking).to.equal(false), 4000);
     el.next();
-    el.selectTrack(ONE, { play: false });
-    expect(el.currentTime).to.equal(25);
+    el.selectTrack(ONE);
+    await until(el, 'playing');
+    expectAt(el, ONE, 25);
   });
 
   /** Plays on for a second past a seek to 30, with no saves on the way */
@@ -233,15 +347,16 @@ describe('IA AV Player: picking up', () => {
 
   test('picks up after the item is changed behind the tracks', async () => {
     const other = 'another-made-up-item';
-    const first = await player({ itemId: other });
-    await leave(first, 40);
+    await leave(await player({ itemId: other }), 40);
     const el = await player();
     await leave(el, 30);
     document.body.append(el);
     el.tracks = [];
     el.tracks = list();
     el.itemId = other;
-    expect(el.currentTime).to.equal(40);
+    expect(el.currentTime).to.equal(0);
+    expectAt(await playing(el), ONE, 40);
+    el.pause();
     el.remove();
   });
 
@@ -259,38 +374,13 @@ describe('IA AV Player: picking up', () => {
     expect(localStorage.getItem(KEY)).to.equal(null);
   });
 
-  test('stays on its track when the new item has no places', async () => {
-    const first = await player();
-    first.selectTrack(TWO, { play: false });
-    await leave(first, 30);
-    const el = await player();
-    let changes = 0;
-    el.addEventListener('trackchange', () => (changes += 1));
-    el.itemId = 'another-made-up-item';
-    expect(el.currentTrack!.id).to.equal(TWO);
-    expect(el.currentTime).to.equal(0);
-    expect(changes).to.equal(0);
-  });
-
-  test('picks up when the item is named after metadata has loaded', async () => {
+  test('picks up when metadata loaded before Play', async () => {
     await leave(await player(), 30);
-    const el = await player({ itemId: null });
+    const el = await player();
     media(el).preload = 'metadata';
     media(el).load();
     await vi.waitFor(() => expect(media(el).readyState).to.be.above(0), 4000);
-    el.itemId = ITEM;
-    await vi.waitFor(() => expect(media(el).currentTime).to.equal(30), 4000);
-  });
-
-  test("doesn't tell the page a kept place before anything is done", async () => {
-    await leave(await player(), 30);
-    const el = await player({ itemId: null });
-    let reports = 0;
-    el.addEventListener('timeupdate', () => (reports += 1));
-    el.itemId = ITEM;
-    await aTimeout(100);
-    expect(el.currentTime).to.equal(30);
-    expect(reports).to.equal(0);
+    expectAt(await playing(el), ONE, 30);
   });
 
   test('forgets a track that has finished', async () => {
@@ -302,9 +392,9 @@ describe('IA AV Player: picking up', () => {
     first.repeat = 'off';
     first.seekTo(SECONDS - 0.2);
     await vi.waitFor(() => expect(first.currentTrack!.id).to.equal(TWO), 4000);
-    first.pause();
-    first.selectTrack(ONE, { play: false });
-    expect(first.currentTime).to.equal(0);
+    first.selectTrack(ONE);
+    await until(first, 'playing');
+    expectAt(first, ONE, 0);
   });
 
   test('stores nothing without an item, or with noResume', async () => {

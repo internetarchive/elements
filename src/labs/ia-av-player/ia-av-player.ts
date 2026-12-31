@@ -92,8 +92,9 @@ const SESSION_PROPERTIES = [
  * An audio or video player with a playlist, built on the browser's own
  * `<audio>` and `<video>`.
  *
- * With an `itemId` it keeps each track's place in this browser's local storage,
- * and picks up there on a later visit. `av-resume.ts` says what's stored.
+ * With an `itemId` it keeps each track's place in this browser's local storage.
+ * On a later visit it looks as it would the first time, and picks up once
+ * playback is asked for. `av-resume.ts` says what's stored.
  *
  * Its events don't bubble: `trackchange`, `trackstarted`, `trackended`,
  * `playlistended`, `statuschange`, `timeupdate`, `volumechange`,
@@ -1399,7 +1400,8 @@ export class IAAVPlayer extends LitElement {
     if (!this.autoplay || this.autoplayTried || !this.tracks.length) return;
     this.autoplayTried = true;
     // A player that's off the page stays quiet, and its one try is spent.
-    if (this.isConnected) this.play();
+    // The listener didn't ask, so nothing kept from before is loaded.
+    if (this.isConnected) this.controller.play({ pickUp: false });
   }
 
   /** An adapter that's taken away ends its session */

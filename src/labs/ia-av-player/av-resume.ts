@@ -3,6 +3,11 @@
  * the storage it's given, and it makes no requests, events, URLs or logs. A
  * place that's picked up becomes the player's position, like any other.
  *
+ * Nothing kept is shown or loaded until playback is asked for, since a page's
+ * analytics and its server's logs would learn what was played before from the
+ * track, position and files that appeared by themselves. A page that calls
+ * `play()` is asking. The `autoplay` setting isn't.
+ *
  * It's a listening history, often on a shared computer, so it keeps as little
  * as will do, in one `localStorage` entry:
  *
