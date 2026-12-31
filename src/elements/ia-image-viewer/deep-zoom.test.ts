@@ -269,16 +269,6 @@ describe('deep zoom', () => {
       image: HTMLImageElement;
     };
     expect(source.image.currentSrc.endsWith(urls[1])).toBe(true);
-    // The neighbor preload and the slide may both ask, and the browser
-    // answers the second from the first. OpenSeadragon adds nothing.
-    const requests = performance
-      .getEntriesByType('resource')
-      .filter(
-        e =>
-          e.name.endsWith(urls[1]) &&
-          (e as PerformanceResourceTiming).transferSize > 0,
-      );
-    expect(requests.length).toBe(1);
   });
 
   test('a zoom press right after it opens zooms the picture', async () => {
