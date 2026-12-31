@@ -74,6 +74,51 @@ function neverFinishesImage(): Plugin {
   };
 }
 
+/**
+ * Adds a tiny IIIF image server under `/__test__/iiif/` for the image viewer's
+ * deep zoom tests: an `info.json` for a 1024 x 768 image in 512px tiles, and a
+ * 1x1 GIF for any tile asked of it.
+ */
+function fakeIiif(): Plugin {
+  const gif = Buffer.from(
+    'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+    'base64',
+  );
+  return {
+    name: 'fake-iiif',
+    configureServer(server) {
+      server.middlewares.use('/__test__/iiif', (req, res) => {
+        res.setHeader('Cache-Control', 'no-store');
+        if (req.url?.startsWith('/info.json')) {
+          res.setHeader('Content-Type', 'application/json');
+          res.end(
+            JSON.stringify({
+              '@context': 'http://iiif.io/api/image/3/context.json',
+              id: new URL('/__test__/iiif', `http://${req.headers.host}`).href,
+              type: 'ImageService3',
+              protocol: 'http://iiif.io/api/image',
+              profile: 'level2',
+              width: 1024,
+              height: 768,
+              tiles: [{ width: 512, height: 512, scaleFactors: [1, 2] }],
+            }),
+          );
+          return;
+        }
+        if (req.url?.startsWith('/base.svg')) {
+          res.setHeader('Content-Type', 'image/svg+xml');
+          res.end(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#357"/></svg>',
+          );
+          return;
+        }
+        res.setHeader('Content-Type', 'image/gif');
+        res.end(gif);
+      });
+    },
+  };
+}
+
 const alias = {
   '@src': path.resolve(__dirname, './src'),
   '@demo': path.resolve(__dirname, './demo'),
@@ -118,7 +163,7 @@ export default defineConfig({
       {
         // Element tests, run in a real browser.
         extends: true,
-        plugins: [failOnceScript(), neverFinishesImage()],
+        plugins: [failOnceScript(), neverFinishesImage(), fakeIiif()],
         test: {
           name: 'browser',
           include: ['**/*.{test,spec}.?(c|m)[jt]s?(x)'],

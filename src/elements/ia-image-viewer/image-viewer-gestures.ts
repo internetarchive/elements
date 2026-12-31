@@ -9,6 +9,9 @@ export type ImageViewerGestureHost = ReactiveControllerHost & {
 
   readonly currentIndex: number;
 
+  /** True while something else, such as deep zoom, owns touch, wheel and keys. */
+  readonly gesturesPaused?: boolean;
+
   /** The element gestures are tracked against, once it has rendered. */
   readonly imageArea?: HTMLElement;
 
@@ -167,7 +170,13 @@ export class ImageViewerGestures implements ReactiveController {
   }
 
   private onTouchStart = (e: TouchEvent): void => {
-    if (this.host.imageCount <= 1) return;
+    if (e.touches.length > 1) {
+      // A second finger makes it a pinch, not a swipe.
+      this.touchStartX = null;
+      this.touchStartY = null;
+      return;
+    }
+    if (this.host.imageCount <= 1 || this.host.gesturesPaused) return;
     this.host.settleIfAnimating();
     const touch = e.touches[0];
     this.touchStartX = touch.clientX;
@@ -179,6 +188,7 @@ export class ImageViewerGestures implements ReactiveController {
 
   private onTouchMove = (e: TouchEvent): void => {
     if (this.touchStartX === null || this.touchStartY === null) return;
+    if (e.touches.length > 1 || this.host.gesturesPaused) return;
     const dx = e.touches[0].clientX - this.touchStartX;
     const dy = e.touches[0].clientY - this.touchStartY;
 
@@ -291,7 +301,7 @@ export class ImageViewerGestures implements ReactiveController {
   }
 
   private onWheel = (e: WheelEvent): void => {
-    if (this.host.imageCount <= 1) return;
+    if (this.host.imageCount <= 1 || this.host.gesturesPaused) return;
 
     // Ignore vertical-dominant scrolls
     if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) return;
@@ -318,7 +328,7 @@ export class ImageViewerGestures implements ReactiveController {
   };
 
   private onKeydown = (e: KeyboardEvent): void => {
-    if (this.host.imageCount <= 1) return;
+    if (this.host.imageCount <= 1 || e.defaultPrevented) return;
     const target = e.target as HTMLElement;
     if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return;
     if (target.isContentEditable) return;

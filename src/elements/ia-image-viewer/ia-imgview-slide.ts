@@ -58,6 +58,11 @@ export class IAImageViewerSlide extends LitElement {
 
   @query('.main-image') private imageElement?: HTMLImageElement;
 
+  /** The `<img>` once it has loaded, for a host that draws it as is. */
+  get loadedImage(): HTMLImageElement | undefined {
+    return this.loaded ? this.imageElement : undefined;
+  }
+
   @state() private loaded = false;
 
   /**

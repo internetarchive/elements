@@ -18,17 +18,24 @@ import { prefersReducedMotion } from '@src/utils/prefers-reduced-motion';
 import { ImageViewerGestures } from './image-viewer-gestures';
 import {
   type ImageViewerImage,
+  DEEP_ZOOM_LIMITS,
+  iiifInfoUrlOf,
   isLargeImage,
   LARGE_IMAGE_BYTES,
   SCREEN_SIZE_TIMEOUT_MS,
   type ScreenSizeRequestDetail,
   screenSizeUrlOf,
   type SlideDirection,
+  type ZoomEngine,
+  type ZoomScope,
+  type ZoomStart,
   type WrapEdge,
 } from './models';
+import type { DirectiveResult } from 'lit/directive.js';
 import type { IAImageViewerSlide } from './ia-imgview-slide';
 import './ia-imgview-slide';
 import './ia-imgview-controls';
+import './ia-imgview-deep-zoom';
 import {
   SCREEN_SIZE_FLIP_DELAY_MS,
   type ScreenSizeCopy,
@@ -56,6 +63,10 @@ type SlideImageEvent = CustomEvent<{ image: ImageViewerImage }>;
  * @fires screenSizeRequestEnded - A request for a `screenSizeUrl` ended. The
  *   detail is a `ScreenSizeRequestDetail`. Showing a copy that has already
  *   arrived asks for nothing, so fires nothing.
+ * @fires deepZoomOpened - Deep zoom drew its first sharp picture. Fires only
+ *   with `zoomEngine` set to `openseadragon`.
+ * @fires deepZoomFailed - Deep zoom couldn't open for an image, so the viewer
+ *   went on showing it as before. Detail `{ image, reason }`.
  * @fires imageActivated - An image was clicked. Cancelable: preventing it
  *   stops the default of opening the image in a new tab.
  */
@@ -97,6 +108,69 @@ export class IAImageViewer extends LitElement {
   @property({ type: Number, attribute: 'screen-size-preload-count' })
   screenSizePreloadCount = 1;
 
+  /**
+   * Which zoom to use. `default` is the viewer's own, which has none: clicking
+   * an image opens it in a new tab. `openseadragon` adds a zoom button that
+   * opens an image as tiles from an IIIF image server, for an image that has an
+   * IIIF address (see `iiifInfoUrl` on the image). Anything else means
+   * `default`. Nothing extra is downloaded until someone zooms.
+   */
+  @property({ type: String, attribute: 'zoom-engine' })
+  zoomEngine: ZoomEngine = 'default';
+
+  /**
+   * Which images `openseadragon` takes over for: `all` of them, or only the
+   * `large` ones (see `largeImageBytes`).
+   */
+  @property({ type: String, attribute: 'zoom-scope' })
+  zoomScope: ZoomScope = 'all';
+
+  /**
+   * When `openseadragon` starts. `zoom` waits for the first press of the zoom
+   * button. `open` starts it once the picture on screen has loaded, so pinch,
+   * ctrl/cmd + wheel, double click or tap and the button all zoom at once. Only
+   * the image on screen starts, never its neighbors. A click on the picture
+   * doesn't open the original in a new tab then, since a double click would
+   * open two.
+   */
+  @property({ type: String, attribute: 'zoom-start' })
+  zoomStart: ZoomStart = 'zoom';
+
+  /**
+   * How far in, as a multiple of the fit-to-screen zoom, before deep zoom asks
+   * for tiles. Up to there the screen-size copy is sharp enough.
+   */
+  @property({ type: Number, attribute: 'deep-zoom-tiles-after-zoom' })
+  deepZoomTilesAfterZoom = DEEP_ZOOM_LIMITS.tilesAfterZoom;
+
+  /** Deep zoom's tile requests in flight at once. */
+  @property({ type: Number, attribute: 'deep-zoom-image-loader-limit' })
+  deepZoomImageLoaderLimit = DEEP_ZOOM_LIMITS.imageLoaderLimit;
+
+  /** How many tiles deep zoom keeps in memory. */
+  @property({ type: Number, attribute: 'deep-zoom-max-image-cache-count' })
+  deepZoomMaxImageCacheCount = DEEP_ZOOM_LIMITS.maxImageCacheCount;
+
+  /** How far deep zoom goes in, in screen pixels per image pixel. */
+  @property({ type: Number, attribute: 'deep-zoom-max-zoom-pixel-ratio' })
+  deepZoomMaxZoomPixelRatio = DEEP_ZOOM_LIMITS.maxZoomPixelRatio;
+
+  /** How long deep zoom gets to show its first sharp picture. */
+  @property({ type: Number, attribute: 'deep-zoom-timeout-ms' })
+  deepZoomTimeoutMs = DEEP_ZOOM_LIMITS.timeoutMs;
+
+  /** The image deep zoom was asked for, while it's open or opening. */
+  @state() private deepZoomUrl?: string;
+
+  /** Whether the zoomed picture is on screen, which hides the slide. */
+  @state() private deepZoomReady = false;
+
+  /** The image `deepZoomOpened` was last sent for. */
+  private deepZoomOpenedFor?: string;
+
+  /** Images deep zoom couldn't open, so the button isn't offered again. */
+  private failedDeepZoom = new Set<string>();
+
   /** Screen-size copies that failed, so they aren't tried again. */
   private failedScreenSizes = new Set<string>();
 
@@ -134,6 +208,14 @@ export class IAImageViewer extends LitElement {
 
   /** Read by the gesture controller, which translates it during a drag. */
   @query('.slide-track') slideTrack?: HTMLElement;
+
+  /**
+   * Read by the gesture controller, which leaves touch and wheel to the zoomed
+   * picture while it's on screen. Keys keep changing the image.
+   */
+  get gesturesPaused(): boolean {
+    return this.deepZoomReady;
+  }
 
   /** Read by the gesture controller to navigate relative to the current image. */
   @state() currentIndex = 0;
@@ -205,6 +287,7 @@ export class IAImageViewer extends LitElement {
     if (changed.has('currentIndex') || changed.has('images')) {
       this.failedOnScreen = undefined;
     }
+    if (changed.has('images')) this.failedDeepZoom.clear();
     if (changed.has('images') || changed.has('currentImageName')) {
       const previous = changed.get('images') as ImageViewerImage[] | undefined;
       this.currentIndex = this.indexToShow(changed, previous);
@@ -219,6 +302,21 @@ export class IAImageViewer extends LitElement {
     } else if (changed.has('largeImageBytes')) {
       // A neighbour that was too big to preload may not be any more.
       this.preloadAroundIndex(this.slideTarget ?? this.currentIndex);
+    }
+    this.closeStaleDeepZoom();
+    this.startDeepZoomIfDue();
+  }
+
+  /** Leaves deep zoom once the image it was opened for isn't the one shown. */
+  private closeStaleDeepZoom(): void {
+    const image = this.currentImage;
+    if (
+      this.deepZoomUrl &&
+      (this.deepZoomUrl !== image?.url ||
+        !image ||
+        !this.deepZoomInfoUrl(image))
+    ) {
+      this.closeDeepZoom();
     }
   }
 
@@ -256,6 +354,8 @@ export class IAImageViewer extends LitElement {
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    // Deep zoom's canvas is released with the viewer, so the view goes with it.
+    this.closeDeepZoom();
     // Waits to see that the viewer is gone for good and not just being moved.
     queueMicrotask(() => {
       if (this.isConnected) return;
@@ -324,7 +424,7 @@ export class IAImageViewer extends LitElement {
 
     return html`
       <div class="viewer">
-        <div class="image-area">
+        <div class=${classMap(this.imageAreaClasses)}>
           ${this.wrapEdge
             ? html`<div
                 class="wrap-glow ${this.wrapEdge === 'start'
@@ -353,6 +453,7 @@ export class IAImageViewer extends LitElement {
                 : nothing}
             </div>`,
           )}
+          ${this.deepZoomTemplate(current)}
         </div>
         ${showControls
           ? html`
@@ -367,6 +468,121 @@ export class IAImageViewer extends LitElement {
         ${this.announcementTemplate}
       </div>
     `;
+  }
+
+  private get imageAreaClasses(): Record<string, boolean> {
+    return {
+      'image-area': true,
+      'deep-zoomed': this.deepZoomReady,
+      'deep-zoom-active': !!this.deepZoomUrl,
+    };
+  }
+
+  /** Where deep zoom reads this image's tiles from, if it is to be used. */
+  private deepZoomInfoUrl(image: ImageViewerImage): string | undefined {
+    if (this.zoomEngine !== 'openseadragon') return undefined;
+    if (
+      this.zoomScope === 'large' &&
+      !isLargeImage(image, this.largeImageBytes)
+    ) {
+      return undefined;
+    }
+    return iiifInfoUrlOf(image);
+  }
+
+  /**
+   * The `<img>` a slide has loaded for `image`, which deep zoom draws as is
+   * so the picture is downloaded once.
+   */
+  private loadedImageFor(
+    image: ImageViewerImage,
+  ): HTMLImageElement | undefined {
+    const slides =
+      this.shadowRoot?.querySelectorAll<IAImageViewerSlide>(
+        'ia-imgview-slide',
+      ) ?? [];
+    for (const slide of slides) {
+      if (slide.image?.url === image.url) return slide.loadedImage;
+    }
+    return undefined;
+  }
+
+  private deepZoomTemplate(
+    image: ImageViewerImage,
+  ): DirectiveResult | typeof nothing {
+    const infoUrl = this.deepZoomInfoUrl(image);
+    if (!infoUrl || this.failedDeepZoom.has(image.url)) return nothing;
+    // One element per image, so nothing of the last image's tiles carries over.
+    return keyed(
+      image.url,
+      html`<ia-imgview-deep-zoom
+        .infoUrl=${infoUrl}
+        .baseUrl=${this.screenSizeCopy(image) ?? image.url}
+        .baseImage=${this.loadedImageFor(image)}
+        .label=${image.title ?? image.name}
+        .active=${this.deepZoomUrl === image.url}
+        .limits=${{
+          imageLoaderLimit: this.deepZoomImageLoaderLimit,
+          maxImageCacheCount: this.deepZoomMaxImageCacheCount,
+          maxZoomPixelRatio: this.deepZoomMaxZoomPixelRatio,
+          timeoutMs: this.deepZoomTimeoutMs,
+          tilesAfterZoom: this.deepZoomTilesAfterZoom,
+        }}
+        @deepZoomRequested=${() => {
+          this.deepZoomUrl = image.url;
+        }}
+        @deepZoomVisible=${(e: CustomEvent<{ visible: boolean }>) => {
+          this.deepZoomReady = e.detail.visible;
+          if (e.detail.visible && this.deepZoomOpenedFor !== image.url) {
+            this.deepZoomOpenedFor = image.url;
+            this.dispatchEvent(
+              new CustomEvent('deepZoomOpened', { detail: { image } }),
+            );
+          }
+        }}
+        @deepZoomTilesFailed=${() =>
+          this.dispatchEvent(
+            new CustomEvent('deepZoomFailed', {
+              detail: { image, reason: 'tiles' },
+            }),
+          )}
+        @deepZoomFailed=${(e: CustomEvent<{ reason: string }>) => {
+          this.failedDeepZoom.add(image.url);
+          this.closeDeepZoom();
+          this.dispatchEvent(
+            new CustomEvent('deepZoomFailed', {
+              detail: { image, reason: e.detail.reason },
+            }),
+          );
+        }}
+      ></ia-imgview-deep-zoom>`,
+    );
+  }
+
+  private closeDeepZoom = (): void => {
+    this.deepZoomUrl = undefined;
+    this.deepZoomReady = false;
+    this.deepZoomOpenedFor = undefined;
+  };
+
+  /**
+   * Starts deep zoom for the image on screen once it has loaded, when it's set
+   * to start on its own. Not while a slide is moving, and not for neighbors.
+   */
+  private startDeepZoomIfDue(): void {
+    const image = this.currentImage;
+    if (
+      this.zoomStart !== 'open' ||
+      !image ||
+      this.animating ||
+      this.deepZoomUrl === image.url ||
+      this.failedDeepZoom.has(image.url) ||
+      !this.loadedUrls.has(image.url) ||
+      !this.deepZoomInfoUrl(image)
+    ) {
+      return;
+    }
+    this.deepZoomUrl = image.url;
   }
 
   private slideTemplate(
@@ -513,6 +729,7 @@ export class IAImageViewer extends LitElement {
    */
   private onImageLoaded(e: SlideImageEvent): void {
     this.loadedUrls.add(e.detail.image.url);
+    this.startDeepZoomIfDue();
     this.noteResolved(e.detail.image);
     // A load that succeeds clears the failure, so an image that breaks again
     // later is reported again rather than swallowed as a repeat.
@@ -553,7 +770,10 @@ export class IAImageViewer extends LitElement {
    * veto is passed back down to cancel the click.
    */
   private onImageActivated(e: SlideImageEvent): void {
-    if (this.gestures.consumeSwipeTap()) {
+    if (
+      this.gestures.consumeSwipeTap() ||
+      (this.zoomStart === 'open' && this.deepZoomUrl === e.detail.image.url)
+    ) {
       e.preventDefault();
       return;
     }
@@ -694,6 +914,7 @@ export class IAImageViewer extends LitElement {
     this.gestures.animationSettled();
     this.emitImageChanged();
     this.preloadAdjacentImages();
+    this.startDeepZoomIfDue();
   }
 
   private emitImageChanged(): void {
@@ -850,6 +1071,16 @@ export class IAImageViewer extends LitElement {
           justify-content: center;
           overflow: hidden;
           touch-action: pan-y pinch-zoom;
+        }
+
+        /* The page's own pinch zoom would take the pinch from deep zoom. */
+        .deep-zoom-active {
+          touch-action: pan-y;
+        }
+
+        /* Deep zoom's canvas is drawn over the slide, which it replaces. */
+        .deep-zoomed .slide-track {
+          visibility: hidden;
         }
 
         .large-image-notice {
