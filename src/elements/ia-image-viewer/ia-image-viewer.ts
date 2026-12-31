@@ -29,6 +29,17 @@ import {
 import type { IAImageViewerSlide } from './ia-imgview-slide';
 import './ia-imgview-slide';
 import './ia-imgview-controls';
+import './ia-imgview-thumbnails';
+import './ia-imgview-view-controls';
+import {
+  GALLERY_OVERSCAN,
+  type ImageViewerView,
+  MIN_TILE_SIZE,
+  parseViews,
+  THUMBNAIL_MAX_SCALE,
+  type ThumbnailSelectedDetail,
+} from './gallery';
+import { ImageViewerViews } from './image-viewer-views';
 import {
   SCREEN_SIZE_FLIP_DELAY_MS,
   type ScreenSizeCopy,
@@ -96,6 +107,53 @@ export class IAImageViewer extends LitElement {
    */
   @property({ type: Number, attribute: 'screen-size-preload-count' })
   screenSizePreloadCount = 1;
+
+  /**
+   * The views to offer: any of `single`, `filmstrip` (a row of thumbnails under
+   * the image) and `grid` (thumbnails in place of the image). Two or more add a
+   * switcher by the counter. Off when unset, and with fewer than two images.
+   */
+  @property({ converter: (value: string | null) => parseViews(value) })
+  views?: ImageViewerView[];
+
+  /**
+   * The view to show, which the switcher changes. Without `views`, it's the
+   * only one. Unset is the first of `views`. A remembered view replaces the
+   * starting one.
+   */
+  @property({ type: String }) view?: ImageViewerView;
+
+  /** Stops the view and tile size being remembered in this browser. */
+  @property({ type: Boolean, attribute: 'no-stored-settings' })
+  noStoredSettings = false;
+
+  /** The smallest tile the size slider goes down to, in pixels. */
+  @property({ type: Number, attribute: 'min-tile-size' })
+  minTileSize = MIN_TILE_SIZE;
+
+  /**
+   * How many screen pixels one thumbnail pixel may cover, which caps the tile
+   * size slider. `1` never upscales a thumbnail.
+   */
+  @property({ type: Number, attribute: 'thumbnail-max-scale' })
+  thumbnailMaxScale = THUMBNAIL_MAX_SCALE;
+
+  /**
+   * Rows of the grid, or tiles of the filmstrip, loaded beyond what's on
+   * screen on each side.
+   */
+  @property({ type: Number, attribute: 'gallery-overscan' })
+  galleryOverscan = GALLERY_OVERSCAN;
+
+  private viewState = new ImageViewerViews(this);
+
+  /**
+   * Whether the thumbnail grid is showing in place of the image. Read by the
+   * gesture controller, which leaves the keys to the grid.
+   */
+  get galleryOpen(): boolean {
+    return this.viewState.active === 'grid';
+  }
 
   /** Screen-size copies that failed, so they aren't tried again. */
   private failedScreenSizes = new Set<string>();
@@ -321,52 +379,143 @@ export class IAImageViewer extends LitElement {
       this.animating && this.slideTarget !== null
         ? this.slideTarget
         : this.currentIndex;
+    const { offered, active } = this.viewState;
 
     return html`
-      <div class="viewer">
-        <div class="image-area">
-          ${this.wrapEdge
-            ? html`<div
-                class="wrap-glow ${this.wrapEdge === 'start'
-                  ? 'glow-start'
-                  : 'glow-end'}"
-                @animationend=${this.onWrapGlowEnd}
-              ></div>`
+      <div
+        class=${classMap({
+          viewer: true,
+          'has-filmstrip': active === 'filmstrip',
+        })}
+        @keydown=${this.onViewerKeydown}
+      >
+        <div class="stage">
+          <div class="image-area" ?data-covered=${this.galleryOpen}>
+            ${this.wrapEdge
+              ? html`<div
+                  class="wrap-glow ${this.wrapEdge === 'start'
+                    ? 'glow-start'
+                    : 'glow-end'}"
+                  @animationend=${this.onWrapGlowEnd}
+                ></div>`
+              : nothing}
+            ${this.largeImageNoticeTemplate}
+            ${keyed(
+              this.slideGeneration,
+              html`<div
+                class=${classMap(trackClasses)}
+                @animationend=${this.onSlideEnd}
+                @imageLoaded=${this.onImageLoaded}
+                @imageFailed=${this.onImageFailed}
+                @screenSizeFailed=${this.onScreenSizeFailed}
+                @imageActivated=${this.onImageActivated}
+              >
+                ${showPrev && prevImage
+                  ? this.slideTemplate(prevImage, true)
+                  : nothing}
+                ${this.slideTemplate(current)}
+                ${showNext && nextImage
+                  ? this.slideTemplate(nextImage, true)
+                  : nothing}
+              </div>`,
+            )}
+          </div>
+          ${active === 'grid' ? this.thumbnailsTemplate(displayIndex) : nothing}
+          ${showControls
+            ? html`
+                <ia-imgview-controls
+                  .currentIndex=${displayIndex}
+                  .totalImages=${this.images.length}
+                  .hasViews=${offered.length > 0}
+                  .galleryOpen=${active === 'grid'}
+                  @showPrevious=${this.showPrevious}
+                  @showNext=${this.showNext}
+                >
+                  ${offered.length ? this.viewControlsTemplate : nothing}
+                </ia-imgview-controls>
+              `
             : nothing}
-          ${this.largeImageNoticeTemplate}
-          ${keyed(
-            this.slideGeneration,
-            html`<div
-              class=${classMap(trackClasses)}
-              @animationend=${this.onSlideEnd}
-              @imageLoaded=${this.onImageLoaded}
-              @imageFailed=${this.onImageFailed}
-              @screenSizeFailed=${this.onScreenSizeFailed}
-              @imageActivated=${this.onImageActivated}
-            >
-              ${showPrev && prevImage
-                ? this.slideTemplate(prevImage, true)
-                : nothing}
-              ${this.slideTemplate(current)}
-              ${showNext && nextImage
-                ? this.slideTemplate(nextImage, true)
-                : nothing}
-            </div>`,
-          )}
         </div>
-        ${showControls
-          ? html`
-              <ia-imgview-controls
-                .currentIndex=${displayIndex}
-                .totalImages=${this.images.length}
-                @showPrevious=${this.showPrevious}
-                @showNext=${this.showNext}
-              ></ia-imgview-controls>
-            `
+        ${active === 'filmstrip'
+          ? this.thumbnailsTemplate(displayIndex, true)
           : nothing}
         ${this.announcementTemplate}
       </div>
     `;
+  }
+
+  private thumbnailsTemplate(index: number, strip = false): TemplateResult {
+    return html`<ia-imgview-thumbnails
+      ?strip=${strip}
+      .images=${this.images}
+      .currentIndex=${index}
+      .overscan=${this.galleryOverscan}
+      .tileSize=${this.viewState.tileSize}
+      .minTileSize=${this.minTileSize}
+      .maxScale=${this.thumbnailMaxScale}
+      @thumbnailSelected=${this.onThumbnailSelected}
+      @tileRangeChanged=${this.viewState.onTileRange}
+    ></ia-imgview-thumbnails>`;
+  }
+
+  private get viewControlsTemplate(): TemplateResult {
+    return html`<ia-imgview-view-controls
+      slot="views"
+      .views=${this.viewState.offered}
+      .view=${this.viewState.active}
+      .tileRange=${this.viewState.range}
+      @viewSelected=${this.onViewSelected}
+      @tileSizeInput=${this.onTileSizeInput}
+    ></ia-imgview-view-controls>`;
+  }
+
+  /** Picking the grid with a click or Enter moves focus on into it. */
+  private async onViewSelected(
+    e: CustomEvent<{ view: ImageViewerView; byPointer: boolean }>,
+  ): Promise<void> {
+    const { view, byPointer } = e.detail;
+    this.viewState.select(view);
+    if (view !== 'grid' || !byPointer) return;
+    await this.updateComplete;
+    await this.shadowRoot
+      ?.querySelector('ia-imgview-thumbnails')
+      ?.focusCurrent();
+  }
+
+  private onTileSizeInput(e: CustomEvent<{ size: number }>): void {
+    this.viewState.setTileSize(e.detail.size);
+  }
+
+  /** Goes back from the grid, with focus on the switcher. */
+  async closeGallery(): Promise<void> {
+    const view = this.viewState.besidesGrid;
+    if (!view) return;
+    this.viewState.select(view);
+    await this.updateComplete;
+    await this.shadowRoot
+      ?.querySelector('ia-imgview-view-controls')
+      ?.focusSelected();
+  }
+
+  private onViewerKeydown(e: KeyboardEvent): void {
+    if (e.key !== 'Escape' || !this.galleryOpen) return;
+    e.preventDefault();
+    e.stopPropagation();
+    this.closeGallery();
+  }
+
+  private onThumbnailSelected(e: CustomEvent<ThumbnailSelectedDetail>): void {
+    this.showImageAt(e.detail.index);
+    if (this.galleryOpen) this.closeGallery();
+  }
+
+  /** Jumps straight to an image, without sliding through the ones between. */
+  private showImageAt(index: number): void {
+    if (!this.animating && index === this.currentIndex) return;
+    if (this.animating) this.slideGeneration++;
+    this.direction = index < this.currentIndex ? 'prev' : 'next';
+    this.currentIndex = index;
+    this.settleAtCurrentIndex();
   }
 
   private slideTemplate(
@@ -828,6 +977,35 @@ export class IAImageViewer extends LitElement {
           display: block;
           height: 100%;
           margin: 0 auto;
+        }
+
+        .image-area[data-covered] {
+          display: none;
+        }
+
+        ia-imgview-thumbnails {
+          flex: 1;
+          min-height: 0;
+        }
+
+        ia-imgview-thumbnails[strip] {
+          flex: none;
+          margin-top: 0.8rem;
+        }
+
+        /* Only there to keep the full-height buttons off the filmstrip. */
+        .stage {
+          display: contents;
+        }
+
+        .has-filmstrip .stage {
+          position: relative;
+          flex: 1;
+          min-height: 0;
+          width: 100%;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
         }
 
         .viewer {

@@ -575,7 +575,7 @@
 <target state="needs-review-translation">您觉得这个功能有用吗？</target>
 </trans-unit>
 <trans-unit id="s0661ae8e65d136c7">
-  <source>Image <x id="0" equiv-text="${this.currentIndex + 1}"/> of <x id="1" equiv-text="${this.images.length}"/></source>
+  <source>Image <x id="0" equiv-text="${index + 1}"/> of <x id="1" equiv-text="${this.images.length}"/></source>
 <target state="needs-review-translation">第<x id="0" equiv-text="${this.currentIndex + 1}"/>张，共<x id="1" equiv-text="${this.images.length}"/>张</target>
 </trans-unit>
 <trans-unit id="sfcae9f83f7f25e25">
@@ -1375,6 +1375,30 @@
 </trans-unit>
 <trans-unit id="se7b1c39161535322">
   <source>Go to this item on the Internet Archive</source>
+</trans-unit>
+<trans-unit id="s92ad7bf217a8b53c">
+  <source>Thumbnails</source>
+<target state="needs-review-translation">缩略图</target>
+</trans-unit>
+<trans-unit id="s25e1a07e454c2c11">
+  <source>Grid</source>
+<target state="needs-review-translation">网格</target>
+</trans-unit>
+<trans-unit id="sac66bfd887548bb3">
+  <source>Filmstrip</source>
+<target state="needs-review-translation">胶片条</target>
+</trans-unit>
+<trans-unit id="scf7e1a20a97a1110">
+  <source>Single image</source>
+<target state="needs-review-translation">单张图片</target>
+</trans-unit>
+<trans-unit id="s7f59f507e02a2f38">
+  <source>View</source>
+<target state="needs-review-translation">视图</target>
+</trans-unit>
+<trans-unit id="safc651d3030d6e7c">
+  <source>Thumbnail size</source>
+<target state="needs-review-translation">缩略图大小</target>
 </trans-unit>
 </body>
 </file>

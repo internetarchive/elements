@@ -37,28 +37,45 @@ export class IAImageViewerControls extends LitElement {
 
   @property({ type: Number }) totalImages = 0;
 
+  /** Makes room by the counter for what's slotted in as `views`. */
+  @property({ type: Boolean }) hasViews = false;
+
+  /** While the grid is open there is nothing to step through. */
+  @property({ type: Boolean }) galleryOpen = false;
+
   render(): TemplateResult {
     return html`
       <div class="controls">
         <button
           class="nav-btn prev"
           aria-label=${msg('Previous image')}
+          ?hidden=${this.galleryOpen}
           @click=${this.onPrevious}
         >
           &#8249;
         </button>
-        <div class="counter">
-          ${this.currentIndex + 1} / ${this.totalImages}
-        </div>
+        ${this.hasViews
+          ? html`<div class="middle">
+              ${this.counterTemplate}
+              <slot name="views"></slot>
+            </div>`
+          : this.counterTemplate}
         <button
           class="nav-btn next"
           aria-label=${msg('Next image')}
+          ?hidden=${this.galleryOpen}
           @click=${this.onNext}
         >
           &#8250;
         </button>
       </div>
     `;
+  }
+
+  private get counterTemplate(): TemplateResult {
+    return html`<div class="counter">
+      ${this.currentIndex + 1} / ${this.totalImages}
+    </div>`;
   }
 
   private onPrevious(): void {
@@ -116,6 +133,20 @@ export class IAImageViewerControls extends LitElement {
           outline-offset: -2px;
         }
 
+        .middle {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          min-width: 0;
+          align-items: center;
+          gap: 0.8rem;
+          margin-inline: auto;
+        }
+
+        .nav-btn[hidden] {
+          display: none;
+        }
+
         .counter {
           color: var(--imgview-controls-text-color--);
           font-size: 14px;
@@ -138,7 +169,7 @@ export class IAImageViewerControls extends LitElement {
           .nav-btn {
             position: absolute;
             top: 0;
-            bottom: 0;
+            bottom: var(--imgview-controls-bottom-inset, 0);
             width: 60px;
             font-size: 60px;
             z-index: 1;
@@ -152,8 +183,13 @@ export class IAImageViewerControls extends LitElement {
             right: 0;
           }
 
-          .counter {
+          .counter,
+          .middle {
             margin-top: 0.8rem;
+          }
+
+          .middle .counter {
+            margin-top: 0;
           }
         }
       `,

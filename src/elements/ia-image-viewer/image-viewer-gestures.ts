@@ -9,6 +9,11 @@ export type ImageViewerGestureHost = ReactiveControllerHost & {
 
   readonly currentIndex: number;
 
+  /** Set while something else is shown in place of the image. */
+  readonly galleryOpen: boolean;
+
+  closeGallery(): void;
+
   /** The element gestures are tracked against, once it has rendered. */
   readonly imageArea?: HTMLElement;
 
@@ -322,6 +327,14 @@ export class ImageViewerGestures implements ReactiveController {
     const target = e.target as HTMLElement;
     if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return;
     if (target.isContentEditable) return;
+    if (this.host.galleryOpen) {
+      // Clicking between tiles leaves focus on the page, out of the viewer's
+      // own reach.
+      if (e.key === 'Escape' && target === document.body) {
+        this.host.closeGallery();
+      }
+      return;
+    }
     if (e.key === 'ArrowLeft') this.host.showPrevious();
     else if (e.key === 'ArrowRight') this.host.showNext();
   };
