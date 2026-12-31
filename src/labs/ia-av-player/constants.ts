@@ -128,3 +128,20 @@ export const AUDIO_SEEK_THUMB_BORDER = 1;
  * slider along from its box.
  */
 export const SEEK_INPUT_MARGIN = 2;
+
+/** How many items have a place to pick up kept. */
+export const DEFAULT_RESUME_MAX_ITEMS = 50;
+/** How many tracks of one item have a place kept. */
+export const DEFAULT_RESUME_MAX_TRACKS = 100;
+/** Days a place is kept after it was last saved. */
+export const DEFAULT_RESUME_EXPIRE_DAYS = 30;
+/** A place this close to either end of a track, in seconds, isn't kept. */
+export const DEFAULT_RESUME_NEAR_START_SECONDS = 15;
+export const DEFAULT_RESUME_NEAR_END_SECONDS = 15;
+/** The least time between saves of a place while playing. */
+export const DEFAULT_RESUME_SAVE_SECONDS = 5;
+export const DEFAULT_RESUME_STORAGE_KEY = 'ia-av-player-resume';
+/** What a choice in the menu's section for places asks for. */
+export const RESUME_TURN_OFF = 0;
+export const RESUME_TURN_ON = 1;
+export const RESUME_CLEAR = 2;

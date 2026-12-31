@@ -123,7 +123,8 @@ export type AVPlayerAction =
         | 'toggleCast'
         | 'markLoopStart'
         | 'markLoopEnd'
-        | 'clearLoop';
+        | 'clearLoop'
+        | 'clearResumeHistory';
     }
   | {
       type:
@@ -143,7 +144,9 @@ export type AVPlayerAction =
         /** Into `AV_REPEAT_MODES`. */
         | 'setRepeat'
         /** Minutes, `SLEEP_OFF` or `SLEEP_END_OF_TRACK`. */
-        | 'setSleepTimer';
+        | 'setSleepTimer'
+        /** 1 for on, 0 for off. */
+        | 'setResume';
       value: number;
     };
 

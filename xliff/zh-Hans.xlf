@@ -1646,6 +1646,27 @@
 <trans-unit id="s25a545b695d4e2ea">
   <source>The loop won't run until that sleep timer is off.</source>
 </trans-unit>
+<trans-unit id="s8ae03a7566cf2c1b">
+  <source>Remember my place</source>
+</trans-unit>
+<trans-unit id="s4d5498096b309f6f">
+  <source>Off, and clear saved places</source>
+</trans-unit>
+<trans-unit id="s53cb2d69aa36fd67">
+  <source>Clear saved places</source>
+</trans-unit>
+<trans-unit id="sb15d643639d58098">
+  <source>Picking up at <x id="0" equiv-text="${at}"/></source>
+</trans-unit>
+<trans-unit id="s870b1498ebe2be00">
+  <source>Saved places cleared</source>
+</trans-unit>
+<trans-unit id="s7d1f69014258656e">
+  <source>Remembering your place</source>
+</trans-unit>
+<trans-unit id="s969847a174bb5d29">
+  <source>No longer remembering your place. Saved places cleared.</source>
+</trans-unit>
 </body>
 </file>
 </xliff>
