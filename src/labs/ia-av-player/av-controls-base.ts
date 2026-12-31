@@ -21,6 +21,7 @@ import previousIcon from '@src/icons/previous-track';
 import repeatIcon from '@src/icons/repeat';
 import repeatOneIcon from '@src/icons/repeat-one';
 import shuffleIcon from '@src/icons/shuffle';
+import sleepIcon from '@src/icons/sleep-timer';
 import speedIcon from '@src/icons/playback-speed';
 import skipBackIcon from '@src/icons/skip-back';
 import skipBack10Icon from '@src/icons/skip-back-10';
@@ -36,6 +37,7 @@ import './ia-av-player-menu';
 import type { AVMenuSection, AVOptionSelectDetail } from './ia-av-player-menu';
 import { avKeyAction, type AVKeyZone } from './av-key-action';
 import { AV_REPEAT_MODES, type AVRepeatMode } from './av-play-order';
+import { isSleepSetting, type AVSleepSetting } from './av-sleep-timer';
 import {
   hasPointerFocus,
   markPointerFocus,
@@ -45,9 +47,12 @@ import {
   DEFAULT_BACK_SECONDS,
   DEFAULT_PLAYBACK_RATES,
   DEFAULT_SEEK_STEP,
+  DEFAULT_SLEEP_TIMER_MINUTES,
   DEFAULT_VOLUME,
   DEFAULT_VOLUME_STEP,
   SCRUB_SETTLE_MS,
+  SLEEP_END_OF_TRACK,
+  SLEEP_OFF,
 } from './constants';
 import type { AVPlayerAction, AVPlayerState } from './models';
 
@@ -107,6 +112,29 @@ export const orderButtonStyles = css`
   }
 `;
 
+/** How the sleep timer's time left looks, in either set of controls */
+export const sleepLeftStyles = css`
+  .sleep-left {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: auto;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 12px;
+    background: var(--av-player-menu-color--, #262626);
+    color: var(--av-player-icon-active-color--, #fff);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .sleep-left .ia-icon {
+    width: 14px;
+    height: 14px;
+  }
+`;
+
 /**
  * What the player's control sets share: the buttons, volume, settings menu,
  * scrubbing and keys. Every press is emitted as `avaction`, carrying an
@@ -128,6 +156,18 @@ export abstract class AVControlsBase extends LitElement {
   @property({ type: Boolean }) repeatAvailable = false;
 
   @property({ type: String }) repeat: AVRepeatMode = 'off';
+
+  /** Whether to offer the sleep timer */
+  @property({ type: Boolean }) sleepTimerAvailable = false;
+
+  /** What the sleep timer is set to, `null` when it's off */
+  @property({ attribute: false }) sleepTimer: AVSleepSetting | null = null;
+
+  /** Seconds until the sleep timer stops playback, where known */
+  @property({ attribute: false }) sleepTimerLeft: number | null = null;
+
+  @property({ attribute: false }) sleepTimerMinutes =
+    DEFAULT_SLEEP_TIMER_MINUTES;
 
   @property({ type: Number }) backSeconds = DEFAULT_BACK_SECONDS;
 
@@ -448,6 +488,37 @@ export abstract class AVControlsBase extends LitElement {
     </button>`;
   }
 
+  /** The time left, which opens the menu to change or cancel it */
+  protected get sleepLeftTemplate(): TemplateResult | typeof nothing {
+    if (!this.sleepTimerAvailable || this.sleepTimer === null) return nothing;
+    const left = this.sleepTimerLeft;
+    // The name counts in minutes, so it doesn't change every second.
+    const minutes = Math.ceil((left ?? 0) / 60);
+    let label = msg(str`Sleep timer: ${minutes} minutes left`);
+    if (this.sleepTimer === 'track') {
+      label = msg('Sleep timer: end of track');
+    } else if (minutes === 1) {
+      label = msg('Sleep timer: 1 minute left');
+    }
+    return html`<button
+      type="button"
+      class="sleep-left"
+      aria-label=${label}
+      aria-haspopup="menu"
+      @click=${this.toggleSleepMenu}
+    >
+      ${iconBox(sleepIcon)}
+      ${left === null
+        ? nothing
+        : html`<span>${formatDuration(Math.ceil(left))}</span>`}
+    </button>`;
+  }
+
+  private toggleSleepMenu(e: Event): void {
+    if (this.menuOpen) this.closeMenu();
+    else this.openMenu(e.currentTarget as HTMLElement, 'sleep');
+  }
+
   /** Nothing, where the menu would be empty */
   protected get settingsTemplate(): TemplateResult | typeof nothing {
     if (!this.menuSections.length) return nothing;
@@ -465,14 +536,35 @@ export abstract class AVControlsBase extends LitElement {
 
   /** The buttons that open the menu */
   protected get menuButtons(): HTMLElement[] {
-    return this.settingsButton ? [this.settingsButton] : [];
+    const left = this.shadowRoot?.querySelector<HTMLElement>('.sleep-left');
+    return [this.settingsButton, left].filter(button => !!button);
   }
 
   protected get menuSections(): AVMenuSection[] {
     const sections = this.speedAvailable ? [this.speedSection] : [];
-    return this.orderButtonsFit === false
-      ? [...sections, ...this.orderSections]
-      : sections;
+    if (this.orderButtonsFit === false) sections.push(...this.orderSections);
+    if (this.sleepTimerAvailable) sections.push(this.sleepSection);
+    return sections;
+  }
+
+  private get sleepSection(): AVMenuSection {
+    const setting = this.sleepTimer;
+    let selected = setting === null ? SLEEP_OFF : SLEEP_END_OF_TRACK;
+    if (typeof setting === 'number') selected = setting;
+    return {
+      id: 'sleep',
+      label: msg('Sleep timer'),
+      icon: sleepIcon,
+      options: [
+        { value: SLEEP_OFF, label: msg('Off') },
+        ...this.sleepTimerMinutes.filter(isSleepSetting).map(minutes => ({
+          value: minutes,
+          label: minutes === 1 ? msg('1 minute') : msg(str`${minutes} minutes`),
+        })),
+        { value: SLEEP_END_OF_TRACK, label: msg('End of track') },
+      ],
+      selected,
+    };
   }
 
   private get speedSection(): AVMenuSection {
@@ -526,6 +618,7 @@ export abstract class AVControlsBase extends LitElement {
       speed: 'setRate',
       shuffle: 'setShuffle',
       repeat: 'setRepeat',
+      sleep: 'setSleepTimer',
     } as const;
     const type = types[detail.section as keyof typeof types];
     return type && { type, value: detail.value };
@@ -676,7 +769,9 @@ export abstract class AVControlsBase extends LitElement {
     // What the menu offers depends on where it's playing.
     if (changed.has('casting')) this.menuOpen = false;
     const focused = this.shadowRoot?.activeElement;
-    this.focusedOrderButton = focused?.matches(ORDER_BUTTONS) ? focused : null;
+    this.focusedOrderButton = focused?.matches(`${ORDER_BUTTONS}, .sleep-left`)
+      ? focused
+      : null;
     if (changed.has('state')) {
       const previous = changed.get('state') as AVPlayerState | undefined;
       // The scrub belongs to the track it was made on.

@@ -18,6 +18,8 @@ export const SCRUB_SETTLE_MS = 200;
 export const HIDE_TOTAL_BELOW = 545;
 export const HIDE_TIME_BELOW = 490;
 export const TWO_COLUMN_FROM = 725;
+/** A narrower audio player shows the sleep timer's time left with no icon. */
+export const SLEEP_ICON_FROM = 360;
 /**
  * A wide playlist fills each column with this many tracks, and shows this many
  * columns per page.
@@ -94,3 +96,11 @@ export const VIDEO_ORDER_BUTTONS_FROM = 720;
 
 /** A thumbnail takes over this many seconds before the time in its name. */
 export const THUMBNAIL_LEAD_SECONDS = 5;
+
+/** The times the sleep timer offers, in minutes. */
+export const DEFAULT_SLEEP_TIMER_MINUTES: readonly number[] = [
+  5, 10, 15, 30, 45, 60,
+];
+/** What a `setSleepTimer` action says instead of a number of minutes. */
+export const SLEEP_OFF = 0;
+export const SLEEP_END_OF_TRACK = -1;

@@ -254,6 +254,7 @@ export class IAAVPlayerMenu extends LitElement {
         .tabs {
           align-self: stretch;
           display: flex;
+          min-width: 0;
         }
 
         [role='tab'] {
@@ -261,6 +262,7 @@ export class IAAVPlayerMenu extends LitElement {
           display: grid;
           place-items: center;
           width: 44px;
+          min-width: 0;
           padding: 0;
         }
 

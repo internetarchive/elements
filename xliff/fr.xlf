@@ -1371,6 +1371,42 @@
 <trans-unit id="sc6d3bca8712f4c85">
   <source>Repeating this track</source>
 </trans-unit>
+<trans-unit id="sc95cb7b4e501908f">
+  <source>Sleep timer: <x id="0" equiv-text="${minutes}"/> minutes left</source>
+</trans-unit>
+<trans-unit id="s9a63acf3330cc62a">
+  <source>Sleep timer: end of track</source>
+</trans-unit>
+<trans-unit id="scedd7874313c5cb7">
+  <source>Sleep timer: 1 minute left</source>
+</trans-unit>
+<trans-unit id="s0635265f0d861359">
+  <source>Sleep timer</source>
+</trans-unit>
+<trans-unit id="s8734d3112c508504">
+  <source>1 minute</source>
+</trans-unit>
+<trans-unit id="s59762eaa69a60688">
+  <source><x id="0" equiv-text="${minutes}"/> minutes</source>
+</trans-unit>
+<trans-unit id="se42d1a82bb897be4">
+  <source>End of track</source>
+</trans-unit>
+<trans-unit id="s44ef90f684b5ce7e">
+  <source>Sleep timer ended. Playback paused.</source>
+</trans-unit>
+<trans-unit id="s1d1c59db83019578">
+  <source>Sleep timer off</source>
+</trans-unit>
+<trans-unit id="s9f47492f6ee28e89">
+  <source>Sleep timer set for the end of the track</source>
+</trans-unit>
+<trans-unit id="se7f33ece74cb158b">
+  <source>Sleep timer set for 1 minute</source>
+</trans-unit>
+<trans-unit id="s0a6f2db02b3e47d5">
+  <source>Sleep timer set for <x id="0" equiv-text="${sleepTimer}"/> minutes</source>
+</trans-unit>
 </body>
 </file>
 </xliff>

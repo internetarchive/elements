@@ -29,6 +29,7 @@ import {
   AVControlsBase,
   ORDER_BUTTONS,
   orderButtonStyles,
+  sleepLeftStyles,
 } from './av-controls-base';
 import { avKeyAction, type AVKeyZone } from './av-key-action';
 import {
@@ -782,6 +783,7 @@ export class IAAVPlayerVideoControls extends AVControlsBase {
               this.centerTemplate,
               this.barTemplate,
               this.previewTemplate,
+              this.endScreenShown ? nothing : this.sleepLeftTemplate,
             ]}
       </div>
       ${this.menuOpen ? this.menuTemplate : nothing}
@@ -1168,11 +1170,22 @@ export class IAAVPlayerVideoControls extends AVControlsBase {
       barStyles,
       buttonStyles,
       orderButtonStyles,
+      sleepLeftStyles,
       volumeStyles,
       captionStyles,
       endScreenStyles,
       compactStyles,
       css`
+        .sleep-left {
+          top: 8px;
+          right: 8px;
+        }
+
+        .hidden.playing .sleep-left {
+          opacity: 0;
+          pointer-events: none;
+        }
+
         .compact .long .total {
           display: none;
         }

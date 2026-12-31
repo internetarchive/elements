@@ -89,6 +89,13 @@ const propInputSettings: PropInputSettings<IAAVPlayer>[] = [
     radioOptions: [true, false],
   },
   {
+    label: 'No sleep timer',
+    propertyName: 'noSleepTimer',
+    defaultValue: false,
+    inputType: 'radio',
+    radioOptions: [true, false],
+  },
+  {
     label: 'Muted',
     propertyName: 'muted',
     defaultValue: false,
@@ -353,6 +360,12 @@ export class IAAVPlayerStory extends LitElement {
             <code>artist</code>, <code>albumTitle</code> and
             <code>artwork</code> or <code>artworkUrl</code>. A track's
             <code>posterUrl</code> comes before the player's pictures.
+          </p>
+          <p>
+            The sleep timer is in the settings menu. It counts what has played,
+            so pausing and seeking don't use it up, and end of track stops there
+            even with repeat on.
+            <code>setSleepTimer()</code> sets it from the page.
           </p>
           <p>
             While <code>externalTracks</code> is set, the player stays paused,
