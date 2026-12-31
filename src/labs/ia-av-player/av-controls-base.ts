@@ -19,6 +19,7 @@ import loopIcon from '@src/icons/loop-section';
 import nextIcon from '@src/icons/next-track';
 import pauseIcon from '@src/icons/pause';
 import playIcon from '@src/icons/play';
+import resumeIcon from '@src/icons/resume-place';
 import previousIcon from '@src/icons/previous-track';
 import repeatIcon from '@src/icons/repeat';
 import repeatOneIcon from '@src/icons/repeat-one';
@@ -58,6 +59,9 @@ import {
   LOOP_MARK_START,
   SCRUB_SETTLE_MS,
   SEEK_INPUT_MARGIN,
+  RESUME_CLEAR,
+  RESUME_TURN_OFF,
+  RESUME_TURN_ON,
   SLEEP_END_OF_TRACK,
   SLEEP_OFF,
 } from './constants';
@@ -235,6 +239,12 @@ export abstract class AVControlsBase extends LitElement {
 
   @property({ attribute: false }) sleepTimerMinutes =
     DEFAULT_SLEEP_TIMER_MINUTES;
+
+  /** Whether to offer keeping each track's place */
+  @property({ type: Boolean }) resumeAvailable = false;
+
+  /** Whether the listener has that on */
+  @property({ type: Boolean }) resumeEnabled = false;
 
   /** Whether to offer looping a section */
   @property({ type: Boolean }) loopAvailable = false;
@@ -673,7 +683,26 @@ export abstract class AVControlsBase extends LitElement {
     if (this.orderButtonsFit === false) sections.push(...this.orderSections);
     if (this.sleepTimerAvailable) sections.push(this.sleepSection);
     if (this.loopAvailable) sections.push(this.loopSection);
+    if (this.resumeAvailable) sections.push(this.resumeSection);
     return sections;
+  }
+
+  private get resumeSection(): AVMenuSection {
+    return {
+      id: 'resume',
+      label: msg('Remember my place'),
+      icon: resumeIcon,
+      options: [
+        { value: RESUME_TURN_ON, label: msg('On') },
+        { value: RESUME_TURN_OFF, label: msg('Off, and clear saved places') },
+        {
+          value: RESUME_CLEAR,
+          label: msg('Clear saved places'),
+          action: true,
+        },
+      ],
+      selected: this.resumeEnabled ? RESUME_TURN_ON : RESUME_TURN_OFF,
+    };
   }
 
   private get sleepSection(): AVMenuSection {
@@ -770,7 +799,11 @@ export abstract class AVControlsBase extends LitElement {
       } as const;
       return { type: actions[detail.value as keyof typeof actions] };
     }
+    if (detail.section === 'resume' && detail.value === RESUME_CLEAR) {
+      return { type: 'clearResumeHistory' };
+    }
     const types = {
+      resume: 'setResume',
       speed: 'setRate',
       shuffle: 'setShuffle',
       repeat: 'setRepeat',

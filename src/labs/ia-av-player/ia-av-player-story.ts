@@ -103,6 +103,13 @@ const propInputSettings: PropInputSettings<IAAVPlayer>[] = [
     radioOptions: [true, false],
   },
   {
+    label: 'Do not remember places',
+    propertyName: 'noResume',
+    defaultValue: false,
+    inputType: 'radio',
+    radioOptions: [true, false],
+  },
+  {
     label: 'Muted',
     propertyName: 'muted',
     defaultValue: false,
@@ -149,6 +156,13 @@ const styleInputSettings: StyleInputSettings[] = [
     inputType: 'color',
   },
 ];
+
+const RESUME_NOTE = html`<p>
+  With an <code>itemId</code>, each track's place is kept in this browser for 30
+  days. On the next visit the player opens as usual, and pressing Play returns
+  to the track and place left, unless a track was picked first or the link says
+  where to start. The settings menu turns that off or clears it.
+</p>`;
 
 @customElement('ia-av-player-story')
 export class IAAVPlayerStory extends LitElement {
@@ -262,6 +276,7 @@ export class IAAVPlayerStory extends LitElement {
     const linked = this.item === STORY_START.item;
     return html`<ia-av-player
       style="width: ${this.width}px"
+      .itemId=${this.item.key}
       .initialTrackId=${linked ? STORY_START.trackId : undefined}
       .startTime=${linked ? STORY_START.seconds : 0}
       .mediaType=${this.item.mediaType ?? 'audio'}
@@ -335,6 +350,7 @@ export class IAAVPlayerStory extends LitElement {
         </div>
 
         <div slot="usage-notes">
+          ${RESUME_NOTE}
           <p>
             An audio or video player with a playlist. No media is downloaded
             until Play is pressed, only waveform images, posters and captions

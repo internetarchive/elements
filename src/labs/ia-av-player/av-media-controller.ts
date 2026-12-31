@@ -7,6 +7,7 @@ import {
 } from './constants';
 import { AVLoop, type AVLoopRange } from './av-loop';
 import { AVPlayOrder, type AVRepeatMode } from './av-play-order';
+import type { AVResume } from './av-resume';
 import {
   AVSleepTimer,
   isSleepSetting,
@@ -86,6 +87,14 @@ export interface AVMediaControllerOptions {
   playingSpeed?: () => number;
   /** Whether a loop can be run where it's playing now */
   canLoop?: () => boolean;
+  /** Keeps each track's place for another visit */
+  resume?: AVResume;
+  /** What the page calls the item, if it does */
+  itemId?: () => string | undefined;
+  /** Whether the page's link says where to start */
+  startLinked?: () => boolean;
+  /** Called when playback begins at a place kept from before */
+  onResume?: (seconds: number) => void;
 }
 
 /**
@@ -149,6 +158,26 @@ export class AVMediaController {
   /** A position to apply once the media knows its length */
   private pendingSeek: number | null = null;
 
+  /** The kept place the track is starting from, until it plays or is moved */
+  private resumedAt: number | null = null;
+
+  /** Whether the loaded track has been played or moved since it was loaded */
+  private moved = false;
+
+  private loadReason: AVTrackChangeReason = 'initial';
+
+  /** The item the loaded track belongs to */
+  private loadedItem?: string;
+
+  /** Set while new files are carried on with, for the rest of that update */
+  private carried = false;
+
+  /** Set by a Play that came before there was anything to pick up in */
+  private pickUpDue = false;
+
+  /** Whether the listener has picked a track or position in this list */
+  private chosen = false;
+
   /** The position last asked of the element, to tell its own seeks apart */
   private requestedTime = 0;
 
@@ -189,11 +218,12 @@ export class AVMediaController {
         this.changed();
       },
       progress: () => this.changed(),
-      timeupdate: () => {
-        if (!this.runLoop()) this.timeChanged();
-      },
+      timeupdate: () => this.handleTimeUpdate(),
       seeking: () => this.handleSeeking(),
-      seeked: () => this.timeChanged(),
+      seeked: () => {
+        this.keepPlace();
+        this.timeChanged();
+      },
       volumechange: () => this.handleVolumeChange(),
       ratechange: () => this.handleRateChange(),
     };
@@ -229,6 +259,7 @@ export class AVMediaController {
     const old = this.media;
     if (media === old) return;
     const position = this.currentTime;
+    this.keepPlace();
     this.listeners.abort();
     old.pause();
     this.resetPreload();
@@ -552,6 +583,106 @@ export class AVMediaController {
     }
   }
 
+  /** Where the current track starts, `null` for its beginning */
+  private startingPoint(reason: AVTrackChangeReason): number | null {
+    this.resumedAt = null;
+    if (reason === 'initial' && !this.startSpent) {
+      return this._startTime || null;
+    }
+    // A kept place is only used once the listener asks to play.
+    if (reason !== 'user' || !this.wantsToPlay) return null;
+    this.resumedAt = this.keptPlace;
+    return this.resumedAt;
+  }
+
+  private get keptPlace(): number | null {
+    const { id, duration } = this.currentTrack!;
+    return this.options.resume?.positionFor(id, duration) ?? null;
+  }
+
+  /**
+   * Returns to where the listener left off, now that they've asked to play.
+   * Until then the player shows and loads what a first visit would, so the page
+   * and its server learn nothing of what was played before. A listener who has
+   * picked a track keeps it, and so does a link.
+   */
+  private pickUp(): void {
+    const { resume } = this.options;
+    // A track that was rolled on to plays from its beginning.
+    if (!resume || this.moved || this.loadReason === 'auto') return;
+    // A link that says where to start wins.
+    const linked =
+      !this.startSpent &&
+      (this._startTime > 0 || !!this.options.startLinked?.());
+    if (this.loadReason === 'initial' && linked) return;
+    const last = this.lastPlayed;
+    this.chosen = true;
+    if (last >= 0 && last !== this.index) {
+      if (!this.startSpent) this.order.start(this._tracks[last].id);
+      this.startSpent = true;
+      this.load(last, 'user');
+    } else {
+      this.goToKeptPlace();
+    }
+  }
+
+  /** The track to go back to, -1 to stay on this one */
+  private get lastPlayed(): number {
+    if (this.chosen || this._initialTrackId != null) return -1;
+    const ids = this._tracks.map(track => track.id);
+    return this.options.resume?.lastTrack(ids) ?? -1;
+  }
+
+  private goToKeptPlace(): void {
+    // A position already asked for stands.
+    if (this.pendingSeek !== null) return;
+    const at = this.keptPlace;
+    if (at === null) return;
+    this.resumedAt = at;
+    if (this.media.readyState === HTMLMediaElement.HAVE_NOTHING) {
+      this.pendingSeek = at;
+    } else {
+      this.moveTo(at);
+    }
+  }
+
+  /** Saves the current track's place */
+  keepPlace(): void {
+    if (this.between) return;
+    this.options.resume?.keep(this.media.currentTime, this.media.duration);
+  }
+
+  /**
+   * For a new item or choice about places. `newItem` is set when one item's
+   * name replaces another's: a track already under way belongs to the old one,
+   * so it isn't kept under the new one.
+   */
+  followPlaces(newItem = false): void {
+    const itemId = this.options.itemId?.();
+    // A track under way stays with the item it was loaded under.
+    if (!this.moved || this.loadedItem === undefined) this.loadedItem = itemId;
+    if (newItem) this.chosen = false;
+    // The list can be swapped just ahead of the name, and look like new files.
+    if (newItem && this.carried) {
+      this.options.resume?.load(undefined);
+      this.replaceCurrent();
+      this.changed();
+      return;
+    }
+    const old = newItem && this.moved;
+    this.options.resume?.load(old ? undefined : this.currentTrack?.id);
+  }
+
+  private handleTimeUpdate(): void {
+    if (this.runLoop()) return;
+    if (!this.between && this.rolling && !this.media.paused) {
+      const { resume } = this.options;
+      resume?.playing();
+      resume?.report(this.media.currentTime, this.media.duration);
+    }
+    this.timeChanged();
+  }
+
   /** Whether a track is loaded that the listener hasn't done anything with */
   private get untouched(): boolean {
     return this.index >= 0 && !this.wantsToPlay && !this.startSpent;
@@ -590,11 +721,38 @@ export class AVMediaController {
       const kept = tracks.findIndex(t => t.id === current?.id);
       if (current && kept >= 0 && sameTrack(current, tracks[kept])) {
         this.index = kept;
-      } else {
+      } else if (!this.carryOn(kept)) {
+        // A list without the track is one nothing has been picked from.
+        if (kept < 0) this.chosen = false;
         this.replaceCurrent();
       }
     }
     this.changed();
+  }
+
+  /**
+   * Loads new files for the track under way, such as re-signed URLs, at the
+   * same place. Track ids are often file names, which two items can share, so
+   * the item has to be named, and the same. Returns whether it did.
+   */
+  private carryOn(index: number): boolean {
+    const underWay = this.moved || this.wantsToPlay;
+    if (index < 0 || this.finished || !underWay) return false;
+    const itemId = this.options.itemId?.();
+    if (!itemId || itemId !== this.loadedItem) return false;
+    const previous = this.index;
+    this.index = index;
+    this.failedSources.clear();
+    const source = this.startingSource();
+    if (source < 0) {
+      this.index = previous;
+      return false;
+    }
+    this.carried = true;
+    this.switchSource(source);
+    // Only a name set along with the list says the list was another item's.
+    queueMicrotask(() => (this.carried = false));
+    return true;
   }
 
   /** Loads a track after the list it came from has been swapped out */
@@ -604,11 +762,16 @@ export class AVMediaController {
       return;
     }
     this.load(this.initialIndex, 'initial');
-    if (this.wantsToPlay) this.startPlayback();
+    if (!this.wantsToPlay) return;
+    if (this.pickUpDue) this.pickUp();
+    this.pickUpDue = false;
+    this.startPlayback();
   }
 
   private unload(): void {
     if (this.index < 0) return;
+    this.keepPlace();
+    this.options.resume?.load(undefined);
     this.clearLoop('trackchange');
     this.index = -1;
     this.sourceIndex = -1;
@@ -619,7 +782,8 @@ export class AVMediaController {
     this.clearSource();
   }
 
-  play(): void {
+  /** `pickUp` is false for a play the listener didn't ask for */
+  play({ pickUp = true }: { pickUp?: boolean } = {}): void {
     this.commands += 1;
     this.wantsToPlay = true;
     this.options.onMove?.();
@@ -627,9 +791,12 @@ export class AVMediaController {
       // Safari only lets an element play later if a user gesture has touched
       // it, so load the empty element while this call may be inside one.
       this.media.load();
+      this.pickUpDue = pickUp;
       this.changed();
       return;
     }
+    // Ahead of the media's own `play()`, which stays inside the user's gesture.
+    if (pickUp) this.pickUp();
     if (this.failed) this.reload();
     if (this.finished) this.restart();
     this.startPlayback();
@@ -637,8 +804,10 @@ export class AVMediaController {
   }
 
   pause(): void {
+    this.keepPlace();
     this.commands += 1;
     this.wantsToPlay = false;
+    this.pickUpDue = false;
     this.media.pause();
     this.changed();
   }
@@ -659,6 +828,10 @@ export class AVMediaController {
     this.commands += 1;
     this.finished = false;
     this.startSpent = true;
+    this.moved = true;
+    this.chosen = true;
+    this.carried = false;
+    this.resumedAt = null;
     this.options.onMove?.();
     this.loop.moved(target);
     if (this.media.readyState === HTMLMediaElement.HAVE_NOTHING) {
@@ -686,6 +859,7 @@ export class AVMediaController {
 
   private show(index: number, play: boolean): void {
     this.startSpent = true;
+    this.chosen = true;
     this.commands += 1;
     if (index === this.index) {
       // A track that has just ended still wants to play, but needs a restart.
@@ -821,6 +995,7 @@ export class AVMediaController {
 
   private load(index: number, reason: AVTrackChangeReason): void {
     const { id } = this._tracks[index];
+    this.keepPlace();
     this.sleep.rebase();
     if (reason === 'initial' && !this.startSpent) this.order.start(id);
     else this.order.jump(id);
@@ -829,8 +1004,12 @@ export class AVMediaController {
     this.finished = false;
     this.rolling = false;
     this.announcedStart = false;
-    this.pendingSeek =
-      reason === 'initial' && !this.startSpent ? this._startTime || null : null;
+    this.options.resume?.load(id);
+    this.moved = false;
+    this.carried = false;
+    this.loadedItem = this.options.itemId?.();
+    this.loadReason = reason;
+    this.pendingSeek = this.startingPoint(reason);
     // Ahead of the new source, so the loop can't act on it.
     this.clearLoop('trackchange');
     this.resetPreload();
@@ -905,8 +1084,13 @@ export class AVMediaController {
 
   private handlePlay(): void {
     if (this.media.paused) return;
+    // Started from outside the player, such as by a media key.
+    const outside = !this.wantsToPlay;
     this.wantsToPlay = true;
     this.options.onMove?.();
+    const { index } = this;
+    if (outside) this.pickUp();
+    if (this.index !== index) this.startPlayback();
     this.changed();
   }
 
@@ -920,6 +1104,7 @@ export class AVMediaController {
     const moved = Math.abs(this.media.currentTime - this.requestedTime);
     if (moved <= SAME_SEEK_WITHIN) return;
     this.finished = false;
+    this.moved = true;
     this.sleep.rebase();
     this.loop.moved(this.media.currentTime);
     this.options.onMove?.();
@@ -928,9 +1113,13 @@ export class AVMediaController {
 
   private handlePlaying(): void {
     this.rolling = true;
+    this.moved = true;
     this.hasPlayed = true;
     this.startSpent = true;
     this.finished = false;
+    this.options.resume?.playing();
+    if (this.resumedAt !== null) this.options.onResume?.(this.resumedAt);
+    this.resumedAt = null;
     this.changed();
     const track = this.currentTrack;
     if (this.announcedStart || !track) return;
@@ -941,6 +1130,8 @@ export class AVMediaController {
   /** A pause from outside the player, such as the OS or unplugged headphones */
   private handlePause(): void {
     if (this.media.ended || !this.media.paused) return;
+    // A pause of our own has saved it, and its event can arrive much later.
+    if (this.wantsToPlay) this.keepPlace();
     this.wantsToPlay = false;
     this.changed();
   }
@@ -961,6 +1152,7 @@ export class AVMediaController {
       this.startPlayback();
       return;
     }
+    this.options.resume?.finished();
     const sleeps = this.sleep.trackEnded(this.media.currentTime, this.speed);
     if (sleeps) this.sleep.set(null);
     const { commands } = this;
@@ -1079,6 +1271,7 @@ export class AVMediaController {
       return;
     }
     if (this.pendingSeek !== null) {
+      this.checkResumedPlace();
       this.moveTo(this.pendingSeek);
       this.pendingSeek = null;
       this.sleep.rebase();
@@ -1086,6 +1279,15 @@ export class AVMediaController {
     this.resetPreload();
     this.clampLoop();
     this.changed();
+  }
+
+  /** The file can turn out shorter than it was when the place was kept */
+  private checkResumedPlace(): void {
+    const { resume } = this.options;
+    if (this.resumedAt === null || !resume) return;
+    if (resume.worthResuming(this.resumedAt, this.media.duration)) return;
+    this.resumedAt = null;
+    this.pendingSeek = 0;
   }
 
   private get volumeKey(): string {

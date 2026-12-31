@@ -37,11 +37,19 @@ import {
 } from './av-media-session';
 import { AVPictureInPicture } from './av-picture-in-picture';
 import { AV_REPEAT_MODES } from './av-play-order';
+import { AVResume } from './av-resume';
 import type { AVSleepSetting } from './av-sleep-timer';
 import {
   DEFAULT_BACK_SECONDS,
   DEFAULT_CONTROLS_HIDE_DELAY_MS,
   DEFAULT_PLAYBACK_RATES,
+  DEFAULT_RESUME_EXPIRE_DAYS,
+  DEFAULT_RESUME_MAX_ITEMS,
+  DEFAULT_RESUME_MAX_TRACKS,
+  DEFAULT_RESUME_NEAR_END_SECONDS,
+  DEFAULT_RESUME_NEAR_START_SECONDS,
+  DEFAULT_RESUME_SAVE_SECONDS,
+  DEFAULT_RESUME_STORAGE_KEY,
   DEFAULT_SEEK_STEP,
   DEFAULT_SLEEP_TIMER_MINUTES,
   DEFAULT_VIDEO_RATIO,
@@ -83,6 +91,10 @@ const SESSION_PROPERTIES = [
 /**
  * An audio or video player with a playlist, built on the browser's own
  * `<audio>` and `<video>`.
+ *
+ * With an `itemId` it keeps each track's place in this browser's local storage.
+ * On a later visit it looks as it would the first time, and picks up once
+ * playback is asked for. `av-resume.ts` says what's stored.
  *
  * Its events don't bubble: `trackchange`, `trackstarted`, `trackended`,
  * `playlistended`, `statuschange`, `timeupdate`, `volumechange`,
@@ -259,6 +271,67 @@ export class IAAVPlayer extends LitElement {
     this.controller.loopMinSeconds = seconds;
   }
 
+  private _itemId?: string;
+
+  /**
+   * What the page calls the item being played, such as its identifier. Without
+   * one, no places are kept. Only a hash of it is stored.
+   */
+  @property({ type: String, attribute: 'item-id' })
+  get itemId(): string | undefined {
+    return this._itemId;
+  }
+
+  set itemId(id: string | undefined) {
+    if ((id || undefined) === this._itemId) return;
+    this.controller.keepPlace();
+    const newItem = !!this._itemId && !!id;
+    this._itemId = id || undefined;
+    this.controller.followPlaces(newItem);
+  }
+
+  private _noResume = false;
+
+  /** Takes keeping places away, so nothing is read or written */
+  @property({ type: Boolean, attribute: 'no-resume' })
+  get noResume(): boolean {
+    return this._noResume;
+  }
+
+  set noResume(value: boolean) {
+    if (!!value === this._noResume) return;
+    this._noResume = !!value;
+    this.controller.followPlaces();
+  }
+
+  /** How many items have places kept */
+  @property({ type: Number, attribute: 'resume-max-items' })
+  resumeMaxItems = DEFAULT_RESUME_MAX_ITEMS;
+
+  /** How many tracks of one item have places kept */
+  @property({ type: Number, attribute: 'resume-max-tracks' })
+  resumeMaxTracks = DEFAULT_RESUME_MAX_TRACKS;
+
+  /** Days a place is kept after it was last saved */
+  @property({ type: Number, attribute: 'resume-expire-days' })
+  resumeExpireDays = DEFAULT_RESUME_EXPIRE_DAYS;
+
+  /** A place this close to the start, in seconds, isn't kept */
+  @property({ type: Number, attribute: 'resume-near-start-seconds' })
+  resumeNearStartSeconds = DEFAULT_RESUME_NEAR_START_SECONDS;
+
+  /** A place this close to the end, in seconds, isn't kept */
+  @property({ type: Number, attribute: 'resume-near-end-seconds' })
+  resumeNearEndSeconds = DEFAULT_RESUME_NEAR_END_SECONDS;
+
+  /** The least time between saves of a place while playing, in seconds */
+  @property({ type: Number, attribute: 'resume-save-seconds' })
+  resumeSaveSeconds = DEFAULT_RESUME_SAVE_SECONDS;
+
+  /** The `localStorage` key for the places */
+  @property({ type: String, attribute: 'resume-storage-key' })
+  resumeStorageKey = DEFAULT_RESUME_STORAGE_KEY;
+
   private _externalTracks: AVListTrack[] | null = null;
 
   /**
@@ -376,6 +449,21 @@ export class IAAVPlayer extends LitElement {
     },
   });
 
+  private readonly resume = new AVResume(() => ({
+    itemId: this.itemId,
+    off: this.noResume,
+    maxItems: this.resumeMaxItems,
+    maxTracks: this.resumeMaxTracks,
+    expireDays: this.resumeExpireDays,
+    nearStartSeconds: this.resumeNearStartSeconds,
+    nearEndSeconds: this.resumeNearEndSeconds,
+    saveSeconds: this.resumeSaveSeconds,
+    storageKey: this.resumeStorageKey,
+  }));
+
+  /** Takes the page's and storage's listeners off */
+  private pageListeners?: AbortController;
+
   private readonly controller = new AVMediaController(this.audio, {
     emit: (type, detail) => this.handleControllerEvent(type, detail),
     onChange: () => {
@@ -392,6 +480,13 @@ export class IAAVPlayer extends LitElement {
     playingSpeed: () => (this.casts.speedAvailable ? this.playbackRate : 1),
     // A cast device's reports are too far apart and late to loop by.
     canLoop: () => !this.casts.remoteControlled,
+    resume: this.resume,
+    itemId: () => this.itemId,
+    startLinked: () => new URLSearchParams(location.search).has('start'),
+    onResume: seconds => {
+      const at = loopTime(seconds);
+      this.announcement = msg(str`Picking up at ${at}`);
+    },
   });
 
   private readonly casts = new AVCasting({
@@ -461,6 +556,11 @@ export class IAAVPlayer extends LitElement {
     markLoopStart: () => this.markLoopStart(),
     markLoopEnd: () => this.markLoopEnd(),
     clearLoop: () => this.clearLoop(),
+    setResume: value => this.chooseResume(!!value),
+    clearResumeHistory: () => {
+      this.clearResumeHistory();
+      this.announcement = msg('Saved places cleared');
+    },
   };
 
   constructor() {
@@ -497,6 +597,73 @@ export class IAAVPlayer extends LitElement {
   private chooseSleepTimer(value: number): void {
     if (value === SLEEP_END_OF_TRACK) this.setSleepTimer('track');
     else this.setSleepTimer(value === SLEEP_OFF ? null : value);
+  }
+
+  private chooseResume(enabled: boolean): void {
+    this.setResumeEnabled(enabled);
+    this.announcement = enabled
+      ? msg('Remembering your place')
+      : msg('No longer remembering your place. Saved places cleared.');
+  }
+
+  /**
+   * Whether places are being kept. The listener's choice, which is remembered
+   * in this browser.
+   */
+  get resumeEnabled(): boolean {
+    return this.resume.enabled;
+  }
+
+  /**
+   * Sets the listener's choice. Turning it off removes every saved place. Does
+   * nothing with `noResume`.
+   */
+  setResumeEnabled(enabled: boolean): void {
+    if (this.noResume) return;
+    this.resume.setEnabled(enabled);
+    if (enabled) this.controller.keepPlace();
+    this.requestUpdate();
+  }
+
+  /** Removes every saved place, for all items */
+  clearResumeHistory(): void {
+    this.resume.clear();
+    this.requestUpdate();
+  }
+
+  /** What both control sets are told about keeping places */
+  private get resumeControls() {
+    const available = this.tracks.length > 0 && this.resume.available;
+    return {
+      resumeAvailable: available,
+      resumeEnabled: available && this.resume.enabled,
+    };
+  }
+
+  /** Saves the place as the page is left, and follows other tabs' choices */
+  private followPage(): void {
+    this.pageListeners?.abort();
+    this.pageListeners = new AbortController();
+    const { signal } = this.pageListeners;
+    const keep = () => this.controller.keepPlace();
+    window.addEventListener('pagehide', keep, { signal });
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        if (document.visibilityState === 'hidden') keep();
+      },
+      { signal },
+    );
+    window.addEventListener('storage', e => this.handleStorage(e), { signal });
+  }
+
+  private handleStorage({ key, newValue }: StorageEvent): void {
+    // A `null` key means the whole of storage was cleared.
+    if (key !== null && !key.startsWith(this.resumeStorageKey)) return;
+    if (key === null || (key === this.resumeStorageKey && newValue === null)) {
+      this.resume.hold();
+    }
+    this.requestUpdate();
   }
 
   /** What the sleep timer is set to, `null` when it's off */
@@ -941,6 +1108,7 @@ export class IAAVPlayer extends LitElement {
     const state = this.controller.state;
     const order = this.orderControls;
     const loop = this.loopControls;
+    const resume = this.resumeControls;
     const video = this.mediaType === 'video';
     const label = video ? msg('Video player') : msg('Audio player');
     const external = this.externalTracks;
@@ -951,8 +1119,8 @@ export class IAAVPlayer extends LitElement {
           <slot name="external"></slot>
         </div>
         ${video
-          ? this.stageTemplate(state, order, loop)
-          : this.audioControlsTemplate(state, order, loop)}
+          ? this.stageTemplate(state, order, loop, resume)
+          : this.audioControlsTemplate(state, order, loop, resume)}
         ${this.transcriptTemplate(state)}
         <ia-av-player-playlist
           part="playlist"
@@ -973,6 +1141,7 @@ export class IAAVPlayer extends LitElement {
     state: AVPlayerState,
     order: IAAVPlayer['orderControls'],
     loop: IAAVPlayer['loopControls'],
+    resume: IAAVPlayer['resumeControls'],
   ): TemplateResult {
     return html`<ia-av-player-audio-controls
       ?hidden=${this.external}
@@ -990,6 +1159,8 @@ export class IAAVPlayer extends LitElement {
       .sleepTimerMinutes=${this.sleepTimerMinutes}
       .loopAvailable=${loop.loopAvailable}
       .loopRange=${loop.loopRange}
+      .resumeAvailable=${resume.resumeAvailable}
+      .resumeEnabled=${resume.resumeEnabled}
       .waveformUrl=${this.currentTrack?.waveformUrl}
       .backSeconds=${this.backSeconds}
       .seekStep=${this.seekStep}
@@ -1043,6 +1214,7 @@ export class IAAVPlayer extends LitElement {
     state: AVPlayerState,
     order: IAAVPlayer['orderControls'],
     loop: IAAVPlayer['loopControls'],
+    resume: IAAVPlayer['resumeControls'],
   ): TemplateResult {
     // A cast device gets no captions, and has no picture in picture.
     const away = this.casts.remoteControlled;
@@ -1068,6 +1240,8 @@ export class IAAVPlayer extends LitElement {
         .sleepTimerMinutes=${this.sleepTimerMinutes}
         .loopAvailable=${loop.loopAvailable}
         .loopRange=${loop.loopRange}
+        .resumeAvailable=${resume.resumeAvailable}
+        .resumeEnabled=${resume.resumeEnabled}
         .backSeconds=${this.backSeconds}
         .seekStep=${this.seekStep}
         .volumeStep=${this.volumeStep}
@@ -1174,6 +1348,11 @@ export class IAAVPlayer extends LitElement {
       ></ia-av-player-shortcuts>`;
   }
 
+  firstUpdated(): void {
+    // After a render, so limits set in the same task as the player apply.
+    this.resume.prune();
+  }
+
   updated(changed: PropertyValues): void {
     if (changed.has('castAdapter')) this.followAdapter();
     if (SESSION_PROPERTIES.some(name => changed.has(name))) {
@@ -1222,7 +1401,8 @@ export class IAAVPlayer extends LitElement {
     if (!this.autoplay || this.autoplayTried || !this.tracks.length) return;
     this.autoplayTried = true;
     // A player that's off the page stays quiet, and its one try is spent.
-    if (this.isConnected) this.play();
+    // The listener didn't ask, so nothing kept from before is loaded.
+    if (this.isConnected) this.controller.play({ pickUp: false });
   }
 
   /** An adapter that's taken away ends its session */
@@ -1234,6 +1414,7 @@ export class IAAVPlayer extends LitElement {
   connectedCallback(): void {
     super.connectedCallback();
     this.casts.watch();
+    this.followPage();
   }
 
   disconnectedCallback(): void {
@@ -1243,6 +1424,7 @@ export class IAAVPlayer extends LitElement {
     this.leaveScreenModes();
     this.casts.cancel();
     this.pause();
+    this.pageListeners?.abort();
     this.mediaSession.release();
   }
 

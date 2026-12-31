@@ -22,7 +22,8 @@ export interface AVMenuSection {
   /** Names the section's tab and its list. */
   label: string;
   icon: SVGTemplateResult;
-  options: readonly { value: number; label: string }[];
+  /** An `action` is something to do among choices, so it's never checked */
+  options: readonly { value: number; label: string; action?: boolean }[];
   /** The value of the checked option. */
   selected: number;
   /** Set where the options are things to do, so none of them is checked */
@@ -137,11 +138,11 @@ export class IAAVPlayerMenu extends LitElement {
       aria-label=${section.label}
     >
       ${options.map(
-        ({ value, label }) =>
+        ({ value, label, action = actions }) =>
           html`<button
             type="button"
-            role=${actions ? 'menuitem' : 'menuitemradio'}
-            aria-checked=${actions ? nothing : String(value === selected)}
+            role=${action ? 'menuitem' : 'menuitemradio'}
+            aria-checked=${action ? nothing : String(value === selected)}
             tabindex=${value === tabStop ? '0' : '-1'}
             @click=${() => this.select(section.id, value)}
           >
@@ -292,7 +293,7 @@ export class IAAVPlayerMenu extends LitElement {
         [aria-selected='true']::after {
           content: '';
           position: absolute;
-          left: 10px;
+          left: calc(50% - 12px);
           bottom: 0;
           width: 24px;
           height: 2px;
