@@ -363,6 +363,15 @@ export abstract class AvControlsBase extends LitElement {
     ></ia-av-player-menu>`;
   }
 
+  /** Puts away the menu, the volume slider and any scrub, leaving focus be */
+  dismiss(): void {
+    this.menuOpen = false;
+    this.volumeOpen = false;
+    clearTimeout(this.scrubTimer);
+    this.scrubValue = null;
+    this.scrubbing = false;
+  }
+
   protected toggleMenu(): void {
     if (this.menuOpen) this.closeMenu();
     else this.openMenu(this.settingsButton);

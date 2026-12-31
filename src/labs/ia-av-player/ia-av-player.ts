@@ -20,7 +20,9 @@ import './ia-av-player-transcript';
 import './ia-av-player-video-controls';
 import { fromEndScreen } from './ia-av-player-video-controls';
 
+import type { AvControlsBase } from './av-controls-base';
 import type { IAAvPlayerContextMenu } from './ia-av-player-context-menu';
+import type { IAAvPlayerPlaylist } from './ia-av-player-playlist';
 import type { IAAvPlayerShortcuts } from './ia-av-player-shortcuts';
 import { AvCaptions, fetchTimedText } from './av-captions';
 import { AvFullscreen } from './av-fullscreen';
@@ -34,12 +36,14 @@ import {
   DEFAULT_SEEK_STEP,
   DEFAULT_VIDEO_RATIO,
   DEFAULT_VOLUME_STEP,
+  UNKNOWN_LENGTH,
 } from './constants';
 import { shareUrl as withStart } from './share-url';
 import type {
   AvCaption,
   AvEndScreenDetail,
   AvLinkCopiedDetail,
+  AvListTrack,
   AvMediaType,
   AvPageChangeDetail,
   AvPlayerAction,
@@ -61,11 +65,14 @@ const NO_THUMBNAILS: readonly AvThumbnail[] = [];
  * `playlistended`, `statuschange`, `timeupdate`, `volumechange`,
  * `ratechange`, `playbackblocked`, `playbackerror`, `linkcopied`,
  * `playlistpagechange`, `fullscreenchange`, `pictureinpicturechange`,
- * `captionchange`, `qualitychange`, `endscreenchange` and `transcripttoggle`.
+ * `captionchange`, `qualitychange`, `endscreenchange`, `transcripttoggle` and
+ * `externaltrackselect`.
  * Each event's `detail` is listed in `AvPlayerEventMap`.
  *
  * @slot endscreen - For a video: what to offer once the playlist has ended, or
  * when its button is pressed
+ * @slot external - In external mode, the host's own player, shown where the
+ * controls are
  */
 @customElement('ia-av-player')
 @localized()
@@ -119,6 +126,40 @@ export class IAAvPlayer extends LitElement {
    */
   @property({ type: Boolean, attribute: 'transcript-open' })
   transcriptOpen = false;
+
+  private _externalTracks: AvListTrack[] | null = null;
+
+  /**
+   * Turns on external mode while it isn't `null`, even when empty: the host
+   * plays through its own embed, and the playlist lists these and reports each
+   * choice with `externaltrackselect`. This player stays paused, and keeps its
+   * own tracks and position for when the mode is turned off.
+   */
+  @property({ attribute: false })
+  get externalTracks(): AvListTrack[] | null {
+    return this._externalTracks;
+  }
+
+  set externalTracks(tracks: AvListTrack[] | null) {
+    const was = this.external;
+    this._externalTracks = tracks ?? null;
+    if (was === this.external) return;
+    if (this.external) this.enterExternal();
+    else this.syncEndScreen();
+  }
+
+  /** The highlighted row in external mode, which only the host moves */
+  @property({ type: String, attribute: 'external-track-id' })
+  externalTrackId?: string;
+
+  /** Set while focus has to be found a place after the controls go */
+  private refocusRows = false;
+
+  @query('ia-av-player-playlist')
+  private playlist?: IAAvPlayerPlaylist | null;
+
+  @query('ia-av-player-audio-controls, ia-av-player-video-controls')
+  private controls?: AvControlsBase | null;
 
   /** Whether the `endscreen` slot has anything in it */
   @state() private endScreenFilled = false;
@@ -262,9 +303,19 @@ export class IAAvPlayer extends LitElement {
     this.mediaListeners?.abort();
     this.mediaListeners = new AbortController();
     const { signal } = this.mediaListeners;
+    // The browser's own media keys can start an element that's been left.
+    media.addEventListener(
+      'play',
+      () => {
+        if (this.external) this.pause();
+      },
+      { signal },
+    );
     media.addEventListener(
       'playing',
-      () => this.mediaSession.claim(this.sessionInfo),
+      () => {
+        if (!this.external) this.mediaSession.claim(this.sessionInfo);
+      },
       { signal },
     );
     for (const type of ['playing', 'durationchange', 'seeked', 'ratechange']) {
@@ -301,19 +352,48 @@ export class IAAvPlayer extends LitElement {
 
   /** Enters or leaves fullscreen, for a video. Never rejects. */
   toggleFullscreen(): Promise<void> {
-    if (this.mediaType !== 'video') return Promise.resolve();
+    if (this.mediaType !== 'video' || this.external) return Promise.resolve();
     return this.fullscreenControl.toggle();
   }
 
   /** Enters or leaves picture in picture, for a video. Never rejects. */
   togglePictureInPicture(): Promise<void> {
-    if (this.mediaType !== 'video') return Promise.resolve();
+    if (this.mediaType !== 'video' || this.external) return Promise.resolve();
     return this.pipControl.toggle();
   }
 
   private leaveScreenModes(): void {
     this.fullscreenControl.leave();
-    if (this.pictureInPicture) void this.togglePictureInPicture();
+    if (this.pictureInPicture) void this.pipControl.toggle();
+  }
+
+  private get external(): boolean {
+    return !!this._externalTracks;
+  }
+
+  /** Stops our own playback and puts away everything that goes with it */
+  private enterExternal(): void {
+    // Looked for before anything closes or hides, which can drop focus.
+    this.refocusRows = !!(
+      this.shadowRoot?.activeElement ?? this.querySelector(':focus')
+    );
+    this.announcement = '';
+    this.endScreenOpened = false;
+    this.transcriptOpen = false;
+    this.pause();
+    this.mediaSession.release();
+    this.contextMenu?.close(false);
+    this.shortcuts?.close();
+    this.controls?.dismiss();
+    this.leaveScreenModes();
+  }
+
+  /** Moves focus to the first row, unless it's still on a row */
+  private async focusRows(): Promise<void> {
+    const playlist = this.playlist;
+    if (!playlist) return;
+    await playlist.updateComplete;
+    if (!playlist.shadowRoot!.activeElement) playlist.focusFirstRow();
   }
 
   @property({ attribute: false })
@@ -417,6 +497,7 @@ export class IAAvPlayer extends LitElement {
   }
 
   play(): void {
+    if (this.external) return;
     this.announcement = '';
     this.controller.play();
   }
@@ -426,6 +507,7 @@ export class IAAvPlayer extends LitElement {
   }
 
   togglePlay(): void {
+    if (this.external) return;
     this.announcement = '';
     this.controller.togglePlay();
   }
@@ -440,6 +522,7 @@ export class IAAvPlayer extends LitElement {
 
   /** Switches to the track with this id, and plays it unless told not to */
   selectTrack(id: string, { play = true }: { play?: boolean } = {}): void {
+    if (this.external) return;
     this.announcement = '';
     this.controller.select(
       this.tracks.findIndex(track => track.id === id),
@@ -468,11 +551,13 @@ export class IAAvPlayer extends LitElement {
   }
 
   next(): void {
+    if (this.external) return;
     this.announcement = '';
     this.controller.next();
   }
 
   previous(): void {
+    if (this.external) return;
     this.announcement = '';
     this.controller.previous();
   }
@@ -481,15 +566,20 @@ export class IAAvPlayer extends LitElement {
     const state = this.controller.state;
     const video = this.mediaType === 'video';
     const label = video ? msg('Video player') : msg('Audio player');
+    const external = this.externalTracks;
     return html`
       ${video ? nothing : this.audio}
       <section role="region" aria-label=${this.label ?? label}>
+        <div class="external" ?hidden=${!external}>
+          <slot name="external"></slot>
+        </div>
         ${video ? this.stageTemplate(state) : this.audioControlsTemplate(state)}
         ${this.transcriptTemplate(state)}
         <ia-av-player-playlist
           part="playlist"
-          .tracks=${this.tracks}
-          .currentIndex=${state.trackIndex}
+          .tracks=${external ?? this.tracks}
+          .currentIndex=${external ? this.externalIndex : state.trackIndex}
+          .unknownLength=${external ? UNKNOWN_LENGTH : ''}
           @trackselect=${this.handleTrackSelect}
           @pagechange=${this.handlePageChange}
           @playtoggle=${this.handlePlayToggle}
@@ -502,6 +592,7 @@ export class IAAvPlayer extends LitElement {
 
   private audioControlsTemplate(state: AvPlayerState): TemplateResult {
     return html`<ia-av-player-audio-controls
+      ?hidden=${this.external}
       exportparts="pill, menu"
       .state=${state}
       .trackCount=${this.tracks.length}
@@ -519,9 +610,10 @@ export class IAAvPlayer extends LitElement {
   private transcriptTemplate(state: AvPlayerState): TemplateResult {
     return html`<ia-av-player-transcript
       part="transcript"
+      ?hidden=${this.external}
       .url=${this.currentTrack?.transcriptUrl}
       .label=${this.transcriptLabel ?? msg('Transcript')}
-      .open=${this.transcriptOpen}
+      .open=${this.transcriptOpen && !this.external}
       .currentTime=${state.currentTime}
       .duration=${state.duration}
       .load=${this.loadTranscript}
@@ -553,6 +645,7 @@ export class IAAvPlayer extends LitElement {
     return html`<div
       class="stage"
       part="stage"
+      ?hidden=${this.external}
       @fullscreenchange=${this.handleFullscreenChange}
     >
       ${this.video}
@@ -594,8 +687,14 @@ export class IAAvPlayer extends LitElement {
     </div>`;
   }
 
+  private get externalIndex(): number {
+    const list = this.externalTracks ?? [];
+    return list.findIndex(track => track.id === this.externalTrackId);
+  }
+
   private get endScreenShown(): boolean {
     if (this.mediaType !== 'video' || !this.endScreenFilled) return false;
+    if (this.external) return false;
     const { status, currentTrackIndex } = this.controller;
     if (status === 'error') return false;
     const over =
@@ -659,6 +758,10 @@ export class IAAvPlayer extends LitElement {
       this.mediaSession.update(this.sessionInfo);
     }
     if (this.mediaType === 'video') this.updateStage();
+    if (this.refocusRows) {
+      this.refocusRows = false;
+      void this.focusRows();
+    }
     this.tryAutoplay();
   }
 
@@ -692,6 +795,8 @@ export class IAAvPlayer extends LitElement {
   }
 
   private tryAutoplay(): void {
+    // Left untried in external mode, for when it's turned off.
+    if (this.external) return;
     if (!this.autoplay || this.autoplayTried || !this.tracks.length) return;
     this.autoplayTried = true;
     // A player that's off the page stays quiet, and its one try is spent.
@@ -708,6 +813,8 @@ export class IAAvPlayer extends LitElement {
   }
 
   private handleAction(e: CustomEvent<AvPlayerAction>): void {
+    // Nothing from the hidden controls may move or start our own playback.
+    if (this.external) return;
     this.announcement = '';
     const action = e.detail;
     this.actions[action.type]('value' in action ? action.value : 0);
@@ -715,13 +822,21 @@ export class IAAvPlayer extends LitElement {
 
   /** A key on a clicked row, which the player takes */
   private handlePlayToggle(e: Event): void {
+    // In external mode there's nothing of ours to play, so the row has the key.
+    if (this.external) return;
     e.preventDefault();
     this.togglePlay();
   }
 
   private handleTrackSelect(e: CustomEvent<{ index: number }>): void {
     this.announcement = '';
-    this.controller.select(e.detail.index);
+    const { index } = e.detail;
+    const external = this.externalTracks;
+    if (external) {
+      this.emit('externaltrackselect', { track: external[index], index });
+      return;
+    }
+    this.controller.select(index);
   }
 
   private handleContextMenu(e: MouseEvent): void {
@@ -859,6 +974,14 @@ export class IAAvPlayer extends LitElement {
         position: relative;
         container-type: inline-size;
         font-family: Arial, sans-serif;
+      }
+
+      [hidden] {
+        display: none;
+      }
+
+      .external {
+        margin-top: 5px;
       }
 
       .stage {

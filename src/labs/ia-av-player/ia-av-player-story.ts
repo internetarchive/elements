@@ -5,12 +5,19 @@ import { customElement } from '@src/utils/custom-element';
 import type { PropInputSettings } from '@demo/story-components/story-prop-settings';
 import type { StyleInputSettings } from '@demo/story-components/story-styles-settings';
 import type { IAAvPlayer } from './ia-av-player';
-import type { AvTrack, AvTrackDetail } from './models';
+import type {
+  AvExternalSelectDetail,
+  AvListTrack,
+  AvTrack,
+  AvTrackDetail,
+} from './models';
 
 import './ia-av-player';
 import '@demo/story-template';
 
 import {
+  EXTERNAL_ITEM,
+  EXTERNAL_LIST,
   RELATED_VIDEOS,
   storyLink,
   STORY_ITEMS,
@@ -103,6 +110,12 @@ export class IAAvPlayerStory extends LitElement {
 
   @state() private width = START_WIDTH;
 
+  /** Whether the external switch is on */
+  @state() private external = false;
+
+  /** The last external row chosen */
+  @state() private picked?: AvListTrack;
+
   /** Items whose thumbnails have been looked up, by key */
   @state() private previewed: Record<string, AvTrack[]> = {};
 
@@ -128,6 +141,22 @@ export class IAAvPlayerStory extends LitElement {
   private handleTrackChange(e: CustomEvent<AvTrackDetail>): void {
     const player = e.target as IAAvPlayer;
     player.shareUrl = storyLink(this.item.key, e.detail.track.id);
+  }
+
+  private get externalShown(): boolean {
+    return this.external && this.item.key === EXTERNAL_ITEM;
+  }
+
+  private handleExternalSelect(e: CustomEvent<AvExternalSelectDetail>): void {
+    this.picked = e.detail.track;
+  }
+
+  /** Where a host would put its Spotify or YouTube embed */
+  private get embedTemplate() {
+    return html`<div slot="external" class="embed">
+      <span>A stand-in for an embed</span>
+      <strong>${this.picked?.title ?? 'Nothing picked'}</strong>
+    </div>`;
   }
 
   /** Plays out the last track, where the end screen comes up */
@@ -176,9 +205,12 @@ export class IAAvPlayerStory extends LitElement {
             .tracks=${this.previewed[this.item.key] ?? this.item.tracks}
             .albumTitle=${this.item.albumTitle}
             .transcriptLabel=${this.item.transcriptLabel}
+            .externalTracks=${this.externalShown ? EXTERNAL_LIST : null}
+            .externalTrackId=${this.picked?.id}
             @trackchange=${this.handleTrackChange}
+            @externaltrackselect=${this.handleExternalSelect}
           >
-            ${this.endScreenTemplate}
+            ${this.embedTemplate} ${this.endScreenTemplate}
           </ia-av-player>
         </div>
 
@@ -193,6 +225,14 @@ export class IAAvPlayerStory extends LitElement {
                 ${item.name}
               </button>`,
           )}
+          ${this.item.key === EXTERNAL_ITEM
+            ? html`<button
+                aria-pressed=${this.external}
+                @click=${() => (this.external = !this.external)}
+              >
+                External
+              </button>`
+            : nothing}
           ${this.item.mediaType === 'video'
             ? html`<button @click=${this.jumpNearEnd}>
                 Jump near the end
@@ -238,6 +278,13 @@ export class IAAvPlayerStory extends LitElement {
             page's own.
           </p>
           <p>
+            While <code>externalTracks</code> is set, the player stays paused,
+            shows the <code>external</code> slot in place of its controls, and
+            lists those tracks. A row only fires
+            <code>externaltrackselect</code>; the highlight follows
+            <code>externalTrackId</code>. The album has a switch for it.
+          </p>
+          <p>
             This page reads <code>?item=</code>, <code>track=</code> and
             <code>start=</code> from the address, so a copied link reopens the
             same place.
@@ -260,6 +307,19 @@ export class IAAvPlayerStory extends LitElement {
       ia-av-player {
         max-width: 100%;
         margin: 0 auto;
+      }
+
+      .embed {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        height: 80px;
+        border: 1px solid #999;
+        color: #fff;
+        font-family: Arial, sans-serif;
+        font-size: 13px;
       }
 
       .related {

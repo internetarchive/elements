@@ -58,6 +58,9 @@ export interface AvTrack {
   autoplay?: boolean;
 }
 
+/** A row the playlist can show. External ones have no files of their own. */
+export type AvListTrack = Omit<AvTrack, 'sources'>;
+
 export type AvMediaType = 'audio' | 'video';
 
 export type AvPlayerStatus =
@@ -121,6 +124,12 @@ export interface AvTrackDetail {
   index: number;
 }
 
+export interface AvExternalSelectDetail {
+  track: AvListTrack;
+  /** Into `externalTracks`. */
+  index: number;
+}
+
 export interface AvPageChangeDetail {
   /** Counted from 1. */
   page: number;
@@ -159,6 +168,7 @@ export interface AvPlayerEventMap {
   qualitychange: { source: AvSource };
   endscreenchange: AvEndScreenDetail;
   transcripttoggle: { open: boolean };
+  externaltrackselect: AvExternalSelectDetail;
 }
 
 export type AvEmit = <K extends keyof AvPlayerEventMap>(
