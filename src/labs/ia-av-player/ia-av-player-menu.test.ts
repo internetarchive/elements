@@ -1,69 +1,103 @@
 import { elementUpdated, fixture, oneEvent } from '@open-wc/testing-helpers';
 import { describe, expect, test } from 'vitest';
-import { html } from 'lit';
+import { html, svg } from 'lit';
+import axe from 'axe-core';
 
 import './ia-av-player-menu';
-import type { IAAvPlayerMenu } from './ia-av-player-menu';
+import type { AvMenuSection, IAAvPlayerMenu } from './ia-av-player-menu';
 
-async function menu(): Promise<IAAvPlayerMenu> {
+const icon = svg`<svg viewBox="0 0 24 24"></svg>`;
+const section = (
+  id: string,
+  labels: string[],
+  selected: number,
+): AvMenuSection => ({
+  id,
+  label: id,
+  icon,
+  options: labels.map((label, value) => ({ value, label })),
+  selected,
+});
+
+const speed = () => section('speed', ['0.5x', '1x', '1.5x', '2x'], 1);
+const three = () => [
+  section('quality', ['240p', '480p'], 0),
+  speed(),
+  section('captions', ['Off', 'English'], 0),
+];
+
+async function menu(
+  sections: AvMenuSection[] = [speed()],
+  openSection?: string,
+): Promise<IAAvPlayerMenu> {
   const el = await fixture<IAAvPlayerMenu>(
-    html`<ia-av-player-menu .rate=${1}></ia-av-player-menu>`,
+    html`<ia-av-player-menu
+      .sections=${sections}
+      .openSection=${openSection}
+    ></ia-av-player-menu>`,
   );
   await elementUpdated(el);
   return el;
 }
 
-const items = (el: IAAvPlayerMenu) => [
-  ...el.shadowRoot!.querySelectorAll<HTMLButtonElement>(
-    '[role="menuitemradio"]',
-  ),
+const all = (el: IAAvPlayerMenu, selector: string) => [
+  ...el.shadowRoot!.querySelectorAll<HTMLButtonElement>(selector),
 ];
+const items = (el: IAAvPlayerMenu) => all(el, '[role="menuitemradio"]');
+const tabs = (el: IAAvPlayerMenu) => all(el, '[role="tab"]');
 
-const focused = (el: IAAvPlayerMenu) =>
-  el.shadowRoot!.activeElement?.textContent?.trim();
+const focused = (el: IAAvPlayerMenu) => {
+  const active = el.shadowRoot!.activeElement;
+  return active?.getAttribute('aria-label') ?? active?.textContent?.trim();
+};
 
-const press = (el: IAAvPlayerMenu, key: string) =>
+async function press(el: IAAvPlayerMenu, key: string): Promise<void> {
   el.shadowRoot!.activeElement!.dispatchEvent(
     new KeyboardEvent('keydown', { key, bubbles: true, composed: true }),
   );
+  await elementUpdated(el);
+}
 
 describe('IA AV Player menu', () => {
-  test('lists the speeds with the current one checked and focused', async () => {
+  test('lists the options with the chosen one checked and focused', async () => {
     const el = await menu();
 
-    expect(items(el).map(i => i.textContent?.trim())).to.deep.equal(
-      [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3].map(r => `${r}x`),
-    );
+    expect(items(el).map(i => i.textContent?.trim())).to.deep.equal([
+      '0.5x',
+      '1x',
+      '1.5x',
+      '2x',
+    ]);
     const checked = items(el).filter(
       i => i.getAttribute('aria-checked') === 'true',
     );
     expect(checked.length).to.equal(1);
     expect(focused(el)).to.equal('1x');
+    expect(tabs(el)).to.deep.equal([]);
   });
 
   test('moves with the arrow, Home and End keys', async () => {
     const el = await menu();
 
-    press(el, 'ArrowDown');
-    expect(focused(el)).to.equal('1.25x');
-    press(el, 'ArrowUp');
-    press(el, 'ArrowUp');
-    expect(focused(el)).to.equal('0.75x');
-    press(el, 'Home');
-    press(el, 'ArrowUp');
-    expect(focused(el)).to.equal('3x');
-    press(el, 'Home');
-    expect(focused(el)).to.equal('0.25x');
-    press(el, 'End');
-    expect(focused(el)).to.equal('3x');
+    await press(el, 'ArrowDown');
+    expect(focused(el)).to.equal('1.5x');
+    await press(el, 'ArrowUp');
+    await press(el, 'ArrowUp');
+    expect(focused(el)).to.equal('0.5x');
+    await press(el, 'ArrowUp');
+    expect(focused(el)).to.equal('2x');
+    await press(el, 'Home');
+    expect(focused(el)).to.equal('0.5x');
+    await press(el, 'End');
+    expect(focused(el)).to.equal('2x');
   });
 
-  test('reports a chosen speed', async () => {
+  test('reports a chosen option', async () => {
     const el = await menu();
-    setTimeout(() => items(el)[5].click());
+    setTimeout(() => items(el)[2].click());
 
-    const event = await oneEvent(el, 'rateselect');
-    expect(event.detail).to.deep.equal({ rate: 1.5 });
+    const event = await oneEvent(el, 'optionselect');
+    expect(event.detail).to.deep.equal({ section: 'speed', value: 2 });
   });
 
   test('asks to close on Escape', async () => {
@@ -72,4 +106,51 @@ describe('IA AV Player menu', () => {
 
     expect(await oneEvent(el, 'menuclose')).to.exist;
   });
+
+  test('has a tab per section, 44px apart, opening where asked', async () => {
+    const el = await menu(three(), 'captions');
+
+    const lefts = tabs(el).map(tab => tab.getBoundingClientRect().left);
+    expect(lefts[1] - lefts[0]).to.equal(44);
+    expect(lefts[2] - lefts[1]).to.equal(44);
+    expect(tabs(el).map(t => t.getAttribute('aria-selected'))).to.deep.equal([
+      'false',
+      'false',
+      'true',
+    ]);
+    expect(focused(el)).to.equal('Off');
+  });
+
+  test('moves between tabs with Left and Right', async () => {
+    const el = await menu(three());
+    tabs(el)[0].focus();
+
+    await press(el, 'ArrowRight');
+    expect(focused(el)).to.equal('speed');
+    expect(items(el).length).to.equal(4);
+    await press(el, 'ArrowLeft');
+    await press(el, 'ArrowLeft');
+    expect(focused(el)).to.equal('captions');
+    await press(el, 'ArrowDown');
+    expect(focused(el)).to.equal('Off');
+  });
+
+  test('keeps focus on a clicked tab', async () => {
+    const el = await menu(three());
+
+    tabs(el)[1].click();
+    await elementUpdated(el);
+
+    expect(focused(el)).to.equal('speed');
+    expect(items(el)[1].getAttribute('aria-checked')).to.equal('true');
+  });
+
+  for (const id of ['quality', 'speed', 'captions']) {
+    test(`has no violations on ${id}`, async () => {
+      const el = await menu(three(), id);
+
+      const { violations } = await axe.run(el);
+      expect(violations.map(v => v.id)).to.deep.equal([]);
+    });
+  }
 });

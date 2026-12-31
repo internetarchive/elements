@@ -4,39 +4,75 @@ import {
   html,
   LitElement,
   type CSSResultGroup,
+  type PropertyValues,
+  type SVGTemplateResult,
   type TemplateResult,
 } from 'lit';
-import { property, query, queryAll } from 'lit/decorators.js';
+import { property, query, queryAll, state } from 'lit/decorators.js';
+import { classMap } from 'lit/directives/class-map.js';
 import { customElement } from '@src/utils/custom-element';
 
 import closeIcon from '@src/icons/close';
-import speedIcon from '@src/icons/playback-speed';
 import { iconBox, iconBoxStyles } from '@src/utils/icon-box';
 
-import { DEFAULT_PLAYBACK_RATES } from './constants';
+/** One list of choices in the menu, such as the speeds. */
+export interface AvMenuSection {
+  id: string;
+  /** Names the section's tab and its list. */
+  label: string;
+  icon: SVGTemplateResult;
+  options: readonly { value: number; label: string }[];
+  /** The value of the checked option. */
+  selected: number;
+}
+
+export interface AvOptionSelectDetail {
+  section: string;
+  value: number;
+}
 
 /**
- * The settings menu of an `<ia-av-player>`. It emits `rateselect` with the
- * chosen `rate`, and `menuclose` when it asks to be closed.
+ * The settings menu of an `<ia-av-player>`, with a tab per section when there's
+ * more than one. It emits `optionselect` with the `section` and `value` chosen,
+ * and `menuclose` when it asks to be closed.
  */
 @customElement('ia-av-player-menu')
 @localized()
 export class IAAvPlayerMenu extends LitElement {
-  @property({ attribute: false }) rates: readonly number[] =
-    DEFAULT_PLAYBACK_RATES;
+  @property({ attribute: false }) sections: readonly AvMenuSection[] = [];
 
-  @property({ type: Number }) rate = 1;
+  /** The id of the section to open on. Defaults to the first one. */
+  @property({ type: String }) openSection?: string;
+
+  @state() private active?: string;
 
   @query('[aria-checked="true"]') private checked?: HTMLButtonElement | null;
+
+  @query('[aria-selected="true"]') private activeTab?: HTMLButtonElement | null;
 
   @queryAll('[role="menuitemradio"]')
   private items!: NodeListOf<HTMLButtonElement>;
 
+  private get section(): AvMenuSection | undefined {
+    return (
+      this.sections.find(section => section.id === this.active) ??
+      this.sections[0]
+    );
+  }
+
+  willUpdate(changed: PropertyValues): void {
+    if (changed.has('openSection')) this.active = this.openSection;
+  }
+
   render(): TemplateResult {
+    const { section } = this;
+    const tabbed = this.sections.length > 1;
     return html`
       <div class="menu" @keydown=${this.handleKeyDown}>
-        <div class="top">
-          <span class="section">${iconBox(speedIcon)}</span>
+        <div class=${classMap({ top: true, tabbed })}>
+          ${tabbed
+            ? this.tabsTemplate
+            : html`<span class="section">${section?.icon}</span>`}
           <button
             type="button"
             class="close"
@@ -46,40 +82,86 @@ export class IAAvPlayerMenu extends LitElement {
             ${iconBox(closeIcon)}
           </button>
         </div>
-        <div class="options" role="menu" aria-label=${msg('Playback speed')}>
-          ${this.rates.map(rate => this.optionTemplate(rate))}
-        </div>
+        ${section && tabbed
+          ? html`<div
+              role="tabpanel"
+              id="panel"
+              aria-labelledby="tab-${section.id}"
+            >
+              ${this.optionsTemplate(section)}
+            </div>`
+          : section && this.optionsTemplate(section)}
       </div>
     `;
   }
 
-  private optionTemplate(rate: number): TemplateResult {
-    const checked = rate === this.rate;
-    // One item holds the menu's tab stop: the checked one, else the first.
-    const tabStop = this.rates.includes(this.rate) ? this.rate : this.rates[0];
-    return html`<button
-      type="button"
-      role="menuitemradio"
-      aria-checked=${checked ? 'true' : 'false'}
-      tabindex=${rate === tabStop ? '0' : '-1'}
-      @click=${() => this.select(rate)}
+  private get tabsTemplate(): TemplateResult {
+    const active = this.section?.id;
+    return html`<div
+      class="tabs"
+      role="tablist"
+      aria-label=${msg('Playback settings')}
     >
-      ${rate}x
-    </button>`;
+      ${this.sections.map(
+        ({ id, label, icon }) =>
+          html`<button
+            type="button"
+            role="tab"
+            id="tab-${id}"
+            aria-label=${label}
+            aria-selected=${id === active ? 'true' : 'false'}
+            aria-controls="panel"
+            tabindex=${id === active ? '0' : '-1'}
+            @click=${() => this.openTab(id)}
+          >
+            ${iconBox(icon)}
+          </button>`,
+      )}
+    </div>`;
+  }
+
+  private optionsTemplate(section: AvMenuSection): TemplateResult {
+    const { options, selected } = section;
+    // One item holds the menu's tab stop: the checked one, else the first.
+    const tabStop = options.some(option => option.value === selected)
+      ? selected
+      : options[0]?.value;
+    return html`<div class="options" role="menu" aria-label=${section.label}>
+      ${options.map(
+        ({ value, label }) =>
+          html`<button
+            type="button"
+            role="menuitemradio"
+            aria-checked=${value === selected ? 'true' : 'false'}
+            tabindex=${value === tabStop ? '0' : '-1'}
+            @click=${() => this.select(section.id, value)}
+          >
+            ${label}
+          </button>`,
+      )}
+    </div>`;
   }
 
   firstUpdated(): void {
     this.focusCurrent();
   }
 
-  /** Moves focus to the checked speed */
+  /** Moves focus to the checked option */
   focusCurrent(): void {
     (this.checked ?? this.items[0])?.focus({ preventScroll: true });
   }
 
-  private select(rate: number): void {
+  private async openTab(id: string): Promise<void> {
+    this.active = id;
+    await this.updateComplete;
+    this.activeTab?.focus({ preventScroll: true });
+  }
+
+  private select(section: string, value: number): void {
     this.dispatchEvent(
-      new CustomEvent<{ rate: number }>('rateselect', { detail: { rate } }),
+      new CustomEvent<AvOptionSelectDetail>('optionselect', {
+        detail: { section, value },
+      }),
     );
   }
 
@@ -94,8 +176,30 @@ export class IAAvPlayerMenu extends LitElement {
       this.requestClose();
       return;
     }
+    const target = e.composedPath()[0] as HTMLElement;
+    if (target.getAttribute('role') === 'tab') this.handleTabKey(e);
+    else this.handleItemKey(e, target as HTMLButtonElement);
+  }
+
+  private handleTabKey(e: KeyboardEvent): void {
+    const ids = this.sections.map(section => section.id);
+    const at = ids.indexOf(this.section?.id ?? '');
+    const moves: Record<string, number> = {
+      ArrowLeft: (at - 1 + ids.length) % ids.length,
+      ArrowRight: (at + 1) % ids.length,
+      Home: 0,
+      End: ids.length - 1,
+    };
+    if (!e.key.startsWith('Arrow') && !(e.key in moves)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === 'ArrowDown') this.focusCurrent();
+    else if (e.key in moves) void this.openTab(ids[moves[e.key]]);
+  }
+
+  private handleItemKey(e: KeyboardEvent, target: HTMLButtonElement): void {
     const items = [...this.items];
-    const at = items.indexOf(e.composedPath()[0] as HTMLButtonElement);
+    const at = items.indexOf(target);
     if (at < 0) return;
 
     const moves: Record<string, number> = {
@@ -135,6 +239,10 @@ export class IAAvPlayerMenu extends LitElement {
           background: rgba(0, 0, 0, 0.4);
         }
 
+        .top.tabbed {
+          padding-left: 5px;
+        }
+
         .section {
           align-self: stretch;
           display: flex;
@@ -143,7 +251,36 @@ export class IAAvPlayerMenu extends LitElement {
           color: var(--av-player-icon-active-color--, #fff);
         }
 
-        .section .ia-icon {
+        .tabs {
+          align-self: stretch;
+          display: flex;
+        }
+
+        [role='tab'] {
+          position: relative;
+          display: grid;
+          place-items: center;
+          width: 44px;
+          padding: 0;
+        }
+
+        [role='tab']:hover,
+        [aria-selected='true'] {
+          color: var(--av-player-icon-active-color--, #fff);
+        }
+
+        [aria-selected='true']::after {
+          content: '';
+          position: absolute;
+          left: 10px;
+          bottom: 0;
+          width: 24px;
+          height: 2px;
+          background: currentColor;
+        }
+
+        .section .ia-icon,
+        [role='tab'] .ia-icon {
           width: 22px;
           height: 24px;
         }

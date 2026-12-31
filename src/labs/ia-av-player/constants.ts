@@ -38,3 +38,15 @@ export const COMPACT_VIDEO_BELOW = 480;
 export const DEFAULT_VIDEO_RATIO = 4 / 3;
 /** From this length, in seconds, the compact controls leave out the total. */
 export const COMPACT_ELAPSED_ONLY_FROM = 3600;
+/**
+ * A full video bar on a stage narrower than this, in px, has narrower buttons,
+ * so that all of them fit.
+ */
+export const NARROW_BAR_BELOW = 540;
+
+/** The width of the video seek slider's thumb, in px. */
+export const VIDEO_SEEK_THUMB_WIDTH = 13;
+/** How close the seek preview gets to the stage's edges, in px. */
+export const PREVIEW_STAGE_MARGIN = 12;
+/** A thumbnail takes over this many seconds before the time in its name. */
+export const THUMBNAIL_LEAD_SECONDS = 5;

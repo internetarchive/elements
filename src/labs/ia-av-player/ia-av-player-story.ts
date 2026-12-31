@@ -5,7 +5,7 @@ import { customElement } from '@src/utils/custom-element';
 import type { PropInputSettings } from '@demo/story-components/story-prop-settings';
 import type { StyleInputSettings } from '@demo/story-components/story-styles-settings';
 import type { IAAvPlayer } from './ia-av-player';
-import type { AvTrackDetail } from './models';
+import type { AvTrack, AvTrackDetail } from './models';
 
 import './ia-av-player';
 import '@demo/story-template';
@@ -14,7 +14,21 @@ import {
   storyLink,
   STORY_ITEMS,
   STORY_START,
+  type DemoItem,
 } from './ia-av-player-story-items';
+import { thumbnailsFromFiles } from './thumbnails';
+
+/** The item's tracks with their thumbnails, found in its file list */
+async function tracksWithThumbnails(item: DemoItem): Promise<AvTrack[]> {
+  const identifier = item.thumbnailsFrom!;
+  const response = await fetch(`https://archive.org/metadata/${identifier}`);
+  const { files } = (await response.json()) as { files: { name: string }[] };
+  const names = files.map(file => file.name);
+  return item.tracks.map(track => ({
+    ...track,
+    thumbnails: thumbnailsFromFiles(identifier, names, track.id),
+  }));
+}
 
 const WIDTHS = [1140, 780, 380];
 const START_WIDTH = 780;
@@ -61,6 +75,18 @@ const styleInputSettings: StyleInputSettings[] = [
     inputType: 'color',
   },
   {
+    label: 'Caption color',
+    cssVariable: '--ia-theme-av-player-caption-color',
+    defaultValue: '#ffffff',
+    inputType: 'color',
+  },
+  {
+    label: 'Caption background',
+    cssVariable: '--ia-theme-av-player-caption-background',
+    defaultValue: '#000000',
+    inputType: 'color',
+  },
+  {
     label: 'Selected track color',
     cssVariable: '--ia-theme-av-player-selected-track-color',
     defaultValue: '#00a1dd',
@@ -73,6 +99,27 @@ export class IAAvPlayerStory extends LitElement {
   @state() private item = STORY_START.item;
 
   @state() private width = START_WIDTH;
+
+  /** Items whose thumbnails have been looked up, by key */
+  @state() private previewed: Record<string, AvTrack[]> = {};
+
+  private readonly lookedUp = new Set<string>();
+
+  willUpdate(): void {
+    void this.loadThumbnails(this.item);
+  }
+
+  /** Without them, there are just no preview pictures */
+  private async loadThumbnails(item: DemoItem): Promise<void> {
+    if (!item.thumbnailsFrom || this.lookedUp.has(item.key)) return;
+    this.lookedUp.add(item.key);
+    try {
+      const tracks = await tracksWithThumbnails(item);
+      this.previewed = { ...this.previewed, [item.key]: tracks };
+    } catch {
+      // No previews for this item.
+    }
+  }
 
   /** Keeps the copied link pointing at what's loaded */
   private handleTrackChange(e: CustomEvent<AvTrackDetail>): void {
@@ -97,7 +144,7 @@ export class IAAvPlayerStory extends LitElement {
             .initialTrackId=${linked ? STORY_START.trackId : undefined}
             .startTime=${linked ? STORY_START.seconds : 0}
             .mediaType=${this.item.mediaType ?? 'audio'}
-            .tracks=${this.item.tracks}
+            .tracks=${this.previewed[this.item.key] ?? this.item.tracks}
             .albumTitle=${this.item.albumTitle}
             @trackchange=${this.handleTrackChange}
           ></ia-av-player>
@@ -128,16 +175,19 @@ export class IAAvPlayerStory extends LitElement {
 
         <div slot="usage-notes">
           <p>
-            An audio or video player with a playlist. Nothing is downloaded
-            until Play is pressed, apart from waveform images and posters. Give
-            each track its sources best first. The player takes the first one
-            the browser says it can play, and moves to the next if it fails.
+            An audio or video player with a playlist. No media is downloaded
+            until Play is pressed, only waveform images, posters and captions
+            that are on by default. This page also reads a video item's file
+            list, to find its thumbnails. Give each track its sources best
+            first. The player takes the first one the browser says it can play,
+            and moves to the next if it fails.
           </p>
           <p>
             Keys, while the controls have focus: Space or Enter plays and
             pauses, Left and Right seek, Up and Down change the volume, M mutes,
-            and 0 to 9 jump through the track. F makes a video full screen.
-            Right-click the controls to copy a link or list the keys.
+            and 0 to 9 jump through the track. F makes a video full screen and C
+            turns its captions on and off. Right-click the controls to copy a
+            link or list the keys.
           </p>
           <p>
             This page reads <code>?item=</code>, <code>track=</code> and

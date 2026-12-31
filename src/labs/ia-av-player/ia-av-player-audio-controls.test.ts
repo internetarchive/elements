@@ -10,6 +10,7 @@ const STATE: AvPlayerState = {
   status: 'paused',
   wantsToPlay: false,
   trackIndex: 0,
+  sourceIndex: 0,
   currentTime: 10,
   duration: 100,
   bufferedEnd: 0,

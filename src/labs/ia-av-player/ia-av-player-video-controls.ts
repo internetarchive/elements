@@ -3,6 +3,7 @@ import {
   css,
   html,
   nothing,
+  unsafeCSS,
   type CSSResultGroup,
   type PropertyValues,
   type SVGTemplateResult,
@@ -12,12 +13,16 @@ import { property, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { customElement } from '@src/utils/custom-element';
 
+import captionsIcon from '@src/icons/captions';
 import fullscreenIcon from '@src/icons/fullscreen';
 import fullscreenExitIcon from '@src/icons/fullscreen-exit';
 import gearIcon from '@src/icons/gear-outline';
 import pauseIcon from '@src/icons/pause';
 import pipIcon from '@src/icons/picture-in-picture';
+import qualityIcon from '@src/icons/quality';
 import { iconBox, iconBoxStyles } from '@src/utils/icon-box';
+
+import './ia-av-player-preview';
 
 import { AvControlsBase } from './av-controls-base';
 import { avKeyAction, type AvKeyZone } from './av-key-action';
@@ -30,8 +35,19 @@ import {
   COMPACT_ELAPSED_ONLY_FROM,
   COMPACT_VIDEO_BELOW,
   DEFAULT_CONTROLS_HIDE_DELAY_MS,
+  NARROW_BAR_BELOW,
+  VIDEO_SEEK_THUMB_WIDTH,
 } from './constants';
-import type { AvPlayerAction, AvPlayerState } from './models';
+import type { AvMenuSection, AvOptionSelectDetail } from './ia-av-player-menu';
+import { AvSeekHover } from './ia-av-player-preview';
+import type {
+  AvCaption,
+  AvPlayerAction,
+  AvPlayerState,
+  AvQuality,
+  AvThumbnail,
+} from './models';
+import { thumbnailAt } from './thumbnails';
 
 /** A press on one of these is theirs, not a press on the video */
 const OWN_PRESS = 'button, input, .bar';
@@ -132,6 +148,8 @@ const barStyles = css`
     right: 14px;
     bottom: 43.5px;
     height: 17px;
+    /* A finger dragging along the row scrubs rather than scrolls. */
+    touch-action: none;
   }
 
   /*
@@ -144,7 +162,7 @@ const barStyles = css`
     --ia-theme-scrubber-bar-height: 17px;
     --ia-theme-scrubber-track-height: 5px;
     --ia-theme-scrubber-track-border: none;
-    --ia-theme-scrubber-thumb-diameter: 13px;
+    --ia-theme-scrubber-thumb-diameter: ${unsafeCSS(VIDEO_SEEK_THUMB_WIDTH)}px;
     --ia-theme-scrubber-thumb-border: none;
     --ia-theme-scrubber-thumb-top-margin: -6px;
     --ia-theme-scrubber-track-color: var(
@@ -362,6 +380,46 @@ const stageStyles = css`
   }
 `;
 
+const captionStyles = css`
+  .captions {
+    position: absolute;
+    left: 5%;
+    right: 5%;
+    bottom: 69px;
+    color: var(--av-player-caption-color--, #fff);
+    font-size: clamp(16px, 2.5cqi, 32px);
+    line-height: 1.4;
+    text-align: center;
+    white-space: pre-line;
+    pointer-events: none;
+  }
+
+  .hidden .captions {
+    bottom: 12px;
+  }
+
+  .captions span {
+    padding: 0 4px;
+    background: var(--av-player-caption-background--, #000);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  ia-av-player-preview {
+    bottom: 68px;
+  }
+
+  .hidden ia-av-player-preview {
+    display: none;
+  }
+
+  @container (max-width: ${unsafeCSS(NARROW_BAR_BELOW - 0.02)}px) {
+    .surface:not(.compact) .buttons button {
+      width: 40px;
+    }
+  }
+`;
+
 const compactStyles = css`
   .compact .buttons {
     left: 4px;
@@ -428,6 +486,24 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
 
   @property({ type: Boolean }) pictureInPicture = false;
 
+  /** The current track's captions */
+  @property({ attribute: false }) captions: readonly AvCaption[] = [];
+
+  /** Which captions are on, -1 for none */
+  @property({ type: Number }) captionIndex = -1;
+
+  /** The caption to show now */
+  @property({ type: String }) captionText = '';
+
+  /** The heights the current track can be watched at, lowest first */
+  @property({ attribute: false }) qualities: readonly AvQuality[] = [];
+
+  /** The source index of the height being watched */
+  @property({ type: Number }) quality = -1;
+
+  /** The current track's thumbnails, for the seek preview */
+  @property({ attribute: false }) thumbnails: readonly AvThumbnail[] = [];
+
   /** How long the bar stays while playing with no input, in ms */
   @property({ type: Number, attribute: 'controls-hide-delay' })
   controlsHideDelay = DEFAULT_CONTROLS_HIDE_DELAY_MS;
@@ -446,6 +522,9 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
   protected scrubAction = 'seekTo' as const;
 
   private hideTimer?: ReturnType<typeof setTimeout>;
+
+  /** A compact stage previews only while dragging */
+  private readonly seekHover = new AvSeekHover(this, () => !this.compact);
 
   private pointerOnBar = false;
 
@@ -477,6 +556,54 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
     return this.state.status === 'loading' && !this.compact
       ? iconBox(pauseIcon)
       : super.playGlyph;
+  }
+
+  protected get menuButtons(): HTMLElement[] {
+    const captions = this.shadowRoot?.querySelector<HTMLElement>('.cc');
+    const buttons = super.menuButtons;
+    return captions ? [...buttons, captions] : buttons;
+  }
+
+  protected get menuSections(): AvMenuSection[] {
+    const sections = super.menuSections;
+    if (this.qualities.length > 1) sections.unshift(this.qualitySection);
+    if (this.captions.length) sections.push(this.captionSection);
+    return sections;
+  }
+
+  private get qualitySection(): AvMenuSection {
+    return {
+      id: 'quality',
+      label: msg('Quality'),
+      icon: qualityIcon,
+      options: this.qualities.map(({ index, source }) => ({
+        value: index,
+        label: source.label ?? `${source.height}p`,
+      })),
+      selected: this.quality,
+    };
+  }
+
+  private get captionSection(): AvMenuSection {
+    return {
+      id: 'captions',
+      label: msg('Captions'),
+      icon: captionsIcon,
+      options: [
+        { value: -1, label: msg('Off') },
+        ...this.captions.map(({ label }, value) => ({ value, label })),
+      ],
+      selected: this.captionIndex,
+    };
+  }
+
+  protected optionAction(
+    detail: AvOptionSelectDetail,
+  ): AvPlayerAction | undefined {
+    const { section, value } = detail;
+    if (section === 'quality') return { type: 'setQuality', value };
+    if (section === 'captions') return { type: 'setCaption', value };
+    return super.optionAction(detail);
   }
 
   protected keyAction(key: string, zone: AvKeyZone): AvPlayerAction | null {
@@ -514,7 +641,12 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
       >
         ${status === 'error'
           ? this.errorTemplate
-          : [this.centerTemplate, this.barTemplate]}
+          : [
+              this.captionTemplate,
+              this.centerTemplate,
+              this.barTemplate,
+              this.previewTemplate,
+            ]}
       </div>
       ${this.menuOpen ? this.menuTemplate : nothing}
     `;
@@ -576,16 +708,65 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
       @focusin=${() => (this.barFocused = true)}
       @focusout=${this.handleBarBlur}
     >
-      <div class="seek">${this.scrubberTemplate}</div>
+      <div
+        class="seek"
+        @pointerenter=${this.seekHover.move}
+        @pointermove=${this.seekHover.move}
+        @pointerleave=${this.seekHover.leave}
+        @pointerdown=${this.seekHover.down}
+      >
+        ${this.scrubberTemplate}
+      </div>
       <div class=${classMap({ buttons: true, 'volume-open': this.volumeOpen })}>
         ${this.compact ? nothing : [this.playTemplate, this.backTemplate]}
         ${this.volumeTemplate} ${this.timeTemplate}
         <span class="gap"></span>
         ${this.trackCount > 1 ? this.trackButtonsTemplate : nothing}
-        ${this.settingsTemplate} ${this.pictureInPictureTemplate}
-        ${this.fullscreenTemplate}
+        ${this.captionsTemplate} ${this.settingsTemplate}
+        ${this.pictureInPictureTemplate} ${this.fullscreenTemplate}
       </div>
     </div>`;
+  }
+
+  private get captionsTemplate(): TemplateResult | typeof nothing {
+    if (!this.captions.length) return nothing;
+    return html`<button
+      type="button"
+      class="cc"
+      aria-label=${msg('Captions')}
+      aria-pressed=${this.captionIndex >= 0 ? 'true' : 'false'}
+      @click=${this.toggleCaptionMenu}
+    >
+      ${iconBox(captionsIcon)}
+    </button>`;
+  }
+
+  private toggleCaptionMenu(e: Event): void {
+    if (this.menuOpen && this.menuSection === 'captions') {
+      this.closeMenu();
+    } else {
+      this.openMenu(e.currentTarget as HTMLElement, 'captions');
+    }
+  }
+
+  private get captionTemplate(): TemplateResult | typeof nothing {
+    if (!this.captionText) return nothing;
+    return html`<div class="captions"><span>${this.captionText}</span></div>`;
+  }
+
+  private get previewTemplate(): TemplateResult | typeof nothing {
+    const { pointer } = this.seekHover;
+    const { duration } = this.state;
+    if (!pointer || !duration) return nothing;
+    const seconds = pointer.fraction * duration;
+    return html`<ia-av-player-preview
+      aria-hidden="true"
+      .seconds=${seconds}
+      .url=${thumbnailAt(this.thumbnails, seconds)?.url}
+      .pointerX=${pointer.x}
+      .stageWidth=${pointer.stageWidth}
+      .compact=${this.compact}
+    ></ia-av-player-preview>`;
   }
 
   private get pictureInPictureTemplate(): TemplateResult | typeof nothing {
@@ -709,6 +890,7 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
     if (status === 'error') {
       this.pointerOnBar = false;
       this.barFocused = false;
+      this.seekHover.reset();
     }
   }
 
@@ -783,6 +965,7 @@ export class IAAvPlayerVideoControls extends AvControlsBase {
       barStyles,
       buttonStyles,
       volumeStyles,
+      captionStyles,
       compactStyles,
       css`
         .compact .long .total {

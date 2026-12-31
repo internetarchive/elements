@@ -7,6 +7,30 @@ export interface AvSource extends AudioSource {
   label?: string;
 }
 
+/** A caption or subtitle file, SRT or WebVTT. */
+export interface AvCaption {
+  /** Fetched by the page, so its server has to allow that. */
+  url: string;
+  label: string;
+  lang: string;
+  /** Turned on until the listener chooses otherwise. */
+  default?: boolean;
+}
+
+/** A picture of a video at one time. */
+export interface AvThumbnail {
+  /** Seconds from the start. */
+  start: number;
+  url: string;
+}
+
+/** A height the current track can be watched at. */
+export interface AvQuality {
+  /** Into the track's `sources`. */
+  index: number;
+  source: AvSource;
+}
+
 /** One entry in the playlist of an `<ia-av-player>`. */
 export interface AvTrack {
   /** Stable and unique within the playlist. */
@@ -21,6 +45,10 @@ export interface AvTrack {
   waveformUrl?: string;
   /** The picture shown before a video starts. */
   posterUrl?: string;
+  /** For a video. */
+  captions?: AvCaption[];
+  /** For a video's seek preview, in ascending order of `start`. */
+  thumbnails?: AvThumbnail[];
   /** `false` means playback never rolls into this track by itself. */
   autoplay?: boolean;
 }
@@ -41,6 +69,8 @@ export interface AvPlayerState {
   wantsToPlay: boolean;
   /** -1 with no tracks. */
   trackIndex: number;
+  /** Which of the track's sources is loaded, -1 for none. */
+  sourceIndex: number;
   currentTime: number;
   /** 0 when unknown. */
   duration: number;
@@ -59,7 +89,8 @@ export type AvPlayerAction =
         | 'next'
         | 'previous'
         | 'toggleFullscreen'
-        | 'togglePictureInPicture';
+        | 'togglePictureInPicture'
+        | 'toggleCaptions';
     }
   | {
       type:
@@ -69,7 +100,11 @@ export type AvPlayerAction =
         | 'seekToPercent'
         | 'setVolume'
         | 'changeVolume'
-        | 'setRate';
+        | 'setRate'
+        /** Into the track's `captions`, -1 for off. */
+        | 'setCaption'
+        /** Into the track's `sources`. */
+        | 'setQuality';
       value: number;
     };
 
@@ -108,6 +143,8 @@ export interface AvPlayerEventMap {
   playlistpagechange: AvPageChangeDetail;
   fullscreenchange: { active: boolean };
   pictureinpicturechange: { active: boolean };
+  captionchange: { caption: AvCaption | null };
+  qualitychange: { source: AvSource };
 }
 
 export type AvEmit = <K extends keyof AvPlayerEventMap>(

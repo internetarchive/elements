@@ -1,7 +1,8 @@
 /** The items the demo can play, and the place its address points to. */
 import { downloadUrl } from '@src/utils/download-url/download-url';
 
-import type { AvMediaType, AvSource, AvTrack } from './models';
+import { corsUrl } from './cors-url';
+import type { AvCaption, AvMediaType, AvSource, AvTrack } from './models';
 import testCard from './assets/test-card.webm';
 
 import arrowMp3 from '@src/elements/ia-audio-element/assets/arrow.mp3';
@@ -15,13 +16,15 @@ const sources = (identifier: string, mp3: string, ogg: string) => [
   { url: downloadUrl(identifier, ogg), mimetype: 'audio/ogg' },
 ];
 
-/** A public video's files, smallest first, with each one's size */
+/**
+ * A public video's MP4 files, smallest first, with each one's size. The items'
+ * Ogg files are left out, since many browsers can't decode Theora.
+ */
 const videoSources = (identifier: string, base: string): AvSource[] =>
   (
     [
       ['_512kb.mp4', 'video/mp4', 320, 240],
       ['.mp4', 'video/mp4', 640, 480],
-      ['.ogv', 'video/ogg', 400, 304],
     ] as const
   ).map(([ending, mimetype, width, height]) => ({
     url: downloadUrl(identifier, `${base}${ending}`),
@@ -29,6 +32,24 @@ const videoSources = (identifier: string, base: string): AvSource[] =>
     width,
     height,
   }));
+
+/** A speech-to-text file in an item */
+const aiCaptions = (identifier: string, file: string): AvCaption[] => [
+  { url: corsUrl(identifier, file), label: 'English (AI)', lang: 'en' },
+];
+
+/** Sintel's subtitle files, each named for its language */
+const SINTEL_CAPTIONS: [lang: string, label: string][] = [
+  ['en', 'English'],
+  ['de', 'Deutsch'],
+  ['es', 'Español'],
+  ['fr', 'Français'],
+  ['it', 'Italiano'],
+  ['nl', 'Nederlands'],
+  ['pl', 'Polski'],
+  ['pt', 'Português'],
+  ['ru', 'Русский'],
+];
 
 /** File names, titles and lengths, from the item's metadata */
 const HITCHCOCK_TRAILERS: [base: string, title: string, seconds: number][] = [
@@ -142,6 +163,11 @@ export interface DemoItem {
   albumTitle: string;
   /** Audio unless set */
   mediaType?: AvMediaType;
+  /**
+   * The item whose thumbnails preview its videos. Each track's id is its video
+   * file's path without the ending.
+   */
+  thumbnailsFrom?: string;
   tracks: AvTrack[];
 }
 
@@ -209,6 +235,7 @@ export const STORY_ITEMS: DemoItem[] = [
     name: 'Film',
     albumTitle: 'A Case of Spring Fever',
     mediaType: 'video',
+    thumbnailsFrom: 'CaseofSp1940',
     tracks: [
       {
         id: 'CaseofSp1940',
@@ -219,6 +246,7 @@ export const STORY_ITEMS: DemoItem[] = [
           'CaseofSp1940',
           'CaseofSp1940.thumbs/CaseofSp1940_000030.jpg',
         ),
+        captions: aiCaptions('CaseofSp1940', 'CaseofSp1940.asr.vtt'),
       },
     ],
   },
@@ -227,6 +255,7 @@ export const STORY_ITEMS: DemoItem[] = [
     name: 'Video playlist',
     albumTitle: 'Hitchcock Trailers',
     mediaType: 'video',
+    thumbnailsFrom: 'HitchcockTrailers',
     tracks: HITCHCOCK_TRAILERS.map(([base, title, duration]) => ({
       id: base,
       title,
@@ -236,7 +265,39 @@ export const STORY_ITEMS: DemoItem[] = [
         'HitchcockTrailers',
         `HitchcockTrailers.thumbs/${base}_000001.jpg`,
       ),
+      captions: aiCaptions('HitchcockTrailers', `${base}.asr.srt`),
     })),
+  },
+  {
+    key: 'languages',
+    name: 'Captions in nine languages',
+    albumTitle: 'Sintel',
+    mediaType: 'video',
+    thumbnailsFrom: 'sintel_202409',
+    tracks: [
+      {
+        id: 'Sintel/Sintel',
+        title: 'Sintel',
+        duration: 888,
+        sources: [
+          {
+            url: downloadUrl('sintel_202409', 'Sintel/Sintel.ia.mp4'),
+            mimetype: 'video/mp4',
+            width: 1024,
+            height: 436,
+          },
+        ],
+        posterUrl: downloadUrl(
+          'sintel_202409',
+          'sintel_202409.thumbs/Sintel/Sintel_000245.jpg',
+        ),
+        captions: SINTEL_CAPTIONS.map(([lang, label]) => ({
+          url: corsUrl('sintel_202409', `Sintel/Sintel.${lang}.srt`),
+          label,
+          lang,
+        })),
+      },
+    ],
   },
   {
     key: 'offline-video',

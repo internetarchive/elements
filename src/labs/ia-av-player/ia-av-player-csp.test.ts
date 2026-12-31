@@ -5,6 +5,7 @@ import { html } from 'lit';
 import './ia-av-player';
 import type { IAAvPlayer } from './ia-av-player';
 import { track } from './player.test-helpers';
+import testCard from './assets/test-card.webm';
 
 test('lays out under a policy that blocks style attributes', async () => {
   // The policy lasts as long as this file's page, so this test is on its own.
@@ -66,7 +67,7 @@ test('lays out under a policy that blocks style attributes', async () => {
       .tracks=${[
         track('wide', undefined, {
           sources: [
-            { url: '', mimetype: 'video/webm', width: 320, height: 180 },
+            { url: testCard, mimetype: 'video/webm', width: 320, height: 180 },
           ],
         }),
       ]}
@@ -79,5 +80,20 @@ test('lays out under a policy that blocks style attributes', async () => {
     String(320 / 180),
   );
   expect(stage.getBoundingClientRect().height).to.equal(360);
+
+  videoPlayer.seekTo(1);
+  const videoControls = root(videoPlayer, 'ia-av-player-video-controls');
+  const seek = root(videoControls, '.seek');
+  const row = seek.getBoundingClientRect();
+  seek.dispatchEvent(
+    new PointerEvent('pointermove', {
+      pointerType: 'mouse',
+      clientX: row.left + row.width / 2,
+    }),
+  );
+  await new Promise(resolve => setTimeout(resolve, 100));
+  const preview = root(videoControls, 'ia-av-player-preview');
+  expect(preview.style.left).not.to.equal('');
+  expect(preview.style.getPropertyValue('--caret-x--')).not.to.equal('');
   expect(blocked).to.deep.equal([]);
 });

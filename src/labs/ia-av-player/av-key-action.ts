@@ -19,6 +19,7 @@ export const AV_KEY_SHORTCUTS: readonly AvShortcut[] = [
   { key: () => 'M', label: () => msg('Mute or unmute') },
   { key: () => '0-9', label: () => msg('Jump to 0% to 90%') },
   { key: () => 'F', label: () => msg('Full screen'), videoOnly: true },
+  { key: () => 'C', label: () => msg('Captions on or off'), videoOnly: true },
 ];
 
 /** What has focus when a key is pressed inside the player's controls. */
@@ -62,6 +63,9 @@ export function avKeyAction(
 ): AvPlayerAction | null {
   if (video && (key === 'f' || key === 'F')) {
     return { type: 'toggleFullscreen' };
+  }
+  if (video && (key === 'c' || key === 'C')) {
+    return { type: 'toggleCaptions' };
   }
   if (key === ' ' || key === 'Enter') {
     return zone === 'button' ? null : { type: 'togglePlay' };
