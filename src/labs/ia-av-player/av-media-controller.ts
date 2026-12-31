@@ -603,7 +603,9 @@ export class AVMediaController {
     // A track that was rolled on to plays from its beginning.
     if (!resume || this.moved || this.loadReason === 'auto') return;
     // A link that says where to start wins.
-    const linked = this._startTime > 0 || !!this.options.startLinked?.();
+    const linked =
+      !this.startSpent &&
+      (this._startTime > 0 || !!this.options.startLinked?.());
     if (this.loadReason === 'initial' && linked) return;
     const last = this.lastPlayed;
     this.chosen = true;
@@ -701,13 +703,32 @@ export class AVMediaController {
       const kept = tracks.findIndex(t => t.id === current?.id);
       if (current && kept >= 0 && sameTrack(current, tracks[kept])) {
         this.index = kept;
-      } else {
+      } else if (!this.carryOn(kept)) {
         // A list without the track is one nothing has been picked from.
         if (kept < 0) this.chosen = false;
         this.replaceCurrent();
       }
     }
     this.changed();
+  }
+
+  /**
+   * Loads new files for the track under way, such as re-signed URLs, at the
+   * same place. Returns whether it did.
+   */
+  private carryOn(index: number): boolean {
+    const underWay = this.moved || this.wantsToPlay;
+    if (index < 0 || this.finished || !underWay) return false;
+    const previous = this.index;
+    this.index = index;
+    this.failedSources.clear();
+    const source = this.startingSource();
+    if (source < 0) {
+      this.index = previous;
+      return false;
+    }
+    this.switchSource(source);
+    return true;
   }
 
   /** Loads a track after the list it came from has been swapped out */

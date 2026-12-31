@@ -228,6 +228,34 @@ describe('IA AV Player: picking up', () => {
     expectAt(el, TWO, 0);
   });
 
+  test('picks up in a new list once the start time is spent', async () => {
+    const other = 'another-made-up-item';
+    await leave(await player({ itemId: other }), 40);
+    const el = await playing(await player({ startTime: 20 }));
+    el.pause();
+    el.tracks = [];
+    el.itemId = other;
+    el.tracks = list();
+    expectAt(await playing(el), ONE, 40);
+  });
+
+  test('carries on when the current track gets new URLs', async () => {
+    const signed = silence();
+    const el = await playing(await player({ initialTrackId: TWO }));
+    el.seekTo(30);
+    await vi.waitFor(() => expect(media(el).seeking).to.equal(false), 4000);
+    el.tracks = list().map(made => ({
+      ...made,
+      sources: [{ url: signed, mimetype: 'audio/wav' }],
+    }));
+    await until(el, 'playing');
+    expect(media(el).src).to.equal(signed);
+    expectAt(el, TWO, 30);
+    el.pause();
+    expectAt(await playing(await player({ initialTrackId: TWO })), TWO, 30);
+    URL.revokeObjectURL(signed);
+  });
+
   test('works for video', async () => {
     await leave(await player({ mediaType: 'video' }), 30);
     const el = await player({ mediaType: 'video' });
