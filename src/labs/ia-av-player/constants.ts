@@ -53,6 +53,17 @@ export const NARROW_BAR_BELOW = 540;
 export const END_SCREEN_NARROW_BAR_BELOW = 590;
 
 /**
+ * With the cast button, a full video bar has narrower buttons below the first
+ * of these stage widths, in px, leaves out the total below the second, and
+ * narrows again below the third. A compact one leaves out the total below the
+ * last.
+ */
+export const CAST_NARROW_BAR_BELOW = 640;
+export const CAST_ELAPSED_ONLY_BELOW = 560;
+export const CAST_NARROWEST_BAR_BELOW = 540;
+export const CAST_COMPACT_ELAPSED_BELOW = 400;
+
+/**
  * An element's seek that lands this close, in seconds, to the last one asked of
  * it is that one.
  */

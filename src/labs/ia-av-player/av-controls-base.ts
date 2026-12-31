@@ -10,6 +10,8 @@ import {
 import { property, query, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 
+import airPlayIcon from '@src/icons/airplay-screen';
+import castIcon from '@src/icons/cast-screen';
 import kebabIcon from '@src/icons/ellipsis-vertical';
 import nextIcon from '@src/icons/next-track';
 import pauseIcon from '@src/icons/pause';
@@ -95,6 +97,20 @@ export abstract class AvControlsBase extends LitElement {
   @property({ type: Number }) volumeStep = DEFAULT_VOLUME_STEP;
 
   @property({ attribute: false }) playbackRates = DEFAULT_PLAYBACK_RATES;
+
+  /** Whether whatever is playing can change speed */
+  @property({ type: Boolean }) speedAvailable = true;
+
+  /** Whether there's a device to play on */
+  @property({ type: Boolean }) castAvailable = false;
+
+  @property({ type: Boolean }) casting = false;
+
+  /** The name of the device being cast to, where it's known */
+  @property({ type: String }) castDevice?: string;
+
+  /** Whether the cast button opens AirPlay */
+  @property({ type: Boolean }) airPlay = false;
 
   /** Whether this device lets a page set the volume */
   @property({ type: Boolean }) volumeAdjustable = canSetVolume();
@@ -304,7 +320,25 @@ export abstract class AvControlsBase extends LitElement {
     ></ia-scrubber-bar>`;
   }
 
-  protected get settingsTemplate(): TemplateResult {
+  protected get castTemplate(): TemplateResult | typeof nothing {
+    if (!this.castAvailable) return nothing;
+    const device = this.castDevice;
+    return html`<button
+      type="button"
+      class="cast"
+      aria-label=${this.casting && device
+        ? msg(str`Stop playing on ${device}`)
+        : msg('Play on another device')}
+      aria-pressed=${this.casting ? 'true' : 'false'}
+      @click=${() => this.send({ type: 'toggleCast' })}
+    >
+      ${iconBox(this.airPlay ? airPlayIcon : castIcon)}
+    </button>`;
+  }
+
+  /** Nothing, where the menu would be empty */
+  protected get settingsTemplate(): TemplateResult | typeof nothing {
+    if (!this.menuSections.length) return nothing;
     return html`<button
       type="button"
       class="settings"
@@ -323,6 +357,7 @@ export abstract class AvControlsBase extends LitElement {
   }
 
   protected get menuSections(): AvMenuSection[] {
+    if (!this.speedAvailable) return [];
     return [
       {
         id: 'speed',
@@ -487,6 +522,8 @@ export abstract class AvControlsBase extends LitElement {
   }
 
   willUpdate(changed: PropertyValues): void {
+    // What the menu offers depends on where it's playing.
+    if (changed.has('casting')) this.menuOpen = false;
     if (changed.has('state')) {
       const previous = changed.get('state') as AvPlayerState | undefined;
       // The scrub belongs to the track it was made on.

@@ -16,6 +16,10 @@ import './ia-av-player';
 import '@demo/story-template';
 
 import {
+  fakeCastAdapter,
+  pretendDeviceNearby,
+} from './ia-av-player-story-cast';
+import {
   EXTERNAL_ITEM,
   EXTERNAL_LIST,
   RELATED_VIDEOS,
@@ -121,6 +125,33 @@ export class IAAvPlayerStory extends LitElement {
 
   private readonly lookedUp = new Set<string>();
 
+  /** Takes the pretend device away again, while the switch is on */
+  @state() private removeFakeDevice?: () => void;
+
+  private readonly fakeAdapter = fakeCastAdapter(url => this.lengthOf(url));
+
+  private lengthOf(url: string): number | undefined {
+    return this.item.tracks.find(track =>
+      track.sources.some(
+        source => new URL(source.url, location.href).href === url,
+      ),
+    )?.duration;
+  }
+
+  private toggleFakeDevice(): void {
+    if (this.removeFakeDevice) {
+      this.removeFakeDevice();
+      this.removeFakeDevice = undefined;
+    } else {
+      this.removeFakeDevice = pretendDeviceNearby();
+    }
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    if (this.removeFakeDevice) this.toggleFakeDevice();
+  }
+
   willUpdate(): void {
     void this.loadThumbnails(this.item);
   }
@@ -207,6 +238,7 @@ export class IAAvPlayerStory extends LitElement {
             .transcriptLabel=${this.item.transcriptLabel}
             .externalTracks=${this.externalShown ? EXTERNAL_LIST : null}
             .externalTrackId=${this.picked?.id}
+            .castAdapter=${this.removeFakeDevice ? this.fakeAdapter : undefined}
             @trackchange=${this.handleTrackChange}
             @externaltrackselect=${this.handleExternalSelect}
           >
@@ -238,6 +270,12 @@ export class IAAvPlayerStory extends LitElement {
                 Jump near the end
               </button>`
             : nothing}
+          <button
+            aria-pressed=${!!this.removeFakeDevice}
+            @click=${this.toggleFakeDevice}
+          >
+            Fake cast device
+          </button>
           <span>Width</span>
           ${WIDTHS.map(
             width =>
@@ -283,6 +321,12 @@ export class IAAvPlayerStory extends LitElement {
             lists those tracks. A row only fires
             <code>externaltrackselect</code>; the highlight follows
             <code>externalTrackId</code>. The album has a switch for it.
+          </p>
+          <p>
+            The cast button shows when there's a device: AirPlay in Safari,
+            otherwise the browser's Remote Playback, or the host's
+            <code>castAdapter</code> where one is set. The player loads no cast
+            script. "Fake cast device" tries the adapter without a device.
           </p>
           <p>
             This page reads <code>?item=</code>, <code>track=</code> and

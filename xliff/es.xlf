@@ -1492,6 +1492,30 @@
 <trans-unit id="s0622a6e6cb77254b">
   <source>Transcript</source>
 </trans-unit>
+<trans-unit id="sda00543455930866">
+  <source>Stop playing on <x id="0" equiv-text="${device}"/></source>
+</trans-unit>
+<trans-unit id="s79259c40e29ba673">
+  <source>Play on another device</source>
+</trans-unit>
+<trans-unit id="sb728ff925cc60220">
+  <source>Playing on <x id="0" equiv-text="${device}"/></source>
+</trans-unit>
+<trans-unit id="s5dc41a6311486239">
+  <source>Couldn't connect to the device.</source>
+</trans-unit>
+<trans-unit id="s4a997f46da7a5683">
+  <source>Connected to <x id="0" equiv-text="${device}"/>.</source>
+</trans-unit>
+<trans-unit id="s16aff584622ba7d2">
+  <source>Connected to another device.</source>
+</trans-unit>
+<trans-unit id="s115ae01c06a69817">
+  <source>Stopped playing on <x id="0" equiv-text="${device}"/>.</source>
+</trans-unit>
+<trans-unit id="sa976f208748acce6">
+  <source>Stopped playing on another device.</source>
+</trans-unit>
 </body>
 </file>
 </xliff>
